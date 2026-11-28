@@ -51,6 +51,7 @@ qt_add_resources(zci-chat "zci_chat_icons"
     BASE "data"
     FILES
         data/zethropol-zci-chat.svg
+        data/orbit.png
 )
 
 install(TARGETS zci-chat
@@ -88,6 +89,12 @@ if(BUILD_TESTING)
         PREFIX "/qt/qml/Zethropol/ZciChat"
         FILES
             qml/Main.qml
+    )
+    qt_add_resources(zci_chat_qml_test "zci_chat_test_icons"
+        PREFIX "/icons"
+        BASE "data"
+        FILES
+            data/orbit.png
     )
     add_test(NAME zci_chat_qml_test COMMAND zci_chat_qml_test)
     set_tests_properties(zci_chat_qml_test PROPERTIES
