@@ -1,6 +1,6 @@
 pkgname=zethropol-zci-chat
 pkgver=0.1.0
-pkgrel=5
+pkgrel=6
 pkgdesc="Zethropol ZCI Chatbot user D-Bus service (org.zethropol.ZciChat.v1) and Qt6/QML + CLI client"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -22,7 +22,7 @@ makedepends=(
     "ninja"
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=('6839853afc08ad3d2c3af54c3d4939d2103c33449f61c3f4f6a13159b480b05f')
+sha256sums=('ec2426dae5a26d357ed6dac9dee10b4f3553562f2da92d3319e5813bf4ab08ad')
 
 build() {
     cd "$srcdir/${pkgname}-${pkgver}/services/zci-chat-service"

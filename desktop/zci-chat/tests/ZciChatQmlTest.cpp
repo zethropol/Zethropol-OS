@@ -128,6 +128,42 @@ private slots:
         QVERIFY(msgView != nullptr);
         QCOMPARE(msgView->property("count").toInt(), 2);
 
+
+        // Verify 7 initial ZCI characters are selectable and Sylvaris/Vaelor/Veylira remain hidden
+        QVERIFY(findByObjectName(win, QStringLiteral("characterCard_orbit")) != nullptr);
+        QVERIFY(findByObjectName(win, QStringLiteral("characterCard_auron")) != nullptr);
+        QVERIFY(findByObjectName(win, QStringLiteral("characterCard_amber")) != nullptr);
+        QVERIFY(findByObjectName(win, QStringLiteral("characterCard_nova")) != nullptr);
+        QVERIFY(findByObjectName(win, QStringLiteral("characterCard_caelum")) != nullptr);
+        QVERIFY(findByObjectName(win, QStringLiteral("characterCard_tharion")) != nullptr);
+        QVERIFY(findByObjectName(win, QStringLiteral("characterCard_veyra")) != nullptr);
+        QVERIFY(findByObjectName(win, QStringLiteral("characterCard_sylvaris")) == nullptr);
+        QVERIFY(findByObjectName(win, QStringLiteral("characterCard_vaelor")) == nullptr);
+        QVERIFY(findByObjectName(win, QStringLiteral("characterCard_veylira")) == nullptr);
+
+        QVariant switchedVar;
+        QMetaObject::invokeMethod(win, "selectCharacter",
+                                  Q_RETURN_ARG(QVariant, switchedVar),
+                                  Q_ARG(QVariant, QStringLiteral("auron")));
+        QCoreApplication::processEvents();
+        QVERIFY(switchedVar.toBool());
+        QCOMPARE(client.activeCharacterId(), QStringLiteral("auron"));
+        QObject *stageNameLbl = findByObjectName(win, QStringLiteral("activeCharacterStageName"));
+        QVERIFY(stageNameLbl != nullptr);
+        QCOMPARE(stageNameLbl->property("text").toString(), QStringLiteral("ZCI · AURON"));
+
+        // Hidden story characters must be rejected
+        QCOMPARE(client.selectCharacter(QStringLiteral("sylvaris")), false);
+        QCOMPARE(client.selectCharacter(QStringLiteral("vaelor")), false);
+        QCOMPARE(client.selectCharacter(QStringLiteral("veylira")), false);
+
+        // Reset back to orbit for deterministic test runs
+        QMetaObject::invokeMethod(win, "selectCharacter",
+                                  Q_RETURN_ARG(QVariant, switchedVar),
+                                  Q_ARG(QVariant, QStringLiteral("orbit")));
+        QCoreApplication::processEvents();
+        QVERIFY(switchedVar.toBool());
+
         QString warnMsg;
         for (const QQmlError &e : warnings) {
             warnMsg += e.toString() + QLatin1Char('\n');

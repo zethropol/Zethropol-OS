@@ -27,6 +27,7 @@ class ChatClient : public QObject
     Q_PROPERTY(qulonglong activeVramMb READ activeVramMb NOTIFY statusChanged)
     Q_PROPERTY(QString hardwareProfile READ hardwareProfile NOTIFY statusChanged)
     Q_PROPERTY(QString activeModelId READ activeModelId NOTIFY statusChanged)
+    Q_PROPERTY(QString activeCharacterId READ activeCharacterId NOTIFY characterChanged)
     Q_PROPERTY(bool loopbackOnly READ loopbackOnly NOTIFY statusChanged)
     Q_PROPERTY(bool externalTelemetryDisabled READ externalTelemetryDisabled NOTIFY statusChanged)
     Q_PROPERTY(bool commandExecutionDisabled READ commandExecutionDisabled NOTIFY statusChanged)
@@ -64,6 +65,7 @@ public:
     qulonglong activeVramMb() const { return m_activeVramMb; }
     QString hardwareProfile() const { return m_hardwareProfile; }
     QString activeModelId() const { return m_activeModelId; }
+    QString activeCharacterId() const { return m_activeCharacterId; }
     bool loopbackOnly() const { return m_loopbackOnly; }
     bool externalTelemetryDisabled() const { return m_externalTelemetryDisabled; }
     bool commandExecutionDisabled() const { return m_commandExecutionDisabled; }
@@ -91,6 +93,7 @@ public:
     Q_INVOKABLE bool clearActiveSession();
     Q_INVOKABLE bool clearAllHistory();
     Q_INVOKABLE void clearError();
+    Q_INVOKABLE bool selectCharacter(const QString &characterId);
 
     /// Structured synchronous D-Bus helpers for CLI mode (`--status`, `--send`, `--history`, `--clear`).
     QVariantMap callGetChatStatus();
@@ -119,6 +122,7 @@ signals:
     void settingsChanged();
     void sessionsChanged();
     void messagesChanged();
+    void characterChanged();
 
 private slots:
     void onDbusMessageReceived(const QString &sessionId,
@@ -153,6 +157,7 @@ private:
     qulonglong m_activeVramMb = 0;
     QString m_hardwareProfile = QStringLiteral("dev-baseline");
     QString m_activeModelId;
+    QString m_activeCharacterId = QStringLiteral("orbit");
     bool m_loopbackOnly = true;
     bool m_externalTelemetryDisabled = true;
     bool m_commandExecutionDisabled = true;

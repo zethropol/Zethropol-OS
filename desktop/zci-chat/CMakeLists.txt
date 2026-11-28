@@ -46,12 +46,22 @@ qt_add_qml_module(zci-chat
         qml/Main.qml
 )
 
+set(ZCI_CHARACTER_ASSETS
+    data/zethropol-zci-chat.svg
+    data/orbit.png
+    data/auron.png
+    data/amber.png
+    data/nova.png
+    data/caelum.png
+    data/tharion.png
+    data/veyra.png
+)
+
 qt_add_resources(zci-chat "zci_chat_icons"
     PREFIX "/icons"
     BASE "data"
     FILES
-        data/zethropol-zci-chat.svg
-        data/orbit.png
+        ${ZCI_CHARACTER_ASSETS}
 )
 
 install(TARGETS zci-chat
@@ -94,7 +104,7 @@ if(BUILD_TESTING)
         PREFIX "/icons"
         BASE "data"
         FILES
-            data/orbit.png
+            ${ZCI_CHARACTER_ASSETS}
     )
     add_test(NAME zci_chat_qml_test COMMAND zci_chat_qml_test)
     set_tests_properties(zci_chat_qml_test PROPERTIES

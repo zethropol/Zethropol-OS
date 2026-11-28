@@ -6,11 +6,11 @@ Controls.ApplicationWindow {
     id: win
     objectName: "zciChatMainWindow"
     visible: true
-    width: 1240
-    height: 760
-    minimumWidth: 920
-    minimumHeight: 580
-    title: "Zethropol ZCI · ANCHA Orbit"
+    width: 1280
+    height: 780
+    minimumWidth: 960
+    minimumHeight: 600
+    title: "Zethropol ZCI · " + currentCharacter.name
     color: "#060b16"
 
     readonly property bool bridgeReady: Boolean(typeof ChatBridge !== "undefined" && ChatBridge !== null)
@@ -19,8 +19,122 @@ Controls.ApplicationWindow {
     readonly property bool isActiveRuntime: Boolean(win.bridgeReady && ChatBridge.runtimeState === "Active")
     property bool sidebarExpanded: true
 
-    readonly property color accentPrimary: hasError ? "#f87171" : (isThinking ? "#a855f7" : "#00e5ff")
-    readonly property color accentSecondary: hasError ? "#fb923c" : (isThinking ? "#38bdf8" : "#3b82f6")
+    // Initial ZCI roster (7 characters). Sylvaris, Vaelor, and Veylira remain hidden until their story arcs.
+    readonly property var characterRoster: [
+        {
+            id: "orbit",
+            name: "Orbit",
+            role: "Arayüz · İletişim",
+            fullRole: "Arayüz, İletişim ve Sistem Durumu",
+            accent: "#00e5ff",
+            secondary: "#3b82f6",
+            portrait: "qrc:/icons/orbit.png",
+            framedCard: false,
+            greeting: "Merhaba! Ben Orbit — Zethropol OS yerel ZCI yol arkadaşı.
+Tamamen yerel ve şifreli (0600) çalışıyorum; sistem durumu, mimari veya fikirlerini konuşabiliriz."
+        },
+        {
+            id: "auron",
+            name: "Auron",
+            role: "İç Güvenlik",
+            fullRole: "İç Güvenlik Lideri · Birinci Ekip",
+            accent: "#38bdf8",
+            secondary: "#2563eb",
+            portrait: "qrc:/icons/auron.png",
+            framedCard: false,
+            greeting: "Merhaba, ben Auron.
+Yerel ve şifreli ZCI oturumunda yanındayım; bana sistemini, kodlarını veya fikirlerini sorabilirsin."
+        },
+        {
+            id: "amber",
+            name: "Amber",
+            role: "Görsel · Analiz",
+            fullRole: "Görsel Model, Analiz ve Koordinasyon",
+            accent: "#60a5fa",
+            secondary: "#0ea5e9",
+            portrait: "qrc:/icons/amber.png",
+            framedCard: true,
+            greeting: "Merhaba, ben Amber.
+Veri analizi, tasarım planlaması ve günlük çalışmalarında sana eşlik etmeye hazırım."
+        },
+        {
+            id: "nova",
+            name: "Nova",
+            role: "Güncelleme · Hata",
+            fullRole: "Güncellemeler ve Hata Bildirimi Takibi",
+            accent: "#22d3ee",
+            secondary: "#6366f1",
+            portrait: "qrc:/icons/nova.png",
+            framedCard: false,
+            greeting: "Selam! Ben Nova.
+Sistem kontrolleri, günlükler ve teknik sorularında yardımcı olmak için buradayım."
+        },
+        {
+            id: "caelum",
+            name: "Caelum",
+            role: "Dış Güvenlik",
+            fullRole: "Dış Güvenlik Duvarı Lideri",
+            accent: "#818cf8",
+            secondary: "#38bdf8",
+            portrait: "qrc:/icons/caelum.png",
+            framedCard: false,
+            greeting: "Merhaba, ben Caelum.
+İzole ve güvenli yerel ZCI ortamında her türlü teknik veya günlük konuyu konuşabiliriz."
+        },
+        {
+            id: "tharion",
+            name: "Tharion",
+            role: "Aktif Savunma",
+            fullRole: "Dış Güvenlik · Güçlü Karşı Koyma",
+            accent: "#38bdf8",
+            secondary: "#1d4ed8",
+            portrait: "qrc:/icons/tharion.png",
+            framedCard: false,
+            greeting: "Merhaba, ben Tharion.
+Tamamen yerel ve koruma altındaki bu oturumda görevini veya sorunu paylaşabilirsin."
+        },
+        {
+            id: "veyra",
+            name: "Veyra",
+            role: "Taktik Destek",
+            fullRole: "Dış Savunma · Taktik Destek",
+            accent: "#7dd3fc",
+            secondary: "#0284c7",
+            portrait: "qrc:/icons/veyra.png",
+            framedCard: false,
+            greeting: "Merhaba, ben Veyra.
+Planlama, adım adım yol haritası ve analiz çalışmalarında yanındayım."
+        }
+    ]
+
+    property string fallbackCharacterId: "orbit"
+    readonly property string activeCharacterId: win.bridgeReady ? ChatBridge.activeCharacterId : fallbackCharacterId
+
+    function selectCharacter(charId) {
+        for (var i = 0; i < characterRoster.length; i++) {
+            if (characterRoster[i].id === charId) {
+                fallbackCharacterId = charId
+                if (win.bridgeReady) {
+                    return ChatBridge.selectCharacter(charId)
+                }
+                return true
+            }
+        }
+        return false
+    }
+
+    readonly property var currentCharacter: {
+        for (var i = 0; i < characterRoster.length; i++) {
+            if (characterRoster[i].id === activeCharacterId) {
+                return characterRoster[i]
+            }
+        }
+        return characterRoster[0]
+    }
+
+    readonly property color characterColor: currentCharacter.accent
+    readonly property color accentPrimary: hasError ? "#f87171" : (isThinking ? "#a855f7" : characterColor)
+    readonly property color accentSecondary: hasError ? "#fb923c" : (isThinking ? "#38bdf8" : currentCharacter.secondary)
 
     Rectangle {
         anchors.fill: parent
@@ -32,7 +146,7 @@ Controls.ApplicationWindow {
             anchors.right: parent.right
             height: 260
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(0, 229 / 255, 1.0, 0.12) }
+                GradientStop { position: 0.0; color: Qt.rgba(win.characterColor.r, win.characterColor.g, win.characterColor.b, 0.14) }
                 GradientStop { position: 0.5; color: Qt.rgba(59 / 255, 130 / 255, 246 / 255, 0.06) }
                 GradientStop { position: 1.0; color: "transparent" }
             }
@@ -75,7 +189,7 @@ Controls.ApplicationWindow {
             radius: 14
             color: Qt.rgba(10 / 255, 18 / 255, 34 / 255, 0.88)
             border.width: 1
-            border.color: Qt.rgba(0, 229 / 255, 1.0, 0.25)
+            border.color: Qt.rgba(win.characterColor.r, win.characterColor.g, win.characterColor.b, 0.28)
 
             RowLayout {
                 anchors.fill: parent
@@ -84,6 +198,7 @@ Controls.ApplicationWindow {
                 spacing: 10
 
                 Controls.Button {
+                    id: toggleSidebarBtn
                     objectName: "toggleSidebarButton"
                     implicitWidth: 34
                     implicitHeight: 34
@@ -91,12 +206,12 @@ Controls.ApplicationWindow {
                     onClicked: win.sidebarExpanded = !win.sidebarExpanded
                     background: Rectangle {
                         radius: 9
-                        color: parent.hovered ? Qt.rgba(0, 229 / 255, 1.0, 0.20) : Qt.rgba(15 / 255, 28 / 255, 50 / 255, 0.8)
+                        color: toggleSidebarBtn.hovered ? Qt.rgba(0, 229 / 255, 1.0, 0.20) : Qt.rgba(15 / 255, 28 / 255, 50 / 255, 0.8)
                         border.width: 1
                         border.color: Qt.rgba(0, 229 / 255, 1.0, 0.30)
                     }
                     contentItem: Controls.Label {
-                        text: parent.text
+                        text: toggleSidebarBtn.text
                         color: "#7dd3fc"
                         font.pixelSize: 14
                         font.bold: true
@@ -116,7 +231,7 @@ Controls.ApplicationWindow {
                     spacing: 1
                     Controls.Label {
                         objectName: "appTitleLabel"
-                        text: "ZETHROPOL ZCI · ORBIT"
+                        text: "ZETHROPOL ZCI · " + win.currentCharacter.name.toUpperCase()
                         color: "#f8fafc"
                         font.pixelSize: 15
                         font.bold: true
@@ -124,7 +239,7 @@ Controls.ApplicationWindow {
                     }
                     Controls.Label {
                         objectName: "statusBannerLabel"
-                        text: win.bridgeReady ? ChatBridge.statusBanner : "Yerel D-Bus bağlantısı bekleniyor"
+                        text: win.bridgeReady ? ChatBridge.statusBanner : "Zethropol Core Intelligence"
                         color: "#94a3b8"
                         font.pixelSize: 10
                         elide: Text.ElideRight
@@ -211,7 +326,7 @@ Controls.ApplicationWindow {
             Rectangle {
                 objectName: "chatSidebar"
                 visible: win.sidebarExpanded
-                Layout.preferredWidth: win.sidebarExpanded ? 230 : 0
+                Layout.preferredWidth: win.sidebarExpanded ? 225 : 0
                 Layout.fillHeight: true
                 radius: 14
                 color: Qt.rgba(10 / 255, 18 / 255, 34 / 255, 0.84)
@@ -228,7 +343,7 @@ Controls.ApplicationWindow {
                         objectName: "newSessionButton"
                         Layout.fillWidth: true
                         implicitHeight: 36
-                        text: "+ Yeni Yörünge Sohbeti"
+                        text: "+ Yeni ZCI Sohbeti"
                         onClicked: {
                             if (win.bridgeReady) {
                                 ChatBridge.createSession("Yeni ZCI Sohbeti")
@@ -243,7 +358,7 @@ Controls.ApplicationWindow {
                             }
                         }
                         contentItem: Controls.Label {
-                            text: parent.text
+                            text: newSessionBtn.text
                             color: "#ffffff"
                             font.bold: true
                             font.pixelSize: 11
@@ -253,7 +368,7 @@ Controls.ApplicationWindow {
                     }
 
                     Controls.Label {
-                        text: "OTURUMLLAR"
+                        text: "OTURUMLAR"
                         color: "#64748b"
                         font.pixelSize: 10
                         font.bold: true
@@ -271,7 +386,7 @@ Controls.ApplicationWindow {
                         delegate: Rectangle {
                             required property var modelData
                             readonly property bool selected: win.bridgeReady && ChatBridge.activeSessionId === modelData.session_id
-                            width: ListView.view ? ListView.view.width : 208
+                            width: ListView.view ? ListView.view.width : 204
                             height: 44
                             radius: 9
                             color: selected ? Qt.rgba(0, 229 / 255, 1.0, 0.14) : Qt.rgba(15 / 255, 26 / 255, 46 / 255, 0.55)
@@ -380,6 +495,7 @@ Controls.ApplicationWindow {
                     }
 
                     Controls.Button {
+                        id: clearHistBtn
                         objectName: "clearHistoryButton"
                         Layout.fillWidth: true
                         implicitHeight: 32
@@ -391,12 +507,12 @@ Controls.ApplicationWindow {
                         }
                         background: Rectangle {
                             radius: 9
-                            color: parent.hovered ? Qt.rgba(239 / 255, 68 / 255, 68 / 255, 0.26) : Qt.rgba(239 / 255, 68 / 255, 68 / 255, 0.14)
+                            color: clearHistBtn.hovered ? Qt.rgba(239 / 255, 68 / 255, 68 / 255, 0.26) : Qt.rgba(239 / 255, 68 / 255, 68 / 255, 0.14)
                             border.width: 1
                             border.color: Qt.rgba(248 / 255, 113 / 255, 113 / 255, 0.38)
                         }
                         contentItem: Controls.Label {
-                            text: parent.text
+                            text: clearHistBtn.text
                             color: "#fecaca"
                             font.pixelSize: 11
                             font.bold: true
@@ -449,6 +565,7 @@ Controls.ApplicationWindow {
                             }
 
                             Controls.Button {
+                                id: dismissErrBtn
                                 objectName: "dismissErrorButton"
                                 implicitHeight: 24
                                 text: "Kapat"
@@ -462,7 +579,7 @@ Controls.ApplicationWindow {
                                     color: Qt.rgba(239 / 255, 68 / 255, 68 / 255, 0.28)
                                 }
                                 contentItem: Controls.Label {
-                                    text: parent.text
+                                    text: dismissErrBtn.text
                                     color: "#fee2e2"
                                     font.pixelSize: 10
                                     font.bold: true
@@ -500,7 +617,7 @@ Controls.ApplicationWindow {
                             Controls.Label {
                                 objectName: "sendingStatusLabel"
                                 Layout.fillWidth: true
-                                text: (win.bridgeReady && ChatBridge.sendingStatusText.length > 0) ? ChatBridge.sendingStatusText : "Orbit yerel model üzerinde yanıt hazırlıyor..."
+                                text: (win.bridgeReady && ChatBridge.sendingStatusText.length > 0) ? ChatBridge.sendingStatusText : (win.currentCharacter.name + " yerel model üzerinde yanıt hazırlıyor...")
                                 color: "#e9d5ff"
                                 font.pixelSize: 11
                                 font.bold: true
@@ -539,7 +656,7 @@ Controls.ApplicationWindow {
                                 radius: 13
                                 color: isNotice ? Qt.rgba(239 / 255, 68 / 255, 68 / 255, 0.18) : (isUser ? Qt.rgba(0, 184 / 255, 212 / 255, 0.18) : Qt.rgba(6 / 255, 12 / 255, 24 / 255, 0.90))
                                 border.width: 1
-                                border.color: isNotice ? Qt.rgba(248 / 255, 113 / 255, 113 / 255, 0.50) : (isUser ? Qt.rgba(0, 229 / 255, 1.0, 0.42) : Qt.rgba(56 / 255, 189 / 255, 248 / 255, 0.20))
+                                border.color: isNotice ? Qt.rgba(248 / 255, 113 / 255, 113 / 255, 0.50) : (isUser ? Qt.rgba(0, 229 / 255, 1.0, 0.42) : Qt.rgba(win.characterColor.r, win.characterColor.g, win.characterColor.b, 0.28))
 
                                 ColumnLayout {
                                     id: msgCol
@@ -554,11 +671,11 @@ Controls.ApplicationWindow {
                                             width: 6
                                             height: 6
                                             radius: 3
-                                            color: isNotice ? "#f87171" : (isUser ? "#00e5ff" : "#38bdf8")
+                                            color: isNotice ? "#f87171" : (isUser ? "#00e5ff" : win.characterColor)
                                         }
                                         Controls.Label {
-                                            text: isNotice ? (modelData.title || "Uyarı / Engel") : (isUser ? "Sen" : "Orbit · ZCI")
-                                            color: isNotice ? "#fca5a5" : (isUser ? "#67e8f9" : "#7dd3fc")
+                                            text: isNotice ? (modelData.title || "Uyarı / Engel") : (isUser ? "Sen" : (win.currentCharacter.name + " · ZCI"))
+                                            color: isNotice ? "#fca5a5" : (isUser ? "#67e8f9" : win.characterColor)
                                             font.pixelSize: 10
                                             font.bold: true
                                         }
@@ -583,14 +700,15 @@ Controls.ApplicationWindow {
                         }
 
                         Controls.Label {
+                            objectName: "emptyStateGreetingLabel"
                             anchors.centerIn: parent
                             visible: messagesView.count === 0
-                            width: Math.min(parent.width - 36, 420)
+                            width: Math.min(parent.width - 36, 440)
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.WordWrap
-                            color: "#7c91ab"
+                            color: "#8fa6c2"
                             font.pixelSize: 13
-                            text: "Merhaba! Ben Orbit — Zethropol OS'un yerel ZCI yol arkadaşı.\nTamamen yerel ve şifreli (0600) çalışıyorum; bana kodlama, sistem mimarisi veya günlük fikirlerini sorabilirsin."
+                            text: win.currentCharacter.greeting
                         }
                     }
 
@@ -603,7 +721,7 @@ Controls.ApplicationWindow {
                             objectName: "promptInputField"
                             Layout.fillWidth: true
                             implicitHeight: 42
-                            placeholderText: "Orbit'e bir mesaj yazın..."
+                            placeholderText: win.currentCharacter.name + " birimine bir mesaj yazın..."
                             color: "#f8fafc"
                             placeholderTextColor: "#64748b"
                             font.pixelSize: 13
@@ -612,7 +730,7 @@ Controls.ApplicationWindow {
                                 radius: 11
                                 color: Qt.rgba(6 / 255, 11 / 255, 22 / 255, 0.94)
                                 border.width: 1
-                                border.color: promptInput.activeFocus ? "#00e5ff" : Qt.rgba(56 / 255, 189 / 255, 248 / 255, 0.25)
+                                border.color: promptInput.activeFocus ? win.characterColor : Qt.rgba(56 / 255, 189 / 255, 248 / 255, 0.25)
                             }
                             onAccepted: {
                                 if (win.bridgeReady && !ChatBridge.isSending && text.trim().length > 0) {
@@ -641,13 +759,13 @@ Controls.ApplicationWindow {
                                 radius: 11
                                 gradient: Gradient {
                                     orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: sendBtn.enabled ? (sendBtn.hovered ? "#00e5ff" : "#0284c7") : "#1e293b" }
+                                    GradientStop { position: 0.0; color: sendBtn.enabled ? (sendBtn.hovered ? win.characterColor : "#0284c7") : "#1e293b" }
                                     GradientStop { position: 1.0; color: sendBtn.enabled ? (sendBtn.hovered ? "#38bdf8" : "#2563eb") : "#1e293b" }
                                 }
                             }
                             contentItem: Controls.Label {
-                                text: parent.text
-                                color: parent.enabled ? "#ffffff" : "#64748b"
+                                text: sendBtn.text
+                                color: sendBtn.enabled ? "#ffffff" : "#64748b"
                                 font.pixelSize: 12
                                 font.bold: true
                                 horizontalAlignment: Text.AlignHCenter
@@ -659,14 +777,14 @@ Controls.ApplicationWindow {
             }
 
             Rectangle {
-                id: orbitStagePane
-                objectName: "anchaOrbitStagePane"
-                Layout.preferredWidth: 320
+                id: characterStagePane
+                objectName: "anchaCharacterStagePane"
+                Layout.preferredWidth: 344
                 Layout.fillHeight: true
                 radius: 14
-                color: Qt.rgba(8 / 255, 15 / 255, 30 / 255, 0.90)
+                color: Qt.rgba(8 / 255, 15 / 255, 30 / 255, 0.92)
                 border.width: 1
-                border.color: Qt.rgba(win.accentPrimary.r, win.accentPrimary.g, win.accentPrimary.b, 0.35)
+                border.color: Qt.rgba(win.accentPrimary.r, win.accentPrimary.g, win.accentPrimary.b, 0.36)
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -676,9 +794,10 @@ Controls.ApplicationWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         Controls.Label {
-                            text: "ANCHA STAGE µ ORBIT"
-                            color: "#7dd3fc"
-                            font.pixelSize: 10
+                            objectName: "activeCharacterStageName"
+                            text: "ZCI · " + win.currentCharacter.name.toUpperCase()
+                            color: win.characterColor
+                            font.pixelSize: 11
                             font.bold: true
                             font.letterSpacing: 1.1
                         }
@@ -693,7 +812,7 @@ Controls.ApplicationWindow {
 
                             Controls.Label {
                                 id: stageStateLbl
-                                objectName: "orbitMoodLabel"
+                                objectName: "characterMoodLabel"
                                 anchors.centerIn: parent
                                 text: win.hasError ? "UYARI" : (win.isThinking ? "ANALİZ" : (win.isActiveRuntime ? "AKTİF" : "HAZIR"))
                                 color: win.accentPrimary
@@ -710,12 +829,11 @@ Controls.ApplicationWindow {
 
                         property real orbitPhase: 0.0
                         property real hoverOffset: 0.0
-                        property real pulseScale: 1.0
 
                         NumberAnimation on orbitPhase {
                             from: 0
                             to: Math.PI * 2
-                            duration: win.isThinking ? 3200 : 11000
+                            duration: win.isThinking ? 3400 : 12000
                             loops: Animation.Infinite
                             running: true
                         }
@@ -723,15 +841,8 @@ Controls.ApplicationWindow {
                         SequentialAnimation on hoverOffset {
                             loops: Animation.Infinite
                             running: true
-                            NumberAnimation { from: -6; to: 6; duration: win.isThinking ? 1100 : 2400; easing.type: Easing.InOutSine }
-                            NumberAnimation { from: 6; to: -6; duration: win.isThinking ? 1100 : 2400; easing.type: Easing.InOutSine }
-                        }
-
-                        SequentialAnimation on pulseScale {
-                            loops: Animation.Infinite
-                            running: true
-                            NumberAnimation { from: 0.96; to: 1.05; duration: win.isThinking ? 900 : 2200; easing.type: Easing.InOutSine }
-                            NumberAnimation { from: 1.05; to: 0.96; duration: win.isThinking ? 900 : 2200; easing.type: Easing.InOutSine }
+                            NumberAnimation { from: -4; to: 4; duration: win.isThinking ? 1200 : 2600; easing.type: Easing.InOutSine }
+                            NumberAnimation { from: 4; to: -4; duration: win.isThinking ? 1200 : 2600; easing.type: Easing.InOutSine }
                         }
 
                         onOrbitPhaseChanged: orbitalRingCanvas.requestPaint()
@@ -744,16 +855,16 @@ Controls.ApplicationWindow {
                                 var ctx = getContext("2d")
                                 ctx.clearRect(0, 0, width, height)
                                 var cx = width * 0.5
-                                var cy = height * 0.47
-                                var baseR = Math.min(width, height) * 0.37
+                                var cy = height * 0.49
+                                var baseR = Math.min(width, height) * 0.38
 
-                                var grad = ctx.createRadialGradient(cx, cy, baseR * 0.1, cx, cy, baseR * 1.25)
+                                var grad = ctx.createRadialGradient(cx, cy, baseR * 0.08, cx, cy, baseR * 1.25)
                                 if (win.hasError) {
                                     grad.addColorStop(0, "rgba(248, 113, 113, 0.24)")
                                 } else if (win.isThinking) {
                                     grad.addColorStop(0, "rgba(168, 85, 247, 0.28)")
                                 } else {
-                                    grad.addColorStop(0, "rgba(0, 229, 255, 0.22)")
+                                    grad.addColorStop(0, "rgba(0, 229, 255, 0.20)")
                                 }
                                 grad.addColorStop(1, "rgba(6, 11, 22, 0.0)")
                                 ctx.fillStyle = grad
@@ -764,136 +875,139 @@ Controls.ApplicationWindow {
                                 ctx.save()
                                 ctx.translate(cx, cy)
                                 ctx.rotate(stageViewport.orbitPhase)
-                                ctx.strokeStyle = win.isThinking ? "rgba(192, 132, 252, 0.45)" : "rgba(0, 229, 255, 0.34)"
-                                ctx.lineWidth = 1.5
+                                ctx.strokeStyle = win.isThinking ? "rgba(192, 132, 252, 0.42)" : "rgba(0, 229, 255, 0.28)"
+                                ctx.lineWidth = 1.4
                                 ctx.setLineDash([10, 8])
                                 ctx.beginPath()
-                                ctx.arc(0, 0, baseR * 1.06, 0, Math.PI * 2)
+                                ctx.arc(0, 0, baseR * 1.08, 0, Math.PI * 2)
                                 ctx.stroke()
                                 ctx.restore()
 
-                                ctx.save()
-                                ctx.translate(cx, cy)
-                                ctx.rotate(-0.32)
-                                ctx.strokeStyle = win.isThinking ? "rgba(56, 189, 248, 0.55)" : "rgba(56, 189, 248, 0.32)"
-                                ctx.lineWidth = 1.4
+                                var floorY = height * 0.92
+                                ctx.strokeStyle = "rgba(0, 229, 255, 0.35)"
+                                ctx.lineWidth = 1.5
                                 ctx.beginPath()
-                                ctx.ellipse(-baseR * 1.16, -baseR * 0.36, baseR * 2.32, baseR * 0.72)
-                                ctx.stroke()
-
-                                var satX = Math.cos(stageViewport.orbitPhase * 2) * baseR * 1.16
-                                var satY = Math.sin(stageViewport.orbitPhase * 2) * baseR * 0.36
-                                ctx.fillStyle = win.isThinking ? "#e879f9" : "#00e5ff"
-                                ctx.beginPath()
-                                ctx.arc(satX, satY, 4.2, 0, Math.PI * 2)
-                                ctx.fill()
-                                ctx.restore()
-
-                                var floorY = height * 0.87
-                                ctx.strokeStyle = "rgba(0, 229, 255, 0.38)"
-                                ctx.lineWidth = 1.6
-                                ctx.beginPath()
-                                ctx.ellipse(cx - baseR * 0.72, floorY - 12, baseR * 1.44, 24)
-                                ctx.stroke()
-
-                                ctx.strokeStyle = "rgba(56, 189, 248, 0.20)"
-                                ctx.lineWidth = 1.0
-                                ctx.beginPath()
-                                ctx.ellipse(cx - baseR * 0.95, floorY - 16, baseR * 1.90, 32)
+                                ctx.ellipse(cx - baseR * 0.72, floorY - 10, baseR * 1.44, 20)
                                 ctx.stroke()
                             }
                         }
 
-                        Item {
-                            id: orbitAvatarWrapper
-                            width: Math.min(stageViewport.width * 0.82, 245)
-                            height: Math.min(stageViewport.height * 0.76, 265)
+                        Rectangle {
+                            id: portraitContainer
+                            width: win.currentCharacter.framedCard ? Math.min(stageViewport.width * 0.84, 250) : Math.min(stageViewport.width * 0.92, 296)
+                            height: win.currentCharacter.framedCard ? Math.min(stageViewport.height * 0.88, 360) : Math.min(stageViewport.height * 0.92, 390)
                             anchors.horizontalCenter: parent.horizontalCenter
-                            y: (stageViewport.height - height) * 0.44 + stageViewport.hoverOffset
-                            scale: stageViewport.pulseScale
+                            y: (stageViewport.height - height) * 0.46 + stageViewport.hoverOffset
+                            radius: win.currentCharacter.framedCard ? 16 : 0
+                            clip: win.currentCharacter.framedCard
+                            color: "transparent"
+                            border.width: win.currentCharacter.framedCard ? 1 : 0
+                            border.color: Qt.rgba(win.characterColor.r, win.characterColor.g, win.characterColor.b, 0.45)
 
                             Image {
-                                id: orbitCaracterImage
-                                objectName: "orbitCharacterImage"
+                                id: activeCharacterImage
+                                objectName: "activeCharacterImage"
                                 anchors.fill: parent
-                                source: "qrc:/icons/orbit.png"
-                                fillMode: Image.PreserveAspectFit
+                                source: win.currentCharacter.portrait
+                                fillMode: win.currentCharacter.framedCard ? Image.PreserveAspectCrop : Image.PreserveAspectFit
                                 smooth: true
                                 mipmap: true
-                            }
-
-                            Rectangle {
-                                visible: win.isThinking
-                                width: parent.width * 0.34
-                                height: 4
-                                radius: 2
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                y: parent.height * 0.38
-                                color: "#e879f9"
-                                opacity: 0.85
                             }
                         }
                     }
 
                     Rectangle {
+                        objectName: "characterSelectorPanel"
                         Layout.fillWidth: true
-                        implicitHeight: anchaCol.implicitHeight + 14
-                        radius: 10
-                        color: Qt.rgba(6 / 255, 11 / 255, 22 / 255, 0.82)
+                        implicitHeight: selectorCol.implicitHeight + 14
+                        radius: 11
+                        color: Qt.rgba(6 / 255, 11 / 255, 22 / 255, 0.88)
                         border.width: 1
-                        border.color: Qt.rgba(56 / 255, 189 / 255, 248 / 255, 0.18)
+                        border.color: Qt.rgba(56 / 255, 189 / 255, 248 / 255, 0.22)
 
                         ColumnLayout {
-                            id: anchaCol
+                            id: selectorCol
                             anchors.fill: parent
                             anchors.margins: 8
-                            spacing: 4
+                            spacing: 6
 
                             RowLayout {
                                 Layout.fillWidth: true
                                 Controls.Label {
-                                    text: "ZCI Çekirdek"
-                                    color: "#94a3b8"
-                                    font.pixelSize: 10
+                                    text: "ZCI KARAKTER SEÇİMİ (7/7 AKTİF)"
+                                    color: "#7dd3fc"
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                    font.letterSpacing: 0.9
                                 }
                                 Item { Layout.fillWidth: true }
                                 Controls.Label {
                                     text: win.bridgeReady ? ChatBridge.activeModelId : "gemma4-e4b"
-                                    color: "#67e8f9"
-                                    font.pixelSize: 10
-                                    font.bold: true
+                                    color: "#64748b"
+                                    font.pixelSize: 9
                                 }
                             }
 
-                            RowLayout {
+                            GridLayout {
                                 Layout.fillWidth: true
-                                Controls.Label {
-                                    text: "ZEPICA Görsel"
-                                    color: "#94a3b8"
-                                    font.pixelSize: 10
-                                }
-                                Item { Layout.fillWidth: true }
-                                Controls.Label {
-                                    text: "Orbit v0.1 · Sahne Aktif"
-                                    color: "#7dd3fc"
-                                    font.pixelSize: 10
-                                    font.bold: true
-                                }
-                            }
+                                columns: 4
+                                columnSpacing: 5
+                                rowSpacing: 5
 
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Controls.Label {
-                                    text: "ZETONE Ses"
-                                    color: "#94a3b8"
-                                    font.pixelSize: 10
-                                }
-                                Item { Layout.fillWidth: true }
-                                Controls.Label {
-                                    text: "Yol Haritasında"
-                                    color: "#a78bfa"
-                                    font.pixelSize: 10
-                                    font.bold: true
+                                Repeater {
+                                    model: win.characterRoster
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        readonly property bool isSelected: win.activeCharacterId === modelData.id
+                                        objectName: "characterCard_" + modelData.id
+                                        Layout.fillWidth: true
+                                        implicitHeight: 54
+                                        radius: 8
+                                        color: isSelected ? Qt.rgba(0, 229 / 255, 1.0, 0.18) : Qt.rgba(14 / 255, 24 / 255, 44 / 255, 0.72)
+                                        border.width: isSelected ? 1.5 : 1
+                                        border.color: isSelected ? modelData.accent : Qt.rgba(148 / 255, 185 / 255, 255 / 255, 0.16)
+
+                                        ColumnLayout {
+                                            anchors.fill: parent
+                                            anchors.margins: 4
+                                            spacing: 2
+
+                                            Rectangle {
+                                                Layout.alignment: Qt.AlignHCenter
+                                                width: 26
+                                                height: 26
+                                                radius: 13
+                                                clip: true
+                                                color: "#091224"
+                                                border.width: 1
+                                                border.color: isSelected ? modelData.accent : Qt.rgba(56 / 255, 189 / 255, 248 / 255, 0.25)
+
+                                                Image {
+                                                    anchors.fill: parent
+                                                    source: modelData.portrait
+                                                    fillMode: Image.PreserveAspectCrop
+                                                    verticalAlignment: Image.AlignTop
+                                                    smooth: true
+                                                }
+                                            }
+
+                                            Controls.Label {
+                                                Layout.fillWidth: true
+                                                horizontalAlignment: Text.AlignHCenter
+                                                text: modelData.name
+                                                color: isSelected ? "#ffffff" : "#cbd5e1"
+                                                font.pixelSize: 9
+                                                font.bold: isSelected
+                                                elide: Text.ElideRight
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: win.selectCharacter(modelData.id)
+                                        }
+                                    }
                                 }
                             }
                         }

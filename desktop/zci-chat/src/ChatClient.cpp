@@ -1,3 +1,5 @@
+#include <QSettings>
+#include <QSet>
 #include "ChatClient.h"
 
 #include <QDBusArgument>
@@ -16,7 +18,17 @@ namespace zethropol::chat {
 
 ChatClient::ChatClient(QObject *parent)
     : QObject(parent)
-{}
+{
+    QSettings settings(QStringLiteral("Zethropol"), QStringLiteral("zci-chat"));
+    const QString savedChar = settings.value(QStringLiteral("character/active_id"), QStringLiteral("orbit")).toString().trimmed().toLower();
+    static const QSet<QString> kInitialRoster = {
+        QStringLiteral("orbit"), QStringLiteral("auron"), QStringLiteral("amber"),
+        QStringLiteral("nova"), QStringLiteral("caelum"), QStringLiteral("tharion"), QStringLiteral("veyra")
+    };
+    if (kInitialRoster.contains(savedChar)) {
+        m_activeCharacterId = savedChar;
+    }
+}
 
 ChatClient::~ChatClient()
 {
@@ -645,4 +657,24 @@ void ChatClient::simulateSendingStateForTest(bool sending, const QString &errorB
     }
 }
 
-} // namespace zethropol::chat
+
+bool ChatClient::selectCharacter(const QString &characterId)
+{
+    const QString normalized = characterId.trimmed().toLower();
+    static const QSet<QString> kInitialRoster = {
+        QStringLiteral("orbit"), QStringLiteral("auron"), QStringLiteral("amber"),
+        QStringLiteral("nova"), QStringLiteral("caelum"), QStringLiteral("tharion"), QStringLiteral("veyra")
+    };
+    if (!kInitialRoster.contains(normalized)) {
+        return false;
+    }
+    if (m_activeCharacterId != normalized) {
+        m_activeCharacterId = normalized;
+        QSettings settings(QStringLiteral("Zethropol"), QStringLiteral("zci-chat"));
+        settings.setValue(QStringLiteral("character/active_id"), m_activeCharacterId);
+        emit characterChanged();
+    }
+    return true;
+}
+
+}
