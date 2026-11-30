@@ -1,7 +1,7 @@
 pkgbase = zethropol-weather
 	pkgdesc = Zethropol OS Plasma 6 weather plasmoid with Turkish il/ilçe search, 3/5/7-day forecast, and adjustable glass opacity
 	pkgver = 0.1.0
-	pkgrel = 3
+	pkgrel = 4
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -14,7 +14,7 @@ pkgbase = zethropol-weather
 	depends = libplasma
 	depends = kirigami
 	depends = kpackage
-	source = zethropol-weather-0.1.0-3-src.tar.gz
-	sha256sums = 1b0173db79b33c5fbddc77b1f89ac1087f844d382ac1ff82dfb455850d9166e3
+	source = zethropol-weather-0.1.0-4-src.tar.gz
+	sha256sums = 8de03fd23103fe3bde8a497da598b2e70559c7654832ba7b7eddf1c788299c37
 
 pkgname = zethropol-weather
