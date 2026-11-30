@@ -17,7 +17,25 @@ Rectangle {
     border.width: 2
     border.color: "#7C4DFF"
 
-    readonly property var dayNames: ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"]
+    readonly property var dayNames: ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]
+    property string defaultDate: ""
+    readonly property bool isReminder: kindBox.currentIndex === 1
+    property bool syncing: false
+
+    function pad(n) { return (n < 10 ? "0" : "") + n }
+    function setDateText(t) {
+        syncing = true
+        dateField.text = t
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t)
+        if (m) { yearSpin.value = +m[1]; monthSpin.value = +m[2]; daySpin.value = +m[3] }
+        syncing = false
+    }
+    function spinsChanged() {
+        if (syncing) return
+        syncing = true
+        dateField.text = yearSpin.value + "-" + pad(monthSpin.value) + "-" + pad(daySpin.value)
+        syncing = false
+    }
 
     function load(it) {
         item = it
@@ -25,7 +43,8 @@ Rectangle {
         titleField.text = it.title
         hourSpin.value = it.hour
         minSpin.value = it.minute
-        dateField.text = it.date || ""
+        noteField.text = it.note || ""
+        setDateText(it.date || defaultDate)
         enabledSwitch.checked = it.enabled
         for (var i = 0; i < 7; ++i)
             dayRepeater.itemAt(i).checked = (it.days || []).indexOf(i) >= 0
@@ -44,13 +63,14 @@ Rectangle {
         r.enabled = enabledSwitch.checked
         r.days = kind === "alarm" ? days : []
         r.date = kind === "reminder" ? dateField.text.trim() : ""
+        r.note = kind === "reminder" ? noteField.text.trim() : ""
         r.snoozeUntil = 0
         r.lastFired = ""
         return r
     }
 
-    readonly property bool dateValid: kindBox.currentIndex === 0
-        || /^\d{4}-\d{2}-\d{2}$/.test(dateField.text.trim())
+    readonly property bool dateValid: !isReminder || (/^\d{4}-\d{2}-\d{2}$/.test(dateField.text.trim())
+        && !isNaN(new Date(dateField.text.trim() + "T00:00:00").getTime()))
 
     MouseArea { anchors.fill: parent }   // arkadaki tıklamaları engelle
 
@@ -63,12 +83,15 @@ Rectangle {
             color: "#00E5FF"; font.bold: true; font.pixelSize: ed.unit * 1.1
         }
         RowLayout {
-            QQC2.ComboBox { id: kindBox; model: ["Alarm", "Hatırlatıcı"]; font.pixelSize: ed.unit * 0.9 }
+            QQC2.ComboBox {
+                id: kindBox; model: ["Alarm", "Hatırlatıcı"]; font.pixelSize: ed.unit * 0.9
+                onActivated: if (currentIndex === 1 && dateField.text === "") ed.setDateText(ed.defaultDate)
+            }
             QQC2.Switch { id: enabledSwitch; text: "Aktif"; checked: true }
         }
         QQC2.TextField {
             id: titleField; Layout.fillWidth: true
-            placeholderText: "Etiket / başlık / not"; font.pixelSize: ed.unit * 0.9
+            placeholderText: ed.isReminder ? "Başlık" : "Alarm etiketi"; font.pixelSize: ed.unit * 0.9
         }
         RowLayout {
             QQC2.SpinBox { id: hourSpin; from: 0; to: 23; editable: true; font.pixelSize: ed.unit * 0.9 }
@@ -77,12 +100,24 @@ Rectangle {
         }
         QQC2.TextField {
             id: dateField; Layout.fillWidth: true
-            visible: kindBox.currentIndex === 1
+            visible: ed.isReminder
             placeholderText: "Tarih (YYYY-AA-GG)"; font.pixelSize: ed.unit * 0.9
             color: ed.dateValid ? "#FFFFFF" : "#FF5252"
+            onTextEdited: ed.setDateText(text)
         }
         RowLayout {
-            visible: kindBox.currentIndex === 0
+            visible: ed.isReminder
+            QQC2.SpinBox { id: daySpin; from: 1; to: 31; editable: true; font.pixelSize: ed.unit * 0.8; onValueModified: ed.spinsChanged() }
+            QQC2.SpinBox { id: monthSpin; from: 1; to: 12; editable: true; font.pixelSize: ed.unit * 0.8; onValueModified: ed.spinsChanged() }
+            QQC2.SpinBox { id: yearSpin; from: 2000; to: 2100; editable: true; font.pixelSize: ed.unit * 0.8; onValueModified: ed.spinsChanged() }
+        }
+        QQC2.TextField {
+            id: noteField; Layout.fillWidth: true
+            visible: ed.isReminder
+            placeholderText: "Kısa not"; font.pixelSize: ed.unit * 0.9
+        }
+        RowLayout {
+            visible: !ed.isReminder
             spacing: 2
             Repeater {
                 id: dayRepeater
@@ -95,7 +130,7 @@ Rectangle {
             }
         }
         Text {
-            visible: kindBox.currentIndex === 0
+            visible: !ed.isReminder
             text: "Gün seçilmezse alarm tek seferliktir."
             color: "#8C9EFF"; font.pixelSize: ed.unit * 0.65
         }

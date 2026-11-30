@@ -18,4 +18,4 @@ zethropol-zci-runtime-0.1.0-3-x86_64.pkg.tar.zst packages/zethropol-zci-runtime/
 zethropol-zci-chat-0.1.0-3-x86_64.pkg.tar.zst packages/zethropol-zci-chat/zethropol-zci-chat-0.1.0-3-x86_64.pkg.tar.zst
 zethropol-zci-agent-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-zci-agent/zethropol-zci-agent-0.1.0-1-x86_64.pkg.tar.zst
 zethropol-market-widget-0.1.0-1-any.pkg.tar.zst packages/zethropol-market-widget/zethropol-market-widget-0.1.0-1-any.pkg.tar.zst
-zethropol-clock-widget-0.1.0-1-any.pkg.tar.zst packages/zethropol-clock-widget/zethropol-clock-widget-0.1.0-1-any.pkg.tar.zst
+zethropol-clock-widget-0.1.0-2-any.pkg.tar.zst packages/zethropol-clock-widget/zethropol-clock-widget-0.1.0-2-any.pkg.tar.zst

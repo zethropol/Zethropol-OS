@@ -131,12 +131,20 @@ PlasmoidItem {
         return items.filter(function(x) {
             return x.kind === "alarm" || x.date === selectedDate
         }).sort(function(a, b) {
-            return (a.kind === b.kind ? 0 : (a.kind === "alarm" ? -1 : 1))
+            return (a.kind === b.kind ? 0 : (a.kind === "reminder" ? -1 : 1))
                 || (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute)
         })
     }
     function hasReminder(key) {
         return items.some(function(x) { return x.kind === "reminder" && x.date === key })
+    }
+    function openEditor(kind) {
+        editor.defaultDate = selectedDate
+        editor.isNew = true
+        editor.load({ id: newId(), kind: kind, title: "", note: "", hour: now.getHours(),
+                      minute: now.getMinutes(), enabled: true, days: [],
+                      date: kind === "reminder" ? selectedDate : "", snoozeUntil: 0, lastFired: "" })
+        editor.visible = true
     }
     function shiftMonth(delta) {
         var d = new Date(viewYear, viewMonth + delta, 1)
@@ -237,8 +245,8 @@ PlasmoidItem {
                             width: Math.min(parent.width, parent.height) * 0.9; height: width
                             radius: width / 2
                             color: cell.isToday ? "#00E5FF" : (cell.isSelected ? "#337C4DFF" : "transparent")
-                            border.width: cell.isSelected ? 2 : 0
-                            border.color: "#7C4DFF"
+                            border.width: (cell.isSelected || root.hasReminder(cell.key)) ? 2 : 0
+                            border.color: cell.isSelected ? "#7C4DFF" : "#FF4081"
                         }
                         Text {
                             anchors.centerIn: parent
@@ -249,7 +257,7 @@ PlasmoidItem {
                         }
                         Rectangle {
                             visible: root.hasReminder(cell.key)
-                            width: view.unit * 0.3; height: width; radius: width / 2
+                            width: view.unit * 0.4; height: width; radius: width / 2
                             color: cell.isToday ? "#050818" : "#FF4081"
                             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
                         }
@@ -269,26 +277,25 @@ PlasmoidItem {
                 Layout.fillWidth: true
                 Text {
                     Layout.fillWidth: true
-                    text: root.selectedDate + " — kayıtlar"
+                    text: root.selectedDate + " — hatırlatıcılar ve alarmlar"
                     color: "#00E5FF"; font.bold: true; font.pixelSize: view.unit * 0.95
                     elide: Text.ElideRight
                 }
                 QQC2.Button {
-                    text: "＋ Ekle"; font.pixelSize: view.unit * 0.85
-                    onClicked: {
-                        editor.isNew = true
-                        editor.load({ id: root.newId(), kind: "alarm", title: "", hour: root.now.getHours(),
-                                      minute: root.now.getMinutes(), enabled: true, days: [],
-                                      date: root.selectedDate, snoozeUntil: 0, lastFired: "" })
-                        editor.visible = true
-                    }
+                    text: "＋ Alarm"; font.pixelSize: view.unit * 0.8
+                    onClicked: root.openEditor("alarm")
                 }
+            }
+            QQC2.Button {
+                Layout.fillWidth: true
+                text: "📌 Bu Güne Hatırlatıcı Ekle"; font.pixelSize: view.unit * 0.9
+                onClicked: root.openEditor("reminder")
             }
 
             // Kayıt listesi
             ListView {
                 Layout.fillWidth: true
-                Layout.preferredHeight: view.unit * 7
+                Layout.preferredHeight: view.unit * 6.5
                 Layout.fillHeight: false
                 clip: true
                 spacing: view.unit * 0.25
@@ -311,6 +318,7 @@ PlasmoidItem {
                         Text {
                             Layout.fillWidth: true
                             text: (modelData.kind === "alarm" ? "⏰ " : "📌 ") + modelData.title
+                                  + (modelData.note ? " — " + modelData.note : "")
                             color: "#FFFFFF"; font.pixelSize: view.unit * 0.9; elide: Text.ElideRight
                         }
                         QQC2.Switch {
@@ -330,7 +338,7 @@ PlasmoidItem {
                 Text {
                     anchors.centerIn: parent
                     visible: parent.count === 0
-                    text: "Kayıt yok"; color: "#8C9EFF"; font.pixelSize: view.unit * 0.9
+                    text: "Bu gün için kayıt yok"; color: "#8C9EFF"; font.pixelSize: view.unit * 0.9
                 }
             }
         }
