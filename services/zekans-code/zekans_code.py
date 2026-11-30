@@ -55,7 +55,7 @@ def config_load(path):
     data = json.loads(Path(path).read_text())
     required = {'version','engine','model','model_sha256','agent_base','start_sha256',
                 'runner_sha256','engine_port','gateway_port','alias'}
-    if set(data) != required or data['version'] != '1.0.0' or data['alias'] != 'zekans-qwen3-4b':
+    if set(data) != required or data['version'] != '1.0.0' or data['alias'] != 'zekans-gemma4-e4b':
         raise ValueError('Unsupported fixed ZEKANS profile')
     for name in ('engine_port','gateway_port'):
         port = data[name]
@@ -124,10 +124,10 @@ class Engine:
             if sample['available_bytes']<6*1024**3 or sample['VmRSS']>18*1024**2:
                 self.abort='RAM safety threshold reached';self.process.terminate();return
     def __enter__(self):
-        self.lease=ModelLease('zekans-qwen3-4b');self.lease.acquire()
+        self.lease=ModelLease('zekans-gemma4-e4b');self.lease.acquire()
         try:
             if file_hash(self.config['model']) != self.config['model_sha256']:
-                raise ValueError('Qwen3-4B model SHA-256 mismatch')
+                raise ValueError('Gemma 4B model SHA-256 mismatch')
             for port in (self.config['engine_port'],self.config['gateway_port']):
                 with socket.socket() as probe:
                     probe.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);probe.bind(('127.0.0.1',port))
@@ -143,7 +143,7 @@ class Engine:
             self.monitor=threading.Thread(target=self.monitor_loop,daemon=True);self.monitor.start()
             began=time.monotonic()
             while time.monotonic()-began<180:
-                if self.process.poll() is not None:raise RuntimeError('Owned Qwen engine failed to load')
+                if self.process.poll() is not None:raise RuntimeError('Owned Gemma engine failed to load')
                 try:
                     if self.api('/health').get('status')=='ok':break
                 except (OSError,ValueError):pass
@@ -155,7 +155,7 @@ class Engine:
                     or [m['id'] for m in models['data']]!=[self.config['alias']]):
                 raise RuntimeError('Engine identity mismatch')
             prompt=self.api('/apply-template',{'messages':[{'role':'user','content':'Merhaba.'}]})['prompt']
-            if '<think>\n\n</think>' not in prompt:raise RuntimeError('Native non-thinking Qwen template required')
+            if not isinstance(prompt,str) or not prompt.strip():raise RuntimeError('Template rendering failed')
             self.template_sha256=hashlib.sha256(props['chat_template'].encode()).hexdigest()
             return self
         except BaseException:
@@ -184,7 +184,7 @@ class Proxy(ThreadingHTTPServer):
     def prepare(self,body):
         allowed={'messages','model','max_tokens','stream','temperature','stream_options'}
         if not isinstance(body,dict) or set(body)-allowed or body.get('model')!=self.config['alias']:
-            raise ValueError('Only the fixed plain-text Qwen profile is permitted')
+            raise ValueError('Only the fixed plain-text Gemma profile is permitted')
         if body.get('max_tokens')!=OUTPUT or body.get('temperature')!=.2 or type(body.get('stream',False)) is not bool:
             raise ValueError('Unsupported output/sampling profile')
         if not isinstance(body.get('messages'),list) or not body['messages']:
@@ -194,7 +194,7 @@ class Proxy(ThreadingHTTPServer):
                     or message['role'] not in {'system','user','assistant'} or not isinstance(message['content'],str)):
                 raise ValueError('Plain text only')
         payload=dict(body)
-        payload.update(seed=7,top_k=40,top_p=.95,min_p=.05,cache_prompt=False,chat_template_kwargs={'enable_thinking':False})
+        payload.update(seed=7,top_k=64,top_p=.95,min_p=.05,cache_prompt=False,chat_template_kwargs={'enable_thinking':False})
         if payload.get('stream'):payload['stream_options']={'include_usage':True}
         return payload
 
@@ -338,7 +338,7 @@ def main():
         sys.path.insert(0,str(Path(config['agent_base']).parent/'verification-planner'))
         import agent_bridge
         spec=agent_bridge.read_spec(args.verify_spec)
-    work=Path(tempfile.mkdtemp(prefix='zekans-qwen4-'));work.chmod(0o700)
+    work=Path(tempfile.mkdtemp(prefix='zekans-gemma4-'));work.chmod(0o700)
     criteria={'target_files':args.files}
     if args.expected_behavior:criteria['expected_behavior']=args.expected_behavior
     began=time.monotonic()

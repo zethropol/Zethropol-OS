@@ -103,12 +103,12 @@ class AdapterTests(unittest.TestCase):
 
 class ProxyTests(unittest.TestCase):
     def setUp(self):
-        self.proxy=object.__new__(z.Proxy);self.proxy.config={'alias':'zekans-qwen3-4b'}
-        self.body={'model':'zekans-qwen3-4b','messages':[{'role':'user','content':'toplamı yazdır'}],
+        self.proxy=object.__new__(z.Proxy);self.proxy.config={'alias':'zekans-gemma4-e4b'}
+        self.body={'model':'zekans-gemma4-e4b','messages':[{'role':'user','content':'toplamı yazdır'}],
                    'max_tokens':768,'temperature':.2,'stream':True}
     def test_effective_profile(self):
         payload=self.proxy.prepare(self.body)
-        self.assertEqual(payload['seed'],7);self.assertEqual(payload['top_k'],40)
+        self.assertEqual(payload['seed'],7);self.assertEqual(payload['top_k'],64)
         self.assertEqual(payload['chat_template_kwargs'],{'enable_thinking':False})
         self.assertFalse(payload['cache_prompt'])
     def test_tools_model_fallback_and_output_override_rejected(self):

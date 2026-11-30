@@ -1,0 +1,18 @@
+{
+  "execution": {
+    "kind": "python-stdin-stdout",
+    "entrypoint": "HEDEF_DOSYA.py",
+    "output_comparison": "exact-utf8"
+  },
+  "examples": [
+    {
+      "id": "ornek_test_1",
+      "stdin": "girdi\n",
+      "stdout": "beklenen_cikti\n",
+      "exit_code": 0
+    }
+  ],
+  "acceptance_criteria": {
+    "expected_behavior": "Hedef dosyanın beklenen davranışı buraya yazılır."
+  }
+}
