@@ -1,0 +1,17 @@
+pkgname=zethropol-clock-widget
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Zethropol OS Plasma 6 clock, calendar, alarm and reminder plasmoid"
+url="https://github.com/zethropol/Zethropol-OS"
+arch=("any")
+license=("MIT")
+depends=("plasma-workspace" "qt6-declarative" "libplasma" "kirigami" "knotifications")
+
+package() {
+    local dest="$pkgdir/usr/share/plasma/plasmoids/org.zethropol.clock"
+    install -d "$dest"
+    cp -r "$startdir/org.zethropol.clock/." "$dest/"
+    find "$dest" -type d -exec chmod 755 {} +
+    find "$dest" -type f -exec chmod 644 {} +
+    install -Dm644 "$startdir/../../LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

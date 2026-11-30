@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Zethropol OS" }],
+        "Category": "Date and Time",
+        "Description": "Saat, takvim, alarm ve hatırlatıcılar",
+        "Icon": "clock",
+        "Id": "org.zethropol.clock",
+        "License": "MIT",
+        "Name": "Zethropol Saat ve Takvim",
+        "Version": "0.1.0",
+        "Website": "https://github.com/zethropol/Zethropol-OS"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
