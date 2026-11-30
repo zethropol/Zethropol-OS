@@ -10,9 +10,9 @@ zethropol-power-0.1.0-2-x86_64.pkg.tar.zst packages/zethropol-power/zethropol-po
 zethropol-recovery-0.1.0-3-x86_64.pkg.tar.zst packages/zethropol-recovery/zethropol-recovery-0.1.0-3-x86_64.pkg.tar.zst
 zethropol-security-0.1.0-3-x86_64.pkg.tar.zst packages/zethropol-security/zethropol-security-0.1.0-3-x86_64.pkg.tar.zst
 zethropol-services-0.1.0-3-x86_64.pkg.tar.zst packages/zethropol-services/zethropol-services-0.1.0-3-x86_64.pkg.tar.zst
-zethropol-system-monitor-0.1.0-2-x86_64.pkg.tar.zst packages/zethropol-system-monitor/zethropol-system-monitor-0.1.0-2-x86_64.pkg.tar.zst
+zethropol-system-monitor-0.1.0-3-x86_64.pkg.tar.zst packages/zethropol-system-monitor/zethropol-system-monitor-0.1.0-3-x86_64.pkg.tar.zst
 zethropol-tv-0.1.0-2-x86_64.pkg.tar.zst packages/zethropol-tv/zethropol-tv-0.1.0-2-x86_64.pkg.tar.zst
-zethropol-weather-0.1.0-4-x86_64.pkg.tar.zst packages/zethropol-weather/zethropol-weather-0.1.0-4-x86_64.pkg.tar.zst
+zethropol-weather-0.1.0-5-x86_64.pkg.tar.zst packages/zethropol-weather/zethropol-weather-0.1.0-5-x86_64.pkg.tar.zst
 zethropol-zci-daemon-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-zci-daemon/zethropol-zci-daemon-0.1.0-1-x86_64.pkg.tar.zst
 zethropol-zci-runtime-0.1.0-3-x86_64.pkg.tar.zst packages/zethropol-zci-runtime/zethropol-zci-runtime-0.1.0-3-x86_64.pkg.tar.zst
 zethropol-zci-chat-0.1.0-3-x86_64.pkg.tar.zst packages/zethropol-zci-chat/zethropol-zci-chat-0.1.0-3-x86_64.pkg.tar.zst
