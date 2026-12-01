@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=Zethropol Todo
+Name[tr]=Zethropol Yapılacaklar Listesi
+GenericName=Task Manager
+GenericName[tr]=Görev Yöneticisi
+Comment=Neon Navy desktop to-do list and task manager for Zethropol OS
+Comment[tr]=Zethropol OS için Neon Lacivert masaüstü yapılacaklar listesi
+Exec=zethropol-todo
+Icon=zethropol-todo
+Terminal=false
+Type=Application
+Categories=Office;Utility;Qt;
+Keywords=todo;task;list;yapilacaklar;gorev;zethropol;
+StartupWMClass=zethropol-todo
