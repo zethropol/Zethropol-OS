@@ -33,6 +33,7 @@ public:
     explicit TaskStore(const QString &storageFilePath = QString());
 
     QString storageFilePath() const;
+    void setStorageFilePath(const QString &storageFilePath);
 
     bool load(QVector<TaskItem> &outTasks, QString *errorOut = nullptr) const;
     bool save(const QVector<TaskItem> &tasks, QString *errorOut = nullptr) const;

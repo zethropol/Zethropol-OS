@@ -69,6 +69,13 @@ QString TaskStore::storageFilePath() const
     return m_storageFilePath;
 }
 
+void TaskStore::setStorageFilePath(const QString &storageFilePath)
+{
+    m_storageFilePath = storageFilePath.trimmed().isEmpty()
+        ? defaultStorageFilePath()
+        : storageFilePath.trimmed();
+}
+
 bool TaskStore::load(QVector<TaskItem> &outTasks, QString *errorOut) const
 {
     outTasks.clear();
@@ -177,7 +184,6 @@ bool TaskStore::save(const QVector<TaskItem> &tasks, QString *errorOut) const
 
     const QByteArray payload = QJsonDocument(root).toJson(QJsonDocument::Indented);
 
-    // Atomic write via QSaveFile to prevent corruption on power loss or crash
     QSaveFile saveFile(m_storageFilePath);
     if (!saveFile.open(QIODevice::WriteOnly)) {
         if (errorOut) {

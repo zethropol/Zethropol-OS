@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zethropol"
+            }
+        ],
+        "Category": "Utilities",
+        "Description": "Zethropol OS için Neon Lacivert yapılacaklar listesi, önceliklendirme, arama ve atomik JSON kayıt widget'ı",
+        "Icon": "zethropol-todo",
+        "Id": "org.zethropol.plasma.todo",
+        "License": "MIT",
+        "Name": "Zethropol Yapılacaklar",
+        "Version": "0.1.0",
+        "Website": "https://github.com/zethropol/Zethropol-OS"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,7 +1,7 @@
 pkgbase = zethropol-todo
-	pkgdesc = Zethropol OS Neon Navy desktop to-do list and task manager built with Qt6 and QML
+	pkgdesc = Zethropol OS Plasma 6 Neon Navy to-do list widget with priorities, search, and atomic JSON persistence
 	pkgver = 0.1.0
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -11,8 +11,10 @@ pkgbase = zethropol-todo
 	depends = gcc-libs
 	depends = qt6-base
 	depends = qt6-declarative
-	optdepends = plasma-integration: KDE Plasma platform theme integration
-	source = zethropol-todo-0.1.0-1-src.tar.gz
-	sha256sums = 063c0476480dd56d89e95bb9fbb6a8379103ba525a11e5ce8a44cece411a40cb
+	depends = libplasma
+	depends = kirigami
+	depends = kpackage
+	source = zethropol-todo-0.1.0-2-src.tar.gz
+	sha256sums = 55a87a8d9d360d23cfaa6563e1a0bb286ad564d90f0654a5dd4e90517a650190
 
 pkgname = zethropol-todo

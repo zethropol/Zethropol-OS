@@ -6,12 +6,15 @@
 #include <QString>
 #include <QVariantMap>
 #include <QVector>
+#include <QtQml/qqmlregistration.h>
 
 namespace zethropol::todo {
 
 class TaskModel : public QAbstractListModel {
     Q_OBJECT
+    QML_ELEMENT
 
+    Q_PROPERTY(QString storagePath READ storagePath WRITE setStoragePath NOTIFY storagePathChanged)
     Q_PROPERTY(QString filterMode READ filterMode WRITE setFilterMode NOTIFY filterModeChanged)
     Q_PROPERTY(QString searchQuery READ searchQuery WRITE setSearchQuery NOTIFY searchQueryChanged)
     Q_PROPERTY(int totalCount READ totalCount NOTIFY countsChanged)
@@ -20,7 +23,6 @@ class TaskModel : public QAbstractListModel {
     Q_PROPERTY(int highPriorityCount READ highPriorityCount NOTIFY countsChanged)
     Q_PROPERTY(int filteredCount READ filteredCount NOTIFY countsChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
-    Q_PROPERTY(QString storagePath READ storagePath CONSTANT)
 
 public:
     enum Roles {
@@ -37,11 +39,15 @@ public:
         UpdatedAtRole
     };
 
-    explicit TaskModel(const QString &storageFilePath = QString(), QObject *parent = nullptr);
+    explicit TaskModel(QObject *parent = nullptr);
+    explicit TaskModel(const QString &storageFilePath, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
     QHash<int, QByteArray> roleNames() const override;
+
+    QString storagePath() const;
+    void setStoragePath(const QString &path);
 
     QString filterMode() const;
     void setFilterMode(const QString &mode);
@@ -55,7 +61,6 @@ public:
     int highPriorityCount() const;
     int filteredCount() const;
     QString lastError() const;
-    QString storagePath() const;
 
     Q_INVOKABLE QString addTask(const QString &title,
                                 const QString &notes = QString(),
@@ -78,6 +83,7 @@ public:
     Q_INVOKABLE bool reload();
 
 signals:
+    void storagePathChanged();
     void filterModeChanged();
     void searchQueryChanged();
     void countsChanged();

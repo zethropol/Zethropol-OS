@@ -22,11 +22,7 @@ QString foldTurkish(const QString &input)
     QString out;
     out.reserve(input.size());
     for (const QChar ch : input) {
-        if (ch == QChar(0x0130)) { // İ
-            out.append(QLatin1Char('i'));
-        } else if (ch == QChar(0x0049)) { // I
-            out.append(QLatin1Char('i'));
-        } else if (ch == QChar(0x0131)) { // ı
+        if (ch == QChar(0x0130) || ch == QChar(0x0049) || ch == QChar(0x0131)) {
             out.append(QLatin1Char('i'));
         } else {
             out.append(ch.toLower());
@@ -36,6 +32,13 @@ QString foldTurkish(const QString &input)
 }
 
 } // namespace
+
+TaskModel::TaskModel(QObject *parent)
+    : QAbstractListModel(parent)
+    , m_store(QString())
+{
+    reload();
+}
 
 TaskModel::TaskModel(const QString &storageFilePath, QObject *parent)
     : QAbstractListModel(parent)
@@ -107,6 +110,22 @@ QHash<int, QByteArray> TaskModel::roleNames() const
         {CreatedAtRole, "createdAt"},
         {UpdatedAtRole, "updatedAt"}
     };
+}
+
+QString TaskModel::storagePath() const
+{
+    return m_store.storageFilePath();
+}
+
+void TaskModel::setStoragePath(const QString &path)
+{
+    const QString prev = m_store.storageFilePath();
+    m_store.setStorageFilePath(path);
+    if (m_store.storageFilePath() == prev) {
+        return;
+    }
+    emit storagePathChanged();
+    reload();
 }
 
 QString TaskModel::filterMode() const
@@ -188,11 +207,6 @@ int TaskModel::filteredCount() const
 QString TaskModel::lastError() const
 {
     return m_lastError;
-}
-
-QString TaskModel::storagePath() const
-{
-    return m_store.storageFilePath();
 }
 
 QString TaskModel::addTask(const QString &title,
@@ -383,6 +397,9 @@ bool TaskModel::reload()
     const bool ok = m_store.load(loaded, &err);
     setLastError(err);
     if (!ok) {
+        m_tasks.clear();
+        rebuildVisibleIndices();
+        emit countsChanged();
         return false;
     }
 
@@ -404,7 +421,6 @@ void TaskModel::rebuildVisibleIndices()
         }
     }
 
-    // Active tasks first, then higher priority first, preserving relative recency
     std::stable_sort(m_visibleIndices.begin(), m_visibleIndices.end(), [this](int a, int b) {
         const TaskItem &ta = m_tasks.at(a);
         const TaskItem &tb = m_tasks.at(b);

@@ -4,8 +4,6 @@ import QtQuick.Controls
 Button {
     id: control
 
-    // Optional explicit tone: "", "primary", "secondary", "danger"
-    // When empty, automatically promotes highlighted/checked buttons to "primary".
     property string tone: ""
 
     readonly property bool isPrimary: tone === "primary"
@@ -14,11 +12,11 @@ Button {
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
-    implicitHeight: Math.max(34, implicitContentHeight + topPadding + bottomPadding)
-    leftPadding: 14
-    rightPadding: 14
-    topPadding: 7
-    bottomPadding: 7
+    implicitHeight: Math.max(32, implicitContentHeight + topPadding + bottomPadding)
+    leftPadding: 11
+    rightPadding: 11
+    topPadding: 6
+    bottomPadding: 6
     hoverEnabled: true
 
     MouseArea {
@@ -44,8 +42,8 @@ Button {
     background: Rectangle {
         id: btnBg
         y: control.down ? 1 : 0
-        implicitWidth: 88
-        implicitHeight: 34
+        implicitWidth: 68
+        implicitHeight: 32
         radius: 9
         opacity: control.enabled ? 1.0 : 0.48
         border.width: 1
