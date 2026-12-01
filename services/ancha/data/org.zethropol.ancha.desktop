@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Zethropol ANCHA
+GenericName=Multi-Model AI Orchestrator
+GenericName[tr]=Çoklu Model Orkestrasyon Konsolu
+Comment=Multi-model AI orchestration console for ZCI, Zekans, ZEPICA, and ZETONE
+Comment[tr]=ZCI, Zekans, ZEPICA ve ZETONE için çoklu model orkestrasyon konsolu
+Exec=zethropol-ancha
+Icon=zethropol-ancha
+Terminal=false
+Type=Application
+Categories=System;Development;Qt;
+Keywords=ancha;orchestrator;ai;zci;zepica;zetone;zekans;zethropol;
+StartupWMClass=zethropol-ancha

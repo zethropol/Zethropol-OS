@@ -26,3 +26,4 @@ zethropol-quick-access-widget-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-quic
 zethropol-theme-0.1.0-3-any.pkg.tar.zst packages/zethropol-theme/zethropol-theme-0.1.0-3-any.pkg.tar.zst
 zethropol-zepica-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-zepica/zethropol-zepica-0.1.0-1-x86_64.pkg.tar.zst
 zethropol-zetone-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-zetone/zethropol-zetone-0.1.0-1-x86_64.pkg.tar.zst
+zethropol-ancha-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-ancha/zethropol-ancha-0.1.0-1-x86_64.pkg.tar.zst

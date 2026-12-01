@@ -1,0 +1,13 @@
+# Zethropol OS — ANCHA Çoklu Model Orkestrasyon Örnek Yapılandırması
+
+[Orchestrator]
+data_dir=~/.local/share/zethropol-ancha
+total_vram_mb=16384
+total_ram_mb=32768
+max_retries=2
+
+[Workers]
+zci_endpoint=local-mock://zci
+zekans_endpoint=local-mock://zekans
+zepica_endpoint=local-mock://zepica
+zetone_endpoint=local-mock://zetone

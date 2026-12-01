@@ -1,0 +1,18 @@
+pkgbase = zethropol-ancha
+	pkgdesc = Zethropol OS ANCHA multi-model AI orchestration subsystem for ZCI, Zekans, ZEPICA, and ZETONE
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/zethropol/Zethropol-OS
+	arch = x86_64
+	license = MIT
+	makedepends = cmake
+	makedepends = ninja
+	depends = glibc
+	depends = gcc-libs
+	depends = qt6-base
+	depends = qt6-declarative
+	optdepends = plasma-integration: KDE Plasma platform theme integration
+	source = zethropol-ancha-0.1.0-1-src.tar.gz
+	sha256sums = fd493cbfef71784276fb6a4bf806f922aad047a4164680ca4a9ef6702c03a43f
+
+pkgname = zethropol-ancha
