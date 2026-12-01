@@ -1,0 +1,64 @@
+import QtQuick
+import QtQuick.Layouts
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.plasmoid
+import org.zethropol.notes 1.0
+
+PlasmoidItem {
+    id: root
+    objectName: "zethropolNotesRoot"
+
+    readonly property bool isPlanarDesktop: Plasmoid.formFactor === PlasmaCore.Types.Planar
+    readonly property bool isPanelFormFactor: Plasmoid.formFactor === PlasmaCore.Types.Horizontal
+        || Plasmoid.formFactor === PlasmaCore.Types.Vertical
+    readonly property bool useCustomGlassBackground: {
+        if (!Plasmoid.configuration || Plasmoid.configuration.useCustomGlassBackground === undefined)
+            return true
+        return Boolean(Plasmoid.configuration.useCustomGlassBackground)
+    }
+
+    Plasmoid.title: "Zethropol Notlar"
+    Plasmoid.backgroundHints: root.useCustomGlassBackground
+        ? PlasmaCore.Types.NoBackground
+        : PlasmaCore.Types.DefaultBackground
+
+    preferredRepresentation: root.isPanelFormFactor ? compactRepresentation : fullRepresentation
+
+    readonly property real desktopOpacityFactor: {
+        if (!Plasmoid.configuration || Plasmoid.configuration.desktopOpacity === undefined)
+            return 0.90
+        const v = Number(Plasmoid.configuration.desktopOpacity)
+        return Number.isFinite(v) ? Math.max(0.45, Math.min(1.0, v / 100.0)) : 0.90
+    }
+
+    readonly property real popupOpacityFactor: {
+        if (!Plasmoid.configuration || Plasmoid.configuration.popupOpacity === undefined)
+            return 0.95
+        const v = Number(Plasmoid.configuration.popupOpacity)
+        return Number.isFinite(v) ? Math.max(0.55, Math.min(1.0, v / 100.0)) : 0.95
+    }
+
+    readonly property real activeSurfaceOpacity: root.isPlanarDesktop
+        ? root.desktopOpacityFactor
+        : root.popupOpacityFactor
+
+    readonly property alias notesModelRef: notesSource
+
+    NotesModel {
+        id: notesSource
+        objectName: "notesModel"
+    }
+
+    compactRepresentation: CompactRepresentation {
+        objectName: "notesCompactRepresentation"
+        notesModel: root.notesModelRef
+        onToggleRequested: root.expanded = !root.expanded
+    }
+
+    fullRepresentation: FullRepresentation {
+        objectName: "notesFullRepresentation"
+        notesModel: root.notesModelRef
+        isDesktopCard: !root.isPanelFormFactor
+        surfaceOpacity: root.activeSurfaceOpacity
+    }
+}
