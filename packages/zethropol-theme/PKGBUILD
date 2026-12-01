@@ -1,0 +1,39 @@
+pkgname=zethropol-theme
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Zethropol OS Neon Navy Plasma 6 color scheme, desktop theme, Look-and-Feel, Qt6 QSS, and Kvantum theme"
+url="https://github.com/zethropol/Zethropol-OS"
+arch=("any")
+license=("MIT")
+depends=(
+    "plasma-workspace"
+    "breeze"
+)
+optdepends=(
+    "kvantum: Kvantum theme engine support for ZethropolNeonNavy"
+)
+makedepends=(
+    "cmake"
+    "ninja"
+    "python"
+)
+source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
+sha256sums=("e4a520ffd978e519b6beec7fa5add85276d91d4b27c34aba2d43378c999379e8")
+
+build() {
+    cmake -S "$srcdir/${pkgname}-${pkgver}/desktop/theme" \
+          -B "$srcdir/build" \
+          -G Ninja \
+          -DCMAKE_INSTALL_PREFIX=/usr \
+          -DBUILD_TESTING=ON
+}
+
+check() {
+    ctest --test-dir "$srcdir/build" --output-on-failure
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+    install -Dm644 "$srcdir/${pkgname}-${pkgver}/LICENSE" \
+        "$pkgdir/usr/share/licenses/${pkgname}/LICENSE"
+}

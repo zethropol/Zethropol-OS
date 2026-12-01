@@ -1,0 +1,21 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zethropol"
+            }
+        ],
+        "Category": "Global Theme",
+        "Description": "Zethropol OS Neon Lacivert global masaüstü teması ve renk şeması",
+        "Id": "org.zethropol.neonnavy.desktop",
+        "License": "MIT",
+        "Name": "Zethropol Neon Lacivert",
+        "ServiceTypes": [
+            "Plasma/LookAndFeel"
+        ],
+        "Version": "0.1.0",
+        "Website": "https://github.com/zethropol/Zethropol-OS"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/Theme",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zethropol"
+            }
+        ],
+        "Category": "Plasma Theme",
+        "Description": "Zethropol OS için Neon Lacivert (#050818 / #0A1030 / #00E5FF / #2979FF / #7C4DFF) Plasma 6 masaüstü teması",
+        "Id": "zethropol-neon-navy",
+        "License": "MIT",
+        "Name": "Zethropol Neon Lacivert",
+        "Version": "0.1.0",
+        "Website": "https://github.com/zethropol/Zethropol-OS"
+    },
+    "X-Plasma-API": "5.0"
+}

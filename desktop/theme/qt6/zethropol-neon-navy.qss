@@ -1,0 +1,133 @@
+/* Zethropol OS — Neon Lacivert Qt6 / QSS Stil Sayfası
+ * Palet:
+ *   Ana zemin:          #050818
+ *   Kart / yüzey:       #0A1030
+ *   İkincil yüzey:      #131C4A
+ *   Kenarlık:           #1F3370
+ *   Vurgu (camgöbeği):  #00E5FF
+ *   Vurgu (neon mavi):  #2979FF
+ *   Vurgu (mor):        #7C4DFF
+ *   Metin:              #FFFFFF / #B8D8FF
+ */
+
+QWidget {
+    background-color: #050818;
+    color: #FFFFFF;
+    selection-background-color: #2979FF;
+    selection-color: #FFFFFF;
+}
+
+QMainWindow, QDialog {
+    background-color: #050818;
+}
+
+QFrame, QGroupBox, QTabWidget::pane {
+    background-color: #0A1030;
+    border: 1px solid #1F3370;
+    border-radius: 12px;
+}
+
+QLabel {
+    background-color: transparent;
+    color: #FFFFFF;
+}
+
+QLabel[secondary="true"] {
+    color: #B8D8FF;
+}
+
+/* ZethropolButton Standardı — İkincil Butonlar */
+QPushButton, QToolButton {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #131C4A, stop:1 #0A1030);
+    color: #E6F1FF;
+    border: 1px solid rgba(255, 255, 255, 0.50);
+    border-radius: 9px;
+    padding: 7px 14px;
+    min-height: 20px;
+}
+
+QPushButton:hover, QPushButton:focus, QToolButton:hover, QToolButton:focus {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #1D2B6E, stop:1 #111B4D);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+}
+
+QPushButton:pressed, QToolButton:pressed {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #0D1438, stop:1 #060A20);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+}
+
+/* ZethropolButton Standardı — Birincil Butonlar (#00E5FF -> #2979FF) */
+QPushButton[primary="true"], QPushButton:default {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #00E5FF, stop:1 #2979FF);
+    color: #FFFFFF;
+    font-weight: bold;
+    border: 1px solid rgba(255, 255, 255, 0.50);
+}
+
+QPushButton[primary="true"]:hover, QPushButton[primary="true"]:focus,
+QPushButton:default:hover, QPushButton:default:focus {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #33ECFF, stop:1 #4C91FF);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+}
+
+QPushButton[primary="true"]:pressed, QPushButton:default:pressed {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #00B8D4, stop:1 #1E5FCC);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+}
+
+/* ZethropolButton Standardı — Seçili / Aktif Butonlar (#2979FF -> #7C4DFF) */
+QPushButton:checked, QToolButton:checked {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #2979FF, stop:1 #7C4DFF);
+    color: #FFFFFF;
+    font-weight: bold;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+}
+
+QPushButton:disabled, QToolButton:disabled {
+    color: #B8D8FF;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* Giriş Alanları */
+QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QComboBox {
+    background-color: #050818;
+    color: #FFFFFF;
+    border: 1px solid #1F3370;
+    border-radius: 8px;
+    padding: 6px 10px;
+}
+
+QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QSpinBox:focus, QComboBox:focus {
+    border: 1px solid #00E5FF;
+}
+
+/* Menü ve İpucu */
+QMenu, QToolTip {
+    background-color: #0A1030;
+    color: #FFFFFF;
+    border: 1px solid #1F3370;
+    border-radius: 8px;
+}
+
+QMenu::item:selected {
+    background-color: #2979FF;
+    color: #FFFFFF;
+}
+
+/* Kaydırma Çubukları */
+QScrollBar:vertical {
+    background: #050818;
+    width: 10px;
+    margin: 2px;
+}
+
+QScrollBar::handle:vertical {
+    background: #1F3370;
+    border-radius: 4px;
+    min-height: 24px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: #2979FF;
+}
