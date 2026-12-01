@@ -49,6 +49,7 @@ qt_add_qml_module(control_center
         qml/PerformancePage.qml
         qml/ProcessesPage.qml
         qml/CompatibilityPage.qml
+        qml/BeginningPage.qml
         qml/UpdateReport.qml
         qml/SystemState.qml
 )
@@ -106,7 +107,7 @@ if(BUILD_TESTING)
         ${ZETHROPOL_DBUS_SRCS})
     qt_add_resources(control_center_hardware_test "hardware_test_qml"
         PREFIX "/Zethropol/ControlCenter"
-        FILES qml/Main.qml qml/SystemState.qml qml/HardwarePage.qml qml/PerformancePage.qml qml/ProcessesPage.qml qml/CompatibilityPage.qml qml/UpdateReport.qml)
+        FILES qml/Main.qml qml/SystemState.qml qml/HardwarePage.qml qml/PerformancePage.qml qml/ProcessesPage.qml qml/CompatibilityPage.qml qml/BeginningPage.qml qml/UpdateReport.qml)
     target_include_directories(control_center_hardware_test PRIVATE src)
     target_link_libraries(control_center_hardware_test PRIVATE
         Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::DBus Qt6::Test)
@@ -145,6 +146,7 @@ if(BUILD_TESTING)
         PROCESSES_PAGE_QML="${CMAKE_CURRENT_SOURCE_DIR}/qml/ProcessesPage.qml"
         PERFORMANCE_PAGE_QML="${CMAKE_CURRENT_SOURCE_DIR}/qml/PerformancePage.qml"
         COMPATIBILITY_PAGE_QML="${CMAKE_CURRENT_SOURCE_DIR}/qml/CompatibilityPage.qml"
+        BEGINNING_PAGE_QML="${CMAKE_CURRENT_SOURCE_DIR}/qml/BeginningPage.qml"
         MAIN_QML="${CMAKE_CURRENT_SOURCE_DIR}/qml/Main.qml"
         UPDATE_REPORT_QML="${CMAKE_CURRENT_SOURCE_DIR}/qml/UpdateReport.qml")
     add_test(NAME control_center_security_remediation_test
@@ -156,7 +158,7 @@ if(BUILD_TESTING)
         ${ZETHROPOL_DBUS_SRCS})
     qt_add_resources(control_center_recovery_test "recovery_test_qml"
         PREFIX "/Zethropol/ControlCenter"
-        FILES qml/Main.qml qml/SystemState.qml qml/HardwarePage.qml qml/PerformancePage.qml qml/ProcessesPage.qml qml/CompatibilityPage.qml qml/UpdateReport.qml)
+        FILES qml/Main.qml qml/SystemState.qml qml/HardwarePage.qml qml/PerformancePage.qml qml/ProcessesPage.qml qml/CompatibilityPage.qml qml/BeginningPage.qml qml/UpdateReport.qml)
     target_include_directories(control_center_recovery_test PRIVATE src)
     target_link_libraries(control_center_recovery_test PRIVATE
         Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::DBus Qt6::Test)
@@ -178,7 +180,7 @@ if(BUILD_TESTING)
         ${ZETHROPOL_DBUS_SRCS})
     qt_add_resources(control_center_tabs_test "tabs_test_qml"
         PREFIX "/Zethropol/ControlCenter"
-        FILES qml/Main.qml qml/SystemState.qml qml/HardwarePage.qml qml/PerformancePage.qml qml/ProcessesPage.qml qml/CompatibilityPage.qml qml/UpdateReport.qml)
+        FILES qml/Main.qml qml/SystemState.qml qml/HardwarePage.qml qml/PerformancePage.qml qml/ProcessesPage.qml qml/CompatibilityPage.qml qml/BeginningPage.qml qml/UpdateReport.qml)
     target_include_directories(control_center_tabs_test PRIVATE src)
     target_link_libraries(control_center_tabs_test PRIVATE
         Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::DBus Qt6::Test)
