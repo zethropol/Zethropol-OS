@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Wallpaper/Images",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zethropol"
+            }
+        ],
+        "Id": "ZethropolNeonNavy",
+        "License": "MIT",
+        "Name": "Zethropol Neon Lacivert"
+    }
+}

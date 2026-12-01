@@ -4,6 +4,14 @@ set -euo pipefail
 DRY_RUN=0
 RELOAD_SHELL=1
 
+PANEL_HEIGHT=64
+START_LOGO_PRIMARY="/home/Zevor/Masaüstü/ZethropolOS ve ZCI/Görseller/ZCI.png"
+START_LOGO_FALLBACK="/usr/share/zethropol/theme/assets/ZCI.png"
+WALLPAPER_PRIMARY="/home/Zevor/Masaüstü/ZethropolOS ve ZCI/zethropol-wp.png"
+WALLPAPER_FALLBACK="/usr/share/zethropol/theme/assets/zethropol-wp.png"
+SPLASH_PRIMARY="/home/Zevor/Masaüstü/ZethropolOS ve ZCI/Görseller/Zethropol-splash.png"
+SPLASH_FALLBACK="/usr/share/zethropol/theme/assets/Zethropol-splash.png"
+
 for arg in "$@"; do
     case "$arg" in
         --dry-run)
@@ -14,7 +22,7 @@ for arg in "$@"; do
             ;;
         -h|--help)
             echo "Kullanım: zethropol-apply-theme [--dry-run] [--no-reload]"
-            echo "Zethropol Neon Lacivert renk şeması, Plasma 6 masaüstü teması, Kvantum/Qt6 stili ve KWin yenilemesini uygular."
+            echo "Zethropol Neon Lacivert renk şeması, Plasma 6 masaüstü teması, Kvantum, duvar kağıdı, başlat logosu, 64 px panel yüksekliği ve splash ekranını uygular."
             exit 0
             ;;
         *)
@@ -32,6 +40,24 @@ run_cmd() {
     fi
 }
 
+resolve_asset() {
+    local primary="$1"
+    local fallback="$2"
+    local label="$3"
+    if [[ -f "$primary" ]]; then
+        printf '%s' "$primary"
+    elif [[ -f "$fallback" ]]; then
+        printf '%s' "$fallback"
+    else
+        echo "UYARI: ${label} bulunamadı (${primary}), varsayılan yol korunuyor." >&2
+        printf '%s' "$primary"
+    fi
+}
+
+START_LOGO="$(resolve_asset "$START_LOGO_PRIMARY" "$START_LOGO_FALLBACK" "Başlat logosu")"
+WALLPAPER_IMG="$(resolve_asset "$WALLPAPER_PRIMARY" "$WALLPAPER_FALLBACK" "Masaüstü duvar kağıdı")"
+SPLASH_IMG="$(resolve_asset "$SPLASH_PRIMARY" "$SPLASH_FALLBACK" "Açılış/kapanış görseli")"
+
 # 1. KDE Plasma 6 Renk Şeması
 if command -v plasma-apply-colorscheme >/dev/null 2>&1; then
     run_cmd plasma-apply-colorscheme ZethropolNeonNavy
@@ -46,7 +72,7 @@ else
     echo "UYARI: plasma-apply-desktoptheme bulunamadı; masaüstü teması adımı atlandı." >&2
 fi
 
-# 3. Kvantum Teması (kuruluysa etkinleştir)
+# 3. Kvantum Teması
 KVANTUM_CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/Kvantum"
 KVANTUM_CFG_FILE="${KVANTUM_CFG_DIR}/kvantum.kvconfig"
 if command -v kvantummanager >/dev/null 2>&1; then
@@ -72,7 +98,39 @@ else
     fi
 fi
 
-# 5. KWin pencere yöneticisi yeniden yapılandırması (Wayland / X11)
+# 5. Masaüstü Duvar Kağıdı (zethropol-wp.png)
+if command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
+    run_cmd plasma-apply-wallpaperimage "$WALLPAPER_IMG"
+elif [[ "$DRY_RUN" -eq 1 ]]; then
+    echo "[DRY-RUN] plasma-apply-wallpaperimage ${WALLPAPER_IMG}"
+fi
+
+# 6. Açılış ve Kapanış (Splash) Ekranı (Zethropol-splash.png)
+KWRITE_BIN=""
+if command -v kwriteconfig6 >/dev/null 2>&1; then
+    KWRITE_BIN="kwriteconfig6"
+elif command -v kwriteconfig5 >/dev/null 2>&1; then
+    KWRITE_BIN="kwriteconfig5"
+fi
+
+if [[ -n "$KWRITE_BIN" ]]; then
+    run_cmd "$KWRITE_BIN" --file ksplashrc --group KSplash --key Engine KSplashQML
+    run_cmd "$KWRITE_BIN" --file ksplashrc --group KSplash --key Theme org.zethropol.neonnavy.desktop
+elif [[ "$DRY_RUN" -eq 1 ]]; then
+    echo "[DRY-RUN] kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.zethropol.neonnavy.desktop"
+fi
+
+# Kullanıcının oturum yapılandırma özeti (~/.config/zethropol-theme.conf)
+USER_THEME_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/zethropol-theme.conf"
+if [[ "$DRY_RUN" -eq 1 ]]; then
+    echo "[DRY-RUN] write ${USER_THEME_CONF} (PANEL_HEIGHT=${PANEL_HEIGHT}, START_LOGO=${START_LOGO}, WALLPAPER=${WALLPAPER_IMG}, SPLASH=${SPLASH_IMG})"
+else
+    mkdir -p "$(dirname "$USER_THEME_CONF")"
+    printf 'PANEL_HEIGHT=%s\nSTART_LOGO=%s\nWALLPAPER=%s\nSPLASH_IMAGE=%s\n' \
+        "$PANEL_HEIGHT" "$START_LOGO" "$WALLPAPER_IMG" "$SPLASH_IMG" > "$USER_THEME_CONF"
+fi
+
+# 7. Alt Panel Yüksekliği (64 px) ve Başlat Logosu (ZCI.png) — PlasmaShell Scripting
 QDBUS_BIN=""
 if command -v qdbus6 >/dev/null 2>&1; then
     QDBUS_BIN="qdbus6"
@@ -80,13 +138,22 @@ elif command -v qdbus >/dev/null 2>&1; then
     QDBUS_BIN="qdbus"
 fi
 
+PLASMA_JS="var ps = panels(); for (var i = 0; i < ps.length; i++) { var p = ps[i]; if (p.location == 'bottom' || p.location == 'top') { p.height = ${PANEL_HEIGHT}; } var ws = p.widgets(); for (var j = 0; j < ws.length; j++) { var w = ws[j]; if (w.type == 'org.kde.plasma.kickoff' || w.type == 'org.kde.plasma.kicker' || w.type == 'org.kde.plasma.kickerdash') { w.currentConfigGroup = ['General']; w.writeConfig('icon', '${START_LOGO}'); } } }"
+
+if [[ "$DRY_RUN" -eq 1 ]]; then
+    echo "[DRY-RUN] plasma-panel-config height=${PANEL_HEIGHT} start_logo=${START_LOGO}"
+elif [[ -n "$QDBUS_BIN" ]]; then
+    "$QDBUS_BIN" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$PLASMA_JS" >/dev/null 2>&1 || true
+fi
+
+# 8. KWin pencere yöneticisi yeniden yapılandırması (Wayland / X11)
 if [[ -n "$QDBUS_BIN" ]]; then
     run_cmd "$QDBUS_BIN" org.kde.KWin /KWin reconfigure
 elif [[ "$DRY_RUN" -eq 1 ]]; then
     echo "[DRY-RUN] qdbus6 org.kde.KWin /KWin reconfigure"
 fi
 
-# 6. Plasma Shell güvenli yenileme
+# 9. Plasma Shell güvenli yenileme
 if [[ "$RELOAD_SHELL" -eq 1 ]]; then
     if [[ "$DRY_RUN" -eq 1 ]]; then
         echo "[DRY-RUN] systemctl --user restart plasma-plasmashell.service"

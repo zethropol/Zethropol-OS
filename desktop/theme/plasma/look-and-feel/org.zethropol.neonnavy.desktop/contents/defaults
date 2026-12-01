@@ -10,6 +10,19 @@ Theme=breeze-dark
 [plasmarc][Theme]
 name=zethropol-neon-navy
 
+[Wallpaper]
+Image=ZethropolNeonNavy
+
+[ksplashrc][KSplash]
+Engine=KSplashQML
+Theme=org.zethropol.neonnavy.desktop
+
 [kwinrc][org.kde.kdecoration2]
 library=org.kde.breeze
 theme=Breeze
+
+[ZethropolPanel]
+Height=64
+StartLogo=/usr/share/zethropol/theme/assets/ZCI.png
+Wallpaper=/usr/share/zethropol/theme/assets/zethropol-wp.png
+SplashImage=/usr/share/zethropol/theme/assets/Zethropol-splash.png

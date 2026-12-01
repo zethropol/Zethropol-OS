@@ -28,11 +28,45 @@ install(FILES
     DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/desktoptheme/zethropol-neon-navy/dialogs"
 )
 
+# Plasma 6 Look-and-Feel (Global Theme, Splash, Logout, Default 64px Layout)
 install(FILES plasma/look-and-feel/org.zethropol.neonnavy.desktop/metadata.json
     DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/look-and-feel/org.zethropol.neonnavy.desktop"
 )
 install(FILES plasma/look-and-feel/org.zethropol.neonnavy.desktop/contents/defaults
     DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/look-and-feel/org.zethropol.neonnavy.desktop/contents"
+)
+install(FILES plasma/look-and-feel/org.zethropol.neonnavy.desktop/contents/splash/Splash.qml
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/look-and-feel/org.zethropol.neonnavy.desktop/contents/splash"
+)
+install(FILES assets/Zethropol-splash.png
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/look-and-feel/org.zethropol.neonnavy.desktop/contents/splash/images"
+)
+install(FILES plasma/look-and-feel/org.zethropol.neonnavy.desktop/contents/logout/Logout.qml
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/look-and-feel/org.zethropol.neonnavy.desktop/contents/logout"
+)
+install(FILES plasma/look-and-feel/org.zethropol.neonnavy.desktop/contents/layouts/org.kde.plasma.desktop-layout.js
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/look-and-feel/org.zethropol.neonnavy.desktop/contents/layouts"
+)
+
+# Plasma 6 Wallpaper Package (zethropol-wp.png)
+install(FILES wallpapers/ZethropolNeonNavy/metadata.json
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/wallpapers/ZethropolNeonNavy"
+)
+install(FILES assets/zethropol-wp.png
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/wallpapers/ZethropolNeonNavy/contents/images"
+    RENAME 1920x1080.png
+)
+
+# Embedded branding assets & Start Logo icon (ZCI.png)
+install(FILES
+    assets/ZCI.png
+    assets/zethropol-wp.png
+    assets/Zethropol-splash.png
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/zethropol/theme/assets"
+)
+install(FILES assets/ZCI.png
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps"
+    RENAME zethropol-start.png
 )
 
 install(FILES qt6/zethropol-neon-navy.qss

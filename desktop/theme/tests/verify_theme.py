@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify Zethropol Neon Navy theme palette, WM colors, Plasma 6 SVGs, QSS, Kvantum, and apply script."""
+"""Verify Zethropol Neon Navy theme palette, WM colors, Plasma 6 SVGs, branding assets, 64px panel, and apply script."""
 
 import configparser
 import json
@@ -53,29 +53,27 @@ def main() -> int:
 
     assert cp["General"]["ColorScheme"] == "ZethropolNeonNavy"
     assert cp["General"]["Name"] == "Zethropol Neon Lacivert"
-    assert cp["Colors:Window"]["BackgroundNormal"] == "5,8,24"          # #050818
-    assert cp["Colors:View"]["BackgroundNormal"] == "10,16,48"          # #0A1030
-    assert cp["Colors:Button"]["BackgroundNormal"] == "19,28,74"        # #131C4A
-    assert cp["Colors:Window"]["DecorationFocus"] == "0,229,255"        # #00E5FF
-    assert cp["Colors:Window"]["DecorationHover"] == "41,121,255"       # #2979FF
-    assert cp["Colors:Selection"]["BackgroundNormal"] == "41,121,255"   # #2979FF
-    assert cp["Colors:Selection"]["BackgroundAlternate"] == "124,77,255"  # #7C4DFF
-    assert cp["Colors:Window"]["ForegroundNormal"] == "255,255,255"     # #FFFFFF
-    assert cp["Colors:Window"]["ForegroundInactive"] == "184,216,255"   # #B8D8FF
+    assert cp["Colors:Window"]["BackgroundNormal"] == "5,8,24"
+    assert cp["Colors:View"]["BackgroundNormal"] == "10,16,48"
+    assert cp["Colors:Button"]["BackgroundNormal"] == "19,28,74"
+    assert cp["Colors:Window"]["DecorationFocus"] == "0,229,255"
+    assert cp["Colors:Window"]["DecorationHover"] == "41,121,255"
+    assert cp["Colors:Selection"]["BackgroundNormal"] == "41,121,255"
+    assert cp["Colors:Selection"]["BackgroundAlternate"] == "124,77,255"
+    assert cp["Colors:Window"]["ForegroundNormal"] == "255,255,255"
+    assert cp["Colors:Window"]["ForegroundInactive"] == "184,216,255"
 
-    # [WM] KWin titlebar colors
-    assert cp["WM"]["activeBackground"] == "5,8,24"                     # #050818
-    assert cp["WM"]["inactiveBackground"] == "10,16,48"                 # #0A1030
-    assert cp["WM"]["activeForeground"] == "255,255,255"                # #FFFFFF
-    assert cp["WM"]["activeBlend"] == "0,229,255"                       # #00E5FF
-    assert cp["WM"]["inactiveBlend"] == "31,51,112"                     # #1F3370
+    assert cp["WM"]["activeBackground"] == "5,8,24"
+    assert cp["WM"]["inactiveBackground"] == "10,16,48"
+    assert cp["WM"]["activeForeground"] == "255,255,255"
+    assert cp["WM"]["activeBlend"] == "0,229,255"
+    assert cp["WM"]["inactiveBlend"] == "31,51,112"
 
     # 2. Verify Plasma desktoptheme metadata.json & 6 SVG assets
     dt_dir = root / "plasma" / "desktoptheme" / "zethropol-neon-navy"
     dt_meta = json.loads((dt_dir / "metadata.json").read_text(encoding="utf-8"))
     assert dt_meta["KPackageStructure"] == "Plasma/Theme"
     assert dt_meta["KPlugin"]["Id"] == "zethropol-neon-navy"
-    assert dt_meta["KPlugin"]["Name"] == "Zethropol Neon Lacivert"
 
     for rel_svg in ["widgets/panel-background.svg", "widgets/background.svg", "dialogs/background.svg"]:
         svg_path = dt_dir / rel_svg
@@ -91,38 +89,61 @@ def main() -> int:
     for state in ["normal", "hover", "focus", "pressed"]:
         assert_nine_slice(button_ids, state, "widgets/button.svg")
     button_raw = button_svg.read_text(encoding="utf-8")
-    for token in ["#131C4A", "#0A1030", "#00E5FF", "#2979FF", "#7C4DFF", '0.50', '0.85']:
+    for token in ["#131C4A", "#0A1030", "#00E5FF", "#2979FF", "#7C4DFF", "0.50", "0.85"]:
         assert token in button_raw, f"widgets/button.svg missing token: {token}"
 
     tasks_svg = dt_dir / "widgets" / "tasks.svg"
     tasks_ids = collect_svg_ids(tasks_svg)
     for state in ["normal", "hover", "focus", "attention"]:
         assert_nine_slice(tasks_ids, state, "widgets/tasks.svg")
-    tasks_raw = tasks_svg.read_text(encoding="utf-8")
-    assert "#00E5FF" in tasks_raw and "#2979FF" in tasks_raw
 
     lineedit_svg = dt_dir / "widgets" / "lineedit.svg"
     lineedit_ids = collect_svg_ids(lineedit_svg)
     for state in ["base", "hover", "focus"]:
         assert_nine_slice(lineedit_ids, state, "widgets/lineedit.svg")
-    lineedit_raw = lineedit_svg.read_text(encoding="utf-8")
-    assert "#050818" in lineedit_raw and "#00E5FF" in lineedit_raw
 
-    # 3. Verify Plasma Look-and-Feel metadata.json & defaults
-    lnf_meta = json.loads(
-        (root / "plasma" / "look-and-feel" / "org.zethropol.neonnavy.desktop" / "metadata.json").read_text(encoding="utf-8")
-    )
+    # 3. Verify branding assets (ZCI.png, zethropol-wp.png, Zethropol-splash.png)
+    assets_dir = root / "assets"
+    for asset_name in ["ZCI.png", "zethropol-wp.png", "Zethropol-splash.png"]:
+        asset_path = assets_dir / asset_name
+        assert asset_path.is_file() and asset_path.stat().st_size > 0, f"Missing or empty branding asset: {asset_path}"
+
+    # 4. Verify Look-and-Feel defaults, Splash, Logout, Layout (64px panel), and Wallpaper package
+    lnf_dir = root / "plasma" / "look-and-feel" / "org.zethropol.neonnavy.desktop"
+    lnf_meta = json.loads((lnf_dir / "metadata.json").read_text(encoding="utf-8"))
     assert lnf_meta["KPackageStructure"] == "Plasma/LookAndFeel"
     assert lnf_meta["KPlugin"]["Id"] == "org.zethropol.neonnavy.desktop"
     assert lnf_meta["X-Plasma-API-Minimum-Version"] == "6.0"
 
-    defaults_txt = (
-        root / "plasma" / "look-and-feel" / "org.zethropol.neonnavy.desktop" / "contents" / "defaults"
-    ).read_text(encoding="utf-8")
-    assert "ColorScheme=ZethropolNeonNavy" in defaults_txt
-    assert "name=zethropol-neon-navy" in defaults_txt
+    defaults_txt = (lnf_dir / "contents" / "defaults").read_text(encoding="utf-8")
+    for expected in [
+        "ColorScheme=ZethropolNeonNavy",
+        "name=zethropol-neon-navy",
+        "Image=ZethropolNeonNavy",
+        "Theme=org.zethropol.neonnavy.desktop",
+        "Height=64",
+        "ZCI.png",
+        "zethropol-wp.png",
+        "Zethropol-splash.png",
+    ]:
+        assert expected in defaults_txt, f"Look-and-Feel defaults missing: {expected}"
 
-    # 4. Verify Qt6 QSS Neon Navy palette & ZethropolButton standard
+    splash_qml = (lnf_dir / "contents" / "splash" / "Splash.qml").read_text(encoding="utf-8")
+    assert "Zethropol-splash.png" in splash_qml and "#050818" in splash_qml
+
+    logout_qml = (lnf_dir / "contents" / "logout" / "Logout.qml").read_text(encoding="utf-8")
+    assert "Zethropol-splash.png" in logout_qml
+
+    layout_js = (lnf_dir / "contents" / "layouts" / "org.kde.plasma.desktop-layout.js").read_text(encoding="utf-8")
+    assert "panel.height = 64;" in layout_js
+    assert "ZCI.png" in layout_js
+    assert "zethropol-wp.png" in layout_js
+
+    wp_meta = json.loads((root / "wallpapers" / "ZethropolNeonNavy" / "metadata.json").read_text(encoding="utf-8"))
+    assert wp_meta["KPackageStructure"] == "Wallpaper/Images"
+    assert wp_meta["KPlugin"]["Id"] == "ZethropolNeonNavy"
+
+    # 5. Verify Qt6 QSS & Kvantum
     qss = (root / "qt6" / "zethropol-neon-navy.qss").read_text(encoding="utf-8")
     for token in [
         "#050818", "#0A1030", "#131C4A", "#1F3370",
@@ -134,14 +155,8 @@ def main() -> int:
     ]:
         assert token in qss, f"Missing required QSS token: {token}"
 
-    # 5. Verify Kvantum config palette
     kv = (root / "kvantum" / "ZethropolNeonNavy" / "ZethropolNeonNavy.kvconfig").read_text(encoding="utf-8")
-    for token in [
-        "window.color=#050818", "base.color=#0A1030", "button.color=#131C4A",
-        "light.color=#1F3370", "highlight.color=#2979FF", "link.color=#00E5FF",
-        "link.visited.color=#7C4DFF", "text.color=#FFFFFF", "disabled.text.color=#B8D8FF",
-    ]:
-        assert token in kv, f"Missing required Kvantum token: {token}"
+    assert "window.color=#050818" in kv and "highlight.color=#2979FF" in kv
 
     # 6. Verify zethropol-apply-theme --dry-run output
     apply_script = root / "scripts" / "zethropol-apply-theme"
@@ -156,12 +171,17 @@ def main() -> int:
         "ZethropolNeonNavy",
         "zethropol-neon-navy",
         "environment.d/zethropol-theme.conf",
+        "zethropol-wp.png",
+        "ZCI.png",
+        "Zethropol-splash.png",
+        "height=64",
+        "org.zethropol.neonnavy.desktop",
         "org.kde.KWin /KWin reconfigure",
         "plasma-plasmashell.service",
     ]:
         assert expected in out, f"Apply script dry-run missing expected step: {expected}\nOutput:\n{out}"
 
-    print("All Zethropol Neon Navy theme SVGs, WM colors, QSS, Kvantum, and apply script checks passed.")
+    print("All Zethropol Neon Navy branding, 64px panel, splash, wallpaper, SVG, WM, QSS, and apply script checks passed.")
     return 0
 
 

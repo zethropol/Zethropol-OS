@@ -1,7 +1,7 @@
 pkgbase = zethropol-theme
 	pkgdesc = Zethropol OS Neon Navy Plasma 6 color scheme, desktop theme, Look-and-Feel, Qt6 QSS, and Kvantum theme
 	pkgver = 0.1.0
-	pkgrel = 2
+	pkgrel = 3
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = any
 	license = MIT
@@ -11,7 +11,7 @@ pkgbase = zethropol-theme
 	depends = plasma-workspace
 	depends = breeze
 	optdepends = kvantum: Kvantum theme engine support for ZethropolNeonNavy
-	source = zethropol-theme-0.1.0-2-src.tar.gz
-	sha256sums = 88bf77c182f613e50214d14ce074223183fb66a46646a456a474bc87b3c7368e
+	source = zethropol-theme-0.1.0-3-src.tar.gz
+	sha256sums = 3d5f85480a994fffb32b3a5ab7a79e875ebac09d259dee1cf55d8aef247cfb6b
 
 pkgname = zethropol-theme
