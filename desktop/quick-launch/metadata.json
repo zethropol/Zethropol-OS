@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zethropol"
+            }
+        ],
+        "Category": "Application Launchers",
+        "Description": "Zethropol OS için Neon Lacivert uygulama tarama, favori sabitleme, özel komut ve tek tıkla başlatma widget'ı",
+        "Icon": "zethropol-quick-launch-widget",
+        "Id": "org.zethropol.plasma.quicklaunch",
+        "License": "MIT",
+        "Name": "Zethropol Hızlı Başlat",
+        "Version": "0.1.0",
+        "Website": "https://github.com/zethropol/Zethropol-OS"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

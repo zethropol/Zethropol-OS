@@ -21,3 +21,4 @@ zethropol-market-widget-0.1.0-1-any.pkg.tar.zst packages/zethropol-market-widget
 zethropol-clock-widget-0.1.0-2-any.pkg.tar.zst packages/zethropol-clock-widget/zethropol-clock-widget-0.1.0-2-any.pkg.tar.zst
 zethropol-todo-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-todo/zethropol-todo-0.1.0-1-x86_64.pkg.tar.zst
 zethropol-notes-widget-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-notes-widget/zethropol-notes-widget-0.1.0-1-x86_64.pkg.tar.zst
+zethropol-quick-launch-widget-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-quick-launch-widget/zethropol-quick-launch-widget-0.1.0-1-x86_64.pkg.tar.zst
