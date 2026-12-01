@@ -62,6 +62,7 @@ qt_add_qml_module(zethropol-tv
         qml/ChannelSidebar.qml
         qml/EpgTimelineBar.qml
         qml/SourceImportDialog.qml
+        qml/MiniPlayerView.qml
 )
 
 qt_add_resources(zethropol-tv "tv_app_icons"
@@ -140,6 +141,7 @@ if(BUILD_TESTING)
             qml/ChannelSidebar.qml
             qml/EpgTimelineBar.qml
             qml/SourceImportDialog.qml
+            qml/MiniPlayerView.qml
     )
     add_test(NAME tv_qml_smoke_test COMMAND tv_qml_smoke_test)
     set_tests_properties(tv_qml_smoke_test PROPERTIES
