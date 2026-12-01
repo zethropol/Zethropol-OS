@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Zethropol ZEPICA
+GenericName=Visual Generation Studio
+GenericName[tr]=Görsel Üretim Stüdyosu
+Comment=Modular anime and photorealistic image generation subsystem for Zethropol OS
+Comment[tr]=Zethropol OS için anime ve fotogerçekçi modüler görsel üretim alt sistemi
+Exec=zethropol-zepica
+Icon=zethropol-zepica
+Terminal=false
+Type=Application
+Categories=Graphics;Art;Qt;
+Keywords=zepica;ai;image;anime;photorealistic;ancha;zethropol;
+StartupWMClass=zethropol-zepica

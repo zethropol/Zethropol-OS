@@ -1,0 +1,13 @@
+# Zethropol OS — ZEPICA Görsel Üretim Alt Sistemi Örnek Yapılandırması
+# dev-pc (MSI A520M-A PRO / Ryzen 5 3600 / 32 GB DDR4) ve ANCHA uzak orkestrasyon için
+
+[General]
+default_mode=anime
+default_profile=anime-cel
+output_dir=~/.local/share/zethropol-zepica
+
+[Backend]
+# local-dev: yerel geliştirme ve deterministik önizleme motoru
+# ancha-remote: ANCHA üretim makinesi orkestrasyon uç noktası
+active_backend=local-dev
+ancha_endpoint=http://127.0.0.1:8420/v1/zepica/jobs
