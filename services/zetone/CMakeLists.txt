@@ -80,8 +80,9 @@ install(FILES data/zethropol-zetone-256.png
     DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
     RENAME zethropol-zetone.png
 )
-install(FILES data/zethropol-zetone.svg
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
+install(FILES data/zethropol-zetone-512.png
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps
+    RENAME zethropol-zetone.png
 )
 install(FILES config/zetone.conf.example
     DESTINATION ${CMAKE_INSTALL_DATADIR}/zethropol/zetone
@@ -115,6 +116,12 @@ if(BUILD_TESTING)
         FILES
             qml/Main.qml
             qml/ZethropolButton.qml
+    )
+    qt_add_resources(zetone_qml_smoke_test "zetone_smoke_icons"
+        PREFIX "/icons"
+        BASE "data"
+        FILES
+            data/zethropol-zetone-256.png
     )
     add_test(NAME zetone_qml_smoke_test COMMAND zetone_qml_smoke_test)
     set_tests_properties(zetone_qml_smoke_test PROPERTIES

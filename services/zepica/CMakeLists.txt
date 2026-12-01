@@ -78,8 +78,9 @@ install(FILES data/zethropol-zepica-256.png
     DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
     RENAME zethropol-zepica.png
 )
-install(FILES data/zethropol-zepica.svg
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
+install(FILES data/zethropol-zepica-512.png
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps
+    RENAME zethropol-zepica.png
 )
 install(FILES config/zepica.conf.example
     DESTINATION ${CMAKE_INSTALL_DATADIR}/zethropol/zepica
@@ -116,6 +117,12 @@ if(BUILD_TESTING)
         FILES
             qml/Main.qml
             qml/ZethropolButton.qml
+    )
+    qt_add_resources(zepica_qml_smoke_test "zepica_smoke_icons"
+        PREFIX "/icons"
+        BASE "data"
+        FILES
+            data/zethropol-zepica-256.png
     )
     add_test(NAME zepica_qml_smoke_test COMMAND zepica_qml_smoke_test)
     set_tests_properties(zepica_qml_smoke_test PROPERTIES

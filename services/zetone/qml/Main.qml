@@ -41,22 +41,21 @@ ApplicationWindow {
                 spacing: 12
 
                 Rectangle {
-                    width: 42
-                    height: 42
+                    width: 44
+                    height: 44
                     radius: 11
+                    color: "#050818"
                     border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.45)
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: "#00E5FF" }
-                        GradientStop { position: 0.55; color: "#2979FF" }
-                        GradientStop { position: 1.0; color: "#7C4DFF" }
-                    }
-                    Text {
-                        anchors.centerIn: parent
-                        text: "♪"
-                        color: "#FFFFFF"
-                        font.pixelSize: 22
-                        font.bold: true
+                    border.color: Qt.rgba(1, 1, 1, 0.35)
+                    clip: true
+
+                    Image {
+                        anchors.fill: parent
+                        anchors.margins: 2
+                        source: "qrc:/icons/zethropol-zetone-256.png"
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        mipmap: true
                     }
                 }
 
