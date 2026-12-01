@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zethropol"
+            }
+        ],
+        "Category": "File System",
+        "Description": "Zethropol OS için Neon Lacivert klasör, dosya ve bağlantı hızlı erişim, sabitleme ve arama widget'ı",
+        "Icon": "zethropol-quick-access-widget",
+        "Id": "org.zethropol.plasma.quickaccess",
+        "License": "MIT",
+        "Name": "Zethropol Hızlı Erişim",
+        "Version": "0.1.0",
+        "Website": "https://github.com/zethropol/Zethropol-OS"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
