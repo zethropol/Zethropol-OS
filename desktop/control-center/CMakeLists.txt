@@ -55,6 +55,13 @@ qt_add_qml_module(control_center
         qml/SystemState.qml
 )
 
+qt_add_resources(control_center "control_center_icons"
+    PREFIX "/icons"
+    BASE "data"
+    FILES
+        data/zethropol-control-center-256.png
+)
+
 target_link_libraries(control_center PRIVATE
     Qt6::Core
     Qt6::Gui
@@ -109,6 +116,10 @@ if(BUILD_TESTING)
     qt_add_resources(control_center_hardware_test "hardware_test_qml"
         PREFIX "/Zethropol/ControlCenter"
         FILES qml/Main.qml qml/SystemState.qml qml/HardwarePage.qml qml/PerformancePage.qml qml/ProcessesPage.qml qml/CompatibilityPage.qml qml/BeginningPage.qml qml/ZethropolButton.qml qml/UpdateReport.qml)
+    qt_add_resources(control_center_hardware_test "hardware_test_icons"
+        PREFIX "/icons"
+        BASE "data"
+        FILES data/zethropol-control-center-256.png)
     target_include_directories(control_center_hardware_test PRIVATE src)
     target_link_libraries(control_center_hardware_test PRIVATE
         Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::DBus Qt6::Test)
@@ -183,6 +194,10 @@ if(BUILD_TESTING)
     qt_add_resources(control_center_tabs_test "tabs_test_qml"
         PREFIX "/Zethropol/ControlCenter"
         FILES qml/Main.qml qml/SystemState.qml qml/HardwarePage.qml qml/PerformancePage.qml qml/ProcessesPage.qml qml/CompatibilityPage.qml qml/BeginningPage.qml qml/ZethropolButton.qml qml/UpdateReport.qml)
+    qt_add_resources(control_center_tabs_test "tabs_test_icons"
+        PREFIX "/icons"
+        BASE "data"
+        FILES data/zethropol-control-center-256.png)
     target_include_directories(control_center_tabs_test PRIVATE src)
     target_link_libraries(control_center_tabs_test PRIVATE
         Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::DBus Qt6::Test)
