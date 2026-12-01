@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Zethropol ZETONE
+GenericName=Audio and Music Generation Studio
+GenericName[tr]=Ses ve Müzik Üretim Stüdyosu
+Comment=Modular Turkish lyrics, phonetics, and music generation subsystem for Zethropol OS
+Comment[tr]=Zethropol OS için Türkçe telaffuz destekli modüler ses ve müzik üretim alt sistemi
+Exec=zethropol-zetone
+Icon=zethropol-zetone
+Terminal=false
+Type=Application
+Categories=AudioVideo;Audio;Music;Qt;
+Keywords=zetone;music;audio;lyrics;turkish;ancha;zethropol;
+StartupWMClass=zethropol-zetone

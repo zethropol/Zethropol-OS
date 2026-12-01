@@ -1,0 +1,146 @@
+#include "TurkishPhonetics.h"
+#include "ZetoneEngine.h"
+#include "ZetoneModel.h"
+#include "ZetoneTypes.h"
+
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QTemporaryDir>
+#include <QtTest>
+
+using namespace zethropol::zetone;
+
+class ZetoneCoreTest : public QObject {
+    Q_OBJECT
+
+private slots:
+    void turkishPhoneticsSyllabificationAndVowelHarmony()
+    {
+        // Vowel harmony checks
+        QCOMPARE(checkVowelHarmony(QStringLiteral("karanlık")), true);
+        QCOMPARE(checkVowelHarmony(QStringLiteral("gökyüzü")), true);
+        QCOMPARE(checkVowelHarmony(QStringLiteral("istanbul")), false);
+
+        // Syllabification
+        QCOMPARE(syllabifyTurkishWord(QStringLiteral("gökyüzü")),
+                 QStringList({QStringLiteral("gök"), QStringLiteral("yü"), QStringLiteral("zü")}));
+        QCOMPARE(syllabifyTurkishWord(QStringLiteral("şarkı")),
+                 QStringList({QStringLiteral("şar"), QStringLiteral("kı")}));
+
+        // Phonetic IPA transcription (ğ lengthening, ç->tʃ, ş->ʃ, ı->ɯ, ö->ø, ü->y, final stress)
+        const QString ipaDag = phoneticTranscribeWord(QStringLiteral("dağlar"));
+        QVERIFY(ipaDag.contains(QStringLiteral("ː")));
+        QVERIFY(ipaDag.contains(QStringLiteral("ˈ")));
+
+        const QString ipaCicek = phoneticTranscribeWord(QStringLiteral("çiçek"));
+        QVERIFY(ipaCicek.contains(QStringLiteral("tʃ")));
+
+        const LineProsody lp = analyzeTurkishLine(QStringLiteral("Gökyüzünde parlar yeni ışık"));
+        QVERIFY(lp.syllableCount >= 9);
+        QVERIFY(lp.phoneticLine.contains(QStringLiteral("ʃ")));
+        QVERIFY(lp.phoneticLine.contains(QStringLiteral("ɯ")));
+    }
+
+    void validatesRequestsAndErrors()
+    {
+        CompositionRequest req;
+        QString err;
+        // Both topic and sampleVerse empty -> rejected
+        QVERIFY(!validateCompositionRequest(req, &err));
+        QVERIFY(!err.isEmpty());
+
+        req.topic = QStringLiteral("Neon gece");
+        req.tempoBpm = 300; // out of range
+        QVERIFY(!validateCompositionRequest(req, &err));
+
+        req.tempoBpm = 112;
+        req.genreId = QStringLiteral("unknown-genre");
+        QVERIFY(!validateCompositionRequest(req, &err));
+
+        req.genreId = QStringLiteral("anatolian-synth");
+        req.backend = BackendKind::AnchaRemote;
+        req.anchaEndpoint = QStringLiteral("not-a-url");
+        QVERIFY(!validateCompositionRequest(req, &err));
+
+        req.anchaEndpoint = QStringLiteral("http://127.0.0.1:8420/v1/zetone/jobs");
+        QVERIFY(validateCompositionRequest(req, &err));
+    }
+
+    void composesLyricsWavMetadataAndAnchaPayloadAtomically()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QString dataDir = tempDir.filePath(QStringLiteral("zetone-data"));
+
+        ZetoneEngine engine(dataDir);
+
+        // 1. Compose from topic + sample verse (local-dev WAV)
+        CompositionRequest req;
+        req.topic = QStringLiteral("İstanbul'da neon gece");
+        req.sampleVerse = QStringLiteral("Mavi ışıklar vurur sahile sessizce\nKalbim atar bu şehrin ritmiyle");
+        req.genreId = QStringLiteral("anatolian-synth");
+        req.vocalProfileId = QStringLiteral("tr-female-clear");
+        req.mood = QStringLiteral("neon-night");
+        req.tempoBpm = 112;
+        req.durationSeconds = 6;
+        req.seed = 4242;
+
+        CompositionRecord rec;
+        QString err;
+        QVERIFY2(engine.compose(req, rec, &err), qPrintable(err));
+        QCOMPARE(rec.status, QStringLiteral("completed"));
+        QCOMPARE(rec.seed, 4242);
+        QVERIFY(rec.totalSyllables > 30);
+        QVERIFY(rec.lyrics.contains(QStringLiteral("Mavi ışıklar vurur sahile sessizce")));
+        QVERIFY(QFile::exists(rec.audioPath));
+        QVERIFY(QFile::exists(rec.lyricsPath));
+        QVERIFY(QFile::exists(rec.metadataPath));
+        QCOMPARE(rec.sha256.size(), 64);
+
+        // Verify valid RIFF/WAVE header on disk
+        QFile wavFile(rec.audioPath);
+        QVERIFY(wavFile.open(QIODevice::ReadOnly));
+        const QByteArray header = wavFile.read(12);
+        QVERIFY(header.startsWith("RIFF"));
+        QCOMPARE(header.mid(8, 4), QByteArrayLiteral("WAVE"));
+        QVERIFY(wavFile.size() > 44);
+        wavFile.close();
+
+        // Verify metadata JSON includes Turkish prosody
+        QFile metaFile(rec.metadataPath);
+        QVERIFY(metaFile.open(QIODevice::ReadOnly));
+        const QJsonDocument metaDoc = QJsonDocument::fromJson(metaFile.readAll());
+        QVERIFY(metaDoc.isObject());
+        QCOMPARE(metaDoc.object().value(QStringLiteral("schema")).toString(),
+                 QStringLiteral("zethropol.zetone.output.v1"));
+        QVERIFY(metaDoc.object().value(QStringLiteral("turkishProsody")).isArray());
+
+        // 2. ANCHA remote job contract
+        CompositionRequest anchaReq = req;
+        anchaReq.backend = BackendKind::AnchaRemote;
+        anchaReq.anchaEndpoint = QStringLiteral("https://ancha.local:8420/v1/zetone/jobs");
+        const MusicProfile mp = resolveMusicProfile(anchaReq.genreId);
+        const VocalProfile vp = resolveVocalProfile(anchaReq.vocalProfileId);
+        const LyricsProsodyReport prosody = analyzeLyricsProsody(rec.lyrics);
+        const QJsonObject payload = buildAnchaMusicJobPayload(anchaReq, mp, vp, rec.lyrics, prosody, 777);
+        QCOMPARE(payload.value(QStringLiteral("schema")).toString(),
+                 QStringLiteral("zethropol.zetone.ancha-job.v1"));
+        QCOMPARE(payload.value(QStringLiteral("parameters")).toObject().value(QStringLiteral("language")).toString(),
+                 QStringLiteral("tr-TR"));
+
+        CompositionRecord anchaRec;
+        QVERIFY2(engine.compose(anchaReq, anchaRec, &err), qPrintable(err));
+        QCOMPARE(anchaRec.status, QStringLiteral("queued_ancha"));
+
+        // 3. Reload history in ZetoneModel and delete
+        ZetoneModel model(dataDir);
+        QCOMPARE(model.totalCount(), 2);
+        QVERIFY(model.deleteRecord(rec.id));
+        QCOMPARE(model.totalCount(), 1);
+        QVERIFY(!QFile::exists(rec.audioPath));
+    }
+};
+
+QTEST_GUILESS_MAIN(ZetoneCoreTest)
+#include "ZetoneCoreTest.moc"

@@ -1,0 +1,48 @@
+pkgname=zethropol-zetone
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Zethropol OS ZETONE modular Turkish phonetics, lyrics, and music generation subsystem (Qt6/QML studio, CLI, ANCHA-ready core)"
+url="https://github.com/zethropol/Zethropol-OS"
+arch=("x86_64")
+license=("MIT")
+depends=(
+    "glibc"
+    "gcc-libs"
+    "qt6-base"
+    "qt6-declarative"
+)
+makedepends=(
+    "cmake"
+    "ninja"
+)
+optdepends=(
+    "plasma-integration: KDE Plasma platform theme integration"
+)
+source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
+sha256sums=("0449f07d453e2d1d79bccde2564c170a04aa93dc504658b276b17144e74df8b1")
+
+build() {
+    export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"
+    cmake -S "$srcdir/${pkgname}-${pkgver}/services/zetone" \
+          -B "$srcdir/build" \
+          -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_INSTALL_PREFIX=/usr \
+          -DCMAKE_SKIP_RPATH=ON \
+          -DBUILD_TESTING=ON
+    cmake --build "$srcdir/build" --parallel
+}
+
+check() {
+    QT_QPA_PLATFORM=offscreen \
+    QT_QUICK_BACKEND=software \
+    QT_QUICK_CONTROLS_STYLE=Basic \
+    QT_QPA_PLATFORMTHEME= \
+        ctest --test-dir "$srcdir/build" --output-on-failure
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+    install -Dm644 "$srcdir/${pkgname}-${pkgver}/LICENSE" \
+        "$pkgdir/usr/share/licenses/${pkgname}/LICENSE"
+}

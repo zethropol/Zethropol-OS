@@ -1,0 +1,17 @@
+# Zethropol OS — ZETONE Ses ve Müzik Üretim Alt Sistemi Örnek Yapılandırması
+# dev-pc (MSI A520M-A PRO / Ryzen 5 3600 / 32 GB DDR4) ve ANCHA uzak orkestrasyon için
+
+[General]
+default_genre=anatolian-synth
+default_vocal=tr-female-clear
+default_tempo_bpm=112
+output_dir=~/.local/share/zethropol-zetone
+
+[TurkishPhonetics]
+enforce_syllabification=true
+vowel_harmony_analysis=true
+primary_stress_marking=true
+
+[Backend]
+active_backend=local-dev
+ancha_endpoint=http://127.0.0.1:8420/v1/zetone/jobs
