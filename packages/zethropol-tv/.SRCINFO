@@ -1,7 +1,7 @@
 pkgbase = zethropol-tv
 	pkgdesc = Zethropol OS standalone live TV player powered by Qt6 and libmpv
 	pkgver = 0.1.0
-	pkgrel = 5
+	pkgrel = 6
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -15,7 +15,7 @@ pkgbase = zethropol-tv
 	depends = deno
 	depends = ffmpeg
 	optdepends = plasma-integration: KDE Plasma platform theme integration
-	source = zethropol-tv-0.1.0-5-src.tar.gz
-	sha256sums = 59866ff21b28cd23d7de9059643d16a56f4fd0ac658ca4b774d149e01b108f78
+	source = zethropol-tv-0.1.0-6-src.tar.gz
+	sha256sums = 047d79a4f8d976eec87d4af24dfebd9f295d0a32576307722eca48f0c4c7615b
 
 pkgname = zethropol-tv
