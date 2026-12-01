@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 80" width="180" height="80">
+  <!-- base-* (#050818 fill, #1F3370 border) -->
+  <rect id="base-center" x="14" y="14" width="24" height="24" fill="#050818"/>
+  <g id="base-top"><rect x="14" y="10" width="24" height="4" fill="#050818"/><rect x="14" y="10" width="24" height="1" fill="#1F3370"/></g>
+  <g id="base-bottom"><rect x="14" y="38" width="24" height="4" fill="#050818"/><rect x="14" y="41" width="24" height="1" fill="#1F3370"/></g>
+  <g id="base-left"><rect x="10" y="14" width="4" height="24" fill="#050818"/><rect x="10" y="14" width="1" height="24" fill="#1F3370"/></g>
+  <g id="base-right"><rect x="38" y="14" width="4" height="24" fill="#050818"/><rect x="41" y="14" width="1" height="24" fill="#1F3370"/></g>
+  <g id="base-topleft"><path d="M14 10 L14 14 L10 14 L10 13 A3 3 0 0 1 13 10 Z" fill="#050818"/><path d="M10.5 14 L10.5 13 A2.5 2.5 0 0 1 13 10.5 L14 10.5" fill="none" stroke="#1F3370" stroke-width="1"/></g>
+  <g id="base-topright"><path d="M38 10 L39 10 A3 3 0 0 1 42 13 L42 14 L38 14 Z" fill="#050818"/><path d="M38 10.5 L39 10.5 A2.5 2.5 0 0 1 41.5 13 L41.5 14" fill="none" stroke="#1F3370" stroke-width="1"/></g>
+  <g id="base-bottomleft"><path d="M10 38 L14 38 L14 42 L13 42 A3 3 0 0 1 10 39 Z" fill="#050818"/><path d="M10.5 38 L10.5 39 A2.5 2.5 0 0 0 13 41.5 L14 41.5" fill="none" stroke="#1F3370" stroke-width="1"/></g>
+  <g id="base-bottomright"><path d="M38 38 L42 38 L42 39 A3 3 0 0 1 39 42 L38 42 Z" fill="#050818"/><path d="M41.5 38 L41.5 39 A2.5 2.5 0 0 1 39 41.5 L38 41.5" fill="none" stroke="#1F3370" stroke-width="1"/></g>
+
+  <!-- hover-* (#2979FF border) -->
+  <rect id="hover-center" x="64" y="14" width="24" height="24" fill="#050818"/>
+  <g id="hover-top"><rect x="64" y="10" width="24" height="4" fill="#050818"/><rect x="64" y="10" width="24" height="1" fill="#2979FF"/></g>
+  <g id="hover-bottom"><rect x="64" y="38" width="24" height="4" fill="#050818"/><rect x="64" y="41" width="24" height="1" fill="#2979FF"/></g>
+  <g id="hover-left"><rect x="60" y="14" width="4" height="24" fill="#050818"/><rect x="60" y="14" width="1" height="24" fill="#2979FF"/></g>
+  <g id="hover-right"><rect x="88" y="14" width="4" height="24" fill="#050818"/><rect x="91" y="14" width="1" height="24" fill="#2979FF"/></g>
+  <g id="hover-topleft"><path d="M64 10 L64 14 L60 14 L60 13 A3 3 0 0 1 63 10 Z" fill="#050818"/><path d="M60.5 14 L60.5 13 A2.5 2.5 0 0 1 63 10.5 L64 10.5" fill="none" stroke="#2979FF" stroke-width="1"/></g>
+  <g id="hover-topright"><path d="M88 10 L89 10 A3 3 0 0 1 92 13 L92 14 L88 14 Z" fill="#050818"/><path d="M88 10.5 L89 10.5 A2.5 2.5 0 0 1 91.5 13 L91.5 14" fill="none" stroke="#2979FF" stroke-width="1"/></g>
+  <g id="hover-bottomleft"><path d="M60 38 L64 38 L64 42 L63 42 A3 3 0 0 1 60 39 Z" fill="#050818"/><path d="M60.5 38 L60.5 39 A2.5 2.5 0 0 0 63 41.5 L64 41.5" fill="none" stroke="#2979FF" stroke-width="1"/></g>
+  <g id="hover-bottomright"><path d="M88 38 L92 38 L92 39 A3 3 0 0 1 89 42 L88 42 Z" fill="#050818"/><path d="M91.5 38 L91.5 39 A2.5 2.5 0 0 1 89 41.5 L88 41.5" fill="none" stroke="#2979FF" stroke-width="1"/></g>
+
+  <!-- focus-* (#00E5FF neon cyan border) -->
+  <rect id="focus-center" x="114" y="14" width="24" height="24" fill="#050818"/>
+  <g id="focus-top"><rect x="114" y="10" width="24" height="4" fill="#050818"/><rect x="114" y="10" width="24" height="1" fill="#00E5FF"/></g>
+  <g id="focus-bottom"><rect x="114" y="38" width="24" height="4" fill="#050818"/><rect x="114" y="41" width="24" height="1" fill="#00E5FF"/></g>
+  <g id="focus-left"><rect x="110" y="14" width="4" height="24" fill="#050818"/><rect x="110" y="14" width="1" height="24" fill="#00E5FF"/></g>
+  <g id="focus-right"><rect x="138" y="14" width="4" height="24" fill="#050818"/><rect x="141" y="14" width="1" height="24" fill="#00E5FF"/></g>
+  <g id="focus-topleft"><path d="M114 10 L114 14 L110 14 L110 13 A3 3 0 0 1 113 10 Z" fill="#050818"/><path d="M110.5 14 L110.5 13 A2.5 2.5 0 0 1 113 10.5 L114 10.5" fill="none" stroke="#00E5FF" stroke-width="1"/></g>
+  <g id="focus-topright"><path d="M138 10 L139 10 A3 3 0 0 1 142 13 L142 14 L138 14 Z" fill="#050818"/><path d="M138 10.5 L139 10.5 A2.5 2.5 0 0 1 141.5 13 L141.5 14" fill="none" stroke="#00E5FF" stroke-width="1"/></g>
+  <g id="focus-bottomleft"><path d="M110 38 L114 38 L114 42 L113 42 A3 3 0 0 1 110 39 Z" fill="#050818"/><path d="M110.5 38 L110.5 39 A2.5 2.5 0 0 0 113 41.5 L114 41.5" fill="none" stroke="#00E5FF" stroke-width="1"/></g>
+  <g id="focus-bottomright"><path d="M138 38 L142 38 L142 39 A3 3 0 0 1 139 42 L138 42 Z" fill="#050818"/><path d="M141.5 38 L141.5 39 A2.5 2.5 0 0 1 139 41.5 L138 41.5" fill="none" stroke="#00E5FF" stroke-width="1"/></g>
+
+  <rect id="base-hint-top-margin" x="25" y="10" width="2" height="5" fill="#00E5FF"/>
+  <rect id="base-hint-bottom-margin" x="25" y="37" width="2" height="5" fill="#00E5FF"/>
+  <rect id="base-hint-left-margin" x="10" y="25" width="8" height="2" fill="#00E5FF"/>
+  <rect id="base-hint-right-margin" x="34" y="25" width="8" height="2" fill="#00E5FF"/>
+  <rect id="hint-stretch-borders" x="2" y="2" width="2" height="2" fill="#00E5FF"/>
+</svg>

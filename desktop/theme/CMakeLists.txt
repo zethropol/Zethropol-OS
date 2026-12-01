@@ -15,6 +15,18 @@ install(FILES color-schemes/ZethropolNeonNavy.colors
     DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/desktoptheme/zethropol-neon-navy"
     RENAME colors
 )
+install(FILES
+    plasma/desktoptheme/zethropol-neon-navy/widgets/panel-background.svg
+    plasma/desktoptheme/zethropol-neon-navy/widgets/background.svg
+    plasma/desktoptheme/zethropol-neon-navy/widgets/button.svg
+    plasma/desktoptheme/zethropol-neon-navy/widgets/tasks.svg
+    plasma/desktoptheme/zethropol-neon-navy/widgets/lineedit.svg
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/desktoptheme/zethropol-neon-navy/widgets"
+)
+install(FILES
+    plasma/desktoptheme/zethropol-neon-navy/dialogs/background.svg
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/desktoptheme/zethropol-neon-navy/dialogs"
+)
 
 install(FILES plasma/look-and-feel/org.zethropol.neonnavy.desktop/metadata.json
     DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/look-and-feel/org.zethropol.neonnavy.desktop"

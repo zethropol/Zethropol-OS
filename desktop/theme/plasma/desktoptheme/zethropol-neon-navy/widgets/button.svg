@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <!-- Secondary normal button (#131C4A -> #0A1030) -->
+    <linearGradient id="btnNormal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#131C4A"/>
+      <stop offset="100%" stop-color="#0A1030"/>
+    </linearGradient>
+    <!-- Hover / Focus primary glow (#00E5FF -> #2979FF) -->
+    <linearGradient id="btnHover" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1D2B6E"/>
+      <stop offset="100%" stop-color="#111B4D"/>
+    </linearGradient>
+    <linearGradient id="btnFocus" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#00E5FF"/>
+      <stop offset="100%" stop-color="#2979FF"/>
+    </linearGradient>
+    <!-- Pressed (#2979FF -> #7C4DFF) -->
+    <linearGradient id="btnPressed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2979FF"/>
+      <stop offset="100%" stop-color="#7C4DFF"/>
+    </linearGradient>
+  </defs>
+
+  <!-- normal-* (1px white border rgba(255,255,255,0.50)) -->
+  <rect id="normal-center" x="14" y="14" width="24" height="24" fill="url(#btnNormal)"/>
+  <g id="normal-top"><rect x="14" y="10" width="24" height="4" fill="url(#btnNormal)"/><rect x="14" y="10" width="24" height="1" fill="#FFFFFF" fill-opacity="0.50"/></g>
+  <g id="normal-bottom"><rect x="14" y="38" width="24" height="4" fill="url(#btnNormal)"/><rect x="14" y="41" width="24" height="1" fill="#FFFFFF" fill-opacity="0.50"/></g>
+  <g id="normal-left"><rect x="10" y="14" width="4" height="24" fill="url(#btnNormal)"/><rect x="10" y="14" width="1" height="24" fill="#FFFFFF" fill-opacity="0.50"/></g>
+  <g id="normal-right"><rect x="38" y="14" width="4" height="24" fill="url(#btnNormal)"/><rect x="41" y="14" width="1" height="24" fill="#FFFFFF" fill-opacity="0.50"/></g>
+  <g id="normal-topleft"><path d="M14 10 L14 14 L10 14 L10 13 A3 3 0 0 1 13 10 Z" fill="url(#btnNormal)"/><path d="M10.5 14 L10.5 13 A2.5 2.5 0 0 1 13 10.5 L14 10.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.50" stroke-width="1"/></g>
+  <g id="normal-topright"><path d="M38 10 L39 10 A3 3 0 0 1 42 13 L42 14 L38 14 Z" fill="url(#btnNormal)"/><path d="M38 10.5 L39 10.5 A2.5 2.5 0 0 1 41.5 13 L41.5 14" fill="none" stroke="#FFFFFF" stroke-opacity="0.50" stroke-width="1"/></g>
+  <g id="normal-bottomleft"><path d="M10 38 L14 38 L14 42 L13 42 A3 3 0 0 1 10 39 Z" fill="url(#btnNormal)"/><path d="M10.5 38 L10.5 39 A2.5 2.5 0 0 0 13 41.5 L14 41.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.50" stroke-width="1"/></g>
+  <g id="normal-bottomright"><path d="M38 38 L42 38 L42 39 A3 3 0 0 1 39 42 L38 42 Z" fill="url(#btnNormal)"/><path d="M41.5 38 L41.5 39 A2.5 2.5 0 0 1 39 41.5 L38 41.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.50" stroke-width="1"/></g>
+
+  <!-- hover-* (1px white border rgba(255,255,255,0.85)) -->
+  <rect id="hover-center" x="64" y="14" width="24" height="24" fill="url(#btnHover)"/>
+  <g id="hover-top"><rect x="64" y="10" width="24" height="4" fill="url(#btnHover)"/><rect x="64" y="10" width="24" height="1" fill="#FFFFFF" fill-opacity="0.85"/></g>
+  <g id="hover-bottom"><rect x="64" y="38" width="24" height="4" fill="url(#btnHover)"/><rect x="64" y="41" width="24" height="1" fill="#FFFFFF" fill-opacity="0.85"/></g>
+  <g id="hover-left"><rect x="60" y="14" width="4" height="24" fill="url(#btnHover)"/><rect x="60" y="14" width="1" height="24" fill="#FFFFFF" fill-opacity="0.85"/></g>
+  <g id="hover-right"><rect x="88" y="14" width="4" height="24" fill="url(#btnHover)"/><rect x="91" y="14" width="1" height="24" fill="#FFFFFF" fill-opacity="0.85"/></g>
+  <g id="hover-topleft"><path d="M64 10 L64 14 L60 14 L60 13 A3 3 0 0 1 63 10 Z" fill="url(#btnHover)"/><path d="M60.5 14 L60.5 13 A2.5 2.5 0 0 1 63 10.5 L64 10.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1"/></g>
+  <g id="hover-topright"><path d="M88 10 L89 10 A3 3 0 0 1 92 13 L92 14 L88 14 Z" fill="url(#btnHover)"/><path d="M88 10.5 L89 10.5 A2.5 2.5 0 0 1 91.5 13 L91.5 14" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1"/></g>
+  <g id="hover-bottomleft"><path d="M60 38 L64 38 L64 42 L63 42 A3 3 0 0 1 60 39 Z" fill="url(#btnHover)"/><path d="M60.5 38 L60.5 39 A2.5 2.5 0 0 0 63 41.5 L64 41.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1"/></g>
+  <g id="hover-bottomright"><path d="M88 38 L92 38 L92 39 A3 3 0 0 1 89 42 L88 42 Z" fill="url(#btnHover)"/><path d="M91.5 38 L91.5 39 A2.5 2.5 0 0 1 89 41.5 L88 41.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1"/></g>
+
+  <!-- focus-* (#00E5FF -> #2979FF + 0.85 white border) -->
+  <rect id="focus-center" x="114" y="14" width="24" height="24" fill="url(#btnFocus)"/>
+  <g id="focus-top"><rect x="114" y="10" width="24" height="4" fill="url(#btnFocus)"/><rect x="114" y="10" width="24" height="1" fill="#FFFFFF" fill-opacity="0.85"/></g>
+  <g id="focus-bottom"><rect x="114" y="38" width="24" height="4" fill="url(#btnFocus)"/><rect x="114" y="41" width="24" height="1" fill="#FFFFFF" fill-opacity="0.85"/></g>
+  <g id="focus-left"><rect x="110" y="14" width="4" height="24" fill="url(#btnFocus)"/><rect x="110" y="14" width="1" height="24" fill="#FFFFFF" fill-opacity="0.85"/></g>
+  <g id="focus-right"><rect x="138" y="14" width="4" height="24" fill="url(#btnFocus)"/><rect x="141" y="14" width="1" height="24" fill="#FFFFFF" fill-opacity="0.85"/></g>
+  <g id="focus-topleft"><path d="M114 10 L114 14 L110 14 L110 13 A3 3 0 0 1 113 10 Z" fill="url(#btnFocus)"/><path d="M110.5 14 L110.5 13 A2.5 2.5 0 0 1 113 10.5 L114 10.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1"/></g>
+  <g id="focus-topright"><path d="M138 10 L139 10 A3 3 0 0 1 142 13 L142 14 L138 14 Z" fill="url(#btnFocus)"/><path d="M138 10.5 L139 10.5 A2.5 2.5 0 0 1 141.5 13 L141.5 14" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1"/></g>
+  <g id="focus-bottomleft"><path d="M110 38 L114 38 L114 42 L113 42 A3 3 0 0 1 110 39 Z" fill="url(#btnFocus)"/><path d="M110.5 38 L110.5 39 A2.5 2.5 0 0 0 113 41.5 L114 41.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1"/></g>
+  <g id="focus-bottomright"><path d="M138 38 L142 38 L142 39 A3 3 0 0 1 139 42 L138 42 Z" fill="url(#btnFocus)"/><path d="M141.5 38 L141.5 39 A2.5 2.5 0 0 1 139 41.5 L138 41.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1"/></g>
+
+  <!-- pressed-* (#2979FF -> #7C4DFF + 0.85 white border) -->
+  <rect id="pressed-center" x="164" y="14" width="24" height="24" fill="url(#btnPressed)"/>
+  <g id="pressed-top"><rect x="164" y="10" width="24" height="4" fill="url(#btnPressed)"/><rect x="164" y="10" width="24" height="1" fill="#FFFFFF" fill-opacity="0.85"/></g>
+  <g id="pressed-bottom"><rect x="164" y="38" width="24" height="4" fill="url(#btnPressed)"/><rect x="164" y="41" width="24" height="1" fill="#FFFFFF" fill-opacity="0.85"/></g>
+  <g id="pressed-left"><rect x="160" y="14" width="4" height="24" fill="url(#btnPressed)"/><rect x="160" y="14" width="1" height="24" fill="#FFFFFF" fill-opacity="0.85"/></g>
+  <g id="pressed-right"><rect x="188" y="14" width="4" height="24" fill="url(#btnPressed)"/><rect x="191" y="14" width="1" height="24" fill="#FFFFFF" fill-opacity="0.85"/></g>
+  <g id="pressed-topleft"><path d="M164 10 L164 14 L160 14 L160 13 A3 3 0 0 1 163 10 Z" fill="url(#btnPressed)"/><path d="M160.5 14 L160.5 13 A2.5 2.5 0 0 1 163 10.5 L164 10.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1"/></g>
+  <g id="pressed-topright"><path d="M188 10 L189 10 A3 3 0 0 1 192 13 L192 14 L188 14 Z" fill="url(#btnPressed)"/><path d="M188 10.5 L189 10.5 A2.5 2.5 0 0 1 191.5 13 L191.5 14" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1"/></g>
+  <g id="pressed-bottomleft"><path d="M160 38 L164 38 L164 42 L163 42 A3 3 0 0 1 160 39 Z" fill="url(#btnPressed)"/><path d="M160.5 38 L160.5 39 A2.5 2.5 0 0 0 163 41.5 L164 41.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1"/></g>
+  <g id="pressed-bottomright"><path d="M188 38 L192 38 L192 39 A3 3 0 0 1 189 42 L188 42 Z" fill="url(#btnPressed)"/><path d="M191.5 38 L191.5 39 A2.5 2.5 0 0 1 189 41.5 L188 41.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1"/></g>
+
+  <rect id="normal-hint-top-margin" x="25" y="10" width="2" height="5" fill="#00E5FF"/>
+  <rect id="normal-hint-bottom-margin" x="25" y="37" width="2" height="5" fill="#00E5FF"/>
+  <rect id="normal-hint-left-margin" x="10" y="25" width="8" height="2" fill="#00E5FF"/>
+  <rect id="normal-hint-right-margin" x="34" y="25" width="8" height="2" fill="#00E5FF"/>
+  <rect id="hint-stretch-borders" x="2" y="2" width="2" height="2" fill="#00E5FF"/>
+</svg>

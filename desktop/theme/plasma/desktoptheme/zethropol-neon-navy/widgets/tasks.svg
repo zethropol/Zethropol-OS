@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" width="240" height="120">
+  <defs>
+    <linearGradient id="taskFocusBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#00E5FF"/>
+      <stop offset="100%" stop-color="#2979FF"/>
+    </linearGradient>
+    <linearGradient id="taskFocusFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#131C4A" stop-opacity="0.90"/>
+      <stop offset="100%" stop-color="#0A1030" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="taskHoverFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1D2B6E" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#0A1030" stop-opacity="0.75"/>
+    </linearGradient>
+  </defs>
+
+  <!-- normal-* -->
+  <rect id="normal-center" x="14" y="14" width="24" height="24" fill="#0A1030" fill-opacity="0.45"/>
+  <rect id="normal-top" x="14" y="10" width="24" height="4" fill="#0A1030" fill-opacity="0.45"/>
+  <rect id="normal-bottom" x="14" y="38" width="24" height="4" fill="#1F3370" fill-opacity="0.70"/>
+  <rect id="normal-left" x="10" y="14" width="4" height="24" fill="#0A1030" fill-opacity="0.45"/>
+  <rect id="normal-right" x="38" y="14" width="4" height="24" fill="#0A1030" fill-opacity="0.45"/>
+  <rect id="normal-topleft" x="10" y="10" width="4" height="4" fill="#0A1030" fill-opacity="0.45"/>
+  <rect id="normal-topright" x="38" y="10" width="4" height="4" fill="#0A1030" fill-opacity="0.45"/>
+  <rect id="normal-bottomleft" x="10" y="38" width="4" height="4" fill="#1F3370" fill-opacity="0.70"/>
+  <rect id="normal-bottomright" x="38" y="38" width="4" height="4" fill="#1F3370" fill-opacity="0.70"/>
+
+  <!-- hover-* -->
+  <rect id="hover-center" x="64" y="14" width="24" height="24" fill="url(#taskHoverFill)"/>
+  <g id="hover-top"><rect x="64" y="10" width="24" height="4" fill="url(#taskHoverFill)"/><rect x="64" y="10" width="24" height="1" fill="#00E5FF" fill-opacity="0.55"/></g>
+  <g id="hover-bottom"><rect x="64" y="38" width="24" height="4" fill="url(#taskHoverFill)"/><rect x="64" y="40" width="24" height="2" fill="#2979FF"/></g>
+  <rect id="hover-left" x="60" y="14" width="4" height="24" fill="url(#taskHoverFill)"/>
+  <rect id="hover-right" x="88" y="14" width="4" height="24" fill="url(#taskHoverFill)"/>
+  <rect id="hover-topleft" x="60" y="10" width="4" height="4" fill="url(#taskHoverFill)"/>
+  <rect id="hover-topright" x="88" y="10" width="4" height="4" fill="url(#taskHoverFill)"/>
+  <rect id="hover-bottomleft" x="60" y="38" width="4" height="4" fill="url(#taskHoverFill)"/>
+  <rect id="hover-bottomright" x="88" y="38" width="4" height="4" fill="url(#taskHoverFill)"/>
+
+  <!-- focus-* (Active taskbar item with #00E5FF -> #2979FF neon accent) -->
+  <rect id="focus-center" x="114" y="14" width="24" height="24" fill="url(#taskFocusFill)"/>
+  <g id="focus-top"><rect x="114" y="10" width="24" height="4" fill="url(#taskFocusFill)"/><rect x="114" y="10" width="24" height="1" fill="#00E5FF" fill-opacity="0.80"/></g>
+  <g id="focus-bottom"><rect x="114" y="38" width="24" height="4" fill="url(#taskFocusFill)"/><rect x="114" y="39" width="24" height="3" fill="url(#taskFocusBar)"/></g>
+  <g id="focus-left"><rect x="110" y="14" width="4" height="24" fill="url(#taskFocusFill)"/><rect x="110" y="14" width="1" height="24" fill="#00E5FF" fill-opacity="0.45"/></g>
+  <g id="focus-right"><rect x="138" y="14" width="4" height="24" fill="url(#taskFocusFill)"/><rect x="141" y="14" width="1" height="24" fill="#2979FF" fill-opacity="0.45"/></g>
+  <rect id="focus-topleft" x="110" y="10" width="4" height="4" fill="url(#taskFocusFill)"/>
+  <rect id="focus-topright" x="138" y="10" width="4" height="4" fill="url(#taskFocusFill)"/>
+  <rect id="focus-bottomleft" x="110" y="38" width="4" height="4" fill="url(#taskFocusBar)"/>
+  <rect id="focus-bottomright" x="138" y="38" width="4" height="4" fill="url(#taskFocusBar)"/>
+
+  <!-- attention-* -->
+  <rect id="attention-center" x="164" y="14" width="24" height="24" fill="#361233" fill-opacity="0.85"/>
+  <g id="attention-top"><rect x="164" y="10" width="24" height="4" fill="#361233"/><rect x="164" y="10" width="24" height="1" fill="#FF4D8D"/></g>
+  <g id="attention-bottom"><rect x="164" y="38" width="24" height="4" fill="#361233"/><rect x="164" y="39" width="24" height="3" fill="#FF4D8D"/></g>
+  <rect id="attention-left" x="160" y="14" width="4" height="24" fill="#361233"/>
+  <rect id="attention-right" x="188" y="14" width="4" height="24" fill="#361233"/>
+  <rect id="attention-topleft" x="160" y="10" width="4" height="4" fill="#361233"/>
+  <rect id="attention-topright" x="188" y="10" width="4" height="4" fill="#361233"/>
+  <rect id="attention-bottomleft" x="160" y="38" width="4" height="4" fill="#FF4D8D"/>
+  <rect id="attention-bottomright" x="188" y="38" width="4" height="4" fill="#FF4D8D"/>
+
+  <rect id="focus-hint-top-margin" x="125" y="10" width="2" height="4" fill="#00E5FF"/>
+  <rect id="focus-hint-bottom-margin" x="125" y="38" width="2" height="4" fill="#00E5FF"/>
+  <rect id="focus-hint-left-margin" x="110" y="25" width="6" height="2" fill="#00E5FF"/>
+  <rect id="focus-hint-right-margin" x="136" y="25" width="6" height="2" fill="#00E5FF"/>
+  <rect id="hint-stretch-borders" x="2" y="2" width="2" height="2" fill="#00E5FF"/>
+</svg>

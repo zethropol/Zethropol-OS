@@ -2,13 +2,27 @@
 set -euo pipefail
 
 DRY_RUN=0
-if [[ "${1:-}" == "--dry-run" ]]; then
-    DRY_RUN=1
-elif [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
-    echo "Kullanım: zethropol-apply-theme [--dry-run]"
-    echo "Zethropol Neon Lacivert renk şeması ve Plasma 6 masaüstü temasını uygular."
-    exit 0
-fi
+RELOAD_SHELL=1
+
+for arg in "$@"; do
+    case "$arg" in
+        --dry-run)
+            DRY_RUN=1
+            ;;
+        --no-reload)
+            RELOAD_SHELL=0
+            ;;
+        -h|--help)
+            echo "Kullanım: zethropol-apply-theme [--dry-run] [--no-reload]"
+            echo "Zethropol Neon Lacivert renk şeması, Plasma 6 masaüstü teması, Kvantum/Qt6 stili ve KWin yenilemesini uygular."
+            exit 0
+            ;;
+        *)
+            echo "Bilinmeyen parametre: $arg" >&2
+            exit 2
+            ;;
+    esac
+done
 
 run_cmd() {
     if [[ "$DRY_RUN" -eq 1 ]]; then
@@ -18,16 +32,69 @@ run_cmd() {
     fi
 }
 
+# 1. KDE Plasma 6 Renk Şeması
 if command -v plasma-apply-colorscheme >/dev/null 2>&1; then
     run_cmd plasma-apply-colorscheme ZethropolNeonNavy
 else
     echo "UYARI: plasma-apply-colorscheme bulunamadı; renk şeması adımı atlandı." >&2
 fi
 
+# 2. Plasma 6 Masaüstü Teması (SVG panel, dialog, button, tasks, lineedit)
 if command -v plasma-apply-desktoptheme >/dev/null 2>&1; then
     run_cmd plasma-apply-desktoptheme zethropol-neon-navy
 else
     echo "UYARI: plasma-apply-desktoptheme bulunamadı; masaüstü teması adımı atlandı." >&2
+fi
+
+# 3. Kvantum Teması (kuruluysa etkinleştir)
+KVANTUM_CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/Kvantum"
+KVANTUM_CFG_FILE="${KVANTUM_CFG_DIR}/kvantum.kvconfig"
+if command -v kvantummanager >/dev/null 2>&1; then
+    run_cmd kvantummanager --set ZethropolNeonNavy
+elif [[ "$DRY_RUN" -eq 1 ]]; then
+    echo "[DRY-RUN] write ${KVANTUM_CFG_FILE} (theme=ZethropolNeonNavy)"
+else
+    mkdir -p "$KVANTUM_CFG_DIR"
+    printf '[General]\ntheme=ZethropolNeonNavy\n' > "$KVANTUM_CFG_FILE"
+fi
+
+# 4. Qt6 / Qt5 ortam yapılandırması (~/.config/environment.d/zethropol-theme.conf)
+ENV_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d"
+ENV_FILE="${ENV_DIR}/zethropol-theme.conf"
+if [[ "$DRY_RUN" -eq 1 ]]; then
+    echo "[DRY-RUN] write ${ENV_FILE}"
+else
+    mkdir -p "$ENV_DIR"
+    if command -v kvantummanager >/dev/null 2>&1; then
+        printf '# Zethropol OS Neon Lacivert Qt stil yapılandırması\nQT_STYLE_OVERRIDE=kvantum\nZETHROPOL_THEME=ZethropolNeonNavy\nZETHROPOL_QSS=/usr/share/zethropol/theme/zethropol-neon-navy.qss\n' > "$ENV_FILE"
+    else
+        printf '# Zethropol OS Neon Lacivert Qt stil yapılandırması\nZETHROPOL_THEME=ZethropolNeonNavy\nZETHROPOL_QSS=/usr/share/zethropol/theme/zethropol-neon-navy.qss\n' > "$ENV_FILE"
+    fi
+fi
+
+# 5. KWin pencere yöneticisi yeniden yapılandırması (Wayland / X11)
+QDBUS_BIN=""
+if command -v qdbus6 >/dev/null 2>&1; then
+    QDBUS_BIN="qdbus6"
+elif command -v qdbus >/dev/null 2>&1; then
+    QDBUS_BIN="qdbus"
+fi
+
+if [[ -n "$QDBUS_BIN" ]]; then
+    run_cmd "$QDBUS_BIN" org.kde.KWin /KWin reconfigure
+elif [[ "$DRY_RUN" -eq 1 ]]; then
+    echo "[DRY-RUN] qdbus6 org.kde.KWin /KWin reconfigure"
+fi
+
+# 6. Plasma Shell güvenli yenileme
+if [[ "$RELOAD_SHELL" -eq 1 ]]; then
+    if [[ "$DRY_RUN" -eq 1 ]]; then
+        echo "[DRY-RUN] systemctl --user restart plasma-plasmashell.service"
+    elif command -v systemctl >/dev/null 2>&1 && systemctl --user is-active --quiet plasma-plasmashell.service 2>/dev/null; then
+        systemctl --user restart plasma-plasmashell.service
+    elif command -v plasmashell >/dev/null 2>&1 && pgrep -u "$USER" -x plasmashell >/dev/null 2>&1; then
+        nohup plasmashell --replace >/dev/null 2>&1 &
+    fi
 fi
 
 echo "Zethropol Neon Lacivert tema yapılandırması tamamlandı."
