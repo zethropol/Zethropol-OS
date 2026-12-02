@@ -53,6 +53,8 @@ public:
 public slots:
     Q_SCRIPTABLE void updateActiveWindow(int x, int y, int width, int height,
                                          bool isFullscreen, bool isMinimized, bool isExcluded);
+    Q_SCRIPTABLE void updateActiveWindow(double x, double y, double width, double height,
+                                         bool isFullscreen, bool isMinimized, bool isExcluded);
     Q_SCRIPTABLE void clearActiveWindow();
     Q_SCRIPTABLE void reloadConfig();
 

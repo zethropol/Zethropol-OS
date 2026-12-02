@@ -150,7 +150,20 @@ private slots:
         overlay.setScreenSize(1920, 1080);
         QVERIFY(!overlay.visible()); // No active window yet
 
-        // Active window geometry received from KWin JS bridge
+        // Verify both int (iiiibbb) and double (ddddbbb, KWin 6 JS callDBus) D-Bus slots exist
+        const QMetaObject *mo = overlay.metaObject();
+        QVERIFY(mo->indexOfMethod("updateActiveWindow(int,int,int,int,bool,bool,bool)") >= 0);
+        QVERIFY(mo->indexOfMethod("updateActiveWindow(double,double,double,double,bool,bool,bool)") >= 0);
+
+        // Invoke double overload (matching KWin 6 JS QJSEngine callDBus)
+        overlay.updateActiveWindow(160.4, 120.6, 800.2, 500.8, false, false, false);
+        QVERIFY(overlay.visible());
+        QCOMPARE(overlay.windowX(), 160);
+        QCOMPARE(overlay.windowY(), 121);
+        QCOMPARE(overlay.windowWidth(), 800);
+        QCOMPARE(overlay.windowHeight(), 501);
+
+        // Active window geometry received as int
         overlay.updateActiveWindow(120, 80, 900, 620, false, false, false);
         QVERIFY(overlay.visible());
         QCOMPARE(overlay.windowX(), 120);

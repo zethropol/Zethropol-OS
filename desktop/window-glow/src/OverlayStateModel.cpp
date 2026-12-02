@@ -58,6 +58,13 @@ void OverlayStateModel::updateActiveWindow(int x, int y, int width, int height,
     recompute();
 }
 
+void OverlayStateModel::updateActiveWindow(double x, double y, double width, double height,
+                                           bool isFullscreen, bool isMinimized, bool isExcluded)
+{
+    updateActiveWindow(qRound(x), qRound(y), qRound(width), qRound(height),
+                       isFullscreen, isMinimized, isExcluded);
+}
+
 void OverlayStateModel::clearActiveWindow()
 {
     m_windowState.hasActiveWindow = false;

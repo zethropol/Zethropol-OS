@@ -237,6 +237,47 @@ bool WindowGlowController::applyToKWin(bool dryRun)
         reload.waitForFinished(2500);
     }
 
+    // Explicitly reload KWin 6 script via org.kde.kwin.Scripting over session D-Bus
+    if (QDBusConnection::sessionBus().isConnected()) {
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        QDBusMessage unloadMsg = QDBusMessage::createMethodCall(
+            QStringLiteral("org.kde.KWin"),
+            QStringLiteral("/Scripting"),
+            QStringLiteral("org.kde.kwin.Scripting"),
+            QStringLiteral("unloadScript"));
+        unloadMsg << QStringLiteral("zethropol_window_glow");
+        bus.call(unloadMsg, QDBus::Block, 2000);
+
+        if (m_config.enabled) {
+            QDBusMessage loadMsg = QDBusMessage::createMethodCall(
+                QStringLiteral("org.kde.KWin"),
+                QStringLiteral("/Scripting"),
+                QStringLiteral("org.kde.kwin.Scripting"),
+                QStringLiteral("loadScript"));
+            loadMsg << QStringLiteral("/usr/share/kwin/scripts/zethropol_window_glow/contents/code/main.js")
+                    << QStringLiteral("zethropol_window_glow");
+            const QDBusMessage loadReply = bus.call(loadMsg, QDBus::Block, 2000);
+            if (loadReply.type() == QDBusMessage::ErrorMessage
+                || (!loadReply.arguments().isEmpty() && loadReply.arguments().first().toInt() < 0)) {
+                QDBusMessage fallbackLoad = QDBusMessage::createMethodCall(
+                    QStringLiteral("org.kde.KWin"),
+                    QStringLiteral("/Scripting"),
+                    QStringLiteral("org.kde.kwin.Scripting"),
+                    QStringLiteral("loadScript"));
+                fallbackLoad << QStringLiteral("/usr/share/kwin/scripts/zethropol_window_glow")
+                             << QStringLiteral("zethropol_window_glow");
+                bus.call(fallbackLoad, QDBus::Block, 2000);
+            }
+
+            QDBusMessage startMsg = QDBusMessage::createMethodCall(
+                QStringLiteral("org.kde.KWin"),
+                QStringLiteral("/Scripting"),
+                QStringLiteral("org.kde.kwin.Scripting"),
+                QStringLiteral("start"));
+            bus.call(startMsg, QDBus::Block, 2000);
+        }
+    }
+
     m_statusBanner = ok
         ? QStringLiteral("KWin 6 'zethropol_window_glow' güncellendi (%1 / %2) ve yeniden yüklendi.")
               .arg(m_config.primaryColor, m_config.secondaryColor)
