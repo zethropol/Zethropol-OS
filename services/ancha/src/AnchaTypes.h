@@ -49,6 +49,16 @@ struct ResourceBudget {
     int usedRamMb = 0;
 };
 
+struct OllamaRuntimeConfig {
+    QString devPcEndpoint = QStringLiteral("http://127.0.0.1:11434/api/generate");
+    QString devPcZciModel = QStringLiteral("gemma3:4b");
+    QString devPcZekansModel = QStringLiteral("gemma3:4b");
+    QString prodEndpoint = QStringLiteral("http://127.0.0.1:11434/api/generate");
+    QString prodZciModel = QStringLiteral("gemma3:12b");
+    QString prodZekansModel = QStringLiteral("qwen2.5-coder:14b");
+    int timeoutMs = 4000;
+};
+
 struct AnchaJob {
     QString id;
     QString pipelineId;

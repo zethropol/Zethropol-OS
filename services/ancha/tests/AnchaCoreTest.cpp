@@ -5,6 +5,8 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -206,6 +208,85 @@ private slots:
         AnchaOrchestrator reloaded(dataDir);
         QCOMPARE(reloaded.executionProfile(), ExecutionProfile::AnchaProduction);
         QCOMPARE(reloaded.budget().totalVramMb, 49152);
+    }
+
+    void ollamaWorkerSendsKeepAliveZeroAndFallsBackCleanlyWhenOffline()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+
+        QTcpServer server;
+        QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+        QList<QJsonObject> capturedBodies;
+        QObject::connect(&server, &QTcpServer::newConnection, &server, [&]() {
+            QTcpSocket *sock = server.nextPendingConnection();
+            QObject::connect(sock, &QTcpSocket::readyRead, sock, [sock, &capturedBodies]() {
+                const QByteArray data = sock->readAll();
+                const int idx = data.indexOf("\r\n\r\n");
+                if (idx >= 0) {
+                    const QJsonDocument doc = QJsonDocument::fromJson(data.mid(idx + 4));
+                    if (doc.isObject()) capturedBodies.append(doc.object());
+                }
+                const QByteArray body = R"({"model":"gemma3:4b","response":"Ollama yanıtı hazır","done":true})";
+                const QByteArray resp = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
+                    + QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body;
+                sock->write(resp);
+                sock->flush();
+                sock->disconnectFromHost();
+            });
+        });
+
+        const QString liveUrl = QStringLiteral("http://127.0.0.1:%1/api/generate").arg(server.serverPort());
+        AnchaOrchestrator orch(tempDir.path());
+        OllamaRuntimeConfig cfg = orch.ollamaConfig();
+        cfg.devPcEndpoint = liveUrl;
+        cfg.prodEndpoint = liveUrl;
+        cfg.timeoutMs = 2000;
+        orch.setOllamaConfig(cfg);
+
+        // 1. dev-pc ZCI job hits Ollama with gemma3:4b and keep_alive=0
+        QString err;
+        const QJsonObject zciEnv{
+            {QStringLiteral("schema"), QStringLiteral("zethropol.zci.ancha-job.v1")},
+            {QStringLiteral("subsystem"), QStringLiteral("ZCI")},
+            {QStringLiteral("parameters"), QJsonObject{{QStringLiteral("prompt"), QStringLiteral("Merhaba ZCI")}}}
+        };
+        const QString zciId = orch.submitJob(zciEnv, JobPriority::High, QString(), 0, QString(), &err);
+        QVERIFY2(!zciId.isEmpty(), qPrintable(err));
+        QCOMPARE(orch.dispatchNext(&err), zciId);
+        const AnchaJob *zciJob = orch.findJob(zciId);
+        QVERIFY(zciJob != nullptr);
+        QCOMPARE(zciJob->status, JobStatus::Completed);
+        QCOMPARE(zciJob->result.value(QStringLiteral("executionBackend")).toString(), QStringLiteral("ollama"));
+        QCOMPARE(zciJob->result.value(QStringLiteral("ollamaModel")).toString(), QStringLiteral("gemma3:4b"));
+        QCOMPARE(zciJob->result.value(QStringLiteral("keepAlive")).toInt(-1), 0);
+        QCOMPARE(zciJob->result.value(QStringLiteral("fallbackUsed")).toBool(true), false);
+        QVERIFY(!capturedBodies.isEmpty());
+        QCOMPARE(capturedBodies.last().value(QStringLiteral("keep_alive")).toInt(-1), 0);
+        QCOMPARE(capturedBodies.last().value(QStringLiteral("model")).toString(), QStringLiteral("gemma3:4b"));
+
+        // 2. ancha-prod ZEKANS job uses prod model (qwen2.5-coder:14b) and keep_alive=0
+        QVERIFY(orch.setExecutionProfile(ExecutionProfile::AnchaProduction, &err));
+        const QJsonObject zekansEnv{
+            {QStringLiteral("schema"), QStringLiteral("zethropol.zekans.ancha-job.v1")},
+            {QStringLiteral("subsystem"), QStringLiteral("ZEKANS")},
+            {QStringLiteral("parameters"), QJsonObject{{QStringLiteral("prompt"), QStringLiteral("Birim test yaz")}}}
+        };
+        const QString zekansId = orch.submitJob(zekansEnv, JobPriority::High, QString(), 0, QString(), &err);
+        QCOMPARE(orch.dispatchNext(&err), zekansId);
+        QCOMPARE(orch.findJob(zekansId)->result.value(QStringLiteral("ollamaModel")).toString(), QStringLiteral("qwen2.5-coder:14b"));
+        QCOMPARE(capturedBodies.last().value(QStringLiteral("model")).toString(), QStringLiteral("qwen2.5-coder:14b"));
+        QCOMPARE(capturedBodies.last().value(QStringLiteral("keep_alive")).toInt(-1), 0);
+
+        // 3. Offline Ollama falls back cleanly without failing the job
+        server.close();
+        const QString offlineId = orch.submitJob(zciEnv, JobPriority::Normal, QString(), 0, QString(), &err);
+        QCOMPARE(orch.dispatchNext(&err), offlineId);
+        const AnchaJob *offlineJob = orch.findJob(offlineId);
+        QCOMPARE(offlineJob->status, JobStatus::Completed);
+        QCOMPARE(offlineJob->result.value(QStringLiteral("executionBackend")).toString(), QStringLiteral("local-mock-fallback"));
+        QCOMPARE(offlineJob->result.value(QStringLiteral("fallbackUsed")).toBool(false), true);
+        QVERIFY(!offlineJob->result.value(QStringLiteral("fallbackReason")).toString().isEmpty());
     }
 };
 

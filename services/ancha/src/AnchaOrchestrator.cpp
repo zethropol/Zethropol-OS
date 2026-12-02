@@ -2,11 +2,18 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QEventLoop>
 #include <QFileInfo>
 #include <QJsonDocument>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QProcess>
+#include <QProcessEnvironment>
 #include <QStandardPaths>
 #include <QTemporaryFile>
+#include <QTimer>
+#include <QUrl>
 #include <QUuid>
 
 namespace zethropol::ancha {
@@ -57,6 +64,19 @@ bool AnchaOrchestrator::setExecutionProfile(ExecutionProfile profile, QString *e
         }
     }
     return persist(errorOut);
+}
+
+OllamaRuntimeConfig AnchaOrchestrator::ollamaConfig() const
+{
+    return m_ollamaConfig;
+}
+
+void AnchaOrchestrator::setOllamaConfig(const OllamaRuntimeConfig &config)
+{
+    m_ollamaConfig = config;
+    if (m_ollamaConfig.timeoutMs < 200) {
+        m_ollamaConfig.timeoutMs = 200;
+    }
 }
 
 const QVector<ModelWorkerInfo> &AnchaOrchestrator::models() const
@@ -451,6 +471,13 @@ QJsonObject AnchaOrchestrator::executeWorker(const AnchaJob &job,
     if (okOut) *okOut = true;
     if (errorOut) errorOut->clear();
 
+    if ((job.subsystem == QStringLiteral("ZCI") || job.subsystem == QStringLiteral("ZEKANS"))
+        && (worker.endpoint.startsWith(QStringLiteral("ollama://"))
+            || worker.endpoint.startsWith(QStringLiteral("http://"))
+            || worker.endpoint.startsWith(QStringLiteral("https://")))) {
+        return executeOllamaWorker(job, worker);
+    }
+
     if (worker.endpoint.startsWith(QStringLiteral("local-cli://"))) {
         const QString binaryName = worker.endpoint.mid(QStringLiteral("local-cli://").size()).trimmed();
         QString cliPath;
@@ -485,6 +512,9 @@ QJsonObject AnchaOrchestrator::executeWorker(const AnchaJob &job,
                 QProcess proc;
                 proc.setProgram(cliPath);
                 proc.setArguments(args);
+                QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+                env.insert(QStringLiteral("ZETHROPOL_PROFILE"), executionProfileToString(m_budget.profile));
+                proc.setProcessEnvironment(env);
                 proc.start();
                 if (!proc.waitForFinished(30000) || proc.exitStatus() != QProcess::NormalExit || proc.exitCode() != 0) {
                     if (stderrOut) {
@@ -562,6 +592,142 @@ QJsonObject AnchaOrchestrator::executeWorker(const AnchaJob &job,
     }
 
     return executeLocalMockWorker(job, worker);
+}
+
+QJsonObject AnchaOrchestrator::executeOllamaWorker(const AnchaJob &job, const ModelWorkerInfo &worker) const
+{
+    const bool isProd = (m_budget.profile == ExecutionProfile::AnchaProduction);
+    const bool isZekans = (job.subsystem == QStringLiteral("ZEKANS"));
+
+    QString endpoint = isProd ? m_ollamaConfig.prodEndpoint : m_ollamaConfig.devPcEndpoint;
+    QString model = isProd
+        ? (isZekans ? m_ollamaConfig.prodZekansModel : m_ollamaConfig.prodZciModel)
+        : (isZekans ? m_ollamaConfig.devPcZekansModel : m_ollamaConfig.devPcZciModel);
+
+    // Environment overrides for operator/CI configuration
+    const QString envEndpoint = isProd
+        ? qEnvironmentVariable("ANCHA_PROD_OLLAMA_URL").trimmed()
+        : qEnvironmentVariable("ANCHA_OLLAMA_URL").trimmed();
+    if (!envEndpoint.isEmpty()) {
+        endpoint = envEndpoint;
+    } else if (worker.endpoint.startsWith(QStringLiteral("http://"))
+               || worker.endpoint.startsWith(QStringLiteral("https://"))) {
+        endpoint = worker.endpoint;
+    }
+
+    const QString envModel = isProd
+        ? qEnvironmentVariable(isZekans ? "ANCHA_PROD_ZEKANS_MODEL" : "ANCHA_PROD_ZCI_MODEL").trimmed()
+        : qEnvironmentVariable(isZekans ? "ANCHA_ZEKANS_MODEL" : "ANCHA_ZCI_MODEL").trimmed();
+    if (!envModel.isEmpty()) {
+        model = envModel;
+    }
+
+    int timeoutMs = m_ollamaConfig.timeoutMs;
+    const int envTimeout = qEnvironmentVariableIntValue("ANCHA_OLLAMA_TIMEOUT_MS");
+    if (envTimeout >= 200 && envTimeout <= 120000) {
+        timeoutMs = envTimeout;
+    }
+
+    auto fallbackWithReason = [&](const QString &reason) -> QJsonObject {
+        QJsonObject res = executeLocalMockWorker(job, worker);
+        res.insert(QStringLiteral("executionBackend"), QStringLiteral("local-mock-fallback"));
+        res.insert(QStringLiteral("fallbackUsed"), true);
+        res.insert(QStringLiteral("fallbackReason"), reason);
+        res.insert(QStringLiteral("ollamaEndpoint"), endpoint);
+        res.insert(QStringLiteral("ollamaModel"), model);
+        res.insert(QStringLiteral("keepAlive"), 0);
+        res.insert(QStringLiteral("passiveStandby"), true);
+        return res;
+    };
+
+    const QUrl url(endpoint);
+    if (!url.isValid() || (url.scheme() != QStringLiteral("http") && url.scheme() != QStringLiteral("https"))) {
+        return fallbackWithReason(QStringLiteral("Geçersiz Ollama uç noktası: %1").arg(endpoint));
+    }
+
+    const QJsonObject params = job.payload.value(QStringLiteral("parameters")).toObject();
+    QString prompt = params.value(QStringLiteral("prompt")).toString().trimmed();
+    if (prompt.isEmpty()) {
+        prompt = params.value(QStringLiteral("task")).toString().trimmed();
+    }
+    if (prompt.isEmpty()) {
+        prompt = QStringLiteral("Zethropol OS görevi");
+    }
+
+    const QJsonObject reqBody{
+        {QStringLiteral("model"), model},
+        {QStringLiteral("prompt"), prompt},
+        {QStringLiteral("stream"), false},
+        {QStringLiteral("keep_alive"), 0},
+        {QStringLiteral("options"), QJsonObject{
+            {QStringLiteral("temperature"), isZekans ? 0.15 : 0.35}
+        }}
+    };
+
+    QNetworkAccessManager nam;
+    QNetworkRequest req(url);
+    req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
+    req.setTransferTimeout(timeoutMs);
+
+    QEventLoop loop;
+    QTimer timer;
+    timer.setSingleShot(true);
+    QNetworkReply *reply = nam.post(req, QJsonDocument(reqBody).toJson(QJsonDocument::Compact));
+    QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    QObject::connect(&timer, &QTimer::timeout, &loop, [&]() {
+        if (reply->isRunning()) {
+            reply->abort();
+        }
+        loop.quit();
+    });
+    timer.start(timeoutMs + 250);
+    loop.exec();
+
+    const int httpStatus = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    const QNetworkReply::NetworkError netErr = reply->error();
+    const QString errStr = reply->errorString();
+    const QByteArray raw = reply->readAll();
+    reply->deleteLater();
+
+    if (netErr != QNetworkReply::NoError || httpStatus < 200 || httpStatus >= 300) {
+        return fallbackWithReason(QStringLiteral("Ollama erişilemedi veya model hazır değil (HTTP %1: %2)")
+                                      .arg(httpStatus)
+                                      .arg(errStr));
+    }
+
+    const QJsonDocument doc = QJsonDocument::fromJson(raw);
+    if (!doc.isObject()) {
+        return fallbackWithReason(QStringLiteral("Ollama geçersiz JSON yanıtı döndürdü."));
+    }
+
+    const QJsonObject obj = doc.object();
+    const QString text = obj.value(QStringLiteral("response")).toString().trimmed();
+    if (text.isEmpty()) {
+        const QString apiErr = obj.value(QStringLiteral("error")).toString().trimmed();
+        return fallbackWithReason(apiErr.isEmpty()
+            ? QStringLiteral("Ollama boş yanıt döndürdü.")
+            : QStringLiteral("Ollama hatası: %1").arg(apiErr));
+    }
+
+    QJsonObject res;
+    res.insert(QStringLiteral("workerId"), worker.id);
+    res.insert(QStringLiteral("endpoint"), endpoint);
+    res.insert(QStringLiteral("executionBackend"), QStringLiteral("ollama"));
+    res.insert(QStringLiteral("executionProfile"), executionProfileToString(m_budget.profile));
+    res.insert(QStringLiteral("executedAt"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+    res.insert(QStringLiteral("subsystem"), job.subsystem);
+    res.insert(QStringLiteral("ollamaEndpoint"), endpoint);
+    res.insert(QStringLiteral("ollamaModel"), model);
+    res.insert(QStringLiteral("keepAlive"), 0);
+    res.insert(QStringLiteral("passiveStandby"), true);
+    res.insert(QStringLiteral("fallbackUsed"), false);
+    res.insert(QStringLiteral("response"), text);
+    if (job.subsystem == QStringLiteral("ZCI")) {
+        res.insert(QStringLiteral("conceptSummary"), text);
+    } else {
+        res.insert(QStringLiteral("statusDetail"), QStringLiteral("Zekans Ollama modeli ile görev üretildi"));
+    }
+    return res;
 }
 
 QJsonObject AnchaOrchestrator::executeLocalMockWorker(const AnchaJob &job, const ModelWorkerInfo &worker) const

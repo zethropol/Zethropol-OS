@@ -1,6 +1,6 @@
 pkgname=zethropol-ancha
 pkgver=0.1.0
-pkgrel=3
+pkgrel=4
 pkgdesc="Zethropol OS ANCHA multi-model AI orchestration subsystem for ZCI, Zekans, ZEPICA, and ZETONE"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -19,7 +19,7 @@ optdepends=(
     "plasma-integration: KDE Plasma platform theme integration"
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("7a008a42fd0910465f2b4d838b497ad63ed07e62df0b1e713bd5e0865e4eaa94")
+sha256sums=("9504a8c8afeb5ad886d8240935ac2886468b18b798ca08f60963e88ec2228962")
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"

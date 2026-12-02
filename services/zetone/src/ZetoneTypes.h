@@ -62,6 +62,9 @@ struct CompositionRecord {
     int durationSeconds = 12;
     qint64 seed = 0;
     BackendKind backend = BackendKind::LocalDev;
+    QString backendMode = QStringLiteral("local-dev");
+    QString fallbackReason;
+    bool ffmpegProcessed = false;
     QString lyrics;
     int totalSyllables = 0;
     double vowelHarmonyRatio = 1.0;

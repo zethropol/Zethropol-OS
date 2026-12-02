@@ -6,6 +6,8 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -204,6 +206,70 @@ private slots:
                 }
             }
         }
+    }
+
+    void httpWorkerBridgeCarriesTurkishPhoneticsAndFallbackMetadata()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        ZetoneEngine engine(tempDir.filePath(QStringLiteral("zetone-bridge")));
+
+        CompositionRequest synthReq;
+        synthReq.topic = QStringLiteral("Deniz kenarında akşam");
+        synthReq.genreId = QStringLiteral("anatolian-synth");
+        synthReq.tempoBpm = 112;
+        synthReq.durationSeconds = 4;
+        const QByteArray validWav = ZetoneEngine::synthesizeLocalDevWav(
+            synthReq, resolveMusicProfile(synthReq.genreId), 77);
+        const QByteArray jsonBody = QJsonDocument(QJsonObject{
+            {QStringLiteral("audioBase64"), QString::fromLatin1(validWav.toBase64())}
+        }).toJson(QJsonDocument::Compact);
+
+        QTcpServer server;
+        QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+        QByteArray capturedPayload;
+        QObject::connect(&server, &QTcpServer::newConnection, &server, [&]() {
+            QTcpSocket *sock = server.nextPendingConnection();
+            QObject::connect(sock, &QTcpSocket::readyRead, sock, [sock, jsonBody, &capturedPayload]() {
+                capturedPayload.append(sock->readAll());
+                const int idx = capturedPayload.indexOf("\r\n\r\n");
+                if (idx >= 0) {
+                    const QByteArray resp = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
+                        + QByteArray::number(jsonBody.size()) + "\r\nConnection: close\r\n\r\n" + jsonBody;
+                    sock->write(resp);
+                    sock->flush();
+                    sock->disconnectFromHost();
+                }
+            });
+        });
+
+        const QString workerUrl = QStringLiteral("http://127.0.0.1:%1/compose").arg(server.serverPort());
+        qputenv("ZETONE_BACKEND_URL", workerUrl.toUtf8());
+
+        CompositionRecord liveRec;
+        QString err;
+        QVERIFY2(engine.compose(synthReq, liveRec, &err), qPrintable(err));
+        QCOMPARE(liveRec.backendMode, QStringLiteral("http-worker"));
+        QVERIFY(QFile::exists(liveRec.audioPath));
+
+        // Verify TurkishPhonetics data was carried in the worker payload
+        QVERIFY(capturedPayload.contains("phonetic") || capturedPayload.contains("syllable"));
+
+        // Verify metadata JSON records backendMode
+        QFile metaFile(liveRec.metadataPath);
+        QVERIFY(metaFile.open(QIODevice::ReadOnly));
+        const QJsonObject metaObj = QJsonDocument::fromJson(metaFile.readAll()).object();
+        QCOMPARE(metaObj.value(QStringLiteral("backendMode")).toString(), QStringLiteral("http-worker"));
+
+        // Close server -> clean fallback to local-dev-fallback
+        server.close();
+        CompositionRecord fbRec;
+        QVERIFY2(engine.compose(synthReq, fbRec, &err), qPrintable(err));
+        QCOMPARE(fbRec.backendMode, QStringLiteral("local-dev-fallback"));
+        QVERIFY(!fbRec.fallbackReason.isEmpty());
+        QVERIFY(QFile::exists(fbRec.audioPath));
+
+        qunsetenv("ZETONE_BACKEND_URL");
     }
 };
 

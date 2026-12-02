@@ -13,5 +13,11 @@ vowel_harmony_analysis=true
 primary_stress_marking=true
 
 [Backend]
+# local-dev: yerel Türkçe söz + WAV sentezleyici (dev-pc güvenli yedek)
+# http-worker: ZETONE_BACKEND_URL üzerinden harici/yerel ses üretim işçisi (TurkishPhonetics IPA dahil)
+# ancha-remote / ancha-prod: ANCHA üretim makinesi orkestrasyon uç noktası
 active_backend=local-dev
+backend_url=
 ancha_endpoint=http://127.0.0.1:8420/v1/zetone/jobs
+ffmpeg_postprocess=true
+timeout_ms=10000

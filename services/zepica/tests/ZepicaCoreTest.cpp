@@ -2,10 +2,13 @@
 #include "ZepicaModel.h"
 #include "ZepicaTypes.h"
 
+#include <QBuffer>
 #include <QFile>
 #include <QImage>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -191,6 +194,70 @@ private slots:
         badEnv.insert(QStringLiteral("parameters"), badParams);
         QVERIFY(!engine.executeAnchaEnvelope(badEnv, photoRec, &photoRes, &err));
         QVERIFY(!err.isEmpty());
+    }
+
+    void httpWorkerBridgeAndFallbackRecordBackendMode()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        ZepicaEngine engine(tempDir.filePath(QStringLiteral("zepica-bridge")));
+
+        QImage tiny(64, 64, QImage::Format_RGBA8888);
+        tiny.fill(QColor(QStringLiteral("#00E5FF")));
+        QByteArray pngBytes;
+        QBuffer buf(&pngBytes);
+        buf.open(QIODevice::WriteOnly);
+        QVERIFY(tiny.save(&buf, "PNG"));
+        const QByteArray jsonBody = QJsonDocument(QJsonObject{
+            {QStringLiteral("imageBase64"), QString::fromLatin1(pngBytes.toBase64())}
+        }).toJson(QJsonDocument::Compact);
+
+        QTcpServer server;
+        QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+        QObject::connect(&server, &QTcpServer::newConnection, &server, [&]() {
+            QTcpSocket *sock = server.nextPendingConnection();
+            QObject::connect(sock, &QTcpSocket::readyRead, sock, [sock, jsonBody]() {
+                sock->readAll();
+                const QByteArray resp = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
+                    + QByteArray::number(jsonBody.size()) + "\r\nConnection: close\r\n\r\n" + jsonBody;
+                sock->write(resp);
+                sock->flush();
+                sock->disconnectFromHost();
+            });
+        });
+
+        const QString workerUrl = QStringLiteral("http://127.0.0.1:%1/generate").arg(server.serverPort());
+        qputenv("ZEPICA_BACKEND_URL", workerUrl.toUtf8());
+
+        GenerationRequest req;
+        req.prompt = QStringLiteral("Neon lacivert şehir");
+        req.mode = StyleMode::Photorealistic;
+        req.width = 512;
+        req.height = 512;
+        req.steps = 28;
+        req.seed = 42;
+
+        GenerationRecord liveRec;
+        QString err;
+        QVERIFY2(engine.generate(req, liveRec, &err), qPrintable(err));
+        QCOMPARE(liveRec.backendMode, QStringLiteral("http-worker"));
+        QVERIFY(QFile::exists(liveRec.imagePath));
+
+        // Verify metadata JSON contains backendMode
+        QFile metaFile(liveRec.metadataPath);
+        QVERIFY(metaFile.open(QIODevice::ReadOnly));
+        const QJsonObject metaObj = QJsonDocument::fromJson(metaFile.readAll()).object();
+        QCOMPARE(metaObj.value(QStringLiteral("backendMode")).toString(), QStringLiteral("http-worker"));
+
+        // Close server -> clean fallback to local-dev-fallback
+        server.close();
+        GenerationRecord fbRec;
+        QVERIFY2(engine.generate(req, fbRec, &err), qPrintable(err));
+        QCOMPARE(fbRec.backendMode, QStringLiteral("local-dev-fallback"));
+        QVERIFY(!fbRec.fallbackReason.isEmpty());
+        QVERIFY(QFile::exists(fbRec.imagePath));
+
+        qunsetenv("ZEPICA_BACKEND_URL");
     }
 };
 

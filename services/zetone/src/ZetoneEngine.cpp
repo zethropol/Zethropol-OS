@@ -3,7 +3,19 @@
 #include <QDataStream>
 #include <QDateTime>
 #include <QDir>
+#include <QEventLoop>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QProcess>
 #include <QRandomGenerator>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QTimer>
+#include <QUrl>
 #include <QUuid>
 #include <algorithm>
 #include <cmath>
@@ -13,6 +25,140 @@ namespace zethropol::zetone {
 namespace {
 
 constexpr double kTwoPi = 6.28318530717958647692;
+
+bool isValidWavBytes(const QByteArray &data)
+{
+    return data.size() > 44 && data.startsWith("RIFF") && data.mid(8, 4) == QByteArrayLiteral("WAVE");
+}
+
+bool fetchAudioFromWorker(const QString &endpointUrl,
+                          const QJsonObject &payload,
+                          QByteArray &outWav,
+                          QString *reasonOut)
+{
+    const QUrl url(endpointUrl);
+    if (!url.isValid() || (url.scheme() != QStringLiteral("http") && url.scheme() != QStringLiteral("https"))) {
+        if (reasonOut) *reasonOut = QStringLiteral("Geçersiz ZETONE işçi URL'si: %1").arg(endpointUrl);
+        return false;
+    }
+
+    int timeoutMs = 10000;
+    const int envTimeout = qEnvironmentVariableIntValue("ZETONE_BACKEND_TIMEOUT_MS");
+    if (envTimeout >= 200 && envTimeout <= 120000) {
+        timeoutMs = envTimeout;
+    }
+
+    QNetworkAccessManager nam;
+    QNetworkRequest req(url);
+    req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
+    req.setTransferTimeout(timeoutMs);
+
+    QEventLoop loop;
+    QTimer timer;
+    timer.setSingleShot(true);
+    QNetworkReply *reply = nam.post(req, QJsonDocument(payload).toJson(QJsonDocument::Compact));
+    QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    QObject::connect(&timer, &QTimer::timeout, &loop, [&]() {
+        if (reply->isRunning()) reply->abort();
+        loop.quit();
+    });
+    timer.start(timeoutMs + 250);
+    loop.exec();
+
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    const QNetworkReply::NetworkError netErr = reply->error();
+    const QString errStr = reply->errorString();
+    const QByteArray raw = reply->readAll();
+    reply->deleteLater();
+
+    if (netErr != QNetworkReply::NoError || status < 200 || status >= 300 || raw.isEmpty()) {
+        if (reasonOut) {
+            *reasonOut = QStringLiteral("ZETONE işçi bağlantısı başarısız (HTTP %1: %2)").arg(status).arg(errStr);
+        }
+        return false;
+    }
+
+    QByteArray audioBytes = raw;
+    if (!isValidWavBytes(raw)) {
+        const QJsonDocument doc = QJsonDocument::fromJson(raw);
+        if (doc.isObject()) {
+            const QJsonObject obj = doc.object();
+            QString b64 = obj.value(QStringLiteral("audioBase64")).toString();
+            if (b64.isEmpty()) b64 = obj.value(QStringLiteral("audio_base64")).toString();
+            if (!b64.isEmpty()) {
+                audioBytes = QByteArray::fromBase64(b64.toLatin1());
+            }
+        }
+    }
+
+    if (!isValidWavBytes(audioBytes)) {
+        if (reasonOut) *reasonOut = QStringLiteral("ZETONE işçi yanıtı geçerli bir RIFF/WAVE verisi içermiyor.");
+        return false;
+    }
+
+    outWav = audioBytes;
+    if (reasonOut) reasonOut->clear();
+    return true;
+}
+
+bool postProcessAudioWithFfmpeg(const QByteArray &inputWav, QByteArray &outputWav)
+{
+    if (qEnvironmentVariable("ZETONE_DISABLE_FFMPEG").trimmed() == QStringLiteral("1")) {
+        return false;
+    }
+
+    QString ffmpegPath = qEnvironmentVariable("ZETONE_FFMPEG_BIN").trimmed();
+    if (!ffmpegPath.isEmpty() && !QFileInfo::exists(ffmpegPath)) {
+        ffmpegPath.clear();
+    }
+    if (ffmpegPath.isEmpty()) {
+        ffmpegPath = QStandardPaths::findExecutable(QStringLiteral("ffmpeg"));
+    }
+    if (ffmpegPath.isEmpty()) {
+        return false;
+    }
+
+    QTemporaryDir tmpDir;
+    if (!tmpDir.isValid()) {
+        return false;
+    }
+    const QString inPath = tmpDir.filePath(QStringLiteral("input.wav"));
+    const QString outPath = tmpDir.filePath(QStringLiteral("normalized.wav"));
+
+    QFile inFile(inPath);
+    if (!inFile.open(QIODevice::WriteOnly) || inFile.write(inputWav) != inputWav.size()) {
+        return false;
+    }
+    inFile.close();
+
+    QProcess proc;
+    proc.setProgram(ffmpegPath);
+    proc.setArguments({
+        QStringLiteral("-y"),
+        QStringLiteral("-v"), QStringLiteral("error"),
+        QStringLiteral("-i"), inPath,
+        QStringLiteral("-af"), QStringLiteral("loudnorm=I=-16:TP=-1.5:LRA=11"),
+        QStringLiteral("-ar"), QStringLiteral("44100"),
+        QStringLiteral("-ac"), QStringLiteral("2"),
+        QStringLiteral("-c:a"), QStringLiteral("pcm_s16le"),
+        outPath
+    });
+    proc.start();
+    if (!proc.waitForFinished(15000) || proc.exitStatus() != QProcess::NormalExit || proc.exitCode() != 0) {
+        return false;
+    }
+
+    QFile outFile(outPath);
+    if (!outFile.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+    const QByteArray processed = outFile.readAll();
+    if (!isValidWavBytes(processed)) {
+        return false;
+    }
+    outputWav = processed;
+    return true;
+}
 
 QString formatLyricsDocument(const CompositionRecord &rec, const LyricsProsodyReport &prosody)
 {
@@ -263,19 +409,59 @@ bool ZetoneEngine::compose(const CompositionRequest &request,
         return false;
     }
 
-    if (request.backend == BackendKind::AnchaRemote) {
-        outRecord.status = QStringLiteral("queued_ancha");
-        if (!m_store.saveMetadataAtomic(outRecord, prosody, errorOut)) {
-            return false;
+    const QString envBackendUrl = qEnvironmentVariable("ZETONE_BACKEND_URL").trimmed();
+    const bool isAnchaProd = (qEnvironmentVariable("ZETHROPOL_PROFILE").trimmed().toLower() == QStringLiteral("ancha-prod"));
+    const QString prodBackendUrl = isAnchaProd ? qEnvironmentVariable("ANCHA_PROD_ZETONE_URL").trimmed() : QString();
+    const QString targetWorkerUrl = !envBackendUrl.isEmpty()
+        ? envBackendUrl
+        : (!prodBackendUrl.isEmpty() ? prodBackendUrl : QString());
+
+    if (!targetWorkerUrl.isEmpty()) {
+        const QJsonObject anchaPayload = buildAnchaMusicJobPayload(request, music, vocal, lyrics, prosody, resolvedSeed);
+        QByteArray wavBytes;
+        QString bridgeReason;
+        if (fetchAudioFromWorker(targetWorkerUrl, anchaPayload, wavBytes, &bridgeReason)) {
+            outRecord.backendMode = isAnchaProd ? QStringLiteral("ancha-prod-worker") : QStringLiteral("http-worker");
+            outRecord.fallbackReason.clear();
+        } else {
+            wavBytes = synthesizeLocalDevWav(request, music, resolvedSeed);
+            outRecord.backendMode = QStringLiteral("local-dev-fallback");
+            outRecord.fallbackReason = bridgeReason;
         }
-    } else {
-        const QByteArray wavBytes = synthesizeLocalDevWav(request, music, resolvedSeed);
+        QByteArray normalizedWav;
+        if (postProcessAudioWithFfmpeg(wavBytes, normalizedWav)) {
+            wavBytes = normalizedWav;
+            outRecord.ffmpegProcessed = true;
+        }
         QString sha256;
         if (!m_store.saveBytesAtomic(outRecord.audioPath, wavBytes, &sha256, errorOut)) {
             return false;
         }
         outRecord.sha256 = sha256;
         outRecord.status = QStringLiteral("completed");
+        if (!m_store.saveMetadataAtomic(outRecord, prosody, errorOut)) {
+            return false;
+        }
+    } else if (request.backend == BackendKind::AnchaRemote) {
+        outRecord.status = QStringLiteral("queued_ancha");
+        outRecord.backendMode = QStringLiteral("ancha-queued");
+        if (!m_store.saveMetadataAtomic(outRecord, prosody, errorOut)) {
+            return false;
+        }
+    } else {
+        QByteArray wavBytes = synthesizeLocalDevWav(request, music, resolvedSeed);
+        QByteArray normalizedWav;
+        if (postProcessAudioWithFfmpeg(wavBytes, normalizedWav)) {
+            wavBytes = normalizedWav;
+            outRecord.ffmpegProcessed = true;
+        }
+        QString sha256;
+        if (!m_store.saveBytesAtomic(outRecord.audioPath, wavBytes, &sha256, errorOut)) {
+            return false;
+        }
+        outRecord.sha256 = sha256;
+        outRecord.status = QStringLiteral("completed");
+        outRecord.backendMode = QStringLiteral("local-dev");
         if (!m_store.saveMetadataAtomic(outRecord, prosody, errorOut)) {
             return false;
         }
@@ -351,6 +537,9 @@ bool ZetoneEngine::executeAnchaEnvelope(const QJsonObject &envelope,
             {QStringLiteral("lyricsPath"), outRecord.lyricsPath},
             {QStringLiteral("metadataPath"), outRecord.metadataPath},
             {QStringLiteral("sha256"), outRecord.sha256},
+            {QStringLiteral("backendMode"), outRecord.backendMode},
+            {QStringLiteral("fallbackReason"), outRecord.fallbackReason},
+            {QStringLiteral("ffmpegProcessed"), outRecord.ffmpegProcessed},
             {QStringLiteral("status"), outRecord.status}
         };
     }

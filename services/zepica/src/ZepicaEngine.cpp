@@ -2,15 +2,97 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QEventLoop>
+#include <QJsonDocument>
 #include <QLinearGradient>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QPainter>
 #include <QPainterPath>
 #include <QRadialGradient>
 #include <QRandomGenerator>
+#include <QTimer>
+#include <QUrl>
 #include <QUuid>
 #include <cmath>
 
 namespace zethropol::zepica {
+
+namespace {
+
+bool fetchImageFromWorker(const QString &endpointUrl,
+                          const QJsonObject &payload,
+                          QImage &outImage,
+                          QString *reasonOut)
+{
+    const QUrl url(endpointUrl);
+    if (!url.isValid() || (url.scheme() != QStringLiteral("http") && url.scheme() != QStringLiteral("https"))) {
+        if (reasonOut) *reasonOut = QStringLiteral("Geçersiz ZEPICA işçi URL'si: %1").arg(endpointUrl);
+        return false;
+    }
+
+    int timeoutMs = 10000;
+    const int envTimeout = qEnvironmentVariableIntValue("ZEPICA_BACKEND_TIMEOUT_MS");
+    if (envTimeout >= 200 && envTimeout <= 120000) {
+        timeoutMs = envTimeout;
+    }
+
+    QNetworkAccessManager nam;
+    QNetworkRequest req(url);
+    req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
+    req.setTransferTimeout(timeoutMs);
+
+    QEventLoop loop;
+    QTimer timer;
+    timer.setSingleShot(true);
+    QNetworkReply *reply = nam.post(req, QJsonDocument(payload).toJson(QJsonDocument::Compact));
+    QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    QObject::connect(&timer, &QTimer::timeout, &loop, [&]() {
+        if (reply->isRunning()) reply->abort();
+        loop.quit();
+    });
+    timer.start(timeoutMs + 250);
+    loop.exec();
+
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    const QNetworkReply::NetworkError netErr = reply->error();
+    const QString errStr = reply->errorString();
+    const QByteArray raw = reply->readAll();
+    reply->deleteLater();
+
+    if (netErr != QNetworkReply::NoError || status < 200 || status >= 300 || raw.isEmpty()) {
+        if (reasonOut) {
+            *reasonOut = QStringLiteral("ZEPICA işçi bağlantısı başarısız (HTTP %1: %2)").arg(status).arg(errStr);
+        }
+        return false;
+    }
+
+    // Accept direct PNG/image bytes or JSON { "imageBase64" | "image_base64": "..." }
+    QByteArray imageBytes = raw;
+    if (!raw.startsWith("\x89PNG")) {
+        const QJsonDocument doc = QJsonDocument::fromJson(raw);
+        if (doc.isObject()) {
+            const QJsonObject obj = doc.object();
+            QString b64 = obj.value(QStringLiteral("imageBase64")).toString();
+            if (b64.isEmpty()) b64 = obj.value(QStringLiteral("image_base64")).toString();
+            if (!b64.isEmpty()) {
+                imageBytes = QByteArray::fromBase64(b64.toLatin1());
+            }
+        }
+    }
+
+    QImage decoded;
+    if (!decoded.loadFromData(imageBytes)) {
+        if (reasonOut) *reasonOut = QStringLiteral("ZEPICA işçi yanıtı geçerli bir görsel içermiyor.");
+        return false;
+    }
+    outImage = decoded;
+    if (reasonOut) reasonOut->clear();
+    return true;
+}
+
+} // namespace
 
 ZepicaEngine::ZepicaEngine(const QString &baseDataDir)
     : m_store(baseDataDir)
@@ -189,10 +271,47 @@ bool ZepicaEngine::generate(const GenerationRequest &request,
     outRecord.imagePath = QDir(m_store.outputsDir()).filePath(baseName + QStringLiteral(".png"));
     outRecord.metadataPath = QDir(m_store.outputsDir()).filePath(baseName + QStringLiteral(".json"));
 
-    if (request.backend == BackendKind::AnchaRemote) {
-        // Prepare ANCHA remote job contract and record as queued_ancha (actual HTTP transport
-        // is delegated to the ANCHA worker node when live network orchestration is attached).
+    const QString envBackendUrl = qEnvironmentVariable("ZEPICA_BACKEND_URL").trimmed();
+    const bool isAnchaProd = (qEnvironmentVariable("ZETHROPOL_PROFILE").trimmed().toLower() == QStringLiteral("ancha-prod"));
+    const QString prodBackendUrl = isAnchaProd ? qEnvironmentVariable("ANCHA_PROD_ZEPICA_URL").trimmed() : QString();
+    const QString targetWorkerUrl = !envBackendUrl.isEmpty()
+        ? envBackendUrl
+        : (!prodBackendUrl.isEmpty() ? prodBackendUrl : QString());
+
+    if (!targetWorkerUrl.isEmpty()) {
+        const QJsonObject jobPayload = buildAnchaJobPayload(request, profile, resolvedSeed);
+        QImage remoteImg;
+        QString bridgeReason;
+        if (fetchImageFromWorker(targetWorkerUrl, jobPayload, remoteImg, &bridgeReason)) {
+            QString sha256;
+            if (!m_store.saveImageAtomic(remoteImg, outRecord.imagePath, &sha256, errorOut)) {
+                return false;
+            }
+            outRecord.sha256 = sha256;
+            outRecord.status = QStringLiteral("completed");
+            outRecord.backendMode = isAnchaProd ? QStringLiteral("ancha-prod-worker") : QStringLiteral("http-worker");
+            outRecord.fallbackReason.clear();
+            if (!m_store.saveMetadataAtomic(outRecord, errorOut)) {
+                return false;
+            }
+        } else {
+            const QImage rendered = renderLocalDevPreview(request, profile, resolvedSeed);
+            QString sha256;
+            if (!m_store.saveImageAtomic(rendered, outRecord.imagePath, &sha256, errorOut)) {
+                return false;
+            }
+            outRecord.sha256 = sha256;
+            outRecord.status = QStringLiteral("completed");
+            outRecord.backendMode = QStringLiteral("local-dev-fallback");
+            outRecord.fallbackReason = bridgeReason;
+            if (!m_store.saveMetadataAtomic(outRecord, errorOut)) {
+                return false;
+            }
+        }
+    } else if (request.backend == BackendKind::AnchaRemote) {
+        // Explicit ANCHA remote queue contract when no live HTTP worker URL is attached
         outRecord.status = QStringLiteral("queued_ancha");
+        outRecord.backendMode = QStringLiteral("ancha-queued");
         if (!m_store.saveMetadataAtomic(outRecord, errorOut)) {
             return false;
         }
@@ -204,6 +323,7 @@ bool ZepicaEngine::generate(const GenerationRequest &request,
         }
         outRecord.sha256 = sha256;
         outRecord.status = QStringLiteral("completed");
+        outRecord.backendMode = QStringLiteral("local-dev");
         if (!m_store.saveMetadataAtomic(outRecord, errorOut)) {
             return false;
         }
@@ -280,6 +400,8 @@ bool ZepicaEngine::executeAnchaEnvelope(const QJsonObject &envelope,
             {QStringLiteral("imagePath"), outRecord.imagePath},
             {QStringLiteral("metadataPath"), outRecord.metadataPath},
             {QStringLiteral("sha256"), outRecord.sha256},
+            {QStringLiteral("backendMode"), outRecord.backendMode},
+            {QStringLiteral("fallbackReason"), outRecord.fallbackReason},
             {QStringLiteral("status"), outRecord.status}
         };
     }

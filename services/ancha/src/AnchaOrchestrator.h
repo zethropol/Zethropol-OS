@@ -23,6 +23,9 @@ public:
     ExecutionProfile executionProfile() const;
     bool setExecutionProfile(ExecutionProfile profile, QString *errorOut = nullptr);
 
+    OllamaRuntimeConfig ollamaConfig() const;
+    void setOllamaConfig(const OllamaRuntimeConfig &config);
+
     const QVector<ModelWorkerInfo> &models() const;
     const QVector<AnchaJob> &jobs() const;
 
@@ -75,10 +78,12 @@ private:
     int findJobIndexById(const QString &jobId) const;
     bool persist(QString *errorOut);
     QJsonObject executeWorker(const AnchaJob &job, const ModelWorkerInfo &worker, bool *okOut, QString *errorOut) const;
+    QJsonObject executeOllamaWorker(const AnchaJob &job, const ModelWorkerInfo &worker) const;
     QJsonObject executeLocalMockWorker(const AnchaJob &job, const ModelWorkerInfo &worker) const;
 
     AnchaStore m_store;
     ResourceBudget m_budget;
+    OllamaRuntimeConfig m_ollamaConfig;
     QVector<ModelWorkerInfo> m_models;
     QVector<AnchaJob> m_jobs;
 };

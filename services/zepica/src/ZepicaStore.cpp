@@ -32,6 +32,10 @@ QJsonObject recordToJson(const GenerationRecord &r)
     obj.insert(QStringLiteral("cfgScale"), r.cfgScale);
     obj.insert(QStringLiteral("seed"), r.seed);
     obj.insert(QStringLiteral("backend"), backendKindToString(r.backend));
+    obj.insert(QStringLiteral("backendMode"), r.backendMode.isEmpty() ? QStringLiteral("local-dev") : r.backendMode);
+    if (!r.fallbackReason.isEmpty()) {
+        obj.insert(QStringLiteral("fallbackReason"), r.fallbackReason);
+    }
     obj.insert(QStringLiteral("imagePath"), r.imagePath);
     obj.insert(QStringLiteral("metadataPath"), r.metadataPath);
     obj.insert(QStringLiteral("sha256"), r.sha256);
@@ -56,6 +60,8 @@ GenerationRecord recordFromJson(const QJsonObject &obj)
     r.cfgScale = obj.value(QStringLiteral("cfgScale")).toDouble(7.0);
     r.seed = obj.value(QStringLiteral("seed")).toInteger(0);
     r.backend = backendKindFromString(obj.value(QStringLiteral("backend")).toString());
+    r.backendMode = obj.value(QStringLiteral("backendMode")).toString(QStringLiteral("local-dev"));
+    r.fallbackReason = obj.value(QStringLiteral("fallbackReason")).toString();
     r.imagePath = obj.value(QStringLiteral("imagePath")).toString();
     r.metadataPath = obj.value(QStringLiteral("metadataPath")).toString();
     r.sha256 = obj.value(QStringLiteral("sha256")).toString();

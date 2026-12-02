@@ -32,6 +32,11 @@ QJsonObject recordToJson(const CompositionRecord &r)
     obj.insert(QStringLiteral("durationSeconds"), r.durationSeconds);
     obj.insert(QStringLiteral("seed"), r.seed);
     obj.insert(QStringLiteral("backend"), backendKindToString(r.backend));
+    obj.insert(QStringLiteral("backendMode"), r.backendMode.isEmpty() ? QStringLiteral("local-dev") : r.backendMode);
+    if (!r.fallbackReason.isEmpty()) {
+        obj.insert(QStringLiteral("fallbackReason"), r.fallbackReason);
+    }
+    obj.insert(QStringLiteral("ffmpegProcessed"), r.ffmpegProcessed);
     obj.insert(QStringLiteral("lyrics"), r.lyrics);
     obj.insert(QStringLiteral("totalSyllables"), r.totalSyllables);
     obj.insert(QStringLiteral("vowelHarmonyRatio"), r.vowelHarmonyRatio);
@@ -61,6 +66,9 @@ CompositionRecord recordFromJson(const QJsonObject &obj)
     r.durationSeconds = obj.value(QStringLiteral("durationSeconds")).toInt(12);
     r.seed = obj.value(QStringLiteral("seed")).toInteger(0);
     r.backend = backendKindFromString(obj.value(QStringLiteral("backend")).toString());
+    r.backendMode = obj.value(QStringLiteral("backendMode")).toString(QStringLiteral("local-dev"));
+    r.fallbackReason = obj.value(QStringLiteral("fallbackReason")).toString();
+    r.ffmpegProcessed = obj.value(QStringLiteral("ffmpegProcessed")).toBool(false);
     r.lyrics = obj.value(QStringLiteral("lyrics")).toString();
     r.totalSyllables = obj.value(QStringLiteral("totalSyllables")).toInt(0);
     r.vowelHarmonyRatio = obj.value(QStringLiteral("vowelHarmonyRatio")).toDouble(1.0);

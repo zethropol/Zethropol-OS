@@ -1,13 +1,30 @@
 # Zethropol OS — ANCHA Çoklu Model Orkestrasyon Örnek Yapılandırması
+# dev-pc: AMD Ryzen 5 3600 / RX 460-560D / 32 GB RAM (PyTorch yok, pasif bekleme)
+# ancha-prod: Ayrı fiziksel üretim bilgisayarı (tam kapasite çok modelli yürütme)
 
 [Orchestrator]
+execution_profile=dev-pc
 data_dir=~/.local/share/zethropol-ancha
 total_vram_mb=16384
 total_ram_mb=32768
 max_retries=2
 
+[Ollama.DevPc]
+endpoint=http://127.0.0.1:11434/api/generate
+zci_model=gemma3:4b
+zekans_model=gemma3:4b
+keep_alive=0
+timeout_ms=4000
+
+[Ollama.AnchaProd]
+endpoint=http://127.0.0.1:11434/api/generate
+zci_model=gemma3:12b
+zekans_model=qwen2.5-coder:14b
+keep_alive=0
+timeout_ms=15000
+
 [Workers]
-zci_endpoint=local-mock://zci
-zekans_endpoint=local-mock://zekans
-zepica_endpoint=local-mock://zepica
-zetone_endpoint=local-mock://zetone
+zci_endpoint=ollama://127.0.0.1:11434/api/generate
+zekans_endpoint=ollama://127.0.0.1:11434/api/generate
+zepica_endpoint=local-cli://zethropol-zepica-cli
+zetone_endpoint=local-cli://zethropol-zetone-cli

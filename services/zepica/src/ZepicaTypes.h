@@ -58,6 +58,8 @@ struct GenerationRecord {
     double cfgScale = 7.0;
     qint64 seed = 0;
     BackendKind backend = BackendKind::LocalDev;
+    QString backendMode = QStringLiteral("local-dev");
+    QString fallbackReason;
     QString imagePath;
     QString metadataPath;
     QString sha256;
