@@ -10,6 +10,7 @@ Item {
     property real surfaceOpacity: 0.92
     property bool autoFitScale: true
     property real scaleFactor: 1.0
+    property real textScale: 1.0
 
     WidgetScalingHelper {
         id: scaling
@@ -18,6 +19,7 @@ Item {
         availableHeight: fullRoot.height
         autoFit: fullRoot.autoFitScale
         userScaleMultiplier: fullRoot.scaleFactor
+        textScale: fullRoot.textScale
     }
 
     property string pendingRemoveId: ""

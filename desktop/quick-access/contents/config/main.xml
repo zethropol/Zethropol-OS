@@ -23,5 +23,8 @@
     <entry name="scaleMultiplierPercent" type="Int">
       <default>100</default>
     </entry>
+    <entry name="textScalePercent" type="Int">
+      <default>100</default>
+    </entry>
   </group>
 </kcfg>

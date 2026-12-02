@@ -52,7 +52,14 @@ PlasmoidItem {
         if (!Plasmoid.configuration || Plasmoid.configuration.scaleMultiplierPercent === undefined)
             return 1.0
         const v = Number(Plasmoid.configuration.scaleMultiplierPercent)
-        return Number.isFinite(v) ? Math.max(0.70, Math.min(1.50, v / 100.0)) : 1.0
+        return Number.isFinite(v) ? Math.max(0.40, Math.min(1.50, v / 100.0)) : 1.0
+    }
+
+    readonly property real activeTextScale: {
+        if (!Plasmoid.configuration || Plasmoid.configuration.textScalePercent === undefined)
+            return 1.0
+        const v = Number(Plasmoid.configuration.textScalePercent)
+        return Number.isFinite(v) ? Math.max(0.40, Math.min(1.50, v / 100.0)) : 1.0
     }
 
     readonly property alias taskModelRef: taskSource
@@ -75,5 +82,6 @@ PlasmoidItem {
         surfaceOpacity: root.activeSurfaceOpacity
         autoFitScale: root.activeAutoFitScale
         scaleFactor: root.activeScaleFactor
+        textScale: root.activeTextScale
     }
 }

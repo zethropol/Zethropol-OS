@@ -10,7 +10,8 @@ Item {
     property alias cfg_useCustomGlassBackground: customBgCheck.checked
     property alias cfg_hideMissingPaths: hideMissingCheck.checked
     property alias cfg_autoFitScale: autoFitScaleCheck.checked
-    property alias cfg_scaleMultiplierPercent: scaleMultiplierSpin.value
+    property alias cfg_scaleMultiplierPercent: scaleMultiplierSlider.value
+    property alias cfg_textScalePercent: textScaleSlider.value
 
     ColumnLayout {
         anchors.left: parent.left
@@ -63,13 +64,34 @@ Item {
         RowLayout {
             spacing: 10
             Label {
-                text: "Boyut ölçek çarpanı (%):"
+                text: "Genel ölçek çarpanı:"
             }
-            SpinBox {
-                id: scaleMultiplierSpin
-                from: 70
+            Slider {
+                id: scaleMultiplierSlider
+                from: 40
                 to: 150
                 stepSize: 5
+                Layout.preferredWidth: 160
+            }
+            Label {
+                text: Math.round(scaleMultiplierSlider.value) + "%"
+            }
+        }
+
+        RowLayout {
+            spacing: 10
+            Label {
+                text: "Yazı/ölçek çarpanı:"
+            }
+            Slider {
+                id: textScaleSlider
+                from: 40
+                to: 150
+                stepSize: 5
+                Layout.preferredWidth: 160
+            }
+            Label {
+                text: Math.round(textScaleSlider.value) + "%"
             }
         }
     }

@@ -9,11 +9,11 @@ WidgetScalingController::WidgetScalingController(const QString &configDir, QObje
     , m_store(configDir)
 {
     m_store.load(&m_config, nullptr);
-    m_statusBanner = QStringLiteral("Konteyner: %1x%2 | Otomatik uyum: %3 | Çarpan: %4x | Etkin ölçek: %5x")
+    m_statusBanner = QStringLiteral("Konteyner: %1x%2 | Ölçek: %3% | Yazı: %4% | Etkin: %5x")
                          .arg(m_containerWidth)
                          .arg(m_containerHeight)
-                         .arg(m_config.autoFit ? QStringLiteral("Açık") : QStringLiteral("Kapalı"))
-                         .arg(m_config.userScaleMultiplier, 0, 'f', 2)
+                         .arg(qRound(m_config.userScaleMultiplier * 100.0))
+                         .arg(qRound(m_config.textScale * 100.0))
                          .arg(effectiveScale(), 0, 'f', 2);
 }
 
@@ -56,7 +56,7 @@ bool WidgetScalingController::setAutoFit(bool enabled)
         emit stateChanged();
         return false;
     }
-    m_statusBanner = QStringLiteral("Otomatik boyut uyumu %1 (etkin ölçek: %2x).")
+    m_statusBanner = QStringLiteral("Otomatik boyut uyumu %1 (etkin: %2x).")
                          .arg(enabled ? QStringLiteral("açıldı") : QStringLiteral("kapatıldı"))
                          .arg(effectiveScale(), 0, 'f', 2);
     emit stateChanged();
@@ -65,29 +65,47 @@ bool WidgetScalingController::setAutoFit(bool enabled)
 
 bool WidgetScalingController::setUserScaleMultiplier(double multiplier)
 {
-    m_config.userScaleMultiplier = std::clamp(multiplier, 0.70, 1.50);
+    m_config.userScaleMultiplier = std::clamp(multiplier, 0.40, 1.50);
     QString err;
     if (!m_store.save(m_config, &err)) {
         m_statusBanner = QStringLiteral("Kayıt hatası: %1").arg(err);
         emit stateChanged();
         return false;
     }
-    m_statusBanner = QStringLiteral("Ölçek çarpanı %1x olarak atomik kaydedildi (etkin ölçek: %2x).")
-                         .arg(m_config.userScaleMultiplier, 0, 'f', 2)
+    m_statusBanner = QStringLiteral("Genel ölçek çarpanı %%1 olarak atomik kaydedildi (etkin: %2x).")
+                         .arg(qRound(m_config.userScaleMultiplier * 100.0))
                          .arg(effectiveScale(), 0, 'f', 2);
+    emit stateChanged();
+    return true;
+}
+
+bool WidgetScalingController::setTextScale(double scale)
+{
+    m_config.textScale = std::clamp(scale, 0.40, 1.50);
+    QString err;
+    if (!m_store.save(m_config, &err)) {
+        m_statusBanner = QStringLiteral("Kayıt hatası: %1").arg(err);
+        emit stateChanged();
+        return false;
+    }
+    m_statusBanner = QStringLiteral("Yazı/ölçek çarpanı %%1 olarak atomik kaydedildi (yazı: %2/%3 px).")
+                         .arg(qRound(m_config.textScale * 100.0))
+                         .arg(headerFontSize())
+                         .arg(bodyFontSize());
     emit stateChanged();
     return true;
 }
 
 void WidgetScalingController::setContainerSize(int width, int height)
 {
-    m_containerWidth = std::max(160, width);
-    m_containerHeight = std::max(140, height);
-    m_statusBanner = QStringLiteral("Konteyner: %1x%2 px | Etkin ölçek: %3x | Sütun: %4")
+    m_containerWidth = std::max(140, width);
+    m_containerHeight = std::max(120, height);
+    m_statusBanner = QStringLiteral("Konteyner: %1x%2 px | Etkin ölçek: %3x | Yazı: %4/%5 px")
                          .arg(m_containerWidth)
                          .arg(m_containerHeight)
                          .arg(effectiveScale(), 0, 'f', 2)
-                         .arg(layoutColumns());
+                         .arg(headerFontSize())
+                         .arg(bodyFontSize());
     emit stateChanged();
 }
 

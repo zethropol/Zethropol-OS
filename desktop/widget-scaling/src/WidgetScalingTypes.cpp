@@ -18,18 +18,18 @@ ReferenceBox referenceForWidget(const QString &widgetId)
 {
     const QString id = widgetId.trimmed().toLower();
     if (id == QStringLiteral("todo") || id == QStringLiteral("zethropol-todo")) {
-        return {560, 440, 260, 220};
+        return {560, 440, 190, 160};
     }
     if (id == QStringLiteral("notes") || id == QStringLiteral("zethropol-notes-widget")) {
-        return {580, 440, 280, 220};
+        return {580, 440, 200, 160};
     }
     if (id == QStringLiteral("quick-launch") || id == QStringLiteral("zethropol-quick-launch-widget")) {
-        return {520, 420, 240, 200};
+        return {520, 420, 180, 150};
     }
     if (id == QStringLiteral("quick-access") || id == QStringLiteral("zethropol-quick-access-widget")) {
-        return {560, 440, 260, 220};
+        return {560, 440, 190, 160};
     }
-    return {540, 420, 240, 200};
+    return {540, 420, 180, 150};
 }
 
 } // namespace
@@ -40,6 +40,7 @@ QJsonObject ScalingConfig::toJson() const
         {QStringLiteral("schemaVersion"), schemaVersion},
         {QStringLiteral("autoFit"), autoFit},
         {QStringLiteral("userScaleMultiplier"), userScaleMultiplier},
+        {QStringLiteral("textScale"), textScale},
         {QStringLiteral("minScale"), minScale},
         {QStringLiteral("maxScale"), maxScale}
     };
@@ -48,11 +49,12 @@ QJsonObject ScalingConfig::toJson() const
 ScalingConfig ScalingConfig::fromJson(const QJsonObject &obj)
 {
     ScalingConfig c;
-    c.schemaVersion = obj.value(QStringLiteral("schemaVersion")).toInt(2);
+    c.schemaVersion = obj.value(QStringLiteral("schemaVersion")).toInt(3);
     c.autoFit = obj.value(QStringLiteral("autoFit")).toBool(true);
-    c.userScaleMultiplier = std::clamp(obj.value(QStringLiteral("userScaleMultiplier")).toDouble(1.0), 0.70, 1.50);
-    c.minScale = std::clamp(obj.value(QStringLiteral("minScale")).toDouble(0.65), 0.50, 0.95);
-    c.maxScale = std::clamp(obj.value(QStringLiteral("maxScale")).toDouble(1.45), 1.05, 2.00);
+    c.userScaleMultiplier = std::clamp(obj.value(QStringLiteral("userScaleMultiplier")).toDouble(1.0), 0.40, 1.50);
+    c.textScale = std::clamp(obj.value(QStringLiteral("textScale")).toDouble(1.0), 0.40, 1.50);
+    c.minScale = std::clamp(obj.value(QStringLiteral("minScale")).toDouble(0.40), 0.35, 0.95);
+    c.maxScale = std::clamp(obj.value(QStringLiteral("maxScale")).toDouble(1.50), 1.05, 2.00);
     return c;
 }
 
@@ -62,11 +64,12 @@ WidgetMetrics computeDynamicMetrics(const QString &widgetId,
                                     const ScalingConfig &config)
 {
     const ReferenceBox ref = referenceForWidget(widgetId);
-    const int safeW = std::max(160, availableWidth);
-    const int safeH = std::max(140, availableHeight);
+    const int safeW = std::max(140, availableWidth);
+    const int safeH = std::max(120, availableHeight);
 
-    const double clampedUserMult = std::clamp(config.userScaleMultiplier, 0.70, 1.50);
-    const double minS = std::clamp(config.minScale, 0.50, 0.95);
+    const double clampedUserMult = std::clamp(config.userScaleMultiplier, 0.40, 1.50);
+    const double clampedTextScale = std::clamp(config.textScale, 0.40, 1.50);
+    const double minS = std::clamp(config.minScale, 0.35, 0.95);
     const double maxS = std::clamp(config.maxScale, 1.05, 2.00);
 
     const double widthRatio = static_cast<double>(safeW) / static_cast<double>(ref.baseW);
@@ -75,11 +78,13 @@ WidgetMetrics computeDynamicMetrics(const QString &widgetId,
 
     const double rawScale = config.autoFit ? (containerRatio * clampedUserMult) : clampedUserMult;
     const double scale = std::clamp(rawScale, minS, maxS);
+    const double effTextScale = std::clamp(scale * clampedTextScale, 0.40, 1.80);
 
     WidgetMetrics m;
     m.widgetId = widgetId.trimmed().isEmpty() ? QStringLiteral("generic") : widgetId.trimmed().toLower();
     m.autoFit = config.autoFit;
     m.userScaleMultiplier = clampedUserMult;
+    m.textScale = clampedTextScale;
     m.availableWidth = safeW;
     m.availableHeight = safeH;
     m.baseWidth = ref.baseW;
@@ -87,15 +92,15 @@ WidgetMetrics computeDynamicMetrics(const QString &widgetId,
     m.minWidth = std::min(ref.minW, safeW);
     m.minHeight = std::min(ref.minH, safeH);
     m.effectiveScale = std::round(scale * 1000.0) / 1000.0;
+    m.effectiveTextScale = std::round(effTextScale * 1000.0) / 1000.0;
 
-    m.cardPadding = std::clamp(qRound(14.0 * scale), 5, 22);
-    m.itemSpacing = std::clamp(qRound(10.0 * scale), 4, 16);
-    m.headerFontSize = std::clamp(qRound(16.0 * scale), 11, 24);
-    m.bodyFontSize = std::clamp(qRound(12.0 * scale), 9, 18);
-    m.iconSize = std::clamp(qRound(34.0 * scale), 22, 48);
-    m.buttonHeight = std::clamp(qRound(32.0 * scale), 24, 44);
+    m.cardPadding = std::clamp(qRound(14.0 * scale), 3, 22);
+    m.itemSpacing = std::clamp(qRound(10.0 * scale), 2, 16);
+    m.headerFontSize = std::clamp(qRound(16.0 * effTextScale), 8, 28);
+    m.bodyFontSize = std::clamp(qRound(12.0 * effTextScale), 7, 22);
+    m.iconSize = std::clamp(qRound(34.0 * scale), 16, 48);
+    m.buttonHeight = std::clamp(qRound(32.0 * scale), 18, 44);
 
-    // Guarantee inner content box never exceeds container bounds
     m.contentWidth = std::max(1, safeW - 2 * m.cardPadding);
     m.contentHeight = std::max(1, safeH - 2 * m.cardPadding);
 
@@ -119,6 +124,7 @@ QVariantMap WidgetMetrics::toVariantMap() const
         {QStringLiteral("widgetId"), widgetId},
         {QStringLiteral("autoFit"), autoFit},
         {QStringLiteral("userScaleMultiplier"), userScaleMultiplier},
+        {QStringLiteral("textScale"), textScale},
         {QStringLiteral("availableWidth"), availableWidth},
         {QStringLiteral("availableHeight"), availableHeight},
         {QStringLiteral("baseWidth"), baseWidth},
@@ -126,6 +132,7 @@ QVariantMap WidgetMetrics::toVariantMap() const
         {QStringLiteral("minWidth"), minWidth},
         {QStringLiteral("minHeight"), minHeight},
         {QStringLiteral("effectiveScale"), effectiveScale},
+        {QStringLiteral("effectiveTextScale"), effectiveTextScale},
         {QStringLiteral("cardPadding"), cardPadding},
         {QStringLiteral("itemSpacing"), itemSpacing},
         {QStringLiteral("headerFontSize"), headerFontSize},

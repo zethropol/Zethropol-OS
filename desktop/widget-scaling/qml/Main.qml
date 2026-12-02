@@ -7,11 +7,11 @@ ApplicationWindow {
     objectName: "widgetScalingMainWindow"
 
     visible: true
-    width: 860
-    height: 600
+    width: 880
+    height: 620
     minimumWidth: 420
-    minimumHeight: 340
-    title: "Zethropol Widget Scaling — Dinamik Konteyner Ölçekleme"
+    minimumHeight: 360
+    title: "Zethropol Widget Scaling — Dinamik Boyut ve Yazı Ölçekleme (%40 - %150)"
     color: "#050818"
 
     property var widgetCards: ScalingBridge.allWidgetMetrics()
@@ -67,7 +67,7 @@ ApplicationWindow {
                     spacing: 2
 
                     Text {
-                        text: "Zethropol Dinamik Widget Ölçekleme"
+                        text: "Zethropol Dinamik Widget ve Yazı Ölçekleme"
                         textFormat: Text.PlainText
                         color: "#FFFFFF"
                         font.pixelSize: ScalingBridge.headerFontSize + 1
@@ -99,7 +99,7 @@ ApplicationWindow {
                         id: scaleBadge
                         objectName: "widgetScalingFactorBadge"
                         anchors.centerIn: parent
-                        text: ScalingBridge.effectiveScale.toFixed(2) + "x"
+                        text: Math.round(ScalingBridge.effectiveScale * 100) + "% / Yazı " + Math.round(ScalingBridge.effectiveTextScale * 100) + "%"
                         textFormat: Text.PlainText
                         color: "#00E5FF"
                         font.pixelSize: ScalingBridge.bodyFontSize
@@ -109,7 +109,7 @@ ApplicationWindow {
             }
         }
 
-        // Dynamic scaling controls
+        // Dynamic scaling & text scale controls
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: controlsCol.implicitHeight + ScalingBridge.cardPadding * 2
@@ -124,6 +124,74 @@ ApplicationWindow {
                 anchors.margins: ScalingBridge.cardPadding
                 spacing: ScalingBridge.itemSpacing
 
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+
+                    Text {
+                        text: "Genel ölçek çarpanı:"
+                        textFormat: Text.PlainText
+                        color: "#E6F1FF"
+                        font.pixelSize: 12
+                        font.bold: true
+                        Layout.preferredWidth: 145
+                    }
+
+                    Slider {
+                        id: globalScaleSlider
+                        objectName: "globalScaleSlider"
+                        Layout.fillWidth: true
+                        from: 40
+                        to: 150
+                        stepSize: 5
+                        value: Math.round(ScalingBridge.userScaleMultiplier * 100)
+                        onMoved: ScalingBridge.setUserScaleMultiplier(value / 100.0)
+                    }
+
+                    Text {
+                        text: Math.round(ScalingBridge.userScaleMultiplier * 100) + "%"
+                        textFormat: Text.PlainText
+                        color: "#00E5FF"
+                        font.pixelSize: 12
+                        font.bold: true
+                        Layout.preferredWidth: 44
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+
+                    Text {
+                        text: "Yazı/ölçek çarpanı:"
+                        textFormat: Text.PlainText
+                        color: "#E6F1FF"
+                        font.pixelSize: 12
+                        font.bold: true
+                        Layout.preferredWidth: 145
+                    }
+
+                    Slider {
+                        id: textScaleSlider
+                        objectName: "textScaleSlider"
+                        Layout.fillWidth: true
+                        from: 40
+                        to: 150
+                        stepSize: 5
+                        value: Math.round(ScalingBridge.textScale * 100)
+                        onMoved: ScalingBridge.setTextScale(value / 100.0)
+                    }
+
+                    Text {
+                        text: Math.round(ScalingBridge.textScale * 100) + "%"
+                        textFormat: Text.PlainText
+                        color: "#7C4DFF"
+                        font.pixelSize: 12
+                        font.bold: true
+                        Layout.preferredWidth: 44
+                    }
+                }
+
                 Flow {
                     Layout.fillWidth: true
                     spacing: ScalingBridge.itemSpacing
@@ -136,35 +204,37 @@ ApplicationWindow {
                     }
 
                     ZethropolButton {
-                        objectName: "scale080Button"
-                        text: "0.80x"
-                        checked: Math.abs(ScalingBridge.userScaleMultiplier - 0.80) < 0.01
-                        onClicked: ScalingBridge.setUserScaleMultiplier(0.80)
+                        objectName: "scale040Button"
+                        text: "40%"
+                        checked: Math.abs(ScalingBridge.userScaleMultiplier - 0.40) < 0.01
+                        onClicked: ScalingBridge.setUserScaleMultiplier(0.40)
+                    }
+
+                    ZethropolButton {
+                        objectName: "scale050Button"
+                        text: "50%"
+                        checked: Math.abs(ScalingBridge.userScaleMultiplier - 0.50) < 0.01
+                        onClicked: ScalingBridge.setUserScaleMultiplier(0.50)
                     }
 
                     ZethropolButton {
                         objectName: "scale100Button"
-                        text: "1.00x"
+                        text: "100%"
                         checked: Math.abs(ScalingBridge.userScaleMultiplier - 1.00) < 0.01
                         onClicked: ScalingBridge.setUserScaleMultiplier(1.00)
                     }
 
                     ZethropolButton {
-                        objectName: "scale120Button"
-                        text: "1.20x"
-                        checked: Math.abs(ScalingBridge.userScaleMultiplier - 1.20) < 0.01
-                        onClicked: ScalingBridge.setUserScaleMultiplier(1.20)
+                        objectName: "textScale050Button"
+                        text: "Yazı 50%"
+                        checked: Math.abs(ScalingBridge.textScale - 0.50) < 0.01
+                        onClicked: ScalingBridge.setTextScale(0.50)
                     }
-                }
-
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: ScalingBridge.itemSpacing
 
                     ZethropolButton {
                         objectName: "boxSmallButton"
-                        text: "Küçük Kutu (300x240)"
-                        onClicked: ScalingBridge.setContainerSize(300, 240)
+                        text: "Küçük Kutu (260x200)"
+                        onClicked: ScalingBridge.setContainerSize(260, 200)
                     }
 
                     ZethropolButton {
@@ -215,7 +285,7 @@ ApplicationWindow {
                             id: cardCol
                             anchors.fill: parent
                             anchors.margins: modelData.cardPadding
-                            spacing: Math.max(4, modelData.itemSpacing - 2)
+                            spacing: Math.max(3, modelData.itemSpacing - 2)
 
                             RowLayout {
                                 Layout.fillWidth: true
@@ -229,7 +299,7 @@ ApplicationWindow {
                                     Layout.fillWidth: true
                                 }
                                 Text {
-                                    text: modelData.effectiveScale.toFixed(2) + "x"
+                                    text: Math.round(modelData.effectiveScale * 100) + "% / Yazı " + Math.round(modelData.effectiveTextScale * 100) + "%"
                                     textFormat: Text.PlainText
                                     color: "#00E5FF"
                                     font.pixelSize: modelData.bodyFontSize
@@ -250,7 +320,7 @@ ApplicationWindow {
                             Text {
                                 text: "Boşluk: " + modelData.cardPadding + "px / " + modelData.itemSpacing
                                       + "px  •  Yazı: " + modelData.headerFontSize + "/" + modelData.bodyFontSize
-                                      + "px  •  İkon: " + modelData.iconSize + "px  •  Sütun: " + modelData.layoutColumns
+                                      + "px  •  İkon: " + modelData.iconSize + "px"
                                 textFormat: Text.PlainText
                                 color: "#B8D8FF"
                                 font.pixelSize: modelData.bodyFontSize

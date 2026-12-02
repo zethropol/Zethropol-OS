@@ -15,9 +15,11 @@ class WidgetScalingController : public QObject {
 
     Q_PROPERTY(bool autoFit READ autoFit NOTIFY stateChanged)
     Q_PROPERTY(double userScaleMultiplier READ userScaleMultiplier NOTIFY stateChanged)
+    Q_PROPERTY(double textScale READ textScale NOTIFY stateChanged)
     Q_PROPERTY(int containerWidth READ containerWidth NOTIFY stateChanged)
     Q_PROPERTY(int containerHeight READ containerHeight NOTIFY stateChanged)
     Q_PROPERTY(double effectiveScale READ effectiveScale NOTIFY stateChanged)
+    Q_PROPERTY(double effectiveTextScale READ effectiveTextScale NOTIFY stateChanged)
     Q_PROPERTY(int cardPadding READ cardPadding NOTIFY stateChanged)
     Q_PROPERTY(int itemSpacing READ itemSpacing NOTIFY stateChanged)
     Q_PROPERTY(int headerFontSize READ headerFontSize NOTIFY stateChanged)
@@ -34,9 +36,11 @@ public:
 
     bool autoFit() const { return m_config.autoFit; }
     double userScaleMultiplier() const { return m_config.userScaleMultiplier; }
+    double textScale() const { return m_config.textScale; }
     int containerWidth() const { return m_containerWidth; }
     int containerHeight() const { return m_containerHeight; }
     double effectiveScale() const { return currentMetrics().effectiveScale; }
+    double effectiveTextScale() const { return currentMetrics().effectiveTextScale; }
     int cardPadding() const { return currentMetrics().cardPadding; }
     int itemSpacing() const { return currentMetrics().itemSpacing; }
     int headerFontSize() const { return currentMetrics().headerFontSize; }
@@ -54,6 +58,7 @@ public:
     Q_INVOKABLE QVariantList allWidgetMetrics() const;
     Q_INVOKABLE bool setAutoFit(bool enabled);
     Q_INVOKABLE bool setUserScaleMultiplier(double multiplier);
+    Q_INVOKABLE bool setTextScale(double scale);
     Q_INVOKABLE void setContainerSize(int width, int height);
 
 signals:

@@ -44,7 +44,7 @@ private slots:
         QQuickStyle::setStyle(QStringLiteral("Basic"));
     }
 
-    void qmlLoadsAndScalesByContainerBoxes()
+    void qmlLoadsAndApplies40PercentAndTextScale()
     {
         QTemporaryDir tempDir;
         QVERIFY(tempDir.isValid());
@@ -67,31 +67,25 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(win, 5000));
         QCoreApplication::processEvents();
 
-        QQuickItem *btnSmall = findVisualItemByObjectName(win->contentItem(), QStringLiteral("boxSmallButton"));
-        QQuickItem *btnMedium = findVisualItemByObjectName(win->contentItem(), QStringLiteral("boxMediumButton"));
-        QQuickItem *btnLarge = findVisualItemByObjectName(win->contentItem(), QStringLiteral("boxLargeButton"));
-        QQuickItem *btnScale120 = findVisualItemByObjectName(win->contentItem(), QStringLiteral("scale120Button"));
         QQuickItem *btnAutoFit = findVisualItemByObjectName(win->contentItem(), QStringLiteral("toggleAutoFitButton"));
-        QVERIFY(btnSmall && btnMedium && btnLarge && btnScale120 && btnAutoFit);
-
-        clickItem(win, btnSmall);
-        const double smallScale = ctrl.effectiveScale();
-
-        clickItem(win, btnMedium);
-        const double mediumScale = ctrl.effectiveScale();
-
-        clickItem(win, btnLarge);
-        const double largeScale = ctrl.effectiveScale();
-
-        QVERIFY(smallScale < mediumScale);
-        QVERIFY(mediumScale < largeScale);
+        QQuickItem *btn40 = findVisualItemByObjectName(win->contentItem(), QStringLiteral("scale040Button"));
+        QQuickItem *btn50 = findVisualItemByObjectName(win->contentItem(), QStringLiteral("scale050Button"));
+        QQuickItem *btnText50 = findVisualItemByObjectName(win->contentItem(), QStringLiteral("textScale050Button"));
+        QVERIFY(btnAutoFit && btn40 && btn50 && btnText50);
 
         clickItem(win, btnAutoFit);
         QVERIFY(!ctrl.autoFit());
 
-        clickItem(win, btnScale120);
-        QCOMPARE(ctrl.userScaleMultiplier(), 1.20);
-        QCOMPARE(ctrl.effectiveScale(), 1.20);
+        clickItem(win, btn40);
+        QCOMPARE(ctrl.userScaleMultiplier(), 0.40);
+        QCOMPARE(ctrl.effectiveScale(), 0.40);
+
+        clickItem(win, btn50);
+        QCOMPARE(ctrl.userScaleMultiplier(), 0.50);
+        QCOMPARE(ctrl.effectiveScale(), 0.50);
+
+        clickItem(win, btnText50);
+        QCOMPARE(ctrl.textScale(), 0.50);
     }
 };
 

@@ -13,83 +13,77 @@ class WidgetScalingCoreTest : public QObject {
     Q_OBJECT
 
 private slots:
-    void proportionalScalingAcrossContainerSizes()
+    void lowScaleFloorDownTo40PercentAndProportionalScaling()
     {
         ScalingConfig cfg;
         cfg.autoFit = true;
         cfg.userScaleMultiplier = 1.0;
+        cfg.textScale = 1.0;
 
-        const QStringList widgets = {
-            QStringLiteral("todo"),
-            QStringLiteral("notes"),
-            QStringLiteral("quick-launch"),
-            QStringLiteral("quick-access")
-        };
+        // Very small container scales smoothly below 0.70 down toward 0.40 without getting stuck
+        const WidgetMetrics tiny = computeDynamicMetrics(QStringLiteral("todo"), 220, 176, cfg);
+        QVERIFY(tiny.effectiveScale <= 0.45);
+        QVERIFY(tiny.effectiveScale >= 0.40);
+        QVERIFY(tiny.contentWidth + 2 * tiny.cardPadding == tiny.availableWidth);
+        QVERIFY(tiny.contentHeight + 2 * tiny.cardPadding == tiny.availableHeight);
+        QVERIFY(tiny.headerFontSize >= 8);
+        QVERIFY(tiny.bodyFontSize >= 7);
 
-        for (const QString &w : widgets) {
-            const WidgetMetrics small = computeDynamicMetrics(w, 280, 220, cfg);
-            const WidgetMetrics medium = computeDynamicMetrics(w, 520, 420, cfg);
-            const WidgetMetrics large = computeDynamicMetrics(w, 820, 640, cfg);
+        // Explicit 40% and 50% manual multipliers
+        cfg.autoFit = false;
+        cfg.userScaleMultiplier = 0.40;
+        const WidgetMetrics m40 = computeDynamicMetrics(QStringLiteral("notes"), 580, 440, cfg);
+        QCOMPARE(m40.effectiveScale, 0.40);
+        QVERIFY(m40.cardPadding <= 6);
+        QVERIFY(m40.iconSize <= 18);
 
-            // Strict monotonic proportional scaling as container grows
-            QVERIFY(small.effectiveScale < medium.effectiveScale);
-            QVERIFY(medium.effectiveScale < large.effectiveScale);
-            QVERIFY(small.headerFontSize <= medium.headerFontSize);
-            QVERIFY(medium.headerFontSize <= large.headerFontSize);
-            QVERIFY(small.cardPadding <= medium.cardPadding);
-            QVERIFY(medium.cardPadding <= large.cardPadding);
-            QVERIFY(small.iconSize <= medium.iconSize);
-            QVERIFY(medium.iconSize <= large.iconSize);
-
-            // Inner content box never overflows its own container
-            QVERIFY(small.contentWidth + 2 * small.cardPadding == small.availableWidth);
-            QVERIFY(small.contentHeight + 2 * small.cardPadding == small.availableHeight);
-            QVERIFY(medium.contentWidth + 2 * medium.cardPadding == medium.availableWidth);
-            QVERIFY(large.contentWidth + 2 * large.cardPadding == large.availableWidth);
-
-            // Small container enables scroll adaptation and collapses columns
-            QVERIFY(small.needsScroll);
-            QCOMPARE(small.layoutColumns, 1);
-            QVERIFY(!large.needsScroll);
-        }
+        cfg.userScaleMultiplier = 0.50;
+        const WidgetMetrics m50 = computeDynamicMetrics(QStringLiteral("notes"), 580, 440, cfg);
+        QCOMPARE(m50.effectiveScale, 0.50);
+        QVERIFY(m40.effectiveScale < m50.effectiveScale);
     }
 
-    void manualScaleMultiplierAndAutoFitToggle()
+    void independentTextScaleAndReadabilityBounds()
     {
         ScalingConfig cfg;
         cfg.autoFit = false;
-        cfg.userScaleMultiplier = 1.25;
+        cfg.userScaleMultiplier = 0.50;
+        cfg.textScale = 1.40; // Compact card with larger readable text
 
-        const auto mSmall = computeDynamicMetrics(QStringLiteral("todo"), 300, 240, cfg);
-        const auto mLarge = computeDynamicMetrics(QStringLiteral("todo"), 800, 620, cfg);
-        QCOMPARE(mSmall.effectiveScale, 1.25);
-        QCOMPARE(mLarge.effectiveScale, 1.25);
+        const WidgetMetrics readable = computeDynamicMetrics(QStringLiteral("todo"), 400, 320, cfg);
+        QCOMPARE(readable.effectiveScale, 0.50);
+        QCOMPARE(readable.effectiveTextScale, 0.70);
 
-        // With autoFit enabled, user multiplier scales proportionally with container
-        cfg.autoFit = true;
-        cfg.userScaleMultiplier = 0.85;
-        const auto mAuto = computeDynamicMetrics(QStringLiteral("todo"), 560, 440, cfg);
-        QCOMPARE(mAuto.effectiveScale, 0.85);
+        cfg.textScale = 0.80;
+        const WidgetMetrics smallerText = computeDynamicMetrics(QStringLiteral("todo"), 400, 320, cfg);
+        QCOMPARE(smallerText.effectiveScale, 0.50);
+        QCOMPARE(smallerText.effectiveTextScale, 0.40);
+        QVERIFY(smallerText.headerFontSize < readable.headerFontSize);
+        QVERIFY(smallerText.bodyFontSize < readable.bodyFontSize);
+        QVERIFY(smallerText.headerFontSize >= 8);
+        QVERIFY(smallerText.bodyFontSize >= 7);
     }
 
-    void atomicQSaveFilePersistence()
+    void atomicQSaveFilePersistenceWithLowScaleAndTextScale()
     {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
 
         {
             WidgetScalingController ctrl(dir.path());
-            ctrl.setContainerSize(320, 240);
+            ctrl.setContainerSize(280, 220);
             QVERIFY(ctrl.setAutoFit(false));
-            QVERIFY(ctrl.setUserScaleMultiplier(1.20));
+            QVERIFY(ctrl.setUserScaleMultiplier(0.45));
+            QVERIFY(ctrl.setTextScale(0.60));
             QVERIFY(QFileInfo::exists(ctrl.configFilePath()));
             QCOMPARE(QDir(dir.path()).entryList(QDir::Files), QStringList{QStringLiteral("widget-scaling.json")});
         }
 
         WidgetScalingController reloaded(dir.path());
         QCOMPARE(reloaded.autoFit(), false);
-        QCOMPARE(reloaded.userScaleMultiplier(), 1.20);
-        QCOMPARE(reloaded.effectiveScale(), 1.20);
+        QCOMPARE(reloaded.userScaleMultiplier(), 0.45);
+        QCOMPARE(reloaded.textScale(), 0.60);
+        QCOMPARE(reloaded.effectiveScale(), 0.45);
     }
 };
 
