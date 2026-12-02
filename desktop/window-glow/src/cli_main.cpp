@@ -31,6 +31,10 @@ int main(int argc, char *argv[])
     QCommandLineOption speedOpt(QStringLiteral("speed"), QStringLiteral("Animasyon hızı (0.25 - 3.00)"), QStringLiteral("val"));
     QCommandLineOption fullscreenOpt(QStringLiteral("fullscreen"), QStringLiteral("Tam ekran politikası: disable | dim | keep"), QStringLiteral("policy"));
     QCommandLineOption lowResOpt(QStringLiteral("low-resource"), QStringLiteral("Düşük kaynak modu: true | false"), QStringLiteral("bool"));
+    QCommandLineOption colorOpt(QStringLiteral("color"), QStringLiteral("Ana kenar rengi (#RRGGBB)"), QStringLiteral("hex"));
+    QCommandLineOption secondaryColorOpt(QStringLiteral("secondary-color"), QStringLiteral("İkincil parıltı rengi (#RRGGBB)"), QStringLiteral("hex"));
+    QCommandLineOption accentColorOpt(QStringLiteral("accent-color"), QStringLiteral("Akış vurgu rengi (#RRGGBB)"), QStringLiteral("hex"));
+    QCommandLineOption presetOpt(QStringLiteral("preset"), QStringLiteral("Hazır renk paleti: cyan | violet | emerald | crimson | amber | white"), QStringLiteral("name"));
     QCommandLineOption applyKwinOpt(QStringLiteral("apply-kwin"), QStringLiteral("Ayarları KWin 6 betiğine uygula"));
     QCommandLineOption dryRunOpt(QStringLiteral("dry-run"), QStringLiteral("KWin uygulamasını değişiklik yapmadan doğrula"));
     QCommandLineOption configDirOpt(QStringLiteral("config-dir"), QStringLiteral("Yapılandırma dizini"), QStringLiteral("dir"));
@@ -38,7 +42,8 @@ int main(int argc, char *argv[])
 
     parser.addOptions({
         statusOpt, enableOpt, disableOpt, modeOpt, intensityOpt, thicknessOpt,
-        speedOpt, fullscreenOpt, lowResOpt, applyKwinOpt, dryRunOpt, configDirOpt, jsonOpt
+        speedOpt, fullscreenOpt, lowResOpt, colorOpt, secondaryColorOpt, accentColorOpt,
+        presetOpt, applyKwinOpt, dryRunOpt, configDirOpt, jsonOpt
     });
     parser.process(app);
 
@@ -73,6 +78,30 @@ int main(int argc, char *argv[])
         const QString v = parser.value(lowResOpt).trimmed().toLower();
         ctrl.setLowResourceMode(v == QStringLiteral("true") || v == QStringLiteral("1") || v == QStringLiteral("on"));
     }
+    if (parser.isSet(presetOpt)) {
+        if (!ctrl.applyColorPreset(parser.value(presetOpt))) {
+            err << "Hata: " << ctrl.statusBanner() << "\n";
+            return 1;
+        }
+    }
+    if (parser.isSet(colorOpt)) {
+        if (!ctrl.setPrimaryColor(parser.value(colorOpt))) {
+            err << "Hata: " << ctrl.statusBanner() << "\n";
+            return 1;
+        }
+    }
+    if (parser.isSet(secondaryColorOpt)) {
+        if (!ctrl.setSecondaryColor(parser.value(secondaryColorOpt))) {
+            err << "Hata: " << ctrl.statusBanner() << "\n";
+            return 1;
+        }
+    }
+    if (parser.isSet(accentColorOpt)) {
+        if (!ctrl.setAccentColor(parser.value(accentColorOpt))) {
+            err << "Hata: " << ctrl.statusBanner() << "\n";
+            return 1;
+        }
+    }
     if (parser.isSet(applyKwinOpt)) {
         if (!ctrl.applyToKWin(parser.isSet(dryRunOpt)) && !parser.isSet(dryRunOpt)) {
             err << "Uyarı: " << ctrl.statusBanner() << "\n";
@@ -88,12 +117,13 @@ int main(int argc, char *argv[])
         return 0;
     }
 
-    out << "Zethropol Pencere Çevresi Işıklandırma (Neon Lacivert)\n"
-        << "  Durum       : " << (ctrl.enabled() ? "Etkin" : "Kapalı") << "\n"
+    out << "Zethropol Pencere Çevresi Işıklandırma\n"
+        << "  Durum       : " << (ctrl.enabled() ? "ETKİN" : "PASİF") << "\n"
         << "  Mod         : " << ctrl.mode() << " | Hız: " << QString::number(ctrl.speed(), 'f', 2) << "x\n"
         << "  Yoğunluk    : " << qRound(ctrl.intensity() * 100.0) << "% | Kalınlık: " << ctrl.thicknessPx() << " px\n"
         << "  Tam Ekran   : " << ctrl.fullscreenPolicy() << " | Düşük Kaynak: " << (ctrl.lowResourceMode() ? "Açık" : "Kapalı") << "\n"
-        << "  Renkler     : " << ctrl.primaryColor() << " / " << ctrl.secondaryColor() << " / " << ctrl.accentColor() << "\n"
+        << "  Ana Renk    : " << ctrl.primaryColor() << "\n"
+        << "  İkincil Renk: " << ctrl.secondaryColor() << " | Vurgu: " << ctrl.accentColor() << "\n"
         << "  Dosya       : " << ctrl.configFilePath() << "\n";
     return 0;
 }

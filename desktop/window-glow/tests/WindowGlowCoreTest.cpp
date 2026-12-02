@@ -59,12 +59,12 @@ private slots:
         QCOMPARE(normal.effectiveMode, AnimationMode::Flow);
         QCOMPARE(normal.maxFps, 45);
 
-        // Compact 1366x768 screen caps thickness & FPS to prevent stutter/overflow
+        // Compact 1366x768 screen caps thickness & FPS while keeping border clearly visible
         win.screenWidth = 1366;
         win.screenHeight = 768;
         const auto compact = evaluateWindowGlow(cfg, win);
         QVERIFY(compact.visible);
-        QVERIFY(compact.effectiveThicknessPx <= 3);
+        QVERIFY(compact.effectiveThicknessPx >= 2 && compact.effectiveThicknessPx <= 4);
         QVERIFY(compact.maxFps <= 24);
 
         // Fullscreen: disable
@@ -100,11 +100,24 @@ private slots:
             WindowGlowController ctrl(dir.path());
             QVERIFY(ctrl.setEnabled(true));
             QVERIFY(ctrl.setMode(QStringLiteral("flow")));
-            QVERIFY(ctrl.setIntensity(0.65));
+            QVERIFY(ctrl.setIntensity(0.85));
             QVERIFY(ctrl.setThicknessPx(4));
             QVERIFY(ctrl.setSpeed(1.75));
             QVERIFY(ctrl.setFullscreenPolicy(QStringLiteral("dim")));
             QVERIFY(ctrl.setLowResourceMode(true));
+
+            // Preset + custom #RRGGBB + invalid color rejection
+            QVERIFY(ctrl.applyColorPreset(QStringLiteral("emerald")));
+            QCOMPARE(ctrl.primaryColor(), QStringLiteral("#00E676"));
+            QVERIFY(!ctrl.setPrimaryColor(QStringLiteral("not-a-color")));
+            QCOMPARE(ctrl.primaryColor(), QStringLiteral("#00E676"));
+            QVERIFY(ctrl.setPrimaryColor(QStringLiteral("#ff4081")));
+            QVERIFY(ctrl.setSecondaryColor(QStringLiteral("#00b0ff")));
+
+            const QVariantMap kwinMap = ctrl.kwinConfigSnapshot();
+            QCOMPARE(kwinMap.value(QStringLiteral("primaryColor")).toString(), QStringLiteral("#FF4081"));
+            QCOMPARE(kwinMap.value(QStringLiteral("secondaryColor")).toString(), QStringLiteral("#00B0FF"));
+            QCOMPARE(kwinMap.value(QStringLiteral("enabled")).toBool(), true);
             QVERIFY(ctrl.applyToKWin(true)); // dry-run
 
             QVERIFY(QFileInfo::exists(ctrl.configFilePath()));
@@ -114,11 +127,13 @@ private slots:
         WindowGlowController reloaded(dir.path());
         QCOMPARE(reloaded.enabled(), true);
         QCOMPARE(reloaded.mode(), QStringLiteral("flow"));
-        QCOMPARE(reloaded.intensity(), 0.65);
+        QCOMPARE(reloaded.intensity(), 0.85);
         QCOMPARE(reloaded.thicknessPx(), 4);
         QCOMPARE(reloaded.speed(), 1.75);
         QCOMPARE(reloaded.fullscreenPolicy(), QStringLiteral("dim"));
         QCOMPARE(reloaded.lowResourceMode(), true);
+        QCOMPARE(reloaded.primaryColor(), QStringLiteral("#FF4081"));
+        QCOMPARE(reloaded.secondaryColor(), QStringLiteral("#00B0FF"));
     }
 };
 

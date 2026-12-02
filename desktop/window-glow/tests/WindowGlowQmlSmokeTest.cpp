@@ -71,7 +71,21 @@ private slots:
         QQuickItem *staticBtn = findVisualItemByObjectName(win->contentItem(), QStringLiteral("modeStaticButton"));
         QQuickItem *flowBtn = findVisualItemByObjectName(win->contentItem(), QStringLiteral("modeFlowButton"));
         QQuickItem *fsDimBtn = findVisualItemByObjectName(win->contentItem(), QStringLiteral("fsDimButton"));
-        QVERIFY(toggleBtn && staticBtn && flowBtn && fsDimBtn);
+        QQuickItem *emeraldBtn = findVisualItemByObjectName(win->contentItem(), QStringLiteral("presetEmeraldButton"));
+        QQuickItem *primaryInput = findVisualItemByObjectName(win->contentItem(), QStringLiteral("primaryColorInput"));
+        QQuickItem *secondaryInput = findVisualItemByObjectName(win->contentItem(), QStringLiteral("secondaryColorInput"));
+        QQuickItem *applyColorBtn = findVisualItemByObjectName(win->contentItem(), QStringLiteral("applyCustomColorButton"));
+        QVERIFY(toggleBtn && staticBtn && flowBtn && fsDimBtn && emeraldBtn && primaryInput && secondaryInput && applyColorBtn);
+
+        clickItem(win, emeraldBtn);
+        QCOMPARE(ctrl.primaryColor(), QStringLiteral("#00E676"));
+
+        primaryInput->setProperty("text", QStringLiteral("#FF1744"));
+        secondaryInput->setProperty("text", QStringLiteral("#FFB300"));
+        QCoreApplication::processEvents();
+        clickItem(win, applyColorBtn);
+        QCOMPARE(ctrl.primaryColor(), QStringLiteral("#FF1744"));
+        QCOMPARE(ctrl.secondaryColor(), QStringLiteral("#FFB300"));
 
         clickItem(win, staticBtn);
         QCOMPARE(ctrl.mode(), QStringLiteral("static"));

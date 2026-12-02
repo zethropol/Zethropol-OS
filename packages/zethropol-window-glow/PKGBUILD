@@ -1,6 +1,6 @@
 pkgname=zethropol-window-glow
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Zethropol OS Neon Navy active window ambient border glow (KWin 6 script, CLI, and Qt6/QML settings)"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -21,7 +21,7 @@ optdepends=(
     "plasma-integration: KDE Plasma platform theme integration"
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("1eb75aab8f8c5ab6b089939d5fa3bf5b4854db968d238e8ba77eaf1dd2b5eb2d")
+sha256sums=("b12076b14db7a9691dc3cf4cdfe20cc452c5ee1735c20fdb9c405514707ce2b3")
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"

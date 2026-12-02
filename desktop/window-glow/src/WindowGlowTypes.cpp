@@ -65,7 +65,7 @@ bool isValidHexColor(const QString &color)
 WindowGlowConfig sanitizeConfig(const WindowGlowConfig &cfg)
 {
     WindowGlowConfig out = cfg;
-    out.schemaVersion = 1;
+    out.schemaVersion = 2;
     out.intensity = std::round(std::clamp(cfg.intensity, 0.10, 1.00) * 100.0) / 100.0;
     out.thicknessPx = std::clamp(cfg.thicknessPx, 1, 8);
     out.speed = std::round(std::clamp(cfg.speed, 0.25, 3.00) * 100.0) / 100.0;
@@ -159,12 +159,12 @@ EffectiveGlowState evaluateWindowGlow(const WindowGlowConfig &rawCfg, const Wind
 
     st.visible = true;
     st.effectiveIntensity = cfg.intensity;
-    st.effectiveThicknessPx = compactLowOverhead ? std::min(cfg.thicknessPx, 3) : cfg.thicknessPx;
+    st.effectiveThicknessPx = compactLowOverhead ? std::min(cfg.thicknessPx, 4) : cfg.thicknessPx;
     st.effectiveMode = cfg.mode;
     st.effectiveSpeed = (cfg.mode == AnimationMode::Static) ? 0.0 : cfg.speed;
     st.maxFps = (cfg.mode == AnimationMode::Static) ? 0 : (compactLowOverhead ? 24 : 45);
     st.reason = compactLowOverhead
-        ? QStringLiteral("Aktif pencere parıltısı etkin (düşük kaynak/kompakt sınır aktif).")
+        ? QStringLiteral("Aktif pencere parıltısı etkin (düşük kaynak/kompakt sınır aktif, net kenar şeridi).")
         : QStringLiteral("Aktif pencere parıltısı etkin.");
     return st;
 }

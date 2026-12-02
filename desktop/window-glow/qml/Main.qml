@@ -149,7 +149,7 @@ ApplicationWindow {
                             : GlowBridge.secondaryColor
                     }
 
-                    // Simulated active window
+                        // Simulated active window
                     Rectangle {
                         objectName: "glowPreviewWindow"
                         anchors.centerIn: parent
@@ -157,7 +157,7 @@ ApplicationWindow {
                         height: 88
                         radius: 11
                         color: "#050818"
-                        border.width: GlowBridge.enabled ? GlowBridge.thicknessPx : 1
+                        border.width: GlowBridge.enabled ? Math.max(2, GlowBridge.thicknessPx) : 1
                         border.color: GlowBridge.enabled
                             ? (GlowBridge.mode === "flow"
                                 ? (Math.cos(root.previewPhase) >= 0 ? GlowBridge.primaryColor : GlowBridge.secondaryColor)
@@ -170,7 +170,7 @@ ApplicationWindow {
                             spacing: 4
 
                             Text {
-                                text: "Aktif Pencere Önizlemesi — Neon Lacivert Kenar Parıltısı"
+                                text: "Aktif Pencere Önizlemesi — " + GlowBridge.primaryColor + " / " + GlowBridge.secondaryColor
                                 textFormat: Text.PlainText
                                 color: "#FFFFFF"
                                 font.pixelSize: 13
@@ -187,6 +187,141 @@ ApplicationWindow {
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
+                        }
+                    }
+                }
+
+                // Color Selection Card (Presets + Custom #RRGGBB)
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: colorCol.implicitHeight + 20
+                    radius: 12
+                    color: "#0A1030"
+                    border.width: 1
+                    border.color: "#1F3370"
+
+                    ColumnLayout {
+                        id: colorCol
+                        anchors.fill: parent
+                        anchors.margins: 10
+                        spacing: 8
+
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Text {
+                                text: "Hazır Renkler:"
+                                textFormat: Text.PlainText
+                                color: "#E6F1FF"
+                                font.pixelSize: 12
+                                font.bold: true
+                                height: 32
+                                verticalAlignment: Text.AlignVCenter
+                            }
+
+                            ZethropolButton {
+                                objectName: "presetCyanButton"
+                                text: "Camgöbeği"
+                                checked: GlowBridge.primaryColor === "#00E5FF"
+                                onClicked: GlowBridge.applyColorPreset("cyan")
+                            }
+
+                            ZethropolButton {
+                                objectName: "presetVioletButton"
+                                text: "Mor"
+                                checked: GlowBridge.primaryColor === "#7C4DFF"
+                                onClicked: GlowBridge.applyColorPreset("violet")
+                            }
+
+                            ZethropolButton {
+                                objectName: "presetEmeraldButton"
+                                text: "Zümrüt"
+                                checked: GlowBridge.primaryColor === "#00E676"
+                                onClicked: GlowBridge.applyColorPreset("emerald")
+                            }
+
+                            ZethropolButton {
+                                objectName: "presetCrimsonButton"
+                                text: "Kızıl"
+                                checked: GlowBridge.primaryColor === "#FF1744"
+                                onClicked: GlowBridge.applyColorPreset("crimson")
+                            }
+
+                            ZethropolButton {
+                                objectName: "presetAmberButton"
+                                text: "Kehribar"
+                                checked: GlowBridge.primaryColor === "#FFB300"
+                                onClicked: GlowBridge.applyColorPreset("amber")
+                            }
+
+                            ZethropolButton {
+                                objectName: "presetWhiteButton"
+                                text: "Buz Beyazı"
+                                checked: GlowBridge.primaryColor === "#FFFFFF"
+                                onClicked: GlowBridge.applyColorPreset("white")
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Text {
+                                text: "Ana (#RRGGBB):"
+                                textFormat: Text.PlainText
+                                color: "#B8D8FF"
+                                font.pixelSize: 12
+                            }
+
+                            TextField {
+                                id: primaryColorField
+                                objectName: "primaryColorInput"
+                                Layout.preferredWidth: 110
+                                text: GlowBridge.primaryColor
+                                color: "#FFFFFF"
+                                background: Rectangle {
+                                    radius: 7
+                                    color: "#050818"
+                                    border.width: 1
+                                    border.color: GlowBridge.primaryColor
+                                }
+                            }
+
+                            Text {
+                                text: "İkincil (#RRGGBB):"
+                                textFormat: Text.PlainText
+                                color: "#B8D8FF"
+                                font.pixelSize: 12
+                            }
+
+                            TextField {
+                                id: secondaryColorField
+                                objectName: "secondaryColorInput"
+                                Layout.preferredWidth: 110
+                                text: GlowBridge.secondaryColor
+                                color: "#FFFFFF"
+                                background: Rectangle {
+                                    radius: 7
+                                    color: "#050818"
+                                    border.width: 1
+                                    border.color: GlowBridge.secondaryColor
+                                }
+                            }
+
+                            ZethropolButton {
+                                objectName: "applyCustomColorButton"
+                                text: "Renkleri Uygula"
+                                tone: "primary"
+                                onClicked: {
+                                    const p = primaryColorField.text
+                                    const s = secondaryColorField.text
+                                    GlowBridge.setPrimaryColor(p)
+                                    GlowBridge.setSecondaryColor(s)
+                                }
+                            }
+
+                            Item { Layout.fillWidth: true }
                         }
                     }
                 }

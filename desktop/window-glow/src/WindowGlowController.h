@@ -49,6 +49,11 @@ public:
     Q_INVOKABLE bool setSpeed(double value);
     Q_INVOKABLE bool setFullscreenPolicy(const QString &policyStr);
     Q_INVOKABLE bool setLowResourceMode(bool lowRes);
+    Q_INVOKABLE bool setPrimaryColor(const QString &hexColor);
+    Q_INVOKABLE bool setSecondaryColor(const QString &hexColor);
+    Q_INVOKABLE bool setAccentColor(const QString &hexColor);
+    Q_INVOKABLE bool applyColorPreset(const QString &presetName);
+    Q_INVOKABLE QVariantMap kwinConfigSnapshot() const;
     Q_INVOKABLE bool applyToKWin(bool dryRun = false);
 
 signals:
