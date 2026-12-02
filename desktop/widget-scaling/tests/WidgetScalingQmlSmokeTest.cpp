@@ -70,15 +70,34 @@ private slots:
         QQuickItem *btnAutoFit = findVisualItemByObjectName(win->contentItem(), QStringLiteral("toggleAutoFitButton"));
         QQuickItem *btn40 = findVisualItemByObjectName(win->contentItem(), QStringLiteral("scale040Button"));
         QQuickItem *btn50 = findVisualItemByObjectName(win->contentItem(), QStringLiteral("scale050Button"));
+        QQuickItem *btn100 = findVisualItemByObjectName(win->contentItem(), QStringLiteral("scale100Button"));
         QQuickItem *btnText50 = findVisualItemByObjectName(win->contentItem(), QStringLiteral("textScale050Button"));
-        QVERIFY(btnAutoFit && btn40 && btn50 && btnText50);
+        QQuickItem *statusLabel = findVisualItemByObjectName(win->contentItem(), QStringLiteral("widgetScalingStatusLabel"));
+        QVERIFY(btnAutoFit && btn40 && btn50 && btn100 && btnText50 && statusLabel);
 
         clickItem(win, btnAutoFit);
         QVERIFY(!ctrl.autoFit());
 
+        clickItem(win, btn100);
+        QCOMPARE(ctrl.effectiveScale(), 1.00);
+        const qreal btn100ImplicitH = btn100->implicitHeight();
+        const int font100Px = statusLabel->property("font").value<QFont>().pixelSize();
+
         clickItem(win, btn40);
         QCOMPARE(ctrl.userScaleMultiplier(), 0.40);
         QCOMPARE(ctrl.effectiveScale(), 0.40);
+        const qreal btn40ImplicitH = btn100->implicitHeight();
+        const int font40Px = statusLabel->property("font").value<QFont>().pixelSize();
+
+        // Inner buttons and text elements must shrink proportionally at 40% vs 100%
+        QVERIFY2(btn40ImplicitH < btn100ImplicitH,
+                 qPrintable(QStringLiteral("Inner button did not shrink: 40%%=%1 vs 100%%=%2")
+                                .arg(btn40ImplicitH).arg(btn100ImplicitH)));
+        QVERIFY2(font40Px < font100Px,
+                 qPrintable(QStringLiteral("Inner text did not shrink: 40%%=%1 vs 100%%=%2")
+                                .arg(font40Px).arg(font100Px)));
+        QVERIFY(btn100->width() <= win->width());
+        QVERIFY(statusLabel->width() <= win->width());
 
         clickItem(win, btn50);
         QCOMPARE(ctrl.userScaleMultiplier(), 0.50);

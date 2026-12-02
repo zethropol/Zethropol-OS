@@ -5,6 +5,16 @@ Button {
     id: control
 
     property string tone: ""
+    property real uiScale: 1.0
+    property real textScale: 1.0
+
+    readonly property real sUi: Math.max(0.40, Math.min(1.50, uiScale))
+    readonly property real sText: Math.max(0.40, Math.min(1.80, textScale))
+    readonly property int scaledHeight: Math.max(18, Math.round(32 * sUi))
+    readonly property int scaledPadX: Math.max(5, Math.round(12 * sUi))
+    readonly property int scaledPadY: Math.max(2, Math.round(6 * sUi))
+    readonly property int scaledRadius: Math.max(4, Math.round(9 * sUi))
+    readonly property int scaledFontPx: Math.max(7, Math.round((control.font.pixelSize > 0 ? control.font.pixelSize : 12) * sText))
 
     readonly property bool isPrimary: tone === "primary"
         || (tone === "" && (control.highlighted || control.checked))
@@ -12,11 +22,11 @@ Button {
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
-    implicitHeight: Math.max(32, implicitContentHeight + topPadding + bottomPadding)
-    leftPadding: 11
-    rightPadding: 11
-    topPadding: 6
-    bottomPadding: 6
+    implicitHeight: Math.max(scaledHeight, implicitContentHeight + topPadding + bottomPadding)
+    leftPadding: scaledPadX
+    rightPadding: scaledPadX
+    topPadding: scaledPadY
+    bottomPadding: scaledPadY
     hoverEnabled: true
 
     MouseArea {
@@ -28,7 +38,7 @@ Button {
     contentItem: Text {
         text: control.text
         textFormat: Text.PlainText
-        font.pixelSize: control.font.pixelSize > 0 ? control.font.pixelSize : 12
+        font.pixelSize: control.scaledFontPx
         font.bold: control.isPrimary || control.font.bold || control.hovered
         color: control.enabled
             ? (control.isPrimary || control.isDanger || control.hovered ? "#FFFFFF" : "#E6F1FF")
@@ -40,11 +50,10 @@ Button {
     }
 
     background: Rectangle {
-        id: btnBg
         y: control.down ? 1 : 0
-        implicitWidth: 68
-        implicitHeight: 32
-        radius: 9
+        implicitWidth: Math.max(36, Math.round(76 * control.sUi))
+        implicitHeight: control.scaledHeight
+        radius: control.scaledRadius
         opacity: control.enabled ? 1.0 : 0.48
         border.width: 1
         border.color: (control.hovered || control.visualFocus || control.activeFocus)
@@ -83,20 +92,6 @@ Button {
                     return control.down ? "#060A20" : (control.hovered ? "#111B4D" : "#0A1030")
                 }
             }
-        }
-
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.topMargin: 1
-            anchors.leftMargin: 6
-            anchors.rightMargin: 6
-            height: 1
-            radius: 0.5
-            color: control.isPrimary
-                ? Qt.rgba(1, 1, 1, 0.34)
-                : Qt.rgba(1, 1, 1, 0.16)
         }
     }
 }

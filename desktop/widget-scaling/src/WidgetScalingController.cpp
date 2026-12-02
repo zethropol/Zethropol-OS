@@ -27,6 +27,16 @@ QVariantMap WidgetScalingController::metricsForContainer(const QString &widgetId
     return computeDynamicMetrics(widgetId, width, height, m_config).toVariantMap();
 }
 
+int WidgetScalingController::px(int basePx, int minPx) const
+{
+    return std::max(minPx, static_cast<int>(qRound(static_cast<double>(basePx) * effectiveScale())));
+}
+
+int WidgetScalingController::sp(int basePx, int minPx) const
+{
+    return std::max(minPx, static_cast<int>(qRound(static_cast<double>(basePx) * effectiveTextScale())));
+}
+
 QVariantList WidgetScalingController::allWidgetMetrics() const
 {
     static const QStringList kWidgets = {

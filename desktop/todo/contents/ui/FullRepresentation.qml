@@ -79,7 +79,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 16
+        radius: scaling.px(16, 3)
         clip: true
         color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, Math.max(0.45, Math.min(1.0, fullRoot.surfaceOpacity)))
         border.width: 1
@@ -93,8 +93,8 @@ Item {
             // Header bar
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: headerRow.implicitHeight + 16
-                radius: 12
+                implicitHeight: headerRow.implicitHeight + scaling.px(16, 4)
+                radius: scaling.px(12, 3)
                 color: "#0A1030"
                 border.width: 1
                 border.color: "#1F3370"
@@ -102,13 +102,13 @@ Item {
                 RowLayout {
                     id: headerRow
                     anchors.fill: parent
-                    anchors.margins: 8
-                    spacing: 10
+                    anchors.margins: scaling.px(8, 2)
+                    spacing: scaling.px(10, 2)
 
                     Rectangle {
-                        width: 34
-                        height: 34
-                        radius: 9
+                        width: scaling.px(34, 14)
+                        height: scaling.px(34, 14)
+                        radius: scaling.px(9, 3)
                         border.width: 1
                         border.color: Qt.rgba(1, 1, 1, 0.45)
                         gradient: Gradient {
@@ -119,7 +119,7 @@ Item {
                             anchors.centerIn: parent
                             text: "✓"
                             color: "#FFFFFF"
-                            font.pixelSize: 18
+                            font.pixelSize: scaling.sp(18, 7)
                             font.bold: true
                         }
                     }
@@ -131,7 +131,7 @@ Item {
                             text: "Zethropol Yapılacaklar"
                             textFormat: Text.PlainText
                             color: "#FFFFFF"
-                            font.pixelSize: 16
+                            font.pixelSize: scaling.sp(16, 7)
                             font.bold: true
                         }
                         Text {
@@ -141,11 +141,13 @@ Item {
                                   + "  •  Yüksek: " + (fullRoot.taskModel ? fullRoot.taskModel.highPriorityCount : 0)
                             textFormat: Text.PlainText
                             color: "#B8D8FF"
-                            font.pixelSize: 11
+                            font.pixelSize: scaling.sp(11, 7)
                         }
                     }
 
                     ZethropolButton {
+                        uiScale: scaling.effectiveScale
+                        textScale: scaling.effectiveTextScale
                         objectName: "clearCompletedButton"
                         text: "Temizle"
                         tone: "secondary"
@@ -162,6 +164,8 @@ Item {
                     }
 
                     ZethropolButton {
+                        uiScale: scaling.effectiveScale
+                        textScale: scaling.effectiveTextScale
                         objectName: "newTaskButton"
                         text: "+ Yeni Görev"
                         tone: "primary"
@@ -173,7 +177,7 @@ Item {
             // Quick add bar
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: scaling.px(8, 2)
 
                 TextField {
                     id: quickAddInput
@@ -182,8 +186,8 @@ Item {
                     placeholderText: "Hızlı görev ekle ve Enter'a bas..."
                     placeholderTextColor: "#6B86BA"
                     color: "#FFFFFF"
-                    font.pixelSize: 13
-                    padding: 8
+                    font.pixelSize: scaling.sp(13, 7)
+                    padding: scaling.px(8, 2)
                     onAccepted: {
                         const t = text.trim()
                         if (t.length > 0 && fullRoot.taskModel) {
@@ -192,7 +196,7 @@ Item {
                         }
                     }
                     background: Rectangle {
-                        radius: 8
+                        radius: scaling.px(8, 3)
                         color: "#0A1030"
                         border.width: 1
                         border.color: quickAddInput.activeFocus ? "#00E5FF" : "#1F3370"
@@ -200,6 +204,8 @@ Item {
                 }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "quickAddButton"
                     text: "Ekle"
                     tone: "primary"
@@ -217,9 +223,11 @@ Item {
             // Filter buttons & search input
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: scaling.px(6, 2)
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "filterAllButton"
                     text: "Tümü"
                     checkable: true
@@ -228,6 +236,8 @@ Item {
                 }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "filterActiveButton"
                     text: "Aktif"
                     checkable: true
@@ -236,6 +246,8 @@ Item {
                 }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "filterCompletedButton"
                     text: "Tamamlanan"
                     checkable: true
@@ -244,6 +256,8 @@ Item {
                 }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "filterHighButton"
                     text: "Yüksek"
                     checkable: true
@@ -256,16 +270,16 @@ Item {
                 TextField {
                     id: searchInput
                     objectName: "searchInput"
-                    Layout.preferredWidth: 165
+                    Layout.preferredWidth: scaling.px(165, 14)
                     placeholderText: "Görev veya etiket ara..."
                     placeholderTextColor: "#6B86BA"
                     color: "#FFFFFF"
-                    font.pixelSize: 12
-                    padding: 7
+                    font.pixelSize: scaling.sp(12, 7)
+                    padding: scaling.px(7, 2)
                     text: fullRoot.taskModel ? fullRoot.taskModel.searchQuery : ""
                     onTextChanged: if (fullRoot.taskModel) fullRoot.taskModel.searchQuery = text
                     background: Rectangle {
-                        radius: 8
+                        radius: scaling.px(8, 3)
                         color: "#0A1030"
                         border.width: 1
                         border.color: searchInput.activeFocus ? "#00E5FF" : "#1F3370"
@@ -277,19 +291,19 @@ Item {
             Rectangle {
                 visible: fullRoot.taskModel && fullRoot.taskModel.lastError.length > 0
                 Layout.fillWidth: true
-                implicitHeight: errTxt.implicitHeight + 10
-                radius: 8
+                implicitHeight: errTxt.implicitHeight + scaling.px(10, 4)
+                radius: scaling.px(8, 3)
                 color: "#361233"
                 border.width: 1
                 border.color: "#FF4D8D"
                 Text {
                     id: errTxt
                     anchors.fill: parent
-                    anchors.margins: 5
+                    anchors.margins: scaling.px(5, 2)
                     text: fullRoot.taskModel ? fullRoot.taskModel.lastError : ""
                     textFormat: Text.PlainText
                     color: "#FFFFFF"
-                    font.pixelSize: 11
+                    font.pixelSize: scaling.sp(11, 7)
                     wrapMode: Text.WordWrap
                 }
             }
@@ -298,7 +312,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 12
+                radius: scaling.px(12, 3)
                 color: "#0A1030"
                 border.width: 1
                 border.color: "#1F3370"
@@ -308,8 +322,8 @@ Item {
                     id: taskListView
                     objectName: "taskListView"
                     anchors.fill: parent
-                    anchors.margins: 10
-                    spacing: 8
+                    anchors.margins: scaling.px(10, 2)
+                    spacing: scaling.px(8, 2)
                     clip: true
                     model: fullRoot.taskModel
 
@@ -336,8 +350,8 @@ Item {
                         }
 
                         width: taskListView.width
-                        implicitHeight: rowLay.implicitHeight + 16
-                        radius: 10
+                        implicitHeight: rowLay.implicitHeight + scaling.px(16, 4)
+                        radius: scaling.px(10, 3)
                         color: completed ? "#060B22" : (cardHover.hovered ? "#121E52" : "#070C24")
                         border.width: 1
                         border.color: cardHover.hovered ? "#2979FF" : "#1F3370"
@@ -352,8 +366,8 @@ Item {
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
                             anchors.leftMargin: 1
-                            anchors.topMargin: 6
-                            anchors.bottomMargin: 6
+                            anchors.topMargin: scaling.px(6, 2)
+                            anchors.bottomMargin: scaling.px(6, 2)
                             width: 3
                             radius: 2
                             color: taskCard.completed ? "#334785" : taskCard.priorityAccent
@@ -362,20 +376,20 @@ Item {
                         RowLayout {
                             id: rowLay
                             anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 10
-                            anchors.topMargin: 8
-                            anchors.bottomMargin: 8
-                            spacing: 10
+                            anchors.leftMargin: scaling.px(12, 2)
+                            anchors.rightMargin: scaling.px(10, 2)
+                            anchors.topMargin: scaling.px(8, 2)
+                            anchors.bottomMargin: scaling.px(8, 2)
+                            spacing: scaling.px(10, 2)
 
                             // Neon checkbox
                             Rectangle {
                                 objectName: "taskCheckbox_" + taskCard.index
                                 Layout.alignment: Qt.AlignTop
                                 Layout.topMargin: 2
-                                width: 22
-                                height: 22
-                                radius: 6
+                                width: scaling.px(22, 14)
+                                height: scaling.px(22, 14)
+                                radius: scaling.px(6, 3)
                                 border.width: 1.5
                                 border.color: taskCard.completed ? "#00E5FF" : (cbMouse.containsMouse ? "#00E5FF" : "#4E6AB8")
                                 gradient: Gradient {
@@ -387,7 +401,7 @@ Item {
                                     text: "✓"
                                     visible: taskCard.completed
                                     color: "#FFFFFF"
-                                    font.pixelSize: 13
+                                    font.pixelSize: scaling.sp(13, 7)
                                     font.bold: true
                                 }
                                 MouseArea {
@@ -402,11 +416,11 @@ Item {
 
                             ColumnLayout {
                                 Layout.fillWidth: true
-                                spacing: 4
+                                spacing: scaling.px(4, 2)
 
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    spacing: 6
+                                    spacing: scaling.px(6, 2)
 
                                     Text {
                                         objectName: "taskTitle_" + taskCard.index
@@ -414,28 +428,28 @@ Item {
                                         text: taskCard.title
                                         textFormat: Text.PlainText
                                         color: taskCard.completed ? "#84A3D9" : "#FFFFFF"
-                                        font.pixelSize: 13
+                                        font.pixelSize: scaling.sp(13, 7)
                                         font.bold: !taskCard.completed
                                         font.strikeout: taskCard.completed
                                         elide: Text.ElideRight
                                     }
 
                                     Rectangle {
-                                        radius: 5
+                                        radius: scaling.px(5, 3)
                                         color: taskCard.priority === "high"
                                             ? "#361233"
                                             : (taskCard.priority === "low" ? "#0B2942" : "#112457")
                                         border.width: 1
                                         border.color: taskCard.priorityAccent
-                                        implicitWidth: prioLbl.implicitWidth + 10
-                                        implicitHeight: 18
+                                        implicitWidth: prioLbl.implicitWidth + scaling.px(10, 4)
+                                        implicitHeight: scaling.px(18, 4)
                                         Text {
                                             id: prioLbl
                                             anchors.centerIn: parent
                                             text: taskCard.priorityLabel
                                             textFormat: Text.PlainText
                                             color: "#FFFFFF"
-                                            font.pixelSize: 10
+                                            font.pixelSize: scaling.sp(10, 7)
                                             font.bold: true
                                         }
                                     }
@@ -447,7 +461,7 @@ Item {
                                     text: taskCard.notes
                                     textFormat: Text.PlainText
                                     color: taskCard.completed ? "#6F88B8" : "#B8D8FF"
-                                    font.pixelSize: 11
+                                    font.pixelSize: scaling.sp(11, 7)
                                     elide: Text.ElideRight
                                     maximumLineCount: 2
                                     wrapMode: Text.WordWrap
@@ -455,41 +469,41 @@ Item {
 
                                 RowLayout {
                                     visible: taskCard.dueDate.length > 0 || taskCard.tag.length > 0
-                                    spacing: 6
+                                    spacing: scaling.px(6, 2)
 
                                     Rectangle {
                                         visible: taskCard.dueDate.length > 0
-                                        radius: 5
+                                        radius: scaling.px(5, 3)
                                         color: "#0F1A47"
                                         border.width: 1
                                         border.color: "#284494"
-                                        implicitWidth: dueTxt.implicitWidth + 10
-                                        implicitHeight: 18
+                                        implicitWidth: dueTxt.implicitWidth + scaling.px(10, 4)
+                                        implicitHeight: scaling.px(18, 4)
                                         Text {
                                             id: dueTxt
                                             anchors.centerIn: parent
                                             text: taskCard.dueDate
                                             textFormat: Text.PlainText
                                             color: "#B8D8FF"
-                                            font.pixelSize: 10
+                                            font.pixelSize: scaling.sp(10, 7)
                                         }
                                     }
 
                                     Rectangle {
                                         visible: taskCard.tag.length > 0
-                                        radius: 5
+                                        radius: scaling.px(5, 3)
                                         color: "#1B164F"
                                         border.width: 1
                                         border.color: "#7C4DFF"
-                                        implicitWidth: tagTxt.implicitWidth + 10
-                                        implicitHeight: 18
+                                        implicitWidth: tagTxt.implicitWidth + scaling.px(10, 4)
+                                        implicitHeight: scaling.px(18, 4)
                                         Text {
                                             id: tagTxt
                                             anchors.centerIn: parent
                                             text: "#" + taskCard.tag
                                             textFormat: Text.PlainText
                                             color: "#E0D4FF"
-                                            font.pixelSize: 10
+                                            font.pixelSize: scaling.sp(10, 7)
                                             font.bold: true
                                         }
                                     }
@@ -497,25 +511,29 @@ Item {
                             }
 
                             RowLayout {
-                                spacing: 6
+                                spacing: scaling.px(6, 2)
 
                                 ZethropolButton {
+                                    uiScale: scaling.effectiveScale
+                                    textScale: scaling.effectiveTextScale
                                     objectName: "taskEditButton_" + taskCard.index
                                     text: "Düzenle"
                                     tone: "secondary"
-                                    implicitHeight: 28
-                                    leftPadding: 8
-                                    rightPadding: 8
+                                    implicitHeight: scaling.px(28, 14)
+                                    leftPadding: scaling.px(8, 2)
+                                    rightPadding: scaling.px(8, 2)
                                     onClicked: fullRoot.openEditDialog(taskCard.taskId)
                                 }
 
                                 ZethropolButton {
+                                    uiScale: scaling.effectiveScale
+                                    textScale: scaling.effectiveTextScale
                                     objectName: "taskDeleteButton_" + taskCard.index
                                     text: "Sil"
                                     tone: "danger"
-                                    implicitHeight: 28
-                                    leftPadding: 8
-                                    rightPadding: 8
+                                    implicitHeight: scaling.px(28, 14)
+                                    leftPadding: scaling.px(8, 2)
+                                    rightPadding: scaling.px(8, 2)
                                     onClicked: {
                                         fullRoot.openConfirm(
                                             "Görevi Sil",
@@ -535,7 +553,7 @@ Item {
                     objectName: "emptyStateBox"
                     anchors.centerIn: parent
                     visible: !fullRoot.taskModel || fullRoot.taskModel.filteredCount === 0
-                    spacing: 8
+                    spacing: scaling.px(8, 2)
 
                     Text {
                         Layout.alignment: Qt.AlignHCenter
@@ -544,7 +562,7 @@ Item {
                             : "Henüz görev eklenmedi"
                         textFormat: Text.PlainText
                         color: "#FFFFFF"
-                        font.pixelSize: 14
+                        font.pixelSize: scaling.sp(14, 7)
                         font.bold: true
                     }
 
@@ -555,7 +573,7 @@ Item {
                             : "Yukarıdaki hızlı ekleme çubuğunu veya '+ Yeni Görev' butonunu kullanın."
                         textFormat: Text.PlainText
                         color: "#B8D8FF"
-                        font.pixelSize: 12
+                        font.pixelSize: scaling.sp(12, 7)
                     }
                 }
             }
@@ -569,25 +587,25 @@ Item {
         modal: true
         anchors.centerIn: parent
         width: Math.min(440, fullRoot.width - 36)
-        padding: 18
+        padding: scaling.px(18, 2)
 
         background: Rectangle {
-            radius: 14
+            radius: scaling.px(14, 3)
             color: "#0A1030"
             border.width: 1
             border.color: "#2979FF"
         }
 
         header: Item {
-            implicitHeight: 42
+            implicitHeight: scaling.px(42, 14)
             Text {
                 anchors.left: parent.left
-                anchors.leftMargin: 18
+                anchors.leftMargin: scaling.px(18, 2)
                 anchors.verticalCenter: parent.verticalCenter
                 text: fullRoot.editMode ? "Görevi Düzenle" : "Yeni Görev Ekle"
                 textFormat: Text.PlainText
                 color: "#FFFFFF"
-                font.pixelSize: 15
+                font.pixelSize: scaling.sp(15, 7)
                 font.bold: true
             }
             Rectangle {
@@ -600,12 +618,12 @@ Item {
         }
 
         contentItem: ColumnLayout {
-            spacing: 10
+            spacing: scaling.px(10, 2)
 
             Label {
                 text: "Görev Başlığı *"
                 color: "#B8D8FF"
-                font.pixelSize: 12
+                font.pixelSize: scaling.sp(12, 7)
                 font.bold: true
             }
 
@@ -616,10 +634,10 @@ Item {
                 placeholderText: "Görev başlığı..."
                 placeholderTextColor: "#6B86BA"
                 color: "#FFFFFF"
-                font.pixelSize: 13
-                padding: 8
+                font.pixelSize: scaling.sp(13, 7)
+                padding: scaling.px(8, 2)
                 background: Rectangle {
-                    radius: 8
+                    radius: scaling.px(8, 3)
                     color: "#050818"
                     border.width: 1
                     border.color: editorTitleInput.activeFocus ? "#00E5FF" : "#1F3370"
@@ -629,7 +647,7 @@ Item {
             Label {
                 text: "Açıklama / Not"
                 color: "#B8D8FF"
-                font.pixelSize: 12
+                font.pixelSize: scaling.sp(12, 7)
                 font.bold: true
             }
 
@@ -637,15 +655,15 @@ Item {
                 id: editorNotesInput
                 objectName: "editorNotesInput"
                 Layout.fillWidth: true
-                Layout.preferredHeight: 68
+                Layout.preferredHeight: scaling.px(68, 14)
                 placeholderText: "Kısa notlar..."
                 placeholderTextColor: "#6B86BA"
                 color: "#FFFFFF"
-                font.pixelSize: 12
+                font.pixelSize: scaling.sp(12, 7)
                 wrapMode: TextArea.Wrap
-                padding: 8
+                padding: scaling.px(8, 2)
                 background: Rectangle {
-                    radius: 8
+                    radius: scaling.px(8, 3)
                     color: "#050818"
                     border.width: 1
                     border.color: editorNotesInput.activeFocus ? "#00E5FF" : "#1F3370"
@@ -654,8 +672,10 @@ Item {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: scaling.px(6, 2)
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "editorPriorityLow"
                     Layout.fillWidth: true
                     text: "Düşük"
@@ -664,6 +684,8 @@ Item {
                     onClicked: fullRoot.selectedPriority = "low"
                 }
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "editorPriorityNormal"
                     Layout.fillWidth: true
                     text: "Normal"
@@ -672,6 +694,8 @@ Item {
                     onClicked: fullRoot.selectedPriority = "normal"
                 }
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "editorPriorityHigh"
                     Layout.fillWidth: true
                     text: "Yüksek"
@@ -683,7 +707,7 @@ Item {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: scaling.px(8, 2)
                 TextField {
                     id: editorDueDateInput
                     objectName: "editorDueDateInput"
@@ -691,10 +715,10 @@ Item {
                     placeholderText: "Son tarih (YYYY-AA-GG)"
                     placeholderTextColor: "#6B86BA"
                     color: "#FFFFFF"
-                    font.pixelSize: 12
-                    padding: 8
+                    font.pixelSize: scaling.sp(12, 7)
+                    padding: scaling.px(8, 2)
                     background: Rectangle {
-                        radius: 8
+                        radius: scaling.px(8, 3)
                         color: "#050818"
                         border.width: 1
                         border.color: editorDueDateInput.activeFocus ? "#00E5FF" : "#1F3370"
@@ -707,10 +731,10 @@ Item {
                     placeholderText: "Etiket (örn. İş)"
                     placeholderTextColor: "#6B86BA"
                     color: "#FFFFFF"
-                    font.pixelSize: 12
-                    padding: 8
+                    font.pixelSize: scaling.sp(12, 7)
+                    padding: scaling.px(8, 2)
                     background: Rectangle {
-                        radius: 8
+                        radius: scaling.px(8, 3)
                         color: "#050818"
                         border.width: 1
                         border.color: editorTagInput.activeFocus ? "#00E5FF" : "#1F3370"
@@ -722,16 +746,18 @@ Item {
                 id: editorErrorText
                 visible: text.length > 0
                 color: "#FF6B9D"
-                font.pixelSize: 11
+                font.pixelSize: scaling.sp(11, 7)
                 font.bold: true
             }
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: scaling.px(8, 2)
                 Item { Layout.fillWidth: true }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "editorCancelButton"
                     text: "Vazgeç"
                     tone: "secondary"
@@ -739,6 +765,8 @@ Item {
                 }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "editorSaveButton"
                     text: fullRoot.editMode ? "Kaydet" : "Görevi Ekle"
                     tone: "primary"
@@ -785,25 +813,25 @@ Item {
         modal: true
         anchors.centerIn: parent
         width: Math.min(390, fullRoot.width - 36)
-        padding: 18
+        padding: scaling.px(18, 2)
 
         background: Rectangle {
-            radius: 14
+            radius: scaling.px(14, 3)
             color: "#0A1030"
             border.width: 1
             border.color: "#7C4DFF"
         }
 
         header: Item {
-            implicitHeight: 40
+            implicitHeight: scaling.px(40, 14)
             Text {
                 anchors.left: parent.left
-                anchors.leftMargin: 18
+                anchors.leftMargin: scaling.px(18, 2)
                 anchors.verticalCenter: parent.verticalCenter
                 text: fullRoot.confirmTitle
                 textFormat: Text.PlainText
                 color: "#FFFFFF"
-                font.pixelSize: 15
+                font.pixelSize: scaling.sp(15, 7)
                 font.bold: true
             }
             Rectangle {
@@ -816,7 +844,7 @@ Item {
         }
 
         contentItem: ColumnLayout {
-            spacing: 14
+            spacing: scaling.px(14, 2)
 
             Text {
                 objectName: "confirmActionMessage"
@@ -824,16 +852,18 @@ Item {
                 text: fullRoot.confirmMessage
                 textFormat: Text.PlainText
                 color: "#B8D8FF"
-                font.pixelSize: 13
+                font.pixelSize: scaling.sp(13, 7)
                 wrapMode: Text.WordWrap
             }
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: scaling.px(8, 2)
                 Item { Layout.fillWidth: true }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "confirmCancelButton"
                     text: "İptal"
                     tone: "secondary"
@@ -841,6 +871,8 @@ Item {
                 }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "confirmAcceptButton"
                     text: fullRoot.confirmLabel
                     tone: "danger"

@@ -41,7 +41,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 16
+        radius: scaling.px(16, 3)
         clip: true
         color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, Math.max(0.45, Math.min(1.0, fullRoot.surfaceOpacity)))
         border.width: 1
@@ -55,8 +55,8 @@ Item {
             // Header Bar
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: headerRow.implicitHeight + 16
-                radius: 12
+                implicitHeight: headerRow.implicitHeight + scaling.px(16, 4)
+                radius: scaling.px(12, 3)
                 color: "#0A1030"
                 border.width: 1
                 border.color: "#1F3370"
@@ -64,13 +64,13 @@ Item {
                 RowLayout {
                     id: headerRow
                     anchors.fill: parent
-                    anchors.margins: 8
-                    spacing: 10
+                    anchors.margins: scaling.px(8, 2)
+                    spacing: scaling.px(10, 2)
 
                     Rectangle {
-                        width: 34
-                        height: 34
-                        radius: 9
+                        width: scaling.px(34, 14)
+                        height: scaling.px(34, 14)
+                        radius: scaling.px(9, 3)
                         border.width: 1
                         border.color: Qt.rgba(1, 1, 1, 0.45)
                         gradient: Gradient {
@@ -81,7 +81,7 @@ Item {
                             anchors.centerIn: parent
                             text: "★"
                             color: "#FFFFFF"
-                            font.pixelSize: 16
+                            font.pixelSize: scaling.sp(16, 7)
                             font.bold: true
                         }
                     }
@@ -93,7 +93,7 @@ Item {
                             text: "Zethropol Hızlı Erişim"
                             textFormat: Text.PlainText
                             color: "#FFFFFF"
-                            font.pixelSize: 16
+                            font.pixelSize: scaling.sp(16, 7)
                             font.bold: true
                         }
                         Text {
@@ -102,11 +102,13 @@ Item {
                                   + "  •  Sabitli: " + (fullRoot.accessModel ? fullRoot.accessModel.pinnedCount : 0)
                             textFormat: Text.PlainText
                             color: "#B8D8FF"
-                            font.pixelSize: 11
+                            font.pixelSize: scaling.sp(11, 7)
                         }
                     }
 
                     ZethropolButton {
+                        uiScale: scaling.effectiveScale
+                        textScale: scaling.effectiveTextScale
                         objectName: "addAccessItemButton"
                         text: "+ Öğe Ekle"
                         tone: "primary"
@@ -126,9 +128,11 @@ Item {
             // Filter Buttons & Search Box
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: scaling.px(6, 2)
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "filterAllAccessButton"
                     text: "Tümü"
                     checkable: true
@@ -137,6 +141,8 @@ Item {
                 }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "filterFolderAccessButton"
                     text: "Klasörler"
                     checkable: true
@@ -145,6 +151,8 @@ Item {
                 }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "filterFileAccessButton"
                     text: "Dosyalar"
                     checkable: true
@@ -153,6 +161,8 @@ Item {
                 }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "filterLinkAccessButton"
                     text: "Bağlantılar"
                     checkable: true
@@ -161,6 +171,8 @@ Item {
                 }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "filterPinnedAccessButton"
                     text: "Sabitlenenler"
                     checkable: true
@@ -173,16 +185,16 @@ Item {
                 TextField {
                     id: searchAccessInput
                     objectName: "searchAccessInput"
-                    Layout.preferredWidth: 160
+                    Layout.preferredWidth: scaling.px(160, 14)
                     placeholderText: "Yol veya ad ara..."
                     placeholderTextColor: "#6B86BA"
                     color: "#FFFFFF"
-                    font.pixelSize: 12
-                    padding: 7
+                    font.pixelSize: scaling.sp(12, 7)
+                    padding: scaling.px(7, 2)
                     text: fullRoot.accessModel ? fullRoot.accessModel.searchQuery : ""
                     onTextChanged: if (fullRoot.accessModel) fullRoot.accessModel.searchQuery = text
                     background: Rectangle {
-                        radius: 8
+                        radius: scaling.px(8, 3)
                         color: "#0A1030"
                         border.width: 1
                         border.color: searchAccessInput.activeFocus ? "#00E5FF" : "#1F3370"
@@ -194,19 +206,19 @@ Item {
             Rectangle {
                 visible: fullRoot.accessModel && fullRoot.accessModel.lastError.length > 0
                 Layout.fillWidth: true
-                implicitHeight: errTxt.implicitHeight + 10
-                radius: 8
+                implicitHeight: errTxt.implicitHeight + scaling.px(10, 4)
+                radius: scaling.px(8, 3)
                 color: "#361233"
                 border.width: 1
                 border.color: "#FF4D8D"
                 Text {
                     id: errTxt
                     anchors.fill: parent
-                    anchors.margins: 5
+                    anchors.margins: scaling.px(5, 2)
                     text: fullRoot.accessModel ? fullRoot.accessModel.lastError : ""
                     textFormat: Text.PlainText
                     color: "#FFFFFF"
-                    font.pixelSize: 11
+                    font.pixelSize: scaling.sp(11, 7)
                     wrapMode: Text.WordWrap
                 }
             }
@@ -215,7 +227,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 12
+                radius: scaling.px(12, 3)
                 color: "#0A1030"
                 border.width: 1
                 border.color: "#1F3370"
@@ -225,8 +237,8 @@ Item {
                     id: accessListView
                     objectName: "accessListView"
                     anchors.fill: parent
-                    anchors.margins: 10
-                    spacing: 8
+                    anchors.margins: scaling.px(10, 2)
+                    spacing: scaling.px(8, 2)
                     clip: true
                     model: fullRoot.accessModel
 
@@ -246,8 +258,8 @@ Item {
                         required property bool targetExists
 
                         width: accessListView.width
-                        implicitHeight: rowLay.implicitHeight + 16
-                        radius: 10
+                        implicitHeight: rowLay.implicitHeight + scaling.px(16, 4)
+                        radius: scaling.px(10, 3)
                         color: cardHover.hovered ? "#121E52" : "#070C24"
                         border.width: 1
                         border.color: accessCard.pinned ? "#00E5FF" : (cardHover.hovered ? "#2979FF" : "#1F3370")
@@ -260,14 +272,14 @@ Item {
                         RowLayout {
                             id: rowLay
                             anchors.fill: parent
-                            anchors.margins: 8
-                            spacing: 10
+                            anchors.margins: scaling.px(8, 2)
+                            spacing: scaling.px(10, 2)
 
                             // Kind emblem
                             Rectangle {
-                                width: 36
-                                height: 36
-                                radius: 9
+                                width: scaling.px(36, 14)
+                                height: scaling.px(36, 14)
+                                radius: scaling.px(9, 3)
                                 color: accessCard.kind === "link"
                                     ? "#1B164F"
                                     : (accessCard.kind === "file" ? "#0B2942" : "#112457")
@@ -282,24 +294,24 @@ Item {
                                         ? "↗"
                                         : (accessCard.kind === "file" ? "▤" : "▣")
                                     color: "#FFFFFF"
-                                    font.pixelSize: 15
+                                    font.pixelSize: scaling.sp(15, 7)
                                     font.bold: true
                                 }
                             }
 
                             ColumnLayout {
                                 Layout.fillWidth: true
-                                spacing: 2
+                                spacing: scaling.px(2, 2)
 
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    spacing: 6
+                                    spacing: scaling.px(6, 2)
 
                                     Text {
                                         visible: accessCard.pinned
                                         text: "★"
                                         color: "#00E5FF"
-                                        font.pixelSize: 12
+                                        font.pixelSize: scaling.sp(12, 7)
                                         font.bold: true
                                     }
 
@@ -309,44 +321,44 @@ Item {
                                         text: accessCard.name
                                         textFormat: Text.PlainText
                                         color: "#FFFFFF"
-                                        font.pixelSize: 13
+                                        font.pixelSize: scaling.sp(13, 7)
                                         font.bold: true
                                         elide: Text.ElideRight
                                     }
 
                                     Rectangle {
-                                        radius: 5
+                                        radius: scaling.px(5, 3)
                                         color: "#112457"
                                         border.width: 1
                                         border.color: "#2979FF"
-                                        implicitWidth: kindBadgeTxt.implicitWidth + 10
-                                        implicitHeight: 18
+                                        implicitWidth: kindBadgeTxt.implicitWidth + scaling.px(10, 4)
+                                        implicitHeight: scaling.px(18, 4)
                                         Text {
                                             id: kindBadgeTxt
                                             anchors.centerIn: parent
                                             text: accessCard.kindLabel
                                             textFormat: Text.PlainText
                                             color: "#E6F1FF"
-                                            font.pixelSize: 10
+                                            font.pixelSize: scaling.sp(10, 7)
                                             font.bold: true
                                         }
                                     }
 
                                     Rectangle {
                                         visible: !accessCard.targetExists
-                                        radius: 5
+                                        radius: scaling.px(5, 3)
                                         color: "#361233"
                                         border.width: 1
                                         border.color: "#FF4D8D"
-                                        implicitWidth: missingTxt.implicitWidth + 10
-                                        implicitHeight: 18
+                                        implicitWidth: missingTxt.implicitWidth + scaling.px(10, 4)
+                                        implicitHeight: scaling.px(18, 4)
                                         Text {
                                             id: missingTxt
                                             anchors.centerIn: parent
                                             text: "Yol yok"
                                             textFormat: Text.PlainText
                                             color: "#FFFFFF"
-                                            font.pixelSize: 10
+                                            font.pixelSize: scaling.sp(10, 7)
                                             font.bold: true
                                         }
                                     }
@@ -357,22 +369,24 @@ Item {
                                     text: accessCard.target
                                     textFormat: Text.PlainText
                                     color: "#B8D8FF"
-                                    font.pixelSize: 11
+                                    font.pixelSize: scaling.sp(11, 7)
                                     elide: Text.ElideMiddle
                                 }
                             }
 
                             RowLayout {
-                                spacing: 6
+                                spacing: scaling.px(6, 2)
 
                                 ZethropolButton {
+                                    uiScale: scaling.effectiveScale
+                                    textScale: scaling.effectiveTextScale
                                     objectName: "openAccessButton_" + accessCard.index
                                     text: "Aç"
                                     tone: "primary"
                                     enabled: accessCard.targetExists
-                                    implicitHeight: 28
-                                    leftPadding: 10
-                                    rightPadding: 10
+                                    implicitHeight: scaling.px(28, 14)
+                                    leftPadding: scaling.px(10, 2)
+                                    rightPadding: scaling.px(10, 2)
                                     onClicked: {
                                         if (fullRoot.accessModel) {
                                             fullRoot.accessModel.openItem(accessCard.itemId)
@@ -381,12 +395,14 @@ Item {
                                 }
 
                                 ZethropolButton {
+                                    uiScale: scaling.effectiveScale
+                                    textScale: scaling.effectiveTextScale
                                     objectName: "pinAccessButton_" + accessCard.index
                                     text: accessCard.pinned ? "Çöz" : "Sabitle"
                                     tone: accessCard.pinned ? "primary" : "secondary"
-                                    implicitHeight: 28
-                                    leftPadding: 8
-                                    rightPadding: 8
+                                    implicitHeight: scaling.px(28, 14)
+                                    leftPadding: scaling.px(8, 2)
+                                    rightPadding: scaling.px(8, 2)
                                     onClicked: {
                                         if (fullRoot.accessModel) {
                                             fullRoot.accessModel.togglePinned(accessCard.itemId)
@@ -395,13 +411,15 @@ Item {
                                 }
 
                                 ZethropolButton {
+                                    uiScale: scaling.effectiveScale
+                                    textScale: scaling.effectiveTextScale
                                     objectName: "moveUpAccessButton_" + accessCard.index
                                     text: "↑"
                                     tone: "secondary"
-                                    implicitWidth: 30
-                                    implicitHeight: 28
-                                    leftPadding: 4
-                                    rightPadding: 4
+                                    implicitWidth: scaling.px(30, 14)
+                                    implicitHeight: scaling.px(28, 14)
+                                    leftPadding: scaling.px(4, 2)
+                                    rightPadding: scaling.px(4, 2)
                                     onClicked: {
                                         if (fullRoot.accessModel) {
                                             fullRoot.accessModel.moveItemUp(accessCard.itemId)
@@ -410,13 +428,15 @@ Item {
                                 }
 
                                 ZethropolButton {
+                                    uiScale: scaling.effectiveScale
+                                    textScale: scaling.effectiveTextScale
                                     objectName: "moveDownAccessButton_" + accessCard.index
                                     text: "↓"
                                     tone: "secondary"
-                                    implicitWidth: 30
-                                    implicitHeight: 28
-                                    leftPadding: 4
-                                    rightPadding: 4
+                                    implicitWidth: scaling.px(30, 14)
+                                    implicitHeight: scaling.px(28, 14)
+                                    leftPadding: scaling.px(4, 2)
+                                    rightPadding: scaling.px(4, 2)
                                     onClicked: {
                                         if (fullRoot.accessModel) {
                                             fullRoot.accessModel.moveItemDown(accessCard.itemId)
@@ -425,12 +445,14 @@ Item {
                                 }
 
                                 ZethropolButton {
+                                    uiScale: scaling.effectiveScale
+                                    textScale: scaling.effectiveTextScale
                                     objectName: "removeAccessButton_" + accessCard.index
                                     text: "Çıkar"
                                     tone: "danger"
-                                    implicitHeight: 28
-                                    leftPadding: 8
-                                    rightPadding: 8
+                                    implicitHeight: scaling.px(28, 14)
+                                    leftPadding: scaling.px(8, 2)
+                                    rightPadding: scaling.px(8, 2)
                                     onClicked: fullRoot.requestRemoveItem(accessCard.itemId, accessCard.name)
                                 }
                             }
@@ -442,14 +464,14 @@ Item {
                     objectName: "emptyQuickAccessBox"
                     anchors.centerIn: parent
                     visible: !fullRoot.accessModel || fullRoot.accessModel.filteredCount === 0
-                    spacing: 8
+                    spacing: scaling.px(8, 2)
 
                     Text {
                         Layout.alignment: Qt.AlignHCenter
                         text: "Bu filtre veya arama ile eşleşen öğe yok"
                         textFormat: Text.PlainText
                         color: "#FFFFFF"
-                        font.pixelSize: 14
+                        font.pixelSize: scaling.sp(14, 7)
                         font.bold: true
                     }
 
@@ -458,7 +480,7 @@ Item {
                         text: "'+ Öğe Ekle' butonunu kullanarak klasör, dosya veya bağlantı ekleyin."
                         textFormat: Text.PlainText
                         color: "#B8D8FF"
-                        font.pixelSize: 12
+                        font.pixelSize: scaling.sp(12, 7)
                     }
                 }
             }
@@ -471,7 +493,7 @@ Item {
                 text: "Son açılan: " + (fullRoot.accessModel ? fullRoot.accessModel.lastOpenedName : "")
                 textFormat: Text.PlainText
                 color: "#00E5FF"
-                font.pixelSize: 11
+                font.pixelSize: scaling.sp(11, 7)
                 elide: Text.ElideRight
             }
         }
@@ -484,25 +506,25 @@ Item {
         modal: true
         anchors.centerIn: parent
         width: Math.min(440, fullRoot.width - 36)
-        padding: 18
+        padding: scaling.px(18, 2)
 
         background: Rectangle {
-            radius: 14
+            radius: scaling.px(14, 3)
             color: "#0A1030"
             border.width: 1
             border.color: "#2979FF"
         }
 
         header: Item {
-            implicitHeight: 42
+            implicitHeight: scaling.px(42, 14)
             Text {
                 anchors.left: parent.left
-                anchors.leftMargin: 18
+                anchors.leftMargin: scaling.px(18, 2)
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Hızlı Erişim Öğesi Ekle"
                 textFormat: Text.PlainText
                 color: "#FFFFFF"
-                font.pixelSize: 15
+                font.pixelSize: scaling.sp(15, 7)
                 font.bold: true
             }
             Rectangle {
@@ -515,12 +537,12 @@ Item {
         }
 
         contentItem: ColumnLayout {
-            spacing: 10
+            spacing: scaling.px(10, 2)
 
             Label {
                 text: "Öğe Adı *"
                 color: "#B8D8FF"
-                font.pixelSize: 12
+                font.pixelSize: scaling.sp(12, 7)
                 font.bold: true
             }
 
@@ -531,10 +553,10 @@ Item {
                 placeholderText: "Örn: Proje Klasörü, Belgelerim, Zethropol Portal"
                 placeholderTextColor: "#6B86BA"
                 color: "#FFFFFF"
-                font.pixelSize: 13
-                padding: 8
+                font.pixelSize: scaling.sp(13, 7)
+                padding: scaling.px(8, 2)
                 background: Rectangle {
-                    radius: 8
+                    radius: scaling.px(8, 3)
                     color: "#050818"
                     border.width: 1
                     border.color: addNameInput.activeFocus ? "#00E5FF" : "#1F3370"
@@ -544,7 +566,7 @@ Item {
             Label {
                 text: "Hedef Yol veya URL *"
                 color: "#B8D8FF"
-                font.pixelSize: 12
+                font.pixelSize: scaling.sp(12, 7)
                 font.bold: true
             }
 
@@ -555,10 +577,10 @@ Item {
                 placeholderText: "Örn: ~/Belgeler/Rapor.pdf veya https://example.org"
                 placeholderTextColor: "#6B86BA"
                 color: "#FFFFFF"
-                font.pixelSize: 13
-                padding: 8
+                font.pixelSize: scaling.sp(13, 7)
+                padding: scaling.px(8, 2)
                 background: Rectangle {
-                    radius: 8
+                    radius: scaling.px(8, 3)
                     color: "#050818"
                     border.width: 1
                     border.color: addTargetInput.activeFocus ? "#00E5FF" : "#1F3370"
@@ -568,15 +590,17 @@ Item {
             Label {
                 text: "Tür"
                 color: "#B8D8FF"
-                font.pixelSize: 12
+                font.pixelSize: scaling.sp(12, 7)
                 font.bold: true
             }
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: scaling.px(6, 2)
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "addKindAutoButton"
                     Layout.fillWidth: true
                     text: "Otomatik"
@@ -585,6 +609,8 @@ Item {
                     onClicked: fullRoot.selectedAddKind = "auto"
                 }
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "addKindFolderButton"
                     Layout.fillWidth: true
                     text: "Klasör"
@@ -593,6 +619,8 @@ Item {
                     onClicked: fullRoot.selectedAddKind = "folder"
                 }
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "addKindFileButton"
                     Layout.fillWidth: true
                     text: "Dosya"
@@ -601,6 +629,8 @@ Item {
                     onClicked: fullRoot.selectedAddKind = "file"
                 }
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "addKindLinkButton"
                     Layout.fillWidth: true
                     text: "Bağlantı"
@@ -618,7 +648,7 @@ Item {
                     leftPadding: addPinCheck.indicator.width + addPinCheck.spacing
                     text: addPinCheck.text
                     color: "#FFFFFF"
-                    font.pixelSize: 12
+                    font.pixelSize: scaling.sp(12, 7)
                     verticalAlignment: Text.AlignVCenter
                 }
             }
@@ -627,16 +657,18 @@ Item {
                 id: addErrorText
                 visible: text.length > 0
                 color: "#FF6B9D"
-                font.pixelSize: 11
+                font.pixelSize: scaling.sp(11, 7)
                 font.bold: true
             }
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: scaling.px(8, 2)
                 Item { Layout.fillWidth: true }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "addAccessCancelButton"
                     text: "Vazgeç"
                     tone: "secondary"
@@ -644,6 +676,8 @@ Item {
                 }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "addAccessSaveButton"
                     text: "Ekle"
                     tone: "primary"
@@ -676,25 +710,25 @@ Item {
         modal: true
         anchors.centerIn: parent
         width: Math.min(390, fullRoot.width - 36)
-        padding: 18
+        padding: scaling.px(18, 2)
 
         background: Rectangle {
-            radius: 14
+            radius: scaling.px(14, 3)
             color: "#0A1030"
             border.width: 1
             border.color: "#7C4DFF"
         }
 
         header: Item {
-            implicitHeight: 40
+            implicitHeight: scaling.px(40, 14)
             Text {
                 anchors.left: parent.left
-                anchors.leftMargin: 18
+                anchors.leftMargin: scaling.px(18, 2)
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Öğeyi Çıkar"
                 textFormat: Text.PlainText
                 color: "#FFFFFF"
-                font.pixelSize: 15
+                font.pixelSize: scaling.sp(15, 7)
                 font.bold: true
             }
             Rectangle {
@@ -707,7 +741,7 @@ Item {
         }
 
         contentItem: ColumnLayout {
-            spacing: 14
+            spacing: scaling.px(14, 2)
 
             Text {
                 objectName: "confirmRemoveAccessMessage"
@@ -715,16 +749,18 @@ Item {
                 text: "\"" + fullRoot.pendingRemoveName + "\" hızlı erişim listesinden çıkarılacak. Devam etmek istiyor musunuz?"
                 textFormat: Text.PlainText
                 color: "#B8D8FF"
-                font.pixelSize: 13
+                font.pixelSize: scaling.sp(13, 7)
                 wrapMode: Text.WordWrap
             }
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: scaling.px(8, 2)
                 Item { Layout.fillWidth: true }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "confirmRemoveAccessCancelButton"
                     text: "İptal"
                     tone: "secondary"
@@ -732,6 +768,8 @@ Item {
                 }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "confirmRemoveAccessAcceptButton"
                     text: "Çıkar"
                     tone: "danger"

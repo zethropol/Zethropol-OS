@@ -296,6 +296,24 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(confirmDialog->property("opened").toBool(), false, 2000);
         QCOMPARE(modelObj->property("completedCount").toInt(), 0);
         QCOMPARE(modelObj->property("totalCount").toInt(), 1);
+
+        // Verify inner buttons and inputs shrink dynamically when widget container shrinks
+        fullItem->setSize(QSizeF(560, 440));
+        QCoreApplication::processEvents();
+        const qreal normalBtnH = newTaskBtn->implicitHeight();
+        const qreal normalInputH = quickInput->implicitHeight();
+
+        fullItem->setSize(QSizeF(230, 185));
+        QCoreApplication::processEvents();
+        const qreal smallBtnH = newTaskBtn->implicitHeight();
+        const qreal smallInputH = quickInput->implicitHeight();
+
+        QVERIFY2(smallBtnH < normalBtnH,
+                 qPrintable(QStringLiteral("Inner button did not shrink: small=%1 normal=%2").arg(smallBtnH).arg(normalBtnH)));
+        QVERIFY2(smallInputH < normalInputH,
+                 qPrintable(QStringLiteral("Inner input did not shrink: small=%1 normal=%2").arg(smallInputH).arg(normalInputH)));
+        QVERIFY(newTaskBtn->width() <= fullItem->width());
+        QVERIFY(quickInput->width() <= fullItem->width());
     }
 };
 

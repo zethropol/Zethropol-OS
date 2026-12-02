@@ -32,7 +32,7 @@ ApplicationWindow {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: headerRow.implicitHeight + ScalingBridge.cardPadding * 2
-            radius: 14
+            radius: ScalingBridge.px(14, 3)
             color: "#0A1030"
             border.width: 1
             border.color: "#1F3370"
@@ -46,7 +46,7 @@ ApplicationWindow {
                 Rectangle {
                     width: ScalingBridge.iconSize + 6
                     height: ScalingBridge.iconSize + 6
-                    radius: 10
+                    radius: ScalingBridge.px(10, 3)
                     color: "#050818"
                     border.width: 1
                     border.color: "#00E5FF"
@@ -54,7 +54,7 @@ ApplicationWindow {
 
                     Image {
                         anchors.fill: parent
-                        anchors.margins: 3
+                        anchors.margins: ScalingBridge.px(3, 2)
                         source: "qrc:/icons/zethropol-widget-scaling-256.png"
                         fillMode: Image.PreserveAspectFit
                         smooth: true
@@ -64,7 +64,7 @@ ApplicationWindow {
 
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 2
+                    spacing: ScalingBridge.px(2, 2)
 
                     Text {
                         text: "Zethropol Dinamik Widget ve Yazı Ölçekleme"
@@ -88,12 +88,12 @@ ApplicationWindow {
                 }
 
                 Rectangle {
-                    radius: 7
+                    radius: ScalingBridge.px(7, 3)
                     color: "#11334A"
                     border.width: 1
                     border.color: "#00E5FF"
-                    implicitWidth: scaleBadge.implicitWidth + 14
-                    implicitHeight: scaleBadge.implicitHeight + 6
+                    implicitWidth: scaleBadge.implicitWidth + ScalingBridge.px(14, 4)
+                    implicitHeight: scaleBadge.implicitHeight + ScalingBridge.px(6, 4)
 
                     Text {
                         id: scaleBadge
@@ -113,7 +113,7 @@ ApplicationWindow {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: controlsCol.implicitHeight + ScalingBridge.cardPadding * 2
-            radius: 12
+            radius: ScalingBridge.px(12, 3)
             color: "#0A1030"
             border.width: 1
             border.color: "#1F3370"
@@ -126,15 +126,15 @@ ApplicationWindow {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 10
+                    spacing: ScalingBridge.px(10, 2)
 
                     Text {
                         text: "Genel ölçek çarpanı:"
                         textFormat: Text.PlainText
                         color: "#E6F1FF"
-                        font.pixelSize: 12
+                        font.pixelSize: ScalingBridge.sp(12, 7)
                         font.bold: true
-                        Layout.preferredWidth: 145
+                        Layout.preferredWidth: ScalingBridge.px(145, 14)
                     }
 
                     Slider {
@@ -152,23 +152,23 @@ ApplicationWindow {
                         text: Math.round(ScalingBridge.userScaleMultiplier * 100) + "%"
                         textFormat: Text.PlainText
                         color: "#00E5FF"
-                        font.pixelSize: 12
+                        font.pixelSize: ScalingBridge.sp(12, 7)
                         font.bold: true
-                        Layout.preferredWidth: 44
+                        Layout.preferredWidth: ScalingBridge.px(44, 14)
                     }
                 }
 
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 10
+                    spacing: ScalingBridge.px(10, 2)
 
                     Text {
                         text: "Yazı/ölçek çarpanı:"
                         textFormat: Text.PlainText
                         color: "#E6F1FF"
-                        font.pixelSize: 12
+                        font.pixelSize: ScalingBridge.sp(12, 7)
                         font.bold: true
-                        Layout.preferredWidth: 145
+                        Layout.preferredWidth: ScalingBridge.px(145, 14)
                     }
 
                     Slider {
@@ -186,9 +186,9 @@ ApplicationWindow {
                         text: Math.round(ScalingBridge.textScale * 100) + "%"
                         textFormat: Text.PlainText
                         color: "#7C4DFF"
-                        font.pixelSize: 12
+                        font.pixelSize: ScalingBridge.sp(12, 7)
                         font.bold: true
-                        Layout.preferredWidth: 44
+                        Layout.preferredWidth: ScalingBridge.px(44, 14)
                     }
                 }
 
@@ -197,6 +197,8 @@ ApplicationWindow {
                     spacing: ScalingBridge.itemSpacing
 
                     ZethropolButton {
+                        uiScale: ScalingBridge.effectiveScale
+                        textScale: ScalingBridge.effectiveTextScale
                         objectName: "toggleAutoFitButton"
                         text: ScalingBridge.autoFit ? "Otomatik Boyut Uyumu: Açık" : "Otomatik Boyut Uyumu: Kapalı"
                         checked: ScalingBridge.autoFit
@@ -204,6 +206,8 @@ ApplicationWindow {
                     }
 
                     ZethropolButton {
+                        uiScale: ScalingBridge.effectiveScale
+                        textScale: ScalingBridge.effectiveTextScale
                         objectName: "scale040Button"
                         text: "40%"
                         checked: Math.abs(ScalingBridge.userScaleMultiplier - 0.40) < 0.01
@@ -211,6 +215,8 @@ ApplicationWindow {
                     }
 
                     ZethropolButton {
+                        uiScale: ScalingBridge.effectiveScale
+                        textScale: ScalingBridge.effectiveTextScale
                         objectName: "scale050Button"
                         text: "50%"
                         checked: Math.abs(ScalingBridge.userScaleMultiplier - 0.50) < 0.01
@@ -218,6 +224,8 @@ ApplicationWindow {
                     }
 
                     ZethropolButton {
+                        uiScale: ScalingBridge.effectiveScale
+                        textScale: ScalingBridge.effectiveTextScale
                         objectName: "scale100Button"
                         text: "100%"
                         checked: Math.abs(ScalingBridge.userScaleMultiplier - 1.00) < 0.01
@@ -225,6 +233,8 @@ ApplicationWindow {
                     }
 
                     ZethropolButton {
+                        uiScale: ScalingBridge.effectiveScale
+                        textScale: ScalingBridge.effectiveTextScale
                         objectName: "textScale050Button"
                         text: "Yazı 50%"
                         checked: Math.abs(ScalingBridge.textScale - 0.50) < 0.01
@@ -232,18 +242,24 @@ ApplicationWindow {
                     }
 
                     ZethropolButton {
+                        uiScale: ScalingBridge.effectiveScale
+                        textScale: ScalingBridge.effectiveTextScale
                         objectName: "boxSmallButton"
                         text: "Küçük Kutu (260x200)"
                         onClicked: ScalingBridge.setContainerSize(260, 200)
                     }
 
                     ZethropolButton {
+                        uiScale: ScalingBridge.effectiveScale
+                        textScale: ScalingBridge.effectiveTextScale
                         objectName: "boxMediumButton"
                         text: "Orta Kutu (520x400)"
                         onClicked: ScalingBridge.setContainerSize(520, 400)
                     }
 
                     ZethropolButton {
+                        uiScale: ScalingBridge.effectiveScale
+                        textScale: ScalingBridge.effectiveTextScale
                         objectName: "boxLargeButton"
                         text: "Büyük Kutu (780x580)"
                         onClicked: ScalingBridge.setContainerSize(780, 580)
@@ -276,7 +292,7 @@ ApplicationWindow {
                         required property var modelData
                         Layout.fillWidth: true
                         implicitHeight: cardCol.implicitHeight + modelData.cardPadding * 2
-                        radius: 12
+                        radius: ScalingBridge.px(12, 3)
                         color: "#0A1030"
                         border.width: 1
                         border.color: modelData.needsScroll ? "#7C4DFF" : "#2979FF"

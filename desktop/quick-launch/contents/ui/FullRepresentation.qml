@@ -40,7 +40,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 16
+        radius: scaling.px(16, 3)
         clip: true
         color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, Math.max(0.45, Math.min(1.0, fullRoot.surfaceOpacity)))
         border.width: 1
@@ -54,8 +54,8 @@ Item {
             // Header bar
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: headerRow.implicitHeight + 16
-                radius: 12
+                implicitHeight: headerRow.implicitHeight + scaling.px(16, 4)
+                radius: scaling.px(12, 3)
                 color: "#0A1030"
                 border.width: 1
                 border.color: "#1F3370"
@@ -63,13 +63,13 @@ Item {
                 RowLayout {
                     id: headerRow
                     anchors.fill: parent
-                    anchors.margins: 8
-                    spacing: 10
+                    anchors.margins: scaling.px(8, 2)
+                    spacing: scaling.px(10, 2)
 
                     Rectangle {
-                        width: 34
-                        height: 34
-                        radius: 9
+                        width: scaling.px(34, 14)
+                        height: scaling.px(34, 14)
+                        radius: scaling.px(9, 3)
                         border.width: 1
                         border.color: Qt.rgba(1, 1, 1, 0.45)
                         gradient: Gradient {
@@ -80,7 +80,7 @@ Item {
                             anchors.centerIn: parent
                             text: "⚡"
                             color: "#FFFFFF"
-                            font.pixelSize: 16
+                            font.pixelSize: scaling.sp(16, 7)
                             font.bold: true
                         }
                     }
@@ -92,7 +92,7 @@ Item {
                             text: "Zethropol Hızlı Başlat"
                             textFormat: Text.PlainText
                             color: "#FFFFFF"
-                            font.pixelSize: 16
+                            font.pixelSize: scaling.sp(16, 7)
                             font.bold: true
                         }
                         Text {
@@ -101,11 +101,13 @@ Item {
                                   + "  •  Yüklü: " + (fullRoot.launcherModel ? fullRoot.launcherModel.installedCount : 0)
                             textFormat: Text.PlainText
                             color: "#B8D8FF"
-                            font.pixelSize: 11
+                            font.pixelSize: scaling.sp(11, 7)
                         }
                     }
 
                     ZethropolButton {
+                        uiScale: scaling.effectiveScale
+                        textScale: scaling.effectiveTextScale
                         objectName: "rescanAppsButton"
                         text: "Yenile"
                         tone: "secondary"
@@ -113,6 +115,8 @@ Item {
                     }
 
                     ZethropolButton {
+                        uiScale: scaling.effectiveScale
+                        textScale: scaling.effectiveTextScale
                         objectName: "addCustomLauncherButton"
                         text: "+ Özel Başlatıcı"
                         tone: "primary"
@@ -132,9 +136,11 @@ Item {
             // Mode Tabs & Instant Search
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: scaling.px(8, 2)
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "tabFavoritesButton"
                     text: "Favoriler (" + (fullRoot.launcherModel ? fullRoot.launcherModel.favoritesCount : 0) + ")"
                     checkable: true
@@ -143,6 +149,8 @@ Item {
                 }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "tabAllAppsButton"
                     text: "Tüm Uygulamalar"
                     checkable: true
@@ -155,16 +163,16 @@ Item {
                 TextField {
                     id: searchLauncherInput
                     objectName: "searchLauncherInput"
-                    Layout.preferredWidth: 210
+                    Layout.preferredWidth: scaling.px(210, 14)
                     placeholderText: "Uygulama veya komut ara..."
                     placeholderTextColor: "#6B86BA"
                     color: "#FFFFFF"
-                    font.pixelSize: 12
-                    padding: 7
+                    font.pixelSize: scaling.sp(12, 7)
+                    padding: scaling.px(7, 2)
                     text: fullRoot.launcherModel ? fullRoot.launcherModel.searchQuery : ""
                     onTextChanged: if (fullRoot.launcherModel) fullRoot.launcherModel.searchQuery = text
                     background: Rectangle {
-                        radius: 8
+                        radius: scaling.px(8, 3)
                         color: "#0A1030"
                         border.width: 1
                         border.color: searchLauncherInput.activeFocus ? "#00E5FF" : "#1F3370"
@@ -176,19 +184,19 @@ Item {
             Rectangle {
                 visible: fullRoot.launcherModel && fullRoot.launcherModel.lastError.length > 0
                 Layout.fillWidth: true
-                implicitHeight: errTxt.implicitHeight + 10
-                radius: 8
+                implicitHeight: errTxt.implicitHeight + scaling.px(10, 4)
+                radius: scaling.px(8, 3)
                 color: "#361233"
                 border.width: 1
                 border.color: "#FF4D8D"
                 Text {
                     id: errTxt
                     anchors.fill: parent
-                    anchors.margins: 5
+                    anchors.margins: scaling.px(5, 2)
                     text: fullRoot.launcherModel ? fullRoot.launcherModel.lastError : ""
                     textFormat: Text.PlainText
                     color: "#FFFFFF"
-                    font.pixelSize: 11
+                    font.pixelSize: scaling.sp(11, 7)
                     wrapMode: Text.WordWrap
                 }
             }
@@ -197,7 +205,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 12
+                radius: scaling.px(12, 3)
                 color: "#0A1030"
                 border.width: 1
                 border.color: "#1F3370"
@@ -207,8 +215,8 @@ Item {
                     id: launcherListView
                     objectName: "launcherListView"
                     anchors.fill: parent
-                    anchors.margins: 10
-                    spacing: 8
+                    anchors.margins: scaling.px(10, 2)
+                    spacing: scaling.px(8, 2)
                     clip: true
                     model: fullRoot.launcherModel
 
@@ -229,8 +237,8 @@ Item {
                         required property bool pinned
 
                         width: launcherListView.width
-                        implicitHeight: cardRow.implicitHeight + 16
-                        radius: 10
+                        implicitHeight: cardRow.implicitHeight + scaling.px(16, 4)
+                        radius: scaling.px(10, 3)
                         color: cardHover.hovered ? "#121E52" : "#070C24"
                         border.width: 1
                         border.color: appCard.pinned ? "#00E5FF" : (cardHover.hovered ? "#2979FF" : "#1F3370")
@@ -242,14 +250,14 @@ Item {
                         RowLayout {
                             id: cardRow
                             anchors.fill: parent
-                            anchors.margins: 8
-                            spacing: 10
+                            anchors.margins: scaling.px(8, 2)
+                            spacing: scaling.px(10, 2)
 
                             // App emblem
                             Rectangle {
-                                width: 36
-                                height: 36
-                                radius: 9
+                                width: scaling.px(36, 14)
+                                height: scaling.px(36, 14)
+                                radius: scaling.px(9, 3)
                                 color: appCard.isCustom ? "#1B164F" : "#112457"
                                 border.width: 1
                                 border.color: appCard.pinned ? "#00E5FF" : (appCard.isCustom ? "#7C4DFF" : "#2979FF")
@@ -259,24 +267,24 @@ Item {
                                     text: appCard.name.length > 0 ? appCard.name.charAt(0).toUpperCase() : "⚡"
                                     textFormat: Text.PlainText
                                     color: "#FFFFFF"
-                                    font.pixelSize: 15
+                                    font.pixelSize: scaling.sp(15, 7)
                                     font.bold: true
                                 }
                             }
 
                             ColumnLayout {
                                 Layout.fillWidth: true
-                                spacing: 2
+                                spacing: scaling.px(2, 2)
 
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    spacing: 6
+                                    spacing: scaling.px(6, 2)
 
                                     Text {
                                         visible: appCard.pinned
                                         text: "★"
                                         color: "#00E5FF"
-                                        font.pixelSize: 12
+                                        font.pixelSize: scaling.sp(12, 7)
                                         font.bold: true
                                     }
 
@@ -286,26 +294,26 @@ Item {
                                         text: appCard.name
                                         textFormat: Text.PlainText
                                         color: "#FFFFFF"
-                                        font.pixelSize: 13
+                                        font.pixelSize: scaling.sp(13, 7)
                                         font.bold: true
                                         elide: Text.ElideRight
                                     }
 
                                     Rectangle {
                                         visible: appCard.isCustom
-                                        radius: 5
+                                        radius: scaling.px(5, 3)
                                         color: "#1B164F"
                                         border.width: 1
                                         border.color: "#7C4DFF"
-                                        implicitWidth: customBadgeLbl.implicitWidth + 10
-                                        implicitHeight: 18
+                                        implicitWidth: customBadgeLbl.implicitWidth + scaling.px(10, 4)
+                                        implicitHeight: scaling.px(18, 4)
                                         Text {
                                             id: customBadgeLbl
                                             anchors.centerIn: parent
                                             text: "Özel"
                                             textFormat: Text.PlainText
                                             color: "#E0D4FF"
-                                            font.pixelSize: 10
+                                            font.pixelSize: scaling.sp(10, 7)
                                             font.bold: true
                                         }
                                     }
@@ -316,22 +324,24 @@ Item {
                                     text: appCard.description.length > 0 ? appCard.description : appCard.execCommand
                                     textFormat: Text.PlainText
                                     color: "#B8D8FF"
-                                    font.pixelSize: 11
+                                    font.pixelSize: scaling.sp(11, 7)
                                     elide: Text.ElideRight
                                 }
                             }
 
                             // Action Buttons
                             RowLayout {
-                                spacing: 6
+                                spacing: scaling.px(6, 2)
 
                                 ZethropolButton {
+                                    uiScale: scaling.effectiveScale
+                                    textScale: scaling.effectiveTextScale
                                     objectName: "launchButton_" + appCard.index
                                     text: "Başlat"
                                     tone: "primary"
-                                    implicitHeight: 28
-                                    leftPadding: 10
-                                    rightPadding: 10
+                                    implicitHeight: scaling.px(28, 14)
+                                    leftPadding: scaling.px(10, 2)
+                                    rightPadding: scaling.px(10, 2)
                                     onClicked: {
                                         if (fullRoot.launcherModel) {
                                             fullRoot.launcherModel.launchItem(appCard.itemId)
@@ -340,14 +350,16 @@ Item {
                                 }
 
                                 ZethropolButton {
+                                    uiScale: scaling.effectiveScale
+                                    textScale: scaling.effectiveTextScale
                                     objectName: "addFavButton_" + appCard.index
                                     visible: fullRoot.launcherModel && fullRoot.launcherModel.viewMode === "all"
                                     text: appCard.isFavorite ? "Favoride" : "Favori +"
                                     tone: appCard.isFavorite ? "primary" : "secondary"
                                     enabled: !appCard.isFavorite
-                                    implicitHeight: 28
-                                    leftPadding: 9
-                                    rightPadding: 9
+                                    implicitHeight: scaling.px(28, 14)
+                                    leftPadding: scaling.px(9, 2)
+                                    rightPadding: scaling.px(9, 2)
                                     onClicked: {
                                         if (fullRoot.launcherModel) {
                                             fullRoot.launcherModel.addFavoriteFromApp(appCard.itemId)
@@ -356,13 +368,15 @@ Item {
                                 }
 
                                 ZethropolButton {
+                                    uiScale: scaling.effectiveScale
+                                    textScale: scaling.effectiveTextScale
                                     objectName: "pinFavButton_" + appCard.index
                                     visible: fullRoot.launcherModel && fullRoot.launcherModel.viewMode === "favorites"
                                     text: appCard.pinned ? "Çöz" : "Sabitle"
                                     tone: appCard.pinned ? "primary" : "secondary"
-                                    implicitHeight: 28
-                                    leftPadding: 8
-                                    rightPadding: 8
+                                    implicitHeight: scaling.px(28, 14)
+                                    leftPadding: scaling.px(8, 2)
+                                    rightPadding: scaling.px(8, 2)
                                     onClicked: {
                                         if (fullRoot.launcherModel) {
                                             fullRoot.launcherModel.togglePinned(appCard.itemId)
@@ -371,14 +385,16 @@ Item {
                                 }
 
                                 ZethropolButton {
+                                    uiScale: scaling.effectiveScale
+                                    textScale: scaling.effectiveTextScale
                                     objectName: "moveUpButton_" + appCard.index
                                     visible: fullRoot.launcherModel && fullRoot.launcherModel.viewMode === "favorites"
                                     text: "↑"
                                     tone: "secondary"
-                                    implicitWidth: 30
-                                    implicitHeight: 28
-                                    leftPadding: 4
-                                    rightPadding: 4
+                                    implicitWidth: scaling.px(30, 14)
+                                    implicitHeight: scaling.px(28, 14)
+                                    leftPadding: scaling.px(4, 2)
+                                    rightPadding: scaling.px(4, 2)
                                     onClicked: {
                                         if (fullRoot.launcherModel) {
                                             fullRoot.launcherModel.moveFavoriteUp(appCard.itemId)
@@ -387,14 +403,16 @@ Item {
                                 }
 
                                 ZethropolButton {
+                                    uiScale: scaling.effectiveScale
+                                    textScale: scaling.effectiveTextScale
                                     objectName: "moveDownButton_" + appCard.index
                                     visible: fullRoot.launcherModel && fullRoot.launcherModel.viewMode === "favorites"
                                     text: "↓"
                                     tone: "secondary"
-                                    implicitWidth: 30
-                                    implicitHeight: 28
-                                    leftPadding: 4
-                                    rightPadding: 4
+                                    implicitWidth: scaling.px(30, 14)
+                                    implicitHeight: scaling.px(28, 14)
+                                    leftPadding: scaling.px(4, 2)
+                                    rightPadding: scaling.px(4, 2)
                                     onClicked: {
                                         if (fullRoot.launcherModel) {
                                             fullRoot.launcherModel.moveFavoriteDown(appCard.itemId)
@@ -403,13 +421,15 @@ Item {
                                 }
 
                                 ZethropolButton {
+                                    uiScale: scaling.effectiveScale
+                                    textScale: scaling.effectiveTextScale
                                     objectName: "removeFavButton_" + appCard.index
                                     visible: fullRoot.launcherModel && fullRoot.launcherModel.viewMode === "favorites"
                                     text: "Çıkar"
                                     tone: "danger"
-                                    implicitHeight: 28
-                                    leftPadding: 8
-                                    rightPadding: 8
+                                    implicitHeight: scaling.px(28, 14)
+                                    leftPadding: scaling.px(8, 2)
+                                    rightPadding: scaling.px(8, 2)
                                     onClicked: fullRoot.requestRemoveFavorite(appCard.itemId, appCard.name)
                                 }
                             }
@@ -421,7 +441,7 @@ Item {
                     objectName: "emptyQuickLaunchBox"
                     anchors.centerIn: parent
                     visible: !fullRoot.launcherModel || fullRoot.launcherModel.filteredCount === 0
-                    spacing: 8
+                    spacing: scaling.px(8, 2)
 
                     Text {
                         Layout.alignment: Qt.AlignHCenter
@@ -430,7 +450,7 @@ Item {
                             : "Aramanızla eşleşen uygulama bulunamadı"
                         textFormat: Text.PlainText
                         color: "#FFFFFF"
-                        font.pixelSize: 14
+                        font.pixelSize: scaling.sp(14, 7)
                         font.bold: true
                     }
 
@@ -441,7 +461,7 @@ Item {
                             : "Arama metnini temizleyin veya 'Yenile' butonuna tıklayın."
                         textFormat: Text.PlainText
                         color: "#B8D8FF"
-                        font.pixelSize: 12
+                        font.pixelSize: scaling.sp(12, 7)
                     }
                 }
             }
@@ -454,7 +474,7 @@ Item {
                 text: "Son başlatılan: " + (fullRoot.launcherModel ? fullRoot.launcherModel.lastLaunchedName : "")
                 textFormat: Text.PlainText
                 color: "#00E5FF"
-                font.pixelSize: 11
+                font.pixelSize: scaling.sp(11, 7)
                 elide: Text.ElideRight
             }
         }
@@ -467,25 +487,25 @@ Item {
         modal: true
         anchors.centerIn: parent
         width: Math.min(430, fullRoot.width - 36)
-        padding: 18
+        padding: scaling.px(18, 2)
 
         background: Rectangle {
-            radius: 14
+            radius: scaling.px(14, 3)
             color: "#0A1030"
             border.width: 1
             border.color: "#2979FF"
         }
 
         header: Item {
-            implicitHeight: 42
+            implicitHeight: scaling.px(42, 14)
             Text {
                 anchors.left: parent.left
-                anchors.leftMargin: 18
+                anchors.leftMargin: scaling.px(18, 2)
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Özel Başlatıcı Ekle"
                 textFormat: Text.PlainText
                 color: "#FFFFFF"
-                font.pixelSize: 15
+                font.pixelSize: scaling.sp(15, 7)
                 font.bold: true
             }
             Rectangle {
@@ -498,12 +518,12 @@ Item {
         }
 
         contentItem: ColumnLayout {
-            spacing: 10
+            spacing: scaling.px(10, 2)
 
             Label {
                 text: "Başlatıcı Adı *"
                 color: "#B8D8FF"
-                font.pixelSize: 12
+                font.pixelSize: scaling.sp(12, 7)
                 font.bold: true
             }
 
@@ -514,10 +534,10 @@ Item {
                 placeholderText: "Örn: Terminal, Sistem Güncelleme"
                 placeholderTextColor: "#6B86BA"
                 color: "#FFFFFF"
-                font.pixelSize: 13
-                padding: 8
+                font.pixelSize: scaling.sp(13, 7)
+                padding: scaling.px(8, 2)
                 background: Rectangle {
-                    radius: 8
+                    radius: scaling.px(8, 3)
                     color: "#050818"
                     border.width: 1
                     border.color: customNameInput.activeFocus ? "#00E5FF" : "#1F3370"
@@ -527,7 +547,7 @@ Item {
             Label {
                 text: "Komut *"
                 color: "#B8D8FF"
-                font.pixelSize: 12
+                font.pixelSize: scaling.sp(12, 7)
                 font.bold: true
             }
 
@@ -538,10 +558,10 @@ Item {
                 placeholderText: "Örn: konsole --workdir ~"
                 placeholderTextColor: "#6B86BA"
                 color: "#FFFFFF"
-                font.pixelSize: 13
-                padding: 8
+                font.pixelSize: scaling.sp(13, 7)
+                padding: scaling.px(8, 2)
                 background: Rectangle {
-                    radius: 8
+                    radius: scaling.px(8, 3)
                     color: "#050818"
                     border.width: 1
                     border.color: customExecInput.activeFocus ? "#00E5FF" : "#1F3370"
@@ -551,7 +571,7 @@ Item {
             Label {
                 text: "Açıklama (İsteğe Bağlı)"
                 color: "#B8D8FF"
-                font.pixelSize: 12
+                font.pixelSize: scaling.sp(12, 7)
                 font.bold: true
             }
 
@@ -562,10 +582,10 @@ Item {
                 placeholderText: "Kısa açıklama..."
                 placeholderTextColor: "#6B86BA"
                 color: "#FFFFFF"
-                font.pixelSize: 13
-                padding: 8
+                font.pixelSize: scaling.sp(13, 7)
+                padding: scaling.px(8, 2)
                 background: Rectangle {
-                    radius: 8
+                    radius: scaling.px(8, 3)
                     color: "#050818"
                     border.width: 1
                     border.color: customDescInput.activeFocus ? "#00E5FF" : "#1F3370"
@@ -580,7 +600,7 @@ Item {
                     leftPadding: customPinCheck.indicator.width + customPinCheck.spacing
                     text: customPinCheck.text
                     color: "#FFFFFF"
-                    font.pixelSize: 12
+                    font.pixelSize: scaling.sp(12, 7)
                     verticalAlignment: Text.AlignVCenter
                 }
             }
@@ -589,16 +609,18 @@ Item {
                 id: customErrorText
                 visible: text.length > 0
                 color: "#FF6B9D"
-                font.pixelSize: 11
+                font.pixelSize: scaling.sp(11, 7)
                 font.bold: true
             }
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: scaling.px(8, 2)
                 Item { Layout.fillWidth: true }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "customCancelButton"
                     text: "Vazgeç"
                     tone: "secondary"
@@ -606,6 +628,8 @@ Item {
                 }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "customSaveButton"
                     text: "Favorilere Ekle"
                     tone: "primary"
@@ -639,25 +663,25 @@ Item {
         modal: true
         anchors.centerIn: parent
         width: Math.min(390, fullRoot.width - 36)
-        padding: 18
+        padding: scaling.px(18, 2)
 
         background: Rectangle {
-            radius: 14
+            radius: scaling.px(14, 3)
             color: "#0A1030"
             border.width: 1
             border.color: "#7C4DFF"
         }
 
         header: Item {
-            implicitHeight: 40
+            implicitHeight: scaling.px(40, 14)
             Text {
                 anchors.left: parent.left
-                anchors.leftMargin: 18
+                anchors.leftMargin: scaling.px(18, 2)
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Favoriden Çıkar"
                 textFormat: Text.PlainText
                 color: "#FFFFFF"
-                font.pixelSize: 15
+                font.pixelSize: scaling.sp(15, 7)
                 font.bold: true
             }
             Rectangle {
@@ -670,7 +694,7 @@ Item {
         }
 
         contentItem: ColumnLayout {
-            spacing: 14
+            spacing: scaling.px(14, 2)
 
             Text {
                 objectName: "confirmRemoveFavMessage"
@@ -678,16 +702,18 @@ Item {
                 text: "\"" + fullRoot.pendingRemoveName + "\" favorilerden çıkarılacak. Devam etmek istiyor musunuz?"
                 textFormat: Text.PlainText
                 color: "#B8D8FF"
-                font.pixelSize: 13
+                font.pixelSize: scaling.sp(13, 7)
                 wrapMode: Text.WordWrap
             }
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: scaling.px(8, 2)
                 Item { Layout.fillWidth: true }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "confirmRemoveFavCancelButton"
                     text: "İptal"
                     tone: "secondary"
@@ -695,6 +721,8 @@ Item {
                 }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "confirmRemoveFavAcceptButton"
                     text: "Çıkar"
                     tone: "danger"

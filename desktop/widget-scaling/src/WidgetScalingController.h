@@ -56,6 +56,8 @@ public:
 
     Q_INVOKABLE QVariantMap metricsForContainer(const QString &widgetId, int width, int height) const;
     Q_INVOKABLE QVariantList allWidgetMetrics() const;
+    Q_INVOKABLE int px(int basePx, int minPx = 1) const;
+    Q_INVOKABLE int sp(int basePx, int minPx = 7) const;
     Q_INVOKABLE bool setAutoFit(bool enabled);
     Q_INVOKABLE bool setUserScaleMultiplier(double multiplier);
     Q_INVOKABLE bool setTextScale(double scale);

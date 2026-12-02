@@ -54,4 +54,14 @@ QtObject {
     readonly property int buttonHeight: Math.max(18, Math.min(44, Math.round(32 * effectiveScale)))
     readonly property int layoutColumns: effectiveWidth < Math.round(baseWidth * 0.68) ? 1 : 2
     readonly property bool needsScroll: effectiveWidth < baseWidth * 0.80 || effectiveHeight < baseHeight * 0.80
+
+    function px(basePx, minPx) {
+        const floor = (minPx !== undefined) ? minPx : 1
+        return Math.max(floor, Math.round(basePx * effectiveScale))
+    }
+
+    function sp(basePx, minPx) {
+        const floor = (minPx !== undefined) ? minPx : 7
+        return Math.max(floor, Math.round(basePx * effectiveTextScale))
+    }
 }

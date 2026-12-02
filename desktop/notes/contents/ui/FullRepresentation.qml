@@ -119,7 +119,7 @@ Item {
     Rectangle {
         id: cardBg
         anchors.fill: parent
-        radius: 16
+        radius: scaling.px(16, 3)
         clip: true
         color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, Math.max(0.45, Math.min(1.0, fullRoot.surfaceOpacity)))
         border.width: 1
@@ -133,8 +133,8 @@ Item {
             // Header bar
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: headerRow.implicitHeight + 16
-                radius: 12
+                implicitHeight: headerRow.implicitHeight + scaling.px(16, 4)
+                radius: scaling.px(12, 3)
                 color: "#0A1030"
                 border.width: 1
                 border.color: "#1F3370"
@@ -142,13 +142,13 @@ Item {
                 RowLayout {
                     id: headerRow
                     anchors.fill: parent
-                    anchors.margins: 8
-                    spacing: 10
+                    anchors.margins: scaling.px(8, 2)
+                    spacing: scaling.px(10, 2)
 
                     Rectangle {
-                        width: 34
-                        height: 34
-                        radius: 9
+                        width: scaling.px(34, 14)
+                        height: scaling.px(34, 14)
+                        radius: scaling.px(9, 3)
                         border.width: 1
                         border.color: Qt.rgba(1, 1, 1, 0.45)
                         gradient: Gradient {
@@ -159,7 +159,7 @@ Item {
                             anchors.centerIn: parent
                             text: "✎"
                             color: "#FFFFFF"
-                            font.pixelSize: 16
+                            font.pixelSize: scaling.sp(16, 7)
                             font.bold: true
                         }
                     }
@@ -171,7 +171,7 @@ Item {
                             text: "Zethropol Notlar"
                             textFormat: Text.PlainText
                             color: "#FFFFFF"
-                            font.pixelSize: 16
+                            font.pixelSize: scaling.sp(16, 7)
                             font.bold: true
                         }
                         Text {
@@ -180,11 +180,13 @@ Item {
                                   + "  •  Sabitli: " + (fullRoot.notesModel ? fullRoot.notesModel.pinnedCount : 0)
                             textFormat: Text.PlainText
                             color: "#B8D8FF"
-                            font.pixelSize: 11
+                            font.pixelSize: scaling.sp(11, 7)
                         }
                     }
 
                     ZethropolButton {
+                        uiScale: scaling.effectiveScale
+                        textScale: scaling.effectiveTextScale
                         objectName: "newNoteButton"
                         text: "+ Yeni Not"
                         tone: "primary"
@@ -205,7 +207,7 @@ Item {
             // Quick add + filter + search bar
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: scaling.px(8, 2)
 
                 TextField {
                     id: quickNoteInput
@@ -214,8 +216,8 @@ Item {
                     placeholderText: "Hızlı not başlığı yaz ve Enter'a bas..."
                     placeholderTextColor: "#6B86BA"
                     color: "#FFFFFF"
-                    font.pixelSize: 13
-                    padding: 8
+                    font.pixelSize: scaling.sp(13, 7)
+                    padding: scaling.px(8, 2)
                     onAccepted: {
                         const t = text.trim()
                         if (t.length > 0 && fullRoot.notesModel) {
@@ -227,7 +229,7 @@ Item {
                         }
                     }
                     background: Rectangle {
-                        radius: 8
+                        radius: scaling.px(8, 3)
                         color: "#0A1030"
                         border.width: 1
                         border.color: quickNoteInput.activeFocus ? "#00E5FF" : "#1F3370"
@@ -235,6 +237,8 @@ Item {
                 }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "quickAddNoteButton"
                     text: "Ekle"
                     tone: "primary"
@@ -255,9 +259,11 @@ Item {
             // Filter buttons & search input
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: scaling.px(8, 2)
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "filterAllNotesButton"
                     text: "Tümü"
                     checkable: true
@@ -266,6 +272,8 @@ Item {
                 }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "filterPinnedNotesButton"
                     text: "Sabitlenenler"
                     checkable: true
@@ -278,16 +286,16 @@ Item {
                 TextField {
                     id: searchNotesInput
                     objectName: "searchNotesInput"
-                    Layout.preferredWidth: 200
+                    Layout.preferredWidth: scaling.px(200, 14)
                     placeholderText: "Not veya etiket ara..."
                     placeholderTextColor: "#6B86BA"
                     color: "#FFFFFF"
-                    font.pixelSize: 12
-                    padding: 7
+                    font.pixelSize: scaling.sp(12, 7)
+                    padding: scaling.px(7, 2)
                     text: fullRoot.notesModel ? fullRoot.notesModel.searchQuery : ""
                     onTextChanged: if (fullRoot.notesModel) fullRoot.notesModel.searchQuery = text
                     background: Rectangle {
-                        radius: 8
+                        radius: scaling.px(8, 3)
                         color: "#0A1030"
                         border.width: 1
                         border.color: searchNotesInput.activeFocus ? "#00E5FF" : "#1F3370"
@@ -299,19 +307,19 @@ Item {
             Rectangle {
                 visible: fullRoot.notesModel && fullRoot.notesModel.lastError.length > 0
                 Layout.fillWidth: true
-                implicitHeight: errTxt.implicitHeight + 10
-                radius: 8
+                implicitHeight: errTxt.implicitHeight + scaling.px(10, 4)
+                radius: scaling.px(8, 3)
                 color: "#361233"
                 border.width: 1
                 border.color: "#FF4D8D"
                 Text {
                     id: errTxt
                     anchors.fill: parent
-                    anchors.margins: 5
+                    anchors.margins: scaling.px(5, 2)
                     text: fullRoot.notesModel ? fullRoot.notesModel.lastError : ""
                     textFormat: Text.PlainText
                     color: "#FFFFFF"
-                    font.pixelSize: 11
+                    font.pixelSize: scaling.sp(11, 7)
                     wrapMode: Text.WordWrap
                 }
             }
@@ -320,13 +328,13 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 10
+                spacing: scaling.px(10, 2)
 
                 // Left pane: Notes List
                 Rectangle {
-                    Layout.preferredWidth: 235
+                    Layout.preferredWidth: scaling.px(235, 14)
                     Layout.fillHeight: true
-                    radius: 12
+                    radius: scaling.px(12, 3)
                     color: "#0A1030"
                     border.width: 1
                     border.color: "#1F3370"
@@ -336,8 +344,8 @@ Item {
                         id: notesListView
                         objectName: "notesListView"
                         anchors.fill: parent
-                        anchors.margins: 8
-                        spacing: 8
+                        anchors.margins: scaling.px(8, 2)
+                        spacing: scaling.px(8, 2)
                         clip: true
                         model: fullRoot.notesModel
 
@@ -357,8 +365,8 @@ Item {
                             readonly property bool isSelected: fullRoot.activeNoteId === noteId
 
                             width: notesListView.width
-                            implicitHeight: rowCol.implicitHeight + 16
-                            radius: 10
+                            implicitHeight: rowCol.implicitHeight + scaling.px(16, 4)
+                            radius: scaling.px(10, 3)
                             color: isSelected ? "#132057" : "#070C24"
                             border.width: 1
                             border.color: isSelected ? "#00E5FF" : (pinned ? "#7C4DFF" : "#1F3370")
@@ -378,18 +386,18 @@ Item {
                             ColumnLayout {
                                 id: rowCol
                                 anchors.fill: parent
-                                anchors.margins: 8
-                                spacing: 4
+                                anchors.margins: scaling.px(8, 2)
+                                spacing: scaling.px(4, 2)
 
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    spacing: 4
+                                    spacing: scaling.px(4, 2)
 
                                     Text {
                                         visible: noteRowCard.pinned
                                         text: "★"
                                         color: "#00E5FF"
-                                        font.pixelSize: 12
+                                        font.pixelSize: scaling.sp(12, 7)
                                         font.bold: true
                                     }
 
@@ -399,7 +407,7 @@ Item {
                                         text: noteRowCard.title
                                         textFormat: Text.PlainText
                                         color: "#FFFFFF"
-                                        font.pixelSize: 13
+                                        font.pixelSize: scaling.sp(13, 7)
                                         font.bold: true
                                         elide: Text.ElideRight
                                     }
@@ -411,7 +419,7 @@ Item {
                                     text: noteRowCard.preview
                                     textFormat: Text.PlainText
                                     color: "#B8D8FF"
-                                    font.pixelSize: 11
+                                    font.pixelSize: scaling.sp(11, 7)
                                     elide: Text.ElideRight
                                     maximumLineCount: 2
                                     wrapMode: Text.WordWrap
@@ -419,23 +427,23 @@ Item {
 
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    spacing: 6
+                                    spacing: scaling.px(6, 2)
 
                                     Rectangle {
                                         visible: noteRowCard.tag.length > 0
-                                        radius: 5
+                                        radius: scaling.px(5, 3)
                                         color: "#1B164F"
                                         border.width: 1
                                         border.color: "#7C4DFF"
-                                        implicitWidth: rowTagLbl.implicitWidth + 10
-                                        implicitHeight: 18
+                                        implicitWidth: rowTagLbl.implicitWidth + scaling.px(10, 4)
+                                        implicitHeight: scaling.px(18, 4)
                                         Text {
                                             id: rowTagLbl
                                             anchors.centerIn: parent
                                             text: "#" + noteRowCard.tag
                                             textFormat: Text.PlainText
                                             color: "#E0D4FF"
-                                            font.pixelSize: 10
+                                            font.pixelSize: scaling.sp(10, 7)
                                             font.bold: true
                                         }
                                     }
@@ -443,15 +451,17 @@ Item {
                                     Item { Layout.fillWidth: true }
 
                                     ZethropolButton {
+                                        uiScale: scaling.effectiveScale
+                                        textScale: scaling.effectiveTextScale
                                         objectName: "noteRowPinButton_" + noteRowCard.index
                                         text: noteRowCard.pinned ? "Çöz" : "Sabitle"
                                         tone: noteRowCard.pinned ? "primary" : "secondary"
-                                        implicitHeight: 24
-                                        leftPadding: 8
-                                        rightPadding: 8
-                                        topPadding: 2
-                                        bottomPadding: 2
-                                        font.pixelSize: 10
+                                        implicitHeight: scaling.px(24, 14)
+                                        leftPadding: scaling.px(8, 2)
+                                        rightPadding: scaling.px(8, 2)
+                                        topPadding: scaling.px(2, 2)
+                                        bottomPadding: scaling.px(2, 2)
+                                        font.pixelSize: scaling.sp(10, 7)
                                         onClicked: {
                                             fullRoot.flushAutoSave()
                                             if (fullRoot.notesModel) {
@@ -474,7 +484,7 @@ Item {
                             : "Henüz not yok.\nYukarıdan hızlıca ekleyin."
                         textFormat: Text.PlainText
                         color: "#B8D8FF"
-                        font.pixelSize: 12
+                        font.pixelSize: scaling.sp(12, 7)
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WordWrap
                     }
@@ -484,20 +494,20 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: 12
+                    radius: scaling.px(12, 3)
                     color: "#0A1030"
                     border.width: 1
                     border.color: "#1F3370"
 
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 8
+                        anchors.margins: scaling.px(10, 2)
+                        spacing: scaling.px(8, 2)
                         visible: fullRoot.activeNoteId.length > 0
 
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 8
+                            spacing: scaling.px(8, 2)
 
                             TextField {
                                 id: editorTitleField
@@ -506,13 +516,13 @@ Item {
                                 placeholderText: "Not başlığı..."
                                 placeholderTextColor: "#6B86BA"
                                 color: "#FFFFFF"
-                                font.pixelSize: 14
+                                font.pixelSize: scaling.sp(14, 7)
                                 font.bold: true
-                                padding: 8
+                                padding: scaling.px(8, 2)
                                 onTextEdited: fullRoot.scheduleAutoSave()
                                 onEditingFinished: fullRoot.flushAutoSave()
                                 background: Rectangle {
-                                    radius: 8
+                                    radius: scaling.px(8, 3)
                                     color: "#050818"
                                     border.width: 1
                                     border.color: editorTitleField.activeFocus ? "#00E5FF" : "#1F3370"
@@ -520,6 +530,8 @@ Item {
                             }
 
                             ZethropolButton {
+                                uiScale: scaling.effectiveScale
+                                textScale: scaling.effectiveTextScale
                                 objectName: "editorPinButton"
                                 text: fullRoot.activeNotePinned ? "Sabitli" : "Sabitle"
                                 tone: fullRoot.activeNotePinned ? "primary" : "secondary"
@@ -532,6 +544,8 @@ Item {
                             }
 
                             ZethropolButton {
+                                uiScale: scaling.effectiveScale
+                                textScale: scaling.effectiveTextScale
                                 objectName: "editorDeleteButton"
                                 text: "Sil"
                                 tone: "danger"
@@ -545,21 +559,21 @@ Item {
 
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 8
+                            spacing: scaling.px(8, 2)
 
                             TextField {
                                 id: editorTagField
                                 objectName: "editorNoteTagField"
-                                Layout.preferredWidth: 160
+                                Layout.preferredWidth: scaling.px(160, 14)
                                 placeholderText: "Etiket (isteğe bağlı)"
                                 placeholderTextColor: "#6B86BA"
                                 color: "#FFFFFF"
-                                font.pixelSize: 12
-                                padding: 6
+                                font.pixelSize: scaling.sp(12, 7)
+                                padding: scaling.px(6, 2)
                                 onTextEdited: fullRoot.scheduleAutoSave()
                                 onEditingFinished: fullRoot.flushAutoSave()
                                 background: Rectangle {
-                                    radius: 8
+                                    radius: scaling.px(8, 3)
                                     color: "#050818"
                                     border.width: 1
                                     border.color: editorTagField.activeFocus ? "#00E5FF" : "#1F3370"
@@ -577,7 +591,7 @@ Item {
                                         : "Anlık kayıt etkin")
                                 textFormat: Text.PlainText
                                 color: "#00E5FF"
-                                font.pixelSize: 11
+                                font.pixelSize: scaling.sp(11, 7)
                             }
                         }
 
@@ -592,13 +606,13 @@ Item {
                                 placeholderText: "Notunuzu buraya yazın; değişiklikler otomatik olarak atomik JSON dosyasına kaydedilir..."
                                 placeholderTextColor: "#6B86BA"
                                 color: "#FFFFFF"
-                                font.pixelSize: 13
+                                font.pixelSize: scaling.sp(13, 7)
                                 wrapMode: TextArea.Wrap
-                                padding: 10
+                                padding: scaling.px(10, 2)
                                 onTextChanged: fullRoot.scheduleAutoSave()
                                 onActiveFocusChanged: if (!activeFocus) fullRoot.flushAutoSave()
                                 background: Rectangle {
-                                    radius: 8
+                                    radius: scaling.px(8, 3)
                                     color: "#050818"
                                     border.width: 1
                                     border.color: editorContentArea.activeFocus ? "#00E5FF" : "#1F3370"
@@ -613,7 +627,7 @@ Item {
                         text: "Düzenlemek için soldan bir not seçin\nveya '+ Yeni Not' butonuna tıklayın."
                         textFormat: Text.PlainText
                         color: "#B8D8FF"
-                        font.pixelSize: 13
+                        font.pixelSize: scaling.sp(13, 7)
                         horizontalAlignment: Text.AlignHCenter
                     }
                 }
@@ -627,25 +641,25 @@ Item {
         modal: true
         anchors.centerIn: parent
         width: Math.min(390, fullRoot.width - 36)
-        padding: 18
+        padding: scaling.px(18, 2)
 
         background: Rectangle {
-            radius: 14
+            radius: scaling.px(14, 3)
             color: "#0A1030"
             border.width: 1
             border.color: "#7C4DFF"
         }
 
         header: Item {
-            implicitHeight: 40
+            implicitHeight: scaling.px(40, 14)
             Text {
                 anchors.left: parent.left
-                anchors.leftMargin: 18
+                anchors.leftMargin: scaling.px(18, 2)
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Notu Sil"
                 textFormat: Text.PlainText
                 color: "#FFFFFF"
-                font.pixelSize: 15
+                font.pixelSize: scaling.sp(15, 7)
                 font.bold: true
             }
             Rectangle {
@@ -658,7 +672,7 @@ Item {
         }
 
         contentItem: ColumnLayout {
-            spacing: 14
+            spacing: scaling.px(14, 2)
 
             Text {
                 objectName: "confirmDeleteNoteMessage"
@@ -666,17 +680,19 @@ Item {
                 text: "\"" + fullRoot.pendingDeleteTitle + "\" notu kalıcı olarak silinecek. Emin misiniz?"
                 textFormat: Text.PlainText
                 color: "#B8D8FF"
-                font.pixelSize: 13
+                font.pixelSize: scaling.sp(13, 7)
                 wrapMode: Text.WordWrap
             }
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: scaling.px(8, 2)
 
                 Item { Layout.fillWidth: true }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "confirmDeleteNoteCancelButton"
                     text: "İptal"
                     tone: "secondary"
@@ -684,6 +700,8 @@ Item {
                 }
 
                 ZethropolButton {
+                    uiScale: scaling.effectiveScale
+                    textScale: scaling.effectiveTextScale
                     objectName: "confirmDeleteNoteAcceptButton"
                     text: "Notu Sil"
                     tone: "danger"
