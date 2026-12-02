@@ -8,6 +8,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTextStream>
+#include <algorithm>
 
 using namespace zethropol::scaling;
 
@@ -20,18 +21,19 @@ int main(int argc, char *argv[])
 
     QCommandLineParser parser;
     parser.setApplicationDescription(
-        QStringLiteral("Zethropol OS Merkezi Widget Ölçekleme ve 1366x768 Kompakt Yerleşim CLI"));
+        QStringLiteral("Zethropol OS Dinamik Konteyner Tabanlı Widget Ölçekleme CLI"));
     parser.addHelpOption();
     parser.addVersionOption();
 
-    QCommandLineOption statusOpt(QStringLiteral("status"), QStringLiteral("Mevcut ölçekleme profilini ve sınırları göster"));
-    QCommandLineOption setProfileOpt(QStringLiteral("set-profile"), QStringLiteral("Profili ayarla: auto | compact | standard"), QStringLiteral("profile"));
-    QCommandLineOption simulateOpt(QStringLiteral("simulate"), QStringLiteral("Ekran çözünürlüğü simülasyonu (ör. 1366x768)"), QStringLiteral("WxH"), QStringLiteral("1366x768"));
+    QCommandLineOption statusOpt(QStringLiteral("status"), QStringLiteral("Mevcut ölçekleme ayarını ve konteyner metriklerini göster"));
+    QCommandLineOption setScaleOpt(QStringLiteral("set-scale"), QStringLiteral("Kullanıcı ölçek çarpanını ayarla (0.70 - 1.50)"), QStringLiteral("factor"));
+    QCommandLineOption autoFitOpt(QStringLiteral("auto-fit"), QStringLiteral("Otomatik konteyner uyumu: true | false"), QStringLiteral("bool"));
+    QCommandLineOption sizeOpt(QStringLiteral("size"), QStringLiteral("Hedef konteyner boyutu (ör. 320x240, 520x400, 780x580)"), QStringLiteral("WxH"), QStringLiteral("520x400"));
     QCommandLineOption widgetOpt(QStringLiteral("widget"), QStringLiteral("Belirli widget metriklerini göster: todo | notes | quick-launch | quick-access"), QStringLiteral("id"));
     QCommandLineOption configDirOpt(QStringLiteral("config-dir"), QStringLiteral("Yapılandırma dizini"), QStringLiteral("dir"));
     QCommandLineOption jsonOpt(QStringLiteral("json"), QStringLiteral("JSON formatında çıktı ver"));
 
-    parser.addOptions({statusOpt, setProfileOpt, simulateOpt, widgetOpt, configDirOpt, jsonOpt});
+    parser.addOptions({statusOpt, setScaleOpt, autoFitOpt, sizeOpt, widgetOpt, configDirOpt, jsonOpt});
     parser.process(app);
 
     QTextStream out(stdout);
@@ -44,8 +46,23 @@ int main(int argc, char *argv[])
         err << "Uyarı: " << loadErr << "\n";
     }
 
-    if (parser.isSet(setProfileOpt)) {
-        cfg.profile = profileFromString(parser.value(setProfileOpt));
+    bool modified = false;
+    if (parser.isSet(setScaleOpt)) {
+        bool ok = false;
+        const double val = parser.value(setScaleOpt).toDouble(&ok);
+        if (!ok) {
+            err << "Hata: Geçersiz ölçek çarpanı.\n";
+            return 1;
+        }
+        cfg.userScaleMultiplier = std::clamp(val, 0.70, 1.50);
+        modified = true;
+    }
+    if (parser.isSet(autoFitOpt)) {
+        const QString v = parser.value(autoFitOpt).trimmed().toLower();
+        cfg.autoFit = (v == QStringLiteral("true") || v == QStringLiteral("1") || v == QStringLiteral("on"));
+        modified = true;
+    }
+    if (modified) {
         QString saveErr;
         if (!store.save(cfg, &saveErr)) {
             err << "Hata: " << saveErr << "\n";
@@ -53,17 +70,17 @@ int main(int argc, char *argv[])
         }
     }
 
-    int simW = 1366;
-    int simH = 768;
-    const QStringList dims = parser.value(simulateOpt).toLower().split(QLatin1Char('x'));
+    int boxW = 520;
+    int boxH = 400;
+    const QStringList dims = parser.value(sizeOpt).toLower().split(QLatin1Char('x'));
     if (dims.size() == 2) {
         bool okW = false;
         bool okH = false;
         const int w = dims[0].toInt(&okW);
         const int h = dims[1].toInt(&okH);
-        if (okW && okH && w >= 320 && h >= 240) {
-            simW = w;
-            simH = h;
+        if (okW && okH && w >= 160 && h >= 140) {
+            boxW = w;
+            boxH = h;
         }
     }
 
@@ -75,30 +92,32 @@ int main(int argc, char *argv[])
     if (parser.isSet(jsonOpt)) {
         QJsonArray arr;
         for (const QString &t : targets) {
-            arr.append(computeWidgetMetrics(t, simW, simH, cfg).toJson());
+            arr.append(computeDynamicMetrics(t, boxW, boxH, cfg).toJson());
         }
         out << QJsonDocument(QJsonObject{
                    {QStringLiteral("config"), cfg.toJson()},
                    {QStringLiteral("configFile"), store.configFilePath()},
-                   {QStringLiteral("simulatedScreen"), QStringLiteral("%1x%2").arg(simW).arg(simH)},
+                   {QStringLiteral("containerSize"), QStringLiteral("%1x%2").arg(boxW).arg(boxH)},
                    {QStringLiteral("widgets"), arr}
                }).toJson(QJsonDocument::Indented);
         return 0;
     }
 
-    out << "Zethropol Widget Scaling (" << simW << "x" << simH << ")\n"
-        << "  Profil       : " << profileToString(cfg.profile)
-        << " (etkin: " << profileToString(resolveEffectiveProfile(cfg.profile, simW, simH, cfg.compactWidthThreshold, cfg.compactHeightThreshold)) << ")\n"
-        << "  Panel Boşluğu: " << cfg.panelReservePx << " px\n"
+    out << "Zethropol Dinamik Widget Ölçekleme (Konteyner: " << boxW << "x" << boxH << " px)\n"
+        << "  Otomatik Uyum: " << (cfg.autoFit ? "Açık" : "Kapalı")
+        << " | Çarpan: " << QString::number(cfg.userScaleMultiplier, 'f', 2) << "x\n"
         << "  Dosya        : " << store.configFilePath() << "\n";
 
     for (const QString &t : targets) {
-        const WidgetMetrics m = computeWidgetMetrics(t, simW, simH, cfg);
-        out << "  - " << m.widgetId << ": min=" << m.minWidth << "x" << m.minHeight
-            << " | pref=" << m.preferredWidth << "x" << m.preferredHeight
-            << " | max=" << m.maxWidth << "x" << m.maxHeight
+        const WidgetMetrics m = computeDynamicMetrics(t, boxW, boxH, cfg);
+        out << "  - " << m.widgetId
+            << ": ölçek=" << QString::number(m.effectiveScale, 'f', 2) << "x"
+            << " | iç=" << m.contentWidth << "x" << m.contentHeight
             << " | pad=" << m.cardPadding << " spacing=" << m.itemSpacing
-            << " font=" << m.headerFontSize << "/" << m.bodyFontSize << "\n";
+            << " | font=" << m.headerFontSize << "/" << m.bodyFontSize
+            << " | ikon=" << m.iconSize
+            << " | sütun=" << m.layoutColumns
+            << " | kaydırma=" << (m.needsScroll ? "evet" : "hayır") << "\n";
     }
     return 0;
 }

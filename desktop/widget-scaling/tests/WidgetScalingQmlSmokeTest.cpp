@@ -44,7 +44,7 @@ private slots:
         QQuickStyle::setStyle(QStringLiteral("Basic"));
     }
 
-    void qmlLoadsSwitchesProfilesAndSimulates768p()
+    void qmlLoadsAndScalesByContainerBoxes()
     {
         QTemporaryDir tempDir;
         QVERIFY(tempDir.isValid());
@@ -67,33 +67,31 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(win, 5000));
         QCoreApplication::processEvents();
 
-        QQuickItem *sim1366 = findVisualItemByObjectName(win->contentItem(), QStringLiteral("sim1366Button"));
-        QQuickItem *sim1920 = findVisualItemByObjectName(win->contentItem(), QStringLiteral("sim1920Button"));
-        QQuickItem *btnCompact = findVisualItemByObjectName(win->contentItem(), QStringLiteral("profileCompactButton"));
-        QQuickItem *btnStandard = findVisualItemByObjectName(win->contentItem(), QStringLiteral("profileStandardButton"));
-        QQuickItem *btnAuto = findVisualItemByObjectName(win->contentItem(), QStringLiteral("profileAutoButton"));
-        QVERIFY(sim1366 && sim1920 && btnCompact && btnStandard && btnAuto);
+        QQuickItem *btnSmall = findVisualItemByObjectName(win->contentItem(), QStringLiteral("boxSmallButton"));
+        QQuickItem *btnMedium = findVisualItemByObjectName(win->contentItem(), QStringLiteral("boxMediumButton"));
+        QQuickItem *btnLarge = findVisualItemByObjectName(win->contentItem(), QStringLiteral("boxLargeButton"));
+        QQuickItem *btnScale120 = findVisualItemByObjectName(win->contentItem(), QStringLiteral("scale120Button"));
+        QQuickItem *btnAutoFit = findVisualItemByObjectName(win->contentItem(), QStringLiteral("toggleAutoFitButton"));
+        QVERIFY(btnSmall && btnMedium && btnLarge && btnScale120 && btnAutoFit);
 
-        clickItem(win, sim1366);
-        QCOMPARE(ctrl.screenWidth(), 1366);
-        QCOMPARE(ctrl.screenHeight(), 768);
-        QVERIFY(ctrl.isCompact());
+        clickItem(win, btnSmall);
+        const double smallScale = ctrl.effectiveScale();
 
-        clickItem(win, sim1920);
-        QCOMPARE(ctrl.screenWidth(), 1920);
-        QCOMPARE(ctrl.screenHeight(), 1080);
-        QVERIFY(!ctrl.isCompact());
+        clickItem(win, btnMedium);
+        const double mediumScale = ctrl.effectiveScale();
 
-        clickItem(win, btnCompact);
-        QCOMPARE(ctrl.profile(), QStringLiteral("compact"));
-        QVERIFY(ctrl.isCompact());
+        clickItem(win, btnLarge);
+        const double largeScale = ctrl.effectiveScale();
 
-        clickItem(win, btnStandard);
-        QCOMPARE(ctrl.profile(), QStringLiteral("standard"));
-        QVERIFY(!ctrl.isCompact());
+        QVERIFY(smallScale < mediumScale);
+        QVERIFY(mediumScale < largeScale);
 
-        clickItem(win, btnAuto);
-        QCOMPARE(ctrl.profile(), QStringLiteral("auto"));
+        clickItem(win, btnAutoFit);
+        QVERIFY(!ctrl.autoFit());
+
+        clickItem(win, btnScale120);
+        QCOMPARE(ctrl.userScaleMultiplier(), 1.20);
+        QCOMPARE(ctrl.effectiveScale(), 1.20);
     }
 };
 

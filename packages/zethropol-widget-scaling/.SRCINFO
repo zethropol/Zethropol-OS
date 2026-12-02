@@ -1,7 +1,7 @@
 pkgbase = zethropol-widget-scaling
-	pkgdesc = Zethropol OS central widget scaling and 1366x768 compact layout manager (CLI + Qt6/QML UI)
+	pkgdesc = Zethropol OS resolution-independent dynamic container widget scaling manager (CLI + Qt6/QML UI)
 	pkgver = 0.1.0
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -12,7 +12,7 @@ pkgbase = zethropol-widget-scaling
 	depends = qt6-base
 	depends = qt6-declarative
 	optdepends = plasma-integration: KDE Plasma platform theme integration
-	source = zethropol-widget-scaling-0.1.0-1-src.tar.gz
-	sha256sums = 5b1976d789c3090aae966bd27a5775875c5956db739f514d659288250a725334
+	source = zethropol-widget-scaling-0.1.0-2-src.tar.gz
+	sha256sums = 529f947d702b589f4506eaf274ce8bc276fba73ef968385877f3ea6b6fe2aed8
 
 pkgname = zethropol-widget-scaling

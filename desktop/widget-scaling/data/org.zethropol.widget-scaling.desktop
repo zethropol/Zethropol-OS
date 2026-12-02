@@ -1,13 +1,13 @@
 [Desktop Entry]
 Name=Zethropol Widget Scaling
-GenericName=Widget Scaling Profile Manager
-GenericName[tr]=Widget Ölçekleme ve Kompakt Yerleşim Yöneticisi
-Comment=Configure 1366x768 compact and standard scaling profiles for Zethropol desktop widgets
-Comment[tr]=Zethropol masaüstü widget'ları için 1366x768 kompakt ve standart ölçekleme profillerini yönetin
+GenericName=Dynamic Widget Scaling Manager
+GenericName[tr]=Dinamik Widget Ölçekleme Yöneticisi
+Comment=Configure resolution-independent dynamic container scaling for Zethropol desktop widgets
+Comment[tr]=Zethropol masaüstü widget'ları için çözünürlükten bağımsız dinamik konteyner ölçekleme ayarları
 Exec=zethropol-widget-scaling
 Icon=zethropol-widget-scaling
 Terminal=false
 Type=Application
 Categories=Settings;DesktopSettings;Qt;
-Keywords=widget;scaling;compact;1366x768;768p;layout;zethropol;
+Keywords=widget;scaling;dynamic;proportional;layout;zethropol;
 StartupWMClass=zethropol-widget-scaling

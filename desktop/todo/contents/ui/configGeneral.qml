@@ -8,7 +8,8 @@ Item {
     property alias cfg_desktopOpacity: desktopOpacitySpin.value
     property alias cfg_popupOpacity: popupOpacitySpin.value
     property alias cfg_useCustomGlassBackground: customBgCheck.checked
-    property string cfg_scalingProfile: "auto"
+    property alias cfg_autoFitScale: autoFitScaleCheck.checked
+    property alias cfg_scaleMultiplierPercent: scaleMultiplierSpin.value
 
     ColumnLayout {
         anchors.left: parent.left
@@ -48,16 +49,21 @@ Item {
             }
         }
 
+        CheckBox {
+            id: autoFitScaleCheck
+            text: "Widget boyutuna göre otomatik orantılı ölçekle"
+        }
+
         RowLayout {
             spacing: 10
             Label {
-                text: "Boyutlandırma profili (1366x768 uyumu):"
+                text: "Boyut ölçek çarpanı (%):"
             }
-            ComboBox {
-                id: scalingProfileCombo
-                model: ["auto", "compact", "standard"]
-                currentIndex: Math.max(0, model.indexOf(configPage.cfg_scalingProfile))
-                onActivated: configPage.cfg_scalingProfile = currentText
+            SpinBox {
+                id: scaleMultiplierSpin
+                from: 70
+                to: 150
+                stepSize: 5
             }
         }
     }

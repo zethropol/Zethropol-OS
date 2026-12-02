@@ -8,12 +8,16 @@ Item {
     required property var taskModel
     property bool isDesktopCard: true
     property real surfaceOpacity: 0.92
-    property string scalingProfile: "auto"
+    property bool autoFitScale: true
+    property real scaleFactor: 1.0
 
     WidgetScalingHelper {
         id: scaling
         widgetId: "todo"
-        profile: fullRoot.scalingProfile
+        availableWidth: fullRoot.width
+        availableHeight: fullRoot.height
+        autoFit: fullRoot.autoFitScale
+        userScaleMultiplier: fullRoot.scaleFactor
     }
 
     property bool editMode: false
@@ -32,8 +36,6 @@ Item {
     Layout.minimumHeight: scaling.minHeight
     Layout.preferredWidth: scaling.preferredWidth
     Layout.preferredHeight: scaling.preferredHeight
-    Layout.maximumWidth: scaling.maxWidth
-    Layout.maximumHeight: scaling.maxHeight
 
     function openCreateDialog(initialTitle) {
         editMode = false

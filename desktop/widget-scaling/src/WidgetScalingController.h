@@ -13,61 +13,59 @@ namespace zethropol::scaling {
 class WidgetScalingController : public QObject {
     Q_OBJECT
 
-    Q_PROPERTY(QString profile READ profile NOTIFY stateChanged)
-    Q_PROPERTY(QString effectiveProfile READ effectiveProfile NOTIFY stateChanged)
-    Q_PROPERTY(bool isCompact READ isCompact NOTIFY stateChanged)
-    Q_PROPERTY(int screenWidth READ screenWidth NOTIFY stateChanged)
-    Q_PROPERTY(int screenHeight READ screenHeight NOTIFY stateChanged)
-    Q_PROPERTY(int panelReservePx READ panelReservePx NOTIFY stateChanged)
-    Q_PROPERTY(double scaleFactor READ scaleFactor NOTIFY stateChanged)
-    Q_PROPERTY(int maxWidgetWidth READ maxWidgetWidth NOTIFY stateChanged)
-    Q_PROPERTY(int maxWidgetHeight READ maxWidgetHeight NOTIFY stateChanged)
+    Q_PROPERTY(bool autoFit READ autoFit NOTIFY stateChanged)
+    Q_PROPERTY(double userScaleMultiplier READ userScaleMultiplier NOTIFY stateChanged)
+    Q_PROPERTY(int containerWidth READ containerWidth NOTIFY stateChanged)
+    Q_PROPERTY(int containerHeight READ containerHeight NOTIFY stateChanged)
+    Q_PROPERTY(double effectiveScale READ effectiveScale NOTIFY stateChanged)
     Q_PROPERTY(int cardPadding READ cardPadding NOTIFY stateChanged)
     Q_PROPERTY(int itemSpacing READ itemSpacing NOTIFY stateChanged)
     Q_PROPERTY(int headerFontSize READ headerFontSize NOTIFY stateChanged)
     Q_PROPERTY(int bodyFontSize READ bodyFontSize NOTIFY stateChanged)
+    Q_PROPERTY(int iconSize READ iconSize NOTIFY stateChanged)
+    Q_PROPERTY(int buttonHeight READ buttonHeight NOTIFY stateChanged)
+    Q_PROPERTY(int layoutColumns READ layoutColumns NOTIFY stateChanged)
+    Q_PROPERTY(bool needsScroll READ needsScroll NOTIFY stateChanged)
     Q_PROPERTY(QString configFilePath READ configFilePath CONSTANT)
     Q_PROPERTY(QString statusBanner READ statusBanner NOTIFY stateChanged)
 
 public:
     explicit WidgetScalingController(const QString &configDir = QString(), QObject *parent = nullptr);
 
-    QString profile() const { return profileToString(m_config.profile); }
-    QString effectiveProfile() const;
-    bool isCompact() const;
-    int screenWidth() const { return m_screenWidth; }
-    int screenHeight() const { return m_screenHeight; }
-    int panelReservePx() const { return m_config.panelReservePx; }
-    double scaleFactor() const;
-    int maxWidgetWidth() const;
-    int maxWidgetHeight() const;
-    int cardPadding() const;
-    int itemSpacing() const;
-    int headerFontSize() const;
-    int bodyFontSize() const;
+    bool autoFit() const { return m_config.autoFit; }
+    double userScaleMultiplier() const { return m_config.userScaleMultiplier; }
+    int containerWidth() const { return m_containerWidth; }
+    int containerHeight() const { return m_containerHeight; }
+    double effectiveScale() const { return currentMetrics().effectiveScale; }
+    int cardPadding() const { return currentMetrics().cardPadding; }
+    int itemSpacing() const { return currentMetrics().itemSpacing; }
+    int headerFontSize() const { return currentMetrics().headerFontSize; }
+    int bodyFontSize() const { return currentMetrics().bodyFontSize; }
+    int iconSize() const { return currentMetrics().iconSize; }
+    int buttonHeight() const { return currentMetrics().buttonHeight; }
+    int layoutColumns() const { return currentMetrics().layoutColumns; }
+    bool needsScroll() const { return currentMetrics().needsScroll; }
     QString configFilePath() const { return m_store.configFilePath(); }
     QString statusBanner() const { return m_statusBanner; }
 
     const ScalingConfig &config() const { return m_config; }
 
-    Q_INVOKABLE QVariantMap metricsForWidget(const QString &widgetId) const;
+    Q_INVOKABLE QVariantMap metricsForContainer(const QString &widgetId, int width, int height) const;
     Q_INVOKABLE QVariantList allWidgetMetrics() const;
-    Q_INVOKABLE bool setProfile(const QString &profileStr);
-    Q_INVOKABLE bool setPanelReservePx(int px);
-    Q_INVOKABLE void setSimulatedScreenSize(int width, int height);
-    Q_INVOKABLE void resetToPrimaryScreen();
+    Q_INVOKABLE bool setAutoFit(bool enabled);
+    Q_INVOKABLE bool setUserScaleMultiplier(double multiplier);
+    Q_INVOKABLE void setContainerSize(int width, int height);
 
 signals:
     void stateChanged();
 
 private:
-    void detectPrimaryScreen();
-    WidgetMetrics currentGenericMetrics() const;
+    WidgetMetrics currentMetrics() const;
 
     ScalingStore m_store;
     ScalingConfig m_config;
-    int m_screenWidth = 1366;
-    int m_screenHeight = 768;
+    int m_containerWidth = 540;
+    int m_containerHeight = 420;
     QString m_statusBanner;
 };
 

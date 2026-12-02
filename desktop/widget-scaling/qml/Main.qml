@@ -7,11 +7,11 @@ ApplicationWindow {
     objectName: "widgetScalingMainWindow"
 
     visible: true
-    width: 920
-    height: 640
-    minimumWidth: 680
-    minimumHeight: 500
-    title: "Zethropol Widget Scaling — 1366x768 Kompakt Yerleşim Yönetimi"
+    width: 860
+    height: 600
+    minimumWidth: 420
+    minimumHeight: 340
+    title: "Zethropol Widget Scaling — Dinamik Konteyner Ölçekleme"
     color: "#050818"
 
     property var widgetCards: ScalingBridge.allWidgetMetrics()
@@ -25,13 +25,13 @@ ApplicationWindow {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: ScalingBridge.isCompact ? 12 : 16
-        spacing: ScalingBridge.isCompact ? 10 : 14
+        anchors.margins: ScalingBridge.cardPadding
+        spacing: ScalingBridge.itemSpacing
 
         // Header
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: headerRow.implicitHeight + 20
+            implicitHeight: headerRow.implicitHeight + ScalingBridge.cardPadding * 2
             radius: 14
             color: "#0A1030"
             border.width: 1
@@ -40,12 +40,12 @@ ApplicationWindow {
             RowLayout {
                 id: headerRow
                 anchors.fill: parent
-                anchors.margins: 10
-                spacing: 12
+                anchors.margins: ScalingBridge.cardPadding
+                spacing: ScalingBridge.itemSpacing
 
                 Rectangle {
-                    width: 42
-                    height: 42
+                    width: ScalingBridge.iconSize + 6
+                    height: ScalingBridge.iconSize + 6
                     radius: 10
                     color: "#050818"
                     border.width: 1
@@ -67,11 +67,13 @@ ApplicationWindow {
                     spacing: 2
 
                     Text {
-                        text: "Zethropol Merkezi Widget Ölçekleme Profili"
+                        text: "Zethropol Dinamik Widget Ölçekleme"
                         textFormat: Text.PlainText
                         color: "#FFFFFF"
-                        font.pixelSize: ScalingBridge.headerFontSize + 2
+                        font.pixelSize: ScalingBridge.headerFontSize + 1
                         font.bold: true
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
                     }
 
                     Text {
@@ -87,30 +89,30 @@ ApplicationWindow {
 
                 Rectangle {
                     radius: 7
-                    color: ScalingBridge.isCompact ? "#11334A" : "#1B1645"
+                    color: "#11334A"
                     border.width: 1
-                    border.color: ScalingBridge.isCompact ? "#00E5FF" : "#7C4DFF"
-                    implicitWidth: modeBadge.implicitWidth + 14
-                    implicitHeight: modeBadge.implicitHeight + 6
+                    border.color: "#00E5FF"
+                    implicitWidth: scaleBadge.implicitWidth + 14
+                    implicitHeight: scaleBadge.implicitHeight + 6
 
                     Text {
-                        id: modeBadge
-                        objectName: "widgetScalingModeBadge"
+                        id: scaleBadge
+                        objectName: "widgetScalingFactorBadge"
                         anchors.centerIn: parent
-                        text: ScalingBridge.isCompact ? "KOMPAKT (768p)" : "STANDART"
+                        text: ScalingBridge.effectiveScale.toFixed(2) + "x"
                         textFormat: Text.PlainText
-                        color: ScalingBridge.isCompact ? "#00E5FF" : "#D6C4FF"
-                        font.pixelSize: 11
+                        color: "#00E5FF"
+                        font.pixelSize: ScalingBridge.bodyFontSize
                         font.bold: true
                     }
                 }
             }
         }
 
-        // Profile selector & resolution simulator
+        // Dynamic scaling controls
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: controlsCol.implicitHeight + 20
+            implicitHeight: controlsCol.implicitHeight + ScalingBridge.cardPadding * 2
             radius: 12
             color: "#0A1030"
             border.width: 1
@@ -119,99 +121,83 @@ ApplicationWindow {
             ColumnLayout {
                 id: controlsCol
                 anchors.fill: parent
-                anchors.margins: 10
-                spacing: 10
+                anchors.margins: ScalingBridge.cardPadding
+                spacing: ScalingBridge.itemSpacing
 
-                RowLayout {
+                Flow {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: ScalingBridge.itemSpacing
 
-                    Text {
-                        text: "Ölçekleme Profili:"
-                        textFormat: Text.PlainText
-                        color: "#E6F1FF"
-                        font.pixelSize: 13
-                        font.bold: true
+                    ZethropolButton {
+                        objectName: "toggleAutoFitButton"
+                        text: ScalingBridge.autoFit ? "Otomatik Boyut Uyumu: Açık" : "Otomatik Boyut Uyumu: Kapalı"
+                        checked: ScalingBridge.autoFit
+                        onClicked: ScalingBridge.setAutoFit(!ScalingBridge.autoFit)
                     }
 
                     ZethropolButton {
-                        objectName: "profileAutoButton"
-                        text: "Otomatik (auto)"
-                        checked: ScalingBridge.profile === "auto"
-                        onClicked: ScalingBridge.setProfile("auto")
+                        objectName: "scale080Button"
+                        text: "0.80x"
+                        checked: Math.abs(ScalingBridge.userScaleMultiplier - 0.80) < 0.01
+                        onClicked: ScalingBridge.setUserScaleMultiplier(0.80)
                     }
 
                     ZethropolButton {
-                        objectName: "profileCompactButton"
-                        text: "Kompakt 768p (compact)"
-                        checked: ScalingBridge.profile === "compact"
-                        onClicked: ScalingBridge.setProfile("compact")
+                        objectName: "scale100Button"
+                        text: "1.00x"
+                        checked: Math.abs(ScalingBridge.userScaleMultiplier - 1.00) < 0.01
+                        onClicked: ScalingBridge.setUserScaleMultiplier(1.00)
                     }
 
                     ZethropolButton {
-                        objectName: "profileStandardButton"
-                        text: "Standart (standard)"
-                        checked: ScalingBridge.profile === "standard"
-                        onClicked: ScalingBridge.setProfile("standard")
+                        objectName: "scale120Button"
+                        text: "1.20x"
+                        checked: Math.abs(ScalingBridge.userScaleMultiplier - 1.20) < 0.01
+                        onClicked: ScalingBridge.setUserScaleMultiplier(1.20)
                     }
-
-                    Item { Layout.fillWidth: true }
                 }
 
-                RowLayout {
+                Flow {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: ScalingBridge.itemSpacing
 
-                    Text {
-                        text: "Ekran Önizleme:"
-                        textFormat: Text.PlainText
-                        color: "#B8D8FF"
-                        font.pixelSize: 12
+                    ZethropolButton {
+                        objectName: "boxSmallButton"
+                        text: "Küçük Kutu (300x240)"
+                        onClicked: ScalingBridge.setContainerSize(300, 240)
                     }
 
                     ZethropolButton {
-                        objectName: "sim1366Button"
-                        text: "Lenovo G50-80 (1366x768)"
-                        onClicked: ScalingBridge.setSimulatedScreenSize(1366, 768)
+                        objectName: "boxMediumButton"
+                        text: "Orta Kutu (520x400)"
+                        onClicked: ScalingBridge.setContainerSize(520, 400)
                     }
 
                     ZethropolButton {
-                        objectName: "sim1920Button"
-                        text: "Full HD (1920x1080)"
-                        onClicked: ScalingBridge.setSimulatedScreenSize(1920, 1080)
-                    }
-
-                    ZethropolButton {
-                        objectName: "simResetButton"
-                        text: "Gerçek Ekran"
-                        onClicked: ScalingBridge.resetToPrimaryScreen()
-                    }
-
-                    Item { Layout.fillWidth: true }
-
-                    Text {
-                        objectName: "boundsSummaryLabel"
-                        text: "Sınır: ≤ " + ScalingBridge.maxWidgetWidth + "x" + ScalingBridge.maxWidgetHeight + " px"
-                        textFormat: Text.PlainText
-                        color: "#00E5FF"
-                        font.pixelSize: 12
-                        font.bold: true
+                        objectName: "boxLargeButton"
+                        text: "Büyük Kutu (780x580)"
+                        onClicked: ScalingBridge.setContainerSize(780, 580)
                     }
                 }
             }
         }
 
-        // Scrollable widget metrics grid
-        ScrollView {
+        // Scrollable fluid widget cards
+        Flickable {
+            id: cardsFlick
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
+            contentWidth: width
+            contentHeight: cardsGrid.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
 
             GridLayout {
-                width: root.width - (ScalingBridge.isCompact ? 32 : 40)
-                columns: root.width < 740 ? 1 : 2
-                columnSpacing: 12
-                rowSpacing: 12
+                id: cardsGrid
+                width: cardsFlick.width
+                columns: root.width < 560 ? 1 : 2
+                columnSpacing: ScalingBridge.itemSpacing
+                rowSpacing: ScalingBridge.itemSpacing
 
                 Repeater {
                     model: root.widgetCards
@@ -219,17 +205,17 @@ ApplicationWindow {
                     Rectangle {
                         required property var modelData
                         Layout.fillWidth: true
-                        implicitHeight: cardCol.implicitHeight + 22
+                        implicitHeight: cardCol.implicitHeight + modelData.cardPadding * 2
                         radius: 12
                         color: "#0A1030"
                         border.width: 1
-                        border.color: modelData.isCompact ? "#2979FF" : "#1F3370"
+                        border.color: modelData.needsScroll ? "#7C4DFF" : "#2979FF"
 
                         ColumnLayout {
                             id: cardCol
                             anchors.fill: parent
-                            anchors.margins: 12
-                            spacing: 6
+                            anchors.margins: modelData.cardPadding
+                            spacing: Math.max(4, modelData.itemSpacing - 2)
 
                             RowLayout {
                                 Layout.fillWidth: true
@@ -237,40 +223,39 @@ ApplicationWindow {
                                     text: modelData.title
                                     textFormat: Text.PlainText
                                     color: "#FFFFFF"
-                                    font.pixelSize: ScalingBridge.headerFontSize
+                                    font.pixelSize: modelData.headerFontSize
                                     font.bold: true
+                                    elide: Text.ElideRight
                                     Layout.fillWidth: true
                                 }
                                 Text {
-                                    text: modelData.effectiveProfile.toUpperCase()
+                                    text: modelData.effectiveScale.toFixed(2) + "x"
                                     textFormat: Text.PlainText
                                     color: "#00E5FF"
-                                    font.pixelSize: 11
+                                    font.pixelSize: modelData.bodyFontSize
                                     font.bold: true
                                 }
                             }
 
                             Text {
-                                text: "Tercih Edilen: " + modelData.preferredWidth + " x " + modelData.preferredHeight + " px"
+                                text: "Konteyner: " + modelData.availableWidth + "x" + modelData.availableHeight
+                                      + "  •  İç Alan: " + modelData.contentWidth + "x" + modelData.contentHeight
                                 textFormat: Text.PlainText
                                 color: "#E6F1FF"
-                                font.pixelSize: ScalingBridge.bodyFontSize
+                                font.pixelSize: modelData.bodyFontSize
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
                             }
 
                             Text {
-                                text: "Minimum: " + modelData.minWidth + " x " + modelData.minHeight + " px  •  Maksimum: "
-                                      + modelData.maxWidth + " x " + modelData.maxHeight + " px"
+                                text: "Boşluk: " + modelData.cardPadding + "px / " + modelData.itemSpacing
+                                      + "px  •  Yazı: " + modelData.headerFontSize + "/" + modelData.bodyFontSize
+                                      + "px  •  İkon: " + modelData.iconSize + "px  •  Sütun: " + modelData.layoutColumns
                                 textFormat: Text.PlainText
                                 color: "#B8D8FF"
-                                font.pixelSize: ScalingBridge.bodyFontSize
-                            }
-
-                            Text {
-                                text: "İç Boşluk: " + modelData.cardPadding + "px  •  Aralık: " + modelData.itemSpacing
-                                      + "px  •  Yazı: " + modelData.headerFontSize + "/" + modelData.bodyFontSize + "px"
-                                textFormat: Text.PlainText
-                                color: "#9BB8E8"
-                                font.pixelSize: ScalingBridge.bodyFontSize
+                                font.pixelSize: modelData.bodyFontSize
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
                             }
                         }
                     }

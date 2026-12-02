@@ -13,11 +13,11 @@ class WidgetScalingCoreTest : public QObject {
     Q_OBJECT
 
 private slots:
-    void simulation1366x768EnforcesCompactBounds()
+    void proportionalScalingAcrossContainerSizes()
     {
         ScalingConfig cfg;
-        cfg.profile = ScalingProfile::Auto;
-        cfg.panelReservePx = 64;
+        cfg.autoFit = true;
+        cfg.userScaleMultiplier = 1.0;
 
         const QStringList widgets = {
             QStringLiteral("todo"),
@@ -27,54 +27,49 @@ private slots:
         };
 
         for (const QString &w : widgets) {
-            const WidgetMetrics m = computeWidgetMetrics(w, 1366, 768, cfg);
-            QVERIFY(m.isCompact);
-            QCOMPARE(m.effectiveProfile, ScalingProfile::Compact);
-            QVERIFY(m.maxWidth <= 1366 - 24);
-            QVERIFY(m.maxHeight <= 768 - 64 - 24);
-            QVERIFY(m.minWidth <= m.preferredWidth);
-            QVERIFY(m.preferredWidth <= m.maxWidth);
-            QVERIFY(m.minHeight <= m.preferredHeight);
-            QVERIFY(m.preferredHeight <= m.maxHeight);
-            QCOMPARE(m.cardPadding, 8);
-            QCOMPARE(m.itemSpacing, 6);
-        }
+            const WidgetMetrics small = computeDynamicMetrics(w, 280, 220, cfg);
+            const WidgetMetrics medium = computeDynamicMetrics(w, 520, 420, cfg);
+            const WidgetMetrics large = computeDynamicMetrics(w, 820, 640, cfg);
 
-        // Even on an ultra-small screen (800x600), bounds must never overflow
-        const WidgetMetrics tiny = computeWidgetMetrics(QStringLiteral("notes"), 800, 600, cfg);
-        QVERIFY(tiny.preferredWidth <= tiny.maxWidth);
-        QVERIFY(tiny.preferredHeight <= tiny.maxHeight);
-        QVERIFY(tiny.maxWidth <= 800 - 24);
-        QVERIFY(tiny.maxHeight <= 600 - 64 - 24);
+            // Strict monotonic proportional scaling as container grows
+            QVERIFY(small.effectiveScale < medium.effectiveScale);
+            QVERIFY(medium.effectiveScale < large.effectiveScale);
+            QVERIFY(small.headerFontSize <= medium.headerFontSize);
+            QVERIFY(medium.headerFontSize <= large.headerFontSize);
+            QVERIFY(small.cardPadding <= medium.cardPadding);
+            QVERIFY(medium.cardPadding <= large.cardPadding);
+            QVERIFY(small.iconSize <= medium.iconSize);
+            QVERIFY(medium.iconSize <= large.iconSize);
+
+            // Inner content box never overflows its own container
+            QVERIFY(small.contentWidth + 2 * small.cardPadding == small.availableWidth);
+            QVERIFY(small.contentHeight + 2 * small.cardPadding == small.availableHeight);
+            QVERIFY(medium.contentWidth + 2 * medium.cardPadding == medium.availableWidth);
+            QVERIFY(large.contentWidth + 2 * large.cardPadding == large.availableWidth);
+
+            // Small container enables scroll adaptation and collapses columns
+            QVERIFY(small.needsScroll);
+            QCOMPARE(small.layoutColumns, 1);
+            QVERIFY(!large.needsScroll);
+        }
     }
 
-    void profileSwitchingAutoCompactStandard()
+    void manualScaleMultiplierAndAutoFitToggle()
     {
         ScalingConfig cfg;
+        cfg.autoFit = false;
+        cfg.userScaleMultiplier = 1.25;
 
-        // 1920x1080 with auto -> standard
-        cfg.profile = ScalingProfile::Auto;
-        const auto mAuto1080 = computeWidgetMetrics(QStringLiteral("todo"), 1920, 1080, cfg);
-        QVERIFY(!mAuto1080.isCompact);
-        QCOMPARE(mAuto1080.effectiveProfile, ScalingProfile::Standard);
-        QCOMPARE(mAuto1080.preferredWidth, 620);
-        QCOMPARE(mAuto1080.preferredHeight, 480);
+        const auto mSmall = computeDynamicMetrics(QStringLiteral("todo"), 300, 240, cfg);
+        const auto mLarge = computeDynamicMetrics(QStringLiteral("todo"), 800, 620, cfg);
+        QCOMPARE(mSmall.effectiveScale, 1.25);
+        QCOMPARE(mLarge.effectiveScale, 1.25);
 
-        // 1920x1080 with forced compact -> compact
-        cfg.profile = ScalingProfile::Compact;
-        const auto mCompact1080 = computeWidgetMetrics(QStringLiteral("todo"), 1920, 1080, cfg);
-        QVERIFY(mCompact1080.isCompact);
-        QCOMPARE(mCompact1080.effectiveProfile, ScalingProfile::Compact);
-        QCOMPARE(mCompact1080.preferredWidth, 440);
-        QCOMPARE(mCompact1080.preferredHeight, 340);
-
-        // 1366x768 with forced standard -> standard metrics still clamped inside 1366x768 bounds
-        cfg.profile = ScalingProfile::Standard;
-        const auto mStd768 = computeWidgetMetrics(QStringLiteral("todo"), 1366, 768, cfg);
-        QVERIFY(!mStd768.isCompact);
-        QCOMPARE(mStd768.effectiveProfile, ScalingProfile::Standard);
-        QVERIFY(mStd768.preferredWidth <= mStd768.maxWidth);
-        QVERIFY(mStd768.preferredHeight <= mStd768.maxHeight);
+        // With autoFit enabled, user multiplier scales proportionally with container
+        cfg.autoFit = true;
+        cfg.userScaleMultiplier = 0.85;
+        const auto mAuto = computeDynamicMetrics(QStringLiteral("todo"), 560, 440, cfg);
+        QCOMPARE(mAuto.effectiveScale, 0.85);
     }
 
     void atomicQSaveFilePersistence()
@@ -84,17 +79,17 @@ private slots:
 
         {
             WidgetScalingController ctrl(dir.path());
-            ctrl.setSimulatedScreenSize(1366, 768);
-            QVERIFY(ctrl.setProfile(QStringLiteral("compact")));
-            QVERIFY(ctrl.setPanelReservePx(48));
+            ctrl.setContainerSize(320, 240);
+            QVERIFY(ctrl.setAutoFit(false));
+            QVERIFY(ctrl.setUserScaleMultiplier(1.20));
             QVERIFY(QFileInfo::exists(ctrl.configFilePath()));
             QCOMPARE(QDir(dir.path()).entryList(QDir::Files), QStringList{QStringLiteral("widget-scaling.json")});
         }
 
         WidgetScalingController reloaded(dir.path());
-        QCOMPARE(reloaded.profile(), QStringLiteral("compact"));
-        QCOMPARE(reloaded.panelReservePx(), 48);
-        QVERIFY(reloaded.isCompact());
+        QCOMPARE(reloaded.autoFit(), false);
+        QCOMPARE(reloaded.userScaleMultiplier(), 1.20);
+        QCOMPARE(reloaded.effectiveScale(), 1.20);
     }
 };
 

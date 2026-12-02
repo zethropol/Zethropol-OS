@@ -1,150 +1,115 @@
 #include "WidgetScalingTypes.h"
 
+#include <QtMath>
 #include <algorithm>
 
 namespace zethropol::scaling {
 
 namespace {
 
-struct PresetDims {
-    int stdMinW;
-    int stdMinH;
-    int stdPrefW;
-    int stdPrefH;
-    int cmpMinW;
-    int cmpMinH;
-    int cmpPrefW;
-    int cmpPrefH;
+struct ReferenceBox {
+    int baseW;
+    int baseH;
+    int minW;
+    int minH;
 };
 
-PresetDims presetForWidget(const QString &widgetId)
+ReferenceBox referenceForWidget(const QString &widgetId)
 {
     const QString id = widgetId.trimmed().toLower();
     if (id == QStringLiteral("todo") || id == QStringLiteral("zethropol-todo")) {
-        return {460, 360, 620, 480, 340, 260, 440, 340};
+        return {560, 440, 260, 220};
     }
     if (id == QStringLiteral("notes") || id == QStringLiteral("zethropol-notes-widget")) {
-        return {460, 360, 640, 460, 360, 260, 460, 340};
+        return {580, 440, 280, 220};
     }
     if (id == QStringLiteral("quick-launch") || id == QStringLiteral("zethropol-quick-launch-widget")) {
-        return {420, 340, 560, 460, 320, 250, 420, 320};
+        return {520, 420, 240, 200};
     }
     if (id == QStringLiteral("quick-access") || id == QStringLiteral("zethropol-quick-access-widget")) {
-        return {460, 360, 620, 480, 340, 260, 440, 340};
+        return {560, 440, 260, 220};
     }
-    return {400, 320, 560, 440, 320, 240, 420, 320};
+    return {540, 420, 240, 200};
 }
 
 } // namespace
-
-QString profileToString(ScalingProfile profile)
-{
-    switch (profile) {
-    case ScalingProfile::Auto:
-        return QStringLiteral("auto");
-    case ScalingProfile::Compact:
-        return QStringLiteral("compact");
-    case ScalingProfile::Standard:
-        return QStringLiteral("standard");
-    }
-    return QStringLiteral("auto");
-}
-
-ScalingProfile profileFromString(const QString &value)
-{
-    const QString v = value.trimmed().toLower();
-    if (v == QStringLiteral("compact") || v == QStringLiteral("768p") || v == QStringLiteral("small")) {
-        return ScalingProfile::Compact;
-    }
-    if (v == QStringLiteral("standard") || v == QStringLiteral("normal") || v == QStringLiteral("1080p")) {
-        return ScalingProfile::Standard;
-    }
-    return ScalingProfile::Auto;
-}
 
 QJsonObject ScalingConfig::toJson() const
 {
     return QJsonObject{
         {QStringLiteral("schemaVersion"), schemaVersion},
-        {QStringLiteral("profile"), profileToString(profile)},
-        {QStringLiteral("panelReservePx"), panelReservePx},
-        {QStringLiteral("compactWidthThreshold"), compactWidthThreshold},
-        {QStringLiteral("compactHeightThreshold"), compactHeightThreshold}
+        {QStringLiteral("autoFit"), autoFit},
+        {QStringLiteral("userScaleMultiplier"), userScaleMultiplier},
+        {QStringLiteral("minScale"), minScale},
+        {QStringLiteral("maxScale"), maxScale}
     };
 }
 
 ScalingConfig ScalingConfig::fromJson(const QJsonObject &obj)
 {
     ScalingConfig c;
-    c.schemaVersion = obj.value(QStringLiteral("schemaVersion")).toInt(1);
-    c.profile = profileFromString(obj.value(QStringLiteral("profile")).toString(QStringLiteral("auto")));
-    c.panelReservePx = std::clamp(obj.value(QStringLiteral("panelReservePx")).toInt(64), 0, 200);
-    c.compactWidthThreshold = std::clamp(obj.value(QStringLiteral("compactWidthThreshold")).toInt(1366), 800, 2560);
-    c.compactHeightThreshold = std::clamp(obj.value(QStringLiteral("compactHeightThreshold")).toInt(768), 600, 1440);
+    c.schemaVersion = obj.value(QStringLiteral("schemaVersion")).toInt(2);
+    c.autoFit = obj.value(QStringLiteral("autoFit")).toBool(true);
+    c.userScaleMultiplier = std::clamp(obj.value(QStringLiteral("userScaleMultiplier")).toDouble(1.0), 0.70, 1.50);
+    c.minScale = std::clamp(obj.value(QStringLiteral("minScale")).toDouble(0.65), 0.50, 0.95);
+    c.maxScale = std::clamp(obj.value(QStringLiteral("maxScale")).toDouble(1.45), 1.05, 2.00);
     return c;
 }
 
-ScalingProfile resolveEffectiveProfile(ScalingProfile requested,
-                                       int screenWidth,
-                                       int screenHeight,
-                                       int compactWidthThreshold,
-                                       int compactHeightThreshold)
+WidgetMetrics computeDynamicMetrics(const QString &widgetId,
+                                    int availableWidth,
+                                    int availableHeight,
+                                    const ScalingConfig &config)
 {
-    if (requested == ScalingProfile::Compact) {
-        return ScalingProfile::Compact;
-    }
-    if (requested == ScalingProfile::Standard) {
-        return ScalingProfile::Standard;
-    }
-    if (screenWidth <= compactWidthThreshold || screenHeight <= compactHeightThreshold) {
-        return ScalingProfile::Compact;
-    }
-    return ScalingProfile::Standard;
-}
+    const ReferenceBox ref = referenceForWidget(widgetId);
+    const int safeW = std::max(160, availableWidth);
+    const int safeH = std::max(140, availableHeight);
 
-WidgetMetrics computeWidgetMetrics(const QString &widgetId,
-                                   int screenWidth,
-                                   int screenHeight,
-                                   const ScalingConfig &config)
-{
-    const int safeW = std::max(320, screenWidth);
-    const int safeH = std::max(240, screenHeight);
-    const int edgeMargin = 24;
-    const int usableMaxW = std::max(280, safeW - edgeMargin);
-    const int usableMaxH = std::max(200, safeH - std::clamp(config.panelReservePx, 0, 200) - edgeMargin);
+    const double clampedUserMult = std::clamp(config.userScaleMultiplier, 0.70, 1.50);
+    const double minS = std::clamp(config.minScale, 0.50, 0.95);
+    const double maxS = std::clamp(config.maxScale, 1.05, 2.00);
 
-    const ScalingProfile eff = resolveEffectiveProfile(
-        config.profile, safeW, safeH, config.compactWidthThreshold, config.compactHeightThreshold);
-    const bool compact = (eff == ScalingProfile::Compact);
-    const PresetDims p = presetForWidget(widgetId);
+    const double widthRatio = static_cast<double>(safeW) / static_cast<double>(ref.baseW);
+    const double heightRatio = static_cast<double>(safeH) / static_cast<double>(ref.baseH);
+    const double containerRatio = std::min(widthRatio, heightRatio);
+
+    const double rawScale = config.autoFit ? (containerRatio * clampedUserMult) : clampedUserMult;
+    const double scale = std::clamp(rawScale, minS, maxS);
 
     WidgetMetrics m;
     m.widgetId = widgetId.trimmed().isEmpty() ? QStringLiteral("generic") : widgetId.trimmed().toLower();
-    m.requestedProfile = config.profile;
-    m.effectiveProfile = eff;
-    m.isCompact = compact;
-    m.screenWidth = safeW;
-    m.screenHeight = safeH;
-    m.scaleFactor = compact ? 0.84 : 1.0;
+    m.autoFit = config.autoFit;
+    m.userScaleMultiplier = clampedUserMult;
+    m.availableWidth = safeW;
+    m.availableHeight = safeH;
+    m.baseWidth = ref.baseW;
+    m.baseHeight = ref.baseH;
+    m.minWidth = std::min(ref.minW, safeW);
+    m.minHeight = std::min(ref.minH, safeH);
+    m.effectiveScale = std::round(scale * 1000.0) / 1000.0;
 
-    m.maxWidth = usableMaxW;
-    m.maxHeight = usableMaxH;
+    m.cardPadding = std::clamp(qRound(14.0 * scale), 5, 22);
+    m.itemSpacing = std::clamp(qRound(10.0 * scale), 4, 16);
+    m.headerFontSize = std::clamp(qRound(16.0 * scale), 11, 24);
+    m.bodyFontSize = std::clamp(qRound(12.0 * scale), 9, 18);
+    m.iconSize = std::clamp(qRound(34.0 * scale), 22, 48);
+    m.buttonHeight = std::clamp(qRound(32.0 * scale), 24, 44);
 
-    const int rawMinW = compact ? p.cmpMinW : p.stdMinW;
-    const int rawMinH = compact ? p.cmpMinH : p.stdMinH;
-    const int rawPrefW = compact ? p.cmpPrefW : p.stdPrefW;
-    const int rawPrefH = compact ? p.cmpPrefH : p.stdPrefH;
+    // Guarantee inner content box never exceeds container bounds
+    m.contentWidth = std::max(1, safeW - 2 * m.cardPadding);
+    m.contentHeight = std::max(1, safeH - 2 * m.cardPadding);
 
-    m.minWidth = std::min(rawMinW, m.maxWidth);
-    m.minHeight = std::min(rawMinH, m.maxHeight);
-    m.preferredWidth = std::clamp(rawPrefW, m.minWidth, m.maxWidth);
-    m.preferredHeight = std::clamp(rawPrefH, m.minHeight, m.maxHeight);
+    const int singleColThreshold = qRound(ref.baseW * 0.68);
+    const int tripleColThreshold = qRound(ref.baseW * 1.45);
+    if (safeW < singleColThreshold) {
+        m.layoutColumns = 1;
+    } else if (safeW >= tripleColThreshold) {
+        m.layoutColumns = 3;
+    } else {
+        m.layoutColumns = 2;
+    }
 
-    m.cardPadding = compact ? 8 : 14;
-    m.itemSpacing = compact ? 6 : 10;
-    m.headerFontSize = compact ? 14 : 16;
-    m.bodyFontSize = compact ? 11 : 12;
-    m.gridColumns = (compact && m.preferredWidth < 460) ? 1 : 2;
+    m.needsScroll = (safeW < qRound(ref.baseW * 0.80)) || (safeH < qRound(ref.baseH * 0.80));
     return m;
 }
 
@@ -152,23 +117,25 @@ QVariantMap WidgetMetrics::toVariantMap() const
 {
     return QVariantMap{
         {QStringLiteral("widgetId"), widgetId},
-        {QStringLiteral("requestedProfile"), profileToString(requestedProfile)},
-        {QStringLiteral("effectiveProfile"), profileToString(effectiveProfile)},
-        {QStringLiteral("isCompact"), isCompact},
-        {QStringLiteral("screenWidth"), screenWidth},
-        {QStringLiteral("screenHeight"), screenHeight},
-        {QStringLiteral("scaleFactor"), scaleFactor},
+        {QStringLiteral("autoFit"), autoFit},
+        {QStringLiteral("userScaleMultiplier"), userScaleMultiplier},
+        {QStringLiteral("availableWidth"), availableWidth},
+        {QStringLiteral("availableHeight"), availableHeight},
+        {QStringLiteral("baseWidth"), baseWidth},
+        {QStringLiteral("baseHeight"), baseHeight},
         {QStringLiteral("minWidth"), minWidth},
         {QStringLiteral("minHeight"), minHeight},
-        {QStringLiteral("preferredWidth"), preferredWidth},
-        {QStringLiteral("preferredHeight"), preferredHeight},
-        {QStringLiteral("maxWidth"), maxWidth},
-        {QStringLiteral("maxHeight"), maxHeight},
+        {QStringLiteral("effectiveScale"), effectiveScale},
         {QStringLiteral("cardPadding"), cardPadding},
         {QStringLiteral("itemSpacing"), itemSpacing},
         {QStringLiteral("headerFontSize"), headerFontSize},
         {QStringLiteral("bodyFontSize"), bodyFontSize},
-        {QStringLiteral("gridColumns"), gridColumns}
+        {QStringLiteral("iconSize"), iconSize},
+        {QStringLiteral("buttonHeight"), buttonHeight},
+        {QStringLiteral("contentWidth"), contentWidth},
+        {QStringLiteral("contentHeight"), contentHeight},
+        {QStringLiteral("layoutColumns"), layoutColumns},
+        {QStringLiteral("needsScroll"), needsScroll}
     };
 }
 

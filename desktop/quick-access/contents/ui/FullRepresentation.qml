@@ -8,12 +8,16 @@ Item {
     required property var accessModel
     property bool isDesktopCard: true
     property real surfaceOpacity: 0.92
-    property string scalingProfile: "auto"
+    property bool autoFitScale: true
+    property real scaleFactor: 1.0
 
     WidgetScalingHelper {
         id: scaling
         widgetId: "quick-access"
-        profile: fullRoot.scalingProfile
+        availableWidth: fullRoot.width
+        availableHeight: fullRoot.height
+        autoFit: fullRoot.autoFitScale
+        userScaleMultiplier: fullRoot.scaleFactor
     }
 
     property string pendingRemoveId: ""
@@ -26,8 +30,6 @@ Item {
     Layout.minimumHeight: scaling.minHeight
     Layout.preferredWidth: scaling.preferredWidth
     Layout.preferredHeight: scaling.preferredHeight
-    Layout.maximumWidth: scaling.maxWidth
-    Layout.maximumHeight: scaling.maxHeight
 
     function requestRemoveItem(itemId, itemName) {
         pendingRemoveId = itemId

@@ -42,10 +42,17 @@ PlasmoidItem {
         ? root.desktopOpacityFactor
         : root.popupOpacityFactor
 
-    readonly property string activeScalingProfile: {
-        if (!Plasmoid.configuration || Plasmoid.configuration.scalingProfile === undefined)
-            return "auto"
-        return String(Plasmoid.configuration.scalingProfile || "auto")
+    readonly property bool activeAutoFitScale: {
+        if (!Plasmoid.configuration || Plasmoid.configuration.autoFitScale === undefined)
+            return true
+        return Boolean(Plasmoid.configuration.autoFitScale)
+    }
+
+    readonly property real activeScaleFactor: {
+        if (!Plasmoid.configuration || Plasmoid.configuration.scaleMultiplierPercent === undefined)
+            return 1.0
+        const v = Number(Plasmoid.configuration.scaleMultiplierPercent)
+        return Number.isFinite(v) ? Math.max(0.70, Math.min(1.50, v / 100.0)) : 1.0
     }
 
     readonly property alias notesModelRef: notesSource
@@ -66,6 +73,7 @@ PlasmoidItem {
         notesModel: root.notesModelRef
         isDesktopCard: !root.isPanelFormFactor
         surfaceOpacity: root.activeSurfaceOpacity
-        scalingProfile: root.activeScalingProfile
+        autoFitScale: root.activeAutoFitScale
+        scaleFactor: root.activeScaleFactor
     }
 }

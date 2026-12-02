@@ -6,18 +6,12 @@
 
 namespace zethropol::scaling {
 
-enum class ScalingProfile {
-    Auto,
-    Compact,
-    Standard
-};
-
 struct ScalingConfig {
-    int schemaVersion = 1;
-    ScalingProfile profile = ScalingProfile::Auto;
-    int panelReservePx = 64;
-    int compactWidthThreshold = 1366;
-    int compactHeightThreshold = 768;
+    int schemaVersion = 2;
+    bool autoFit = true;
+    double userScaleMultiplier = 1.0;
+    double minScale = 0.65;
+    double maxScale = 1.45;
 
     QJsonObject toJson() const;
     static ScalingConfig fromJson(const QJsonObject &obj);
@@ -25,40 +19,33 @@ struct ScalingConfig {
 
 struct WidgetMetrics {
     QString widgetId;
-    ScalingProfile requestedProfile = ScalingProfile::Auto;
-    ScalingProfile effectiveProfile = ScalingProfile::Standard;
-    bool isCompact = false;
-    int screenWidth = 1920;
-    int screenHeight = 1080;
-    double scaleFactor = 1.0;
-    int minWidth = 460;
-    int minHeight = 360;
-    int preferredWidth = 620;
-    int preferredHeight = 480;
-    int maxWidth = 1896;
-    int maxHeight = 992;
+    bool autoFit = true;
+    double userScaleMultiplier = 1.0;
+    int availableWidth = 560;
+    int availableHeight = 440;
+    int baseWidth = 560;
+    int baseHeight = 440;
+    int minWidth = 260;
+    int minHeight = 220;
+    double effectiveScale = 1.0;
     int cardPadding = 14;
     int itemSpacing = 10;
     int headerFontSize = 16;
     int bodyFontSize = 12;
-    int gridColumns = 2;
+    int iconSize = 34;
+    int buttonHeight = 32;
+    int contentWidth = 532;
+    int contentHeight = 412;
+    int layoutColumns = 2;
+    bool needsScroll = false;
 
     QVariantMap toVariantMap() const;
     QJsonObject toJson() const;
 };
 
-QString profileToString(ScalingProfile profile);
-ScalingProfile profileFromString(const QString &value);
-
-ScalingProfile resolveEffectiveProfile(ScalingProfile requested,
-                                       int screenWidth,
-                                       int screenHeight,
-                                       int compactWidthThreshold = 1366,
-                                       int compactHeightThreshold = 768);
-
-WidgetMetrics computeWidgetMetrics(const QString &widgetId,
-                                   int screenWidth,
-                                   int screenHeight,
-                                   const ScalingConfig &config);
+WidgetMetrics computeDynamicMetrics(const QString &widgetId,
+                                    int availableWidth,
+                                    int availableHeight,
+                                    const ScalingConfig &config);
 
 } // namespace zethropol::scaling
