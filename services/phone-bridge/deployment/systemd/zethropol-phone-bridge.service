@@ -1,0 +1,15 @@
+[Unit]
+Description=Zethropol OS Phone Bridge Passive Notification Relay (Samsung A04S)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/zethropol-phone-cli --daemon --interval-sec 30
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target

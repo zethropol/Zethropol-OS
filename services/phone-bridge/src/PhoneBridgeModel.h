@@ -1,0 +1,97 @@
+#pragma once
+
+#include "PhoneRelayEngine.h"
+
+#include <QObject>
+#include <QString>
+#include <QVariantList>
+#include <memory>
+
+namespace zethropol::phonebridge {
+
+class PhoneBridgeModel : public QObject {
+    Q_OBJECT
+
+    Q_PROPERTY(QString deviceName READ deviceName NOTIFY stateChanged)
+    Q_PROPERTY(QString sourceHost READ sourceHost NOTIFY stateChanged)
+    Q_PROPERTY(QString tailscaleEndpoint READ tailscaleEndpoint NOTIFY stateChanged)
+    Q_PROPERTY(QString localLanEndpoint READ localLanEndpoint NOTIFY stateChanged)
+    Q_PROPERTY(QString kdeConnectDeviceId READ kdeConnectDeviceId NOTIFY stateChanged)
+    Q_PROPERTY(QString preferredTransport READ preferredTransport NOTIFY stateChanged)
+    Q_PROPERTY(bool paired READ paired NOTIFY stateChanged)
+    Q_PROPERTY(bool passiveOnly READ passiveOnly NOTIFY stateChanged)
+    Q_PROPERTY(QString pairingCode READ pairingCode NOTIFY stateChanged)
+    Q_PROPERTY(QString lastSeenText READ lastSeenText NOTIFY stateChanged)
+    Q_PROPERTY(QString statusBanner READ statusBanner NOTIFY stateChanged)
+    Q_PROPERTY(bool relayReachable READ relayReachable NOTIFY stateChanged)
+    Q_PROPERTY(int queuedCount READ queuedCount NOTIFY stateChanged)
+    Q_PROPERTY(int deliveredCount READ deliveredCount NOTIFY stateChanged)
+    Q_PROPERTY(int filteredCount READ filteredCount NOTIFY stateChanged)
+    Q_PROPERTY(bool allowSystemEvents READ allowSystemEvents NOTIFY stateChanged)
+    Q_PROPERTY(bool allowServiceAlerts READ allowServiceAlerts NOTIFY stateChanged)
+    Q_PROPERTY(bool allowTaskComplete READ allowTaskComplete NOTIFY stateChanged)
+    Q_PROPERTY(bool allowRemoteHandoff READ allowRemoteHandoff NOTIFY stateChanged)
+    Q_PROPERTY(QString minimumSeverity READ minimumSeverity NOTIFY stateChanged)
+    Q_PROPERTY(QStringList remoteControlHosts READ remoteControlHosts NOTIFY stateChanged)
+
+public:
+    explicit PhoneBridgeModel(const QString &dataDir = QString(),
+                              std::shared_ptr<IRelayTransport> transport = nullptr,
+                              QObject *parent = nullptr);
+
+    QString deviceName() const { return m_engine.device().displayName; }
+    QString sourceHost() const { return m_engine.device().sourceHost; }
+    QString tailscaleEndpoint() const { return m_engine.device().tailscaleEndpoint; }
+    QString localLanEndpoint() const { return m_engine.device().localLanEndpoint; }
+    QString kdeConnectDeviceId() const { return m_engine.device().kdeConnectDeviceId; }
+    QString preferredTransport() const { return transportToString(m_engine.device().preferredTransport); }
+    bool paired() const { return m_engine.device().paired; }
+    bool passiveOnly() const { return m_engine.device().passiveOnly; }
+    QString pairingCode() const { return m_engine.device().pairingCode; }
+    QString lastSeenText() const;
+    QString statusBanner() const { return m_statusBanner; }
+    bool relayReachable() const { return m_relayReachable; }
+    int queuedCount() const { return m_engine.queuedCount(); }
+    int deliveredCount() const { return m_engine.deliveredCount(); }
+    int filteredCount() const { return m_engine.filteredCount(); }
+    bool allowSystemEvents() const { return m_engine.filterPolicy().allowSystemEvents; }
+    bool allowServiceAlerts() const { return m_engine.filterPolicy().allowServiceAlerts; }
+    bool allowTaskComplete() const { return m_engine.filterPolicy().allowTaskComplete; }
+    bool allowRemoteHandoff() const { return m_engine.filterPolicy().allowRemoteHandoff; }
+    QString minimumSeverity() const { return severityToString(m_engine.filterPolicy().minimumSeverity); }
+    QStringList remoteControlHosts() const { return m_engine.device().remoteControlHosts; }
+
+    Q_INVOKABLE QVariantList recentEvents() const;
+    Q_INVOKABLE QVariantList queuedEvents() const;
+
+    Q_INVOKABLE bool pairDevice(const QString &tailscaleEndpoint,
+                                const QString &localLanEndpoint,
+                                const QString &kdeConnectId);
+    Q_INVOKABLE bool unpairDevice();
+    Q_INVOKABLE bool saveTransportConfig(const QString &tailscaleEndpoint,
+                                         const QString &localLanEndpoint,
+                                         const QString &transportMode);
+    Q_INVOKABLE bool updateFilters(bool systemEvents,
+                                   bool serviceAlerts,
+                                   bool taskComplete,
+                                   bool remoteHandoff,
+                                   const QString &minSeverity);
+    Q_INVOKABLE bool sendTestNotification(const QString &title,
+                                          const QString &body,
+                                          const QString &category,
+                                          const QString &severity);
+    Q_INVOKABLE bool runRelayTest();
+    Q_INVOKABLE int flushQueue();
+
+    PhoneRelayEngine &engine() { return m_engine; }
+
+signals:
+    void stateChanged();
+
+private:
+    PhoneRelayEngine m_engine;
+    QString m_statusBanner;
+    bool m_relayReachable = false;
+};
+
+} // namespace zethropol::phonebridge

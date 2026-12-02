@@ -1,0 +1,23 @@
+# Zethropol Phone Bridge — Örnek Yapılandırma
+# Varsayılan atomik durum/kuyruk kaydı: ~/.local/share/zethropol-phone-bridge/state.json
+# Kullanım modeli: dev-pc <-> Samsung A04S (SM-A047F/DS) pasif bildirim + uzaktan erişim aracı katmanı
+# Tam uzak masaüstü kontrolü: Lenovo G50-80 / ASUS D515DA (Tailscale + RustDesk)
+
+[device]
+device_id=sm-a047f-ds
+display_name=Samsung A04S (SM-A047F/DS)
+source_host=dev-pc
+tailscale_endpoint=100.64.0.47:17160
+local_lan_endpoint=192.168.1.47:1716
+preferred_transport=auto
+passive_only=true
+
+[filter]
+allow_system_events=true
+allow_service_alerts=true
+allow_task_complete=true
+allow_remote_handoff=true
+block_desktop_control=true
+drop_noise=true
+minimum_severity=normal
+max_queue_size=200

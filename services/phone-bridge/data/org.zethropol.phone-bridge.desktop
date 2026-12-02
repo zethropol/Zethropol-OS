@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Zethropol Phone Bridge
+GenericName=Passive Phone Notification Bridge
+GenericName[tr]=Pasif Telefon Bildirim Köprüsü
+Comment=Tailscale and LAN passive notification relay for Samsung A04S (SM-A047F/DS)
+Comment[tr]=Samsung A04S (SM-A047F/DS) için Tailscale ve yerel ağ pasif bildirim köprüsü
+Exec=zethropol-phone-bridge
+Icon=zethropol-phone-bridge
+Terminal=false
+Type=Application
+Categories=System;Network;Utility;Qt;
+Keywords=phone;bridge;samsung;a04s;tailscale;kdeconnect;notification;relay;zethropol;
+StartupWMClass=zethropol-phone-bridge
