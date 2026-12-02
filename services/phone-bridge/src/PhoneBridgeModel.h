@@ -17,6 +17,7 @@ class PhoneBridgeModel : public QObject {
     Q_PROPERTY(QString tailscaleEndpoint READ tailscaleEndpoint NOTIFY stateChanged)
     Q_PROPERTY(QString localLanEndpoint READ localLanEndpoint NOTIFY stateChanged)
     Q_PROPERTY(QString kdeConnectDeviceId READ kdeConnectDeviceId NOTIFY stateChanged)
+    Q_PROPERTY(QString webhookEndpoint READ webhookEndpoint NOTIFY stateChanged)
     Q_PROPERTY(QString preferredTransport READ preferredTransport NOTIFY stateChanged)
     Q_PROPERTY(bool paired READ paired NOTIFY stateChanged)
     Q_PROPERTY(bool passiveOnly READ passiveOnly NOTIFY stateChanged)
@@ -44,6 +45,7 @@ public:
     QString tailscaleEndpoint() const { return m_engine.device().tailscaleEndpoint; }
     QString localLanEndpoint() const { return m_engine.device().localLanEndpoint; }
     QString kdeConnectDeviceId() const { return m_engine.device().kdeConnectDeviceId; }
+    QString webhookEndpoint() const { return m_engine.device().webhookEndpoint; }
     QString preferredTransport() const { return transportToString(m_engine.device().preferredTransport); }
     bool paired() const { return m_engine.device().paired; }
     bool passiveOnly() const { return m_engine.device().passiveOnly; }
@@ -70,7 +72,8 @@ public:
     Q_INVOKABLE bool unpairDevice();
     Q_INVOKABLE bool saveTransportConfig(const QString &tailscaleEndpoint,
                                          const QString &localLanEndpoint,
-                                         const QString &transportMode);
+                                         const QString &transportMode,
+                                         const QString &webhookEndpoint = QString());
     Q_INVOKABLE bool updateFilters(bool systemEvents,
                                    bool serviceAlerts,
                                    bool taskComplete,

@@ -103,15 +103,19 @@ bool PhoneBridgeModel::unpairDevice()
 
 bool PhoneBridgeModel::saveTransportConfig(const QString &tailscaleEndpoint,
                                            const QString &localLanEndpoint,
-                                           const QString &transportMode)
+                                           const QString &transportMode,
+                                           const QString &webhookEndpoint)
 {
     QString err;
-    const bool ok = m_engine.updateEndpoints(tailscaleEndpoint,
-                                             localLanEndpoint,
-                                             transportFromString(transportMode),
-                                             &err);
+    bool ok = m_engine.updateEndpoints(tailscaleEndpoint,
+                                       localLanEndpoint,
+                                       transportFromString(transportMode),
+                                       &err);
+    if (ok) {
+        ok = m_engine.updateWebhookEndpoint(webhookEndpoint, &err);
+    }
     m_statusBanner = ok
-        ? QStringLiteral("Taşıma yapılandırması atomik olarak kaydedildi.")
+        ? QStringLiteral("Taşıma ve webhook yapılandırması atomik olarak kaydedildi.")
         : QStringLiteral("Yapılandırma hatası: %1").arg(err);
     emit stateChanged();
     return ok;

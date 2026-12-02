@@ -65,6 +65,8 @@ QString transportToString(TransportKind kind)
         return QStringLiteral("tailscale");
     case TransportKind::LocalKdeConnect:
         return QStringLiteral("kdeconnect-lan");
+    case TransportKind::Webhook:
+        return QStringLiteral("webhook");
     case TransportKind::Auto:
         return QStringLiteral("auto");
     }
@@ -79,6 +81,9 @@ TransportKind transportFromString(const QString &value)
     }
     if (v == QStringLiteral("kdeconnect") || v == QStringLiteral("kdeconnect-lan") || v == QStringLiteral("lan")) {
         return TransportKind::LocalKdeConnect;
+    }
+    if (v == QStringLiteral("webhook") || v == QStringLiteral("http") || v == QStringLiteral("https")) {
+        return TransportKind::Webhook;
     }
     return TransportKind::Auto;
 }
@@ -250,6 +255,54 @@ EndpointValidationResult validateRelayEndpoint(const QString &endpoint)
     return res;
 }
 
+EndpointValidationResult validateWebhookEndpoint(const QString &urlStr)
+{
+    EndpointValidationResult res;
+    const QString trimmed = urlStr.trimmed();
+    if (trimmed.isEmpty()) {
+        res.reason = QStringLiteral("Webhook URL boş.");
+        return res;
+    }
+
+    const QUrl url(trimmed);
+    if (!url.isValid() || url.host().isEmpty()) {
+        res.reason = QStringLiteral("Geçersiz webhook URL biçimi.");
+        return res;
+    }
+
+    const QString scheme = url.scheme().toLower();
+    if (scheme != QStringLiteral("http") && scheme != QStringLiteral("https")) {
+        res.reason = QStringLiteral("Webhook yalnızca http:// veya https:// şemasını destekler.");
+        return res;
+    }
+
+    const QString host = url.host().toLower();
+    QHostAddress addr;
+    const bool isIp = addr.setAddress(host);
+    const bool tailscaleHost = (isIp && (isTailscaleIpv4(addr) || isTailscaleIpv6(addr))) || isTailscaleMagicDns(host);
+    const bool lanHost = isIp && isPrivateLanIpv4(addr);
+    const bool loopbackHost = (isIp && addr.isLoopback()) || host == QStringLiteral("localhost");
+
+    if (loopbackHost) {
+        res.reason = QStringLiteral("Loopback webhook adresi reddedildi.");
+        return res;
+    }
+
+    if (scheme == QStringLiteral("http") && !tailscaleHost && !lanHost) {
+        res.reason = QStringLiteral("Genel internette şifresiz http:// webhook reddedildi; https:// veya Tailscale/LAN adresi kullanın.");
+        return res;
+    }
+
+    res.valid = true;
+    res.isTailscale = tailscaleHost;
+    res.isLocalLan = lanHost;
+    res.normalizedEndpoint = url.toString(QUrl::RemoveFragment);
+    res.reason = scheme == QStringLiteral("https")
+        ? QStringLiteral("Mobil veri HTTPS webhook uç noktası doğrulandı.")
+        : QStringLiteral("Özel ağ (Tailscale/LAN) HTTP webhook uç noktası doğrulandı.");
+    return res;
+}
+
 QJsonObject DeviceProfile::toJson() const
 {
     QJsonArray hosts;
@@ -263,6 +316,7 @@ QJsonObject DeviceProfile::toJson() const
         {QStringLiteral("tailscaleEndpoint"), tailscaleEndpoint},
         {QStringLiteral("kdeConnectDeviceId"), kdeConnectDeviceId},
         {QStringLiteral("localLanEndpoint"), localLanEndpoint},
+        {QStringLiteral("webhookEndpoint"), webhookEndpoint},
         {QStringLiteral("remoteControlHosts"), hosts},
         {QStringLiteral("preferredTransport"), transportToString(preferredTransport)},
         {QStringLiteral("passiveOnly"), passiveOnly},
@@ -282,6 +336,7 @@ DeviceProfile DeviceProfile::fromJson(const QJsonObject &obj)
     if (obj.contains(QStringLiteral("tailscaleEndpoint"))) p.tailscaleEndpoint = obj.value(QStringLiteral("tailscaleEndpoint")).toString(p.tailscaleEndpoint);
     if (obj.contains(QStringLiteral("kdeConnectDeviceId"))) p.kdeConnectDeviceId = obj.value(QStringLiteral("kdeConnectDeviceId")).toString();
     if (obj.contains(QStringLiteral("localLanEndpoint"))) p.localLanEndpoint = obj.value(QStringLiteral("localLanEndpoint")).toString(p.localLanEndpoint);
+    if (obj.contains(QStringLiteral("webhookEndpoint"))) p.webhookEndpoint = obj.value(QStringLiteral("webhookEndpoint")).toString();
     if (obj.contains(QStringLiteral("remoteControlHosts")) && obj.value(QStringLiteral("remoteControlHosts")).isArray()) {
         QStringList hosts;
         for (const QJsonValue &v : obj.value(QStringLiteral("remoteControlHosts")).toArray()) {

@@ -253,6 +253,22 @@ ApplicationWindow {
                             }
                         }
 
+                        TextField {
+                            id: webhookInput
+                            objectName: "phoneBridgeWebhookInput"
+                            Layout.fillWidth: true
+                            text: PhoneBridge.webhookEndpoint
+                            placeholderText: "İsteğe bağlı mobil veri HTTP/HTTPS webhook (ör. https://ntfy.sh/zethropol-a04s)"
+                            color: "#FFFFFF"
+                            placeholderTextColor: "#7E98C8"
+                            background: Rectangle {
+                                radius: 8
+                                color: "#050818"
+                                border.width: 1
+                                border.color: webhookInput.activeFocus ? "#7C4DFF" : "#1F3370"
+                            }
+                        }
+
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 8
@@ -267,7 +283,7 @@ ApplicationWindow {
                             ZethropolButton {
                                 objectName: "phoneBridgeSaveEndpointsButton"
                                 text: "Uç Noktaları Kaydet"
-                                onClicked: PhoneBridge.saveTransportConfig(tailscaleInput.text, lanInput.text, "auto")
+                                onClicked: PhoneBridge.saveTransportConfig(tailscaleInput.text, lanInput.text, "auto", webhookInput.text)
                             }
 
                             ZethropolButton {

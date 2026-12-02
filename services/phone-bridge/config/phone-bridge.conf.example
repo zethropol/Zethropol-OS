@@ -9,6 +9,9 @@ display_name=Samsung A04S (SM-A047F/DS)
 source_host=dev-pc
 tailscale_endpoint=100.64.0.47:17160
 local_lan_endpoint=192.168.1.47:1716
+kdeconnect_device_id=
+# İsteğe bağlı mobil veri bildirim ucu (https:// veya Tailscale/LAN http://)
+webhook_endpoint=
 preferred_transport=auto
 passive_only=true
 

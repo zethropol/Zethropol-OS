@@ -38,7 +38,9 @@ int main(int argc, char *argv[])
     QCommandLineOption endpointOpt(QStringLiteral("endpoint"), QStringLiteral("Tailscale uç noktası (100.64.0.0/10, fd7a:115c:a1e0::/48 veya *.ts.net)"), QStringLiteral("addr"));
     QCommandLineOption lanEndpointOpt(QStringLiteral("lan-endpoint"), QStringLiteral("Yerel LAN / KDE Connect uç noktası"), QStringLiteral("addr"));
     QCommandLineOption kdeIdOpt(QStringLiteral("kde-id"), QStringLiteral("KDE Connect cihaz kimliği"), QStringLiteral("id"));
-    QCommandLineOption transportOpt(QStringLiteral("transport"), QStringLiteral("Taşıma tercihi: auto | tailscale | kdeconnect-lan"), QStringLiteral("mode"));
+    QCommandLineOption webhookUrlOpt(QStringLiteral("webhook-url"), QStringLiteral("İsteğe bağlı mobil veri HTTP/HTTPS webhook bildirim ucu"), QStringLiteral("url"));
+    QCommandLineOption transportOpt(QStringLiteral("transport"), QStringLiteral("Taşıma tercihi: auto | kdeconnect-lan | webhook | tailscale"), QStringLiteral("mode"));
+    QCommandLineOption isolatedOpt(QStringLiteral("isolated"), QStringLiteral("İzole/çevrimdışı test modu (dış kdeconnect-cli veya ağ çağrısı yapmaz)"));
     QCommandLineOption dataDirOpt(QStringLiteral("data-dir"), QStringLiteral("Durum/kuyruk veri dizini"), QStringLiteral("dir"));
     QCommandLineOption intervalOpt(QStringLiteral("interval-sec"), QStringLiteral("Daemon kuyruk kontrol aralığı (saniye)"), QStringLiteral("sec"), QStringLiteral("30"));
     QCommandLineOption jsonOpt(QStringLiteral("json"), QStringLiteral("JSON formatında çıktı üret"));
@@ -46,14 +48,15 @@ int main(int argc, char *argv[])
     parser.addOptions({
         statusOpt, pairOpt, testRelayOpt, sendNotifOpt, flushQueueOpt, daemonOpt,
         titleOpt, categoryOpt, severityOpt, sourceOpt, endpointOpt, lanEndpointOpt,
-        kdeIdOpt, transportOpt, dataDirOpt, intervalOpt, jsonOpt
+        kdeIdOpt, webhookUrlOpt, transportOpt, isolatedOpt, dataDirOpt, intervalOpt, jsonOpt
     });
     parser.process(app);
 
     QTextStream out(stdout);
     QTextStream err(stderr);
 
-    PhoneRelayEngine engine(parser.value(dataDirOpt));
+    auto transport = std::make_shared<SystemRelayTransport>(!parser.isSet(isolatedOpt));
+    PhoneRelayEngine engine(parser.value(dataDirOpt), transport);
 
     if (parser.isSet(transportOpt) || parser.isSet(lanEndpointOpt)) {
         QString cfgErr;
@@ -65,6 +68,14 @@ int main(int argc, char *argv[])
                                     mode,
                                     &cfgErr)) {
             err << "Hata: " << cfgErr << "\n";
+            return 1;
+        }
+    }
+
+    if (parser.isSet(webhookUrlOpt)) {
+        QString whErr;
+        if (!engine.updateWebhookEndpoint(parser.value(webhookUrlOpt), &whErr)) {
+            err << "Webhook hatası: " << whErr << "\n";
             return 1;
         }
     }
@@ -100,8 +111,10 @@ int main(int argc, char *argv[])
                        {QStringLiteral("ok"), report.ok},
                        {QStringLiteral("tailscaleEndpointValid"), report.tailscaleEndpointValid},
                        {QStringLiteral("localLanEndpointValid"), report.localLanEndpointValid},
+                       {QStringLiteral("webhookEndpointValid"), report.webhookEndpointValid},
                        {QStringLiteral("reachable"), report.reachable},
                        {QStringLiteral("selectedTransport"), transportToString(report.selectedTransport)},
+                       {QStringLiteral("resolvedKdeConnectId"), report.resolvedKdeConnectId},
                        {QStringLiteral("summary"), report.summary}
                    }).toJson(QJsonDocument::Indented);
         } else {
@@ -175,6 +188,8 @@ int main(int argc, char *argv[])
             << " | Mod: " << (dev.passiveOnly ? "Pasif Bildirim + Uzaktan Erişim Aracısı" : "Standart") << "\n"
             << "  Tailscale    : " << dev.tailscaleEndpoint << "\n"
             << "  Yerel LAN    : " << dev.localLanEndpoint << "\n"
+            << "  KDE Connect  : " << (dev.kdeConnectDeviceId.isEmpty() ? QStringLiteral("otomatik (Samsung A04S)") : dev.kdeConnectDeviceId) << "\n"
+            << "  Webhook Ucu  : " << (dev.webhookEndpoint.isEmpty() ? QStringLiteral("tanımlı değil") : dev.webhookEndpoint) << "\n"
             << "  Taşıma       : " << transportToString(dev.preferredTransport) << "\n"
             << "  Tam Kontrol  : " << dev.remoteControlHosts.join(QStringLiteral(", ")) << "\n"
             << "  Kuyruk/İletim: kuyruk=" << engine.queuedCount()

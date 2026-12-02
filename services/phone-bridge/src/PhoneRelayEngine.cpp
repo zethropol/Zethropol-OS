@@ -2,10 +2,17 @@
 
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QEventLoop>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QProcess>
 #include <QRandomGenerator>
+#include <QRegularExpression>
 #include <QStandardPaths>
-#include <QTcpSocket>
+#include <QTimer>
 #include <QUrl>
 #include <QUuid>
 
@@ -13,188 +20,423 @@ namespace zethropol::phonebridge {
 
 namespace {
 
-bool parseHostPort(const QString &endpoint, QString *hostOut, quint16 *portOut)
+QString formatPingMessage(const RelayNotification &n)
 {
-    QString candidate = endpoint.trimmed();
-    if (!candidate.contains(QStringLiteral("://"))) {
-        candidate.prepend(QStringLiteral("http://"));
+    const QString title = n.title.trimmed();
+    const QString body = n.body.trimmed();
+    if (body.isEmpty()) {
+        return title;
     }
-    const QUrl url(candidate);
-    if (!url.isValid() || url.host().isEmpty()) {
-        return false;
+    if (title.isEmpty()) {
+        return body;
     }
-    const int port = url.port(17160);
-    if (port < 1024 || port > 65535) {
-        return false;
-    }
-    if (hostOut) *hostOut = url.host();
-    if (portOut) *portOut = static_cast<quint16>(port);
-    return true;
+    return QStringLiteral("%1: %2").arg(title, body);
 }
 
-bool probeTcpEndpoint(const QString &endpoint, int timeoutMs, QString *detailOut)
+QStringList candidateDeviceKeywords(const DeviceProfile &profile)
 {
-    QString host;
-    quint16 port = 0;
-    if (!parseHostPort(endpoint, &host, &port)) {
-        if (detailOut) *detailOut = QStringLiteral("Uç nokta ayrıştırılamadı.");
-        return false;
-    }
-
-    QTcpSocket socket;
-    socket.connectToHost(host, port);
-    if (!socket.waitForConnected(timeoutMs)) {
-        if (detailOut) *detailOut = socket.errorString();
-        return false;
-    }
-    socket.disconnectFromHost();
-    if (detailOut) *detailOut = QStringLiteral("TCP bağlantısı doğrulandı (%1:%2)").arg(host).arg(port);
-    return true;
-}
-
-bool sendViaKdeConnectCli(const QString &kdeDeviceId, const RelayNotification &n, QString *detailOut)
-{
-    const QString cli = QStandardPaths::findExecutable(QStringLiteral("kdeconnect-cli"));
-    if (cli.isEmpty()) {
-        if (detailOut) *detailOut = QStringLiteral("kdeconnect-cli sistemde bulunamadı.");
-        return false;
-    }
-    if (kdeDeviceId.trimmed().isEmpty()) {
-        if (detailOut) *detailOut = QStringLiteral("KDE Connect cihaz kimliği tanımlı değil.");
-        return false;
-    }
-
-    QProcess proc;
-    const QString msg = QStringLiteral("[%1] %2: %3").arg(n.sourceService, n.title, n.body);
-    proc.start(cli, {QStringLiteral("-d"), kdeDeviceId.trimmed(), QStringLiteral("--ping-msg"), msg});
-    if (!proc.waitForFinished(3000)) {
-        proc.kill();
-        if (detailOut) *detailOut = QStringLiteral("kdeconnect-cli zaman aşımına uğradı.");
-        return false;
-    }
-    if (proc.exitStatus() != QProcess::NormalExit || proc.exitCode() != 0) {
-        if (detailOut) {
-            const QString err = QString::fromUtf8(proc.readAllStandardError()).trimmed();
-            *detailOut = err.isEmpty() ? QStringLiteral("kdeconnect-cli başarısız oldu.") : err;
+    QStringList tokens;
+    const QString disp = profile.displayName.trimmed().toLower();
+    if (!disp.isEmpty()) {
+        tokens.append(disp);
+        // Extract primary model name before '(' e.g. "samsung a04s"
+        const int parenIdx = disp.indexOf(QLatin1Char('('));
+        if (parenIdx > 0) {
+            const QString base = disp.left(parenIdx).trimmed();
+            if (!base.isEmpty()) tokens.append(base);
+            const QString inside = disp.mid(parenIdx + 1).remove(QLatin1Char(')')).trimmed();
+            if (!inside.isEmpty()) {
+                tokens.append(inside);
+                const int slashIdx = inside.indexOf(QLatin1Char('/'));
+                if (slashIdx > 0) {
+                    tokens.append(inside.left(slashIdx).trimmed());
+                }
+            }
         }
-        return false;
     }
-    if (detailOut) *detailOut = QStringLiteral("KDE Connect üzerinden iletildi.");
-    return true;
+    const QString devId = profile.deviceId.trimmed().toLower();
+    if (!devId.isEmpty()) {
+        tokens.append(devId);
+    }
+    tokens.append(QStringLiteral("a04s"));
+    tokens.append(QStringLiteral("sm-a047f"));
+    tokens.removeDuplicates();
+    return tokens;
 }
 
 } // namespace
 
-SystemRelayTransport::SystemRelayTransport(bool allowLiveNetwork)
-    : m_allowLiveNetwork(allowLiveNetwork)
+QList<KdeConnectDeviceInfo> ProcessKdeConnectExecutor::parseAvailableOutput(const QString &stdoutText)
 {
+    QList<KdeConnectDeviceInfo> devices;
+    static const QRegularExpression verboseRe(QStringLiteral("^\\s*-\\s+(.+?):\\s+([A-Za-z0-9_:-]+)\\s+\\("));
+
+    const QStringList lines = stdoutText.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    for (const QString &rawLine : lines) {
+        const QString line = rawLine.trimmed();
+        if (line.isEmpty()) {
+            continue;
+        }
+        // Format 1: verbose `kdeconnect-cli -a` -> "- Samsung A04S: abc123def456 (paired and reachable)"
+        const QRegularExpressionMatch m = verboseRe.match(line);
+        if (m.hasMatch()) {
+            KdeConnectDeviceInfo info;
+            info.name = m.captured(1).trimmed();
+            info.id = m.captured(2).trimmed();
+            if (!info.id.isEmpty()) {
+                devices.append(info);
+            }
+            continue;
+        }
+        // Format 2: `kdeconnect-cli -a --id-name-only` -> "<id> <name>"
+        const int firstSpace = line.indexOf(QLatin1Char(' '));
+        if (firstSpace > 0) {
+            const QString id = line.left(firstSpace).trimmed();
+            const QString name = line.mid(firstSpace + 1).trimmed();
+            if (!id.isEmpty() && !id.startsWith(QLatin1Char('-')) && id.compare(QStringLiteral("0"), Qt::CaseInsensitive) != 0) {
+                devices.append(KdeConnectDeviceInfo{id, name});
+            }
+        }
+    }
+    return devices;
+}
+
+bool ProcessKdeConnectExecutor::listAvailableDevices(QList<KdeConnectDeviceInfo> *outDevices, QString *errorOut) const
+{
+    if (outDevices) {
+        outDevices->clear();
+    }
+    const QString cli = QStandardPaths::findExecutable(QStringLiteral("kdeconnect-cli"));
+    if (cli.isEmpty()) {
+        if (errorOut) *errorOut = QStringLiteral("kdeconnect-cli sistemde bulunamadı.");
+        return false;
+    }
+
+    QProcess proc;
+    proc.start(cli, {QStringLiteral("-a"), QStringLiteral("--id-name-only")});
+    if (!proc.waitForFinished(4000)) {
+        proc.kill();
+        if (errorOut) *errorOut = QStringLiteral("kdeconnect-cli -a zaman aşımına uğradı.");
+        return false;
+    }
+    if (proc.exitStatus() != QProcess::NormalExit || proc.exitCode() != 0) {
+        if (errorOut) {
+            const QString stderrText = QString::fromUtf8(proc.readAllStandardError()).trimmed();
+            *errorOut = stderrText.isEmpty()
+                ? QStringLiteral("kdeconnect-cli -a başarısız oldu (kod=%1).").arg(proc.exitCode())
+                : stderrText;
+        }
+        return false;
+    }
+
+    const QString stdoutText = QString::fromUtf8(proc.readAllStandardOutput());
+    const QList<KdeConnectDeviceInfo> parsed = parseAvailableOutput(stdoutText);
+    if (outDevices) {
+        *outDevices = parsed;
+    }
+    return true;
+}
+
+KdeConnectExecResult ProcessKdeConnectExecutor::sendPingMessage(const QString &deviceId, const QString &message) const
+{
+    KdeConnectExecResult res;
+    const QString cli = QStandardPaths::findExecutable(QStringLiteral("kdeconnect-cli"));
+    if (cli.isEmpty()) {
+        res.detail = QStringLiteral("kdeconnect-cli sistemde bulunamadı.");
+        return res;
+    }
+    if (deviceId.trimmed().isEmpty()) {
+        res.detail = QStringLiteral("KDE Connect cihaz kimliği boş.");
+        return res;
+    }
+
+    QProcess proc;
+    proc.start(cli, {QStringLiteral("-d"), deviceId.trimmed(), QStringLiteral("--ping-msg"), message});
+    if (!proc.waitForFinished(5000)) {
+        proc.kill();
+        res.detail = QStringLiteral("kdeconnect-cli --ping-msg zaman aşımına uğradı.");
+        return res;
+    }
+    if (proc.exitStatus() != QProcess::NormalExit || proc.exitCode() != 0) {
+        const QString err = QString::fromUtf8(proc.readAllStandardError()).trimmed();
+        res.detail = err.isEmpty()
+            ? QStringLiteral("kdeconnect-cli --ping-msg başarısız oldu (kod=%1).").arg(proc.exitCode())
+            : err;
+        return res;
+    }
+
+    res.ok = true;
+    res.detail = QStringLiteral("KDE Connect üzerinden iletildi (cihaz=%1).").arg(deviceId.trimmed());
+    return res;
+}
+
+WebhookExecResult QtNetworkWebhookExecutor::probe(const QString &urlStr) const
+{
+    WebhookExecResult res;
+    const EndpointValidationResult val = validateWebhookEndpoint(urlStr);
+    if (!val.valid) {
+        res.detail = val.reason;
+        return res;
+    }
+
+    QNetworkAccessManager nam;
+    QNetworkRequest req(QUrl(val.normalizedEndpoint));
+    req.setTransferTimeout(3000);
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("zethropol-phone-bridge/0.1.0"));
+
+    QNetworkReply *reply = nam.head(req);
+    QEventLoop loop;
+    QTimer timeoutTimer;
+    timeoutTimer.setSingleShot(true);
+    QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    QObject::connect(&timeoutTimer, &QTimer::timeout, &loop, &QEventLoop::quit);
+    timeoutTimer.start(3500);
+    loop.exec();
+
+    if (!reply->isFinished()) {
+        reply->abort();
+        reply->deleteLater();
+        res.detail = QStringLiteral("Webhook bağlantı yoklaması zaman aşımına uğradı.");
+        return res;
+    }
+
+    res.httpStatus = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (reply->error() == QNetworkReply::NoError && res.httpStatus >= 200 && res.httpStatus < 400) {
+        res.ok = true;
+        res.detail = QStringLiteral("Webhook erişilebilir (HTTP %1).").arg(res.httpStatus);
+    } else if (res.httpStatus == 405) {
+        // Many webhook endpoints reject HEAD with 405 Method Not Allowed while accepting POST.
+        res.ok = true;
+        res.detail = QStringLiteral("Webhook sunucusu yanıt verdi (HTTP 405; POST hazır).");
+    } else {
+        res.detail = QStringLiteral("Webhook erişilemiyor: %1").arg(reply->errorString());
+    }
+    reply->deleteLater();
+    return res;
+}
+
+WebhookExecResult QtNetworkWebhookExecutor::postNotification(const QString &urlStr,
+                                                             const DeviceProfile &profile,
+                                                             const RelayNotification &notification) const
+{
+    WebhookExecResult res;
+    const EndpointValidationResult val = validateWebhookEndpoint(urlStr);
+    if (!val.valid) {
+        res.detail = val.reason;
+        return res;
+    }
+
+    QNetworkAccessManager nam;
+    QNetworkRequest req(QUrl(val.normalizedEndpoint));
+    req.setTransferTimeout(4500);
+    req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json; charset=utf-8"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("zethropol-phone-bridge/0.1.0"));
+    req.setRawHeader("Title", notification.title.toUtf8());
+    req.setRawHeader("X-Zethropol-Device", profile.displayName.toUtf8());
+    req.setRawHeader("X-Zethropol-Category", categoryToString(notification.category).toUtf8());
+    req.setRawHeader("X-Zethropol-Severity", severityToString(notification.severity).toUtf8());
+
+    const QJsonObject bodyObj{
+        {QStringLiteral("id"), notification.id},
+        {QStringLiteral("title"), notification.title},
+        {QStringLiteral("body"), notification.body},
+        {QStringLiteral("message"), formatPingMessage(notification)},
+        {QStringLiteral("sourceService"), notification.sourceService},
+        {QStringLiteral("device"), profile.displayName},
+        {QStringLiteral("category"), categoryToString(notification.category)},
+        {QStringLiteral("severity"), severityToString(notification.severity)},
+        {QStringLiteral("createdAtUtc"), notification.createdAtUtc.toUTC().toString(Qt::ISODateWithMs)}
+    };
+    const QByteArray payload = QJsonDocument(bodyObj).toJson(QJsonDocument::Compact);
+
+    QNetworkReply *reply = nam.post(req, payload);
+    QEventLoop loop;
+    QTimer timeoutTimer;
+    timeoutTimer.setSingleShot(true);
+    QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    QObject::connect(&timeoutTimer, &QTimer::timeout, &loop, &QEventLoop::quit);
+    timeoutTimer.start(5000);
+    loop.exec();
+
+    if (!reply->isFinished()) {
+        reply->abort();
+        reply->deleteLater();
+        res.detail = QStringLiteral("Webhook POST zaman aşımına uğradı.");
+        return res;
+    }
+
+    res.httpStatus = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (reply->error() == QNetworkReply::NoError && res.httpStatus >= 200 && res.httpStatus < 300) {
+        res.ok = true;
+        res.detail = QStringLiteral("Mobil veri HTTP/webhook ile iletildi (HTTP %1).").arg(res.httpStatus);
+    } else {
+        res.detail = QStringLiteral("Webhook hatası (HTTP %1): %2").arg(res.httpStatus).arg(reply->errorString());
+    }
+    reply->deleteLater();
+    return res;
+}
+
+SystemRelayTransport::SystemRelayTransport(bool allowLiveNetwork,
+                                           std::shared_ptr<IKdeConnectExecutor> kdeExecutor,
+                                           std::shared_ptr<IWebhookExecutor> webhookExecutor)
+    : m_allowLiveNetwork(allowLiveNetwork)
+    , m_kdeExecutor(kdeExecutor ? std::move(kdeExecutor) : std::make_shared<ProcessKdeConnectExecutor>())
+    , m_webhookExecutor(webhookExecutor ? std::move(webhookExecutor) : std::make_shared<QtNetworkWebhookExecutor>())
+{
+}
+
+KdeConnectDeviceInfo SystemRelayTransport::resolveTargetDevice(const DeviceProfile &profile,
+                                                               const QList<KdeConnectDeviceInfo> &availableDevices)
+{
+    const QString configuredId = profile.kdeConnectDeviceId.trimmed();
+    if (!configuredId.isEmpty()) {
+        for (const KdeConnectDeviceInfo &dev : availableDevices) {
+            if (dev.id.compare(configuredId, Qt::CaseInsensitive) == 0) {
+                return dev;
+            }
+        }
+        return {};
+    }
+
+    const QStringList keywords = candidateDeviceKeywords(profile);
+    for (const KdeConnectDeviceInfo &dev : availableDevices) {
+        const QString nameLower = dev.name.trimmed().toLower();
+        for (const QString &kw : keywords) {
+            if (!kw.isEmpty() && nameLower.contains(kw)) {
+                return dev;
+            }
+        }
+    }
+    return {};
 }
 
 TransportProbeResult SystemRelayTransport::probe(const DeviceProfile &profile) const
 {
     TransportProbeResult res;
-    const EndpointValidationResult tsValid = validateRelayEndpoint(profile.tailscaleEndpoint);
-    const EndpointValidationResult lanValid = validateRelayEndpoint(profile.localLanEndpoint);
+    const EndpointValidationResult webhookVal = validateWebhookEndpoint(profile.webhookEndpoint);
 
     if (!m_allowLiveNetwork) {
-        if (tsValid.valid && tsValid.isTailscale) {
-            res.reachable = false;
-            res.activeTransport = TransportKind::TailscaleRelay;
-            res.endpoint = tsValid.normalizedEndpoint;
-            res.detail = QStringLiteral("Canlı ağ yoklaması kapalı (çevrimdışı kuyruk modu).");
-            return res;
-        }
-        res.detail = QStringLiteral("Geçerli uç nokta bulunamadı.");
+        res.reachable = false;
+        res.activeTransport = webhookVal.valid ? TransportKind::Webhook : TransportKind::LocalKdeConnect;
+        res.endpoint = webhookVal.valid ? webhookVal.normalizedEndpoint : profile.tailscaleEndpoint;
+        res.detail = QStringLiteral("İzole/çevrimdışı mod: dış KDE Connect veya webhook çağrısı yapılmadı.");
         return res;
     }
 
-    const bool tryTailscaleFirst = (profile.preferredTransport != TransportKind::LocalKdeConnect);
-    if (tryTailscaleFirst && tsValid.valid && tsValid.isTailscale) {
-        QString detail;
-        if (probeTcpEndpoint(tsValid.normalizedEndpoint, 700, &detail)) {
-            res.reachable = true;
-            res.activeTransport = TransportKind::TailscaleRelay;
-            res.endpoint = tsValid.normalizedEndpoint;
-            res.detail = QStringLiteral("Tailscale rölesi erişilebilir: %1").arg(detail);
-            return res;
-        }
-        res.endpoint = tsValid.normalizedEndpoint;
-        res.detail = QStringLiteral("Tailscale uç noktası şu an erişilemiyor: %1").arg(detail);
-    }
+    QStringList errors;
 
-    if (profile.preferredTransport != TransportKind::TailscaleRelay && lanValid.valid && lanValid.isLocalLan) {
-        QString detail;
-        if (probeTcpEndpoint(lanValid.normalizedEndpoint, 400, &detail)) {
-            res.reachable = true;
-            res.activeTransport = TransportKind::LocalKdeConnect;
-            res.endpoint = lanValid.normalizedEndpoint;
-            res.detail = QStringLiteral("Yerel LAN / KDE Connect erişilebilir: %1").arg(detail);
-            return res;
-        }
-        if (res.detail.isEmpty()) {
-            res.endpoint = lanValid.normalizedEndpoint;
-            res.detail = QStringLiteral("Yerel LAN uç noktası erişilemiyor: %1").arg(detail);
+    const bool tryKde = (profile.preferredTransport != TransportKind::Webhook
+                         && profile.preferredTransport != TransportKind::TailscaleRelay);
+    if (tryKde) {
+        QList<KdeConnectDeviceInfo> available;
+        QString kdeErr;
+        if (m_kdeExecutor->listAvailableDevices(&available, &kdeErr)) {
+            const KdeConnectDeviceInfo target = resolveTargetDevice(profile, available);
+            if (!target.id.isEmpty()) {
+                res.reachable = true;
+                res.activeTransport = TransportKind::LocalKdeConnect;
+                res.resolvedKdeConnectId = target.id;
+                res.endpoint = QStringLiteral("kdeconnect://%1 (%2)").arg(target.id, target.name);
+                res.detail = QStringLiteral("KDE Connect cihazı erişilebilir: %1 (%2)").arg(target.name, target.id);
+                return res;
+            }
+            errors.append(QStringLiteral("KDE Connect: '%1' şu an ulaşılabilir aygıtlar arasında değil (%2 aktif aygıt).")
+                              .arg(profile.kdeConnectDeviceId.isEmpty() ? profile.displayName : profile.kdeConnectDeviceId)
+                              .arg(available.size()));
+        } else {
+            errors.append(QStringLiteral("KDE Connect: %1").arg(kdeErr));
         }
     }
 
-    if (res.detail.isEmpty()) {
-        res.detail = QStringLiteral("Geçerli Tailscale veya yerel LAN uç noktası bulunamadı.");
+    const bool tryWebhook = (profile.preferredTransport != TransportKind::LocalKdeConnect);
+    if (tryWebhook && webhookVal.valid) {
+        const WebhookExecResult whRes = m_webhookExecutor->probe(webhookVal.normalizedEndpoint);
+        if (whRes.ok) {
+            res.reachable = true;
+            res.activeTransport = TransportKind::Webhook;
+            res.endpoint = webhookVal.normalizedEndpoint;
+            res.detail = whRes.detail;
+            return res;
+        }
+        errors.append(QStringLiteral("Webhook: %1").arg(whRes.detail));
+    } else if (tryWebhook && !profile.webhookEndpoint.trimmed().isEmpty()) {
+        errors.append(QStringLiteral("Webhook: %1").arg(webhookVal.reason));
+    } else if (profile.preferredTransport == TransportKind::Webhook
+               || profile.preferredTransport == TransportKind::TailscaleRelay) {
+        errors.append(QStringLiteral("Mobil veri HTTP/webhook ucu tanımlı değil."));
     }
+
+    res.reachable = false;
+    res.activeTransport = webhookVal.valid ? TransportKind::Webhook : TransportKind::LocalKdeConnect;
+    res.endpoint = webhookVal.valid ? webhookVal.normalizedEndpoint : profile.tailscaleEndpoint;
+    res.detail = errors.isEmpty()
+        ? QStringLiteral("Erişilebilir bildirim kanalı bulunamadı.")
+        : errors.join(QStringLiteral(" | "));
     return res;
 }
 
 TransportSendResult SystemRelayTransport::deliver(const DeviceProfile &profile, const RelayNotification &notification) const
 {
     TransportSendResult res;
-    const EndpointValidationResult tsValid = validateRelayEndpoint(profile.tailscaleEndpoint);
-    const EndpointValidationResult lanValid = validateRelayEndpoint(profile.localLanEndpoint);
+    const EndpointValidationResult webhookVal = validateWebhookEndpoint(profile.webhookEndpoint);
 
     if (!m_allowLiveNetwork) {
         res.delivered = false;
-        res.usedTransport = TransportKind::TailscaleRelay;
-        res.detail = QStringLiteral("Çevrimdışı mod; bildirim kuyruğa alındı.");
+        res.usedTransport = webhookVal.valid ? TransportKind::Webhook : TransportKind::LocalKdeConnect;
+        res.detail = QStringLiteral("Çevrimdışı/izole mod; bildirim kuyruğa alındı.");
         return res;
     }
 
-    const bool tryTailscaleFirst = (profile.preferredTransport != TransportKind::LocalKdeConnect);
-    if (tryTailscaleFirst && tsValid.valid && tsValid.isTailscale) {
-        QString host;
-        quint16 port = 0;
-        if (parseHostPort(tsValid.normalizedEndpoint, &host, &port)) {
-            QTcpSocket sock;
-            sock.connectToHost(host, port);
-            if (sock.waitForConnected(900)) {
-                const QByteArray payload = QJsonDocument(notification.toJson()).toJson(QJsonDocument::Compact) + "\n";
-                sock.write(payload);
-                sock.waitForBytesWritten(500);
-                sock.disconnectFromHost();
-                res.delivered = true;
-                res.usedTransport = TransportKind::TailscaleRelay;
-                res.detail = QStringLiteral("Tailscale rölesi ile gönderildi (%1)").arg(tsValid.normalizedEndpoint);
-                return res;
+    QStringList errors;
+
+    const bool tryKde = (profile.preferredTransport != TransportKind::Webhook
+                         && profile.preferredTransport != TransportKind::TailscaleRelay);
+    if (tryKde) {
+        QList<KdeConnectDeviceInfo> available;
+        QString kdeErr;
+        if (m_kdeExecutor->listAvailableDevices(&available, &kdeErr)) {
+            const KdeConnectDeviceInfo target = resolveTargetDevice(profile, available);
+            if (!target.id.isEmpty()) {
+                const KdeConnectExecResult pingRes = m_kdeExecutor->sendPingMessage(target.id, formatPingMessage(notification));
+                if (pingRes.ok) {
+                    res.delivered = true;
+                    res.usedTransport = TransportKind::LocalKdeConnect;
+                    res.resolvedKdeConnectId = target.id;
+                    res.detail = pingRes.detail;
+                    return res;
+                }
+                errors.append(QStringLiteral("KDE Connect: %1").arg(pingRes.detail));
+            } else {
+                errors.append(QStringLiteral("KDE Connect cihazı ulaşılamaz ('%1' aktif değil).")
+                                  .arg(profile.kdeConnectDeviceId.isEmpty() ? profile.displayName : profile.kdeConnectDeviceId));
             }
-            res.detail = QStringLiteral("Tailscale rölesi erişilemiyor: %1").arg(sock.errorString());
+        } else {
+            errors.append(QStringLiteral("KDE Connect: %1").arg(kdeErr));
         }
     }
 
-    if (profile.preferredTransport != TransportKind::TailscaleRelay && lanValid.valid && lanValid.isLocalLan) {
-        QString kdeDetail;
-        if (sendViaKdeConnectCli(profile.kdeConnectDeviceId, notification, &kdeDetail)) {
+    const bool tryWebhook = (profile.preferredTransport != TransportKind::LocalKdeConnect);
+    if (tryWebhook && webhookVal.valid) {
+        const WebhookExecResult whRes = m_webhookExecutor->postNotification(webhookVal.normalizedEndpoint, profile, notification);
+        if (whRes.ok) {
             res.delivered = true;
-            res.usedTransport = TransportKind::LocalKdeConnect;
-            res.detail = kdeDetail;
+            res.usedTransport = TransportKind::Webhook;
+            res.detail = whRes.detail;
             return res;
         }
-        if (res.detail.isEmpty()) {
-            res.detail = kdeDetail;
-        } else {
-            res.detail.append(QStringLiteral(" | LAN: ") + kdeDetail);
-        }
+        errors.append(QStringLiteral("Webhook: %1").arg(whRes.detail));
+    } else if (tryWebhook && !profile.webhookEndpoint.trimmed().isEmpty()) {
+        errors.append(QStringLiteral("Webhook: %1").arg(webhookVal.reason));
+    } else if (profile.preferredTransport == TransportKind::Webhook
+               || profile.preferredTransport == TransportKind::TailscaleRelay) {
+        errors.append(QStringLiteral("Mobil veri HTTP/webhook ucu tanımlı değil."));
     }
 
-    if (res.detail.isEmpty()) {
-        res.detail = QStringLiteral("Uygun taşıma kanalı erişilebilir değil.");
-    }
+    res.delivered = false;
+    res.usedTransport = webhookVal.valid ? TransportKind::Webhook : TransportKind::LocalKdeConnect;
+    res.detail = errors.isEmpty()
+        ? QStringLiteral("Uygun taşıma kanalı erişilebilir değil.")
+        : errors.join(QStringLiteral(" | "));
     return res;
 }
 
@@ -271,6 +513,23 @@ bool PhoneRelayEngine::updateEndpoints(const QString &tailscaleEndpoint,
     }
 
     m_state.device.preferredTransport = preferredTransport;
+    return persist(errorOut);
+}
+
+bool PhoneRelayEngine::updateWebhookEndpoint(const QString &webhookUrl, QString *errorOut)
+{
+    const QString trimmed = webhookUrl.trimmed();
+    if (trimmed.isEmpty()) {
+        m_state.device.webhookEndpoint.clear();
+        return persist(errorOut);
+    }
+
+    const EndpointValidationResult res = validateWebhookEndpoint(trimmed);
+    if (!res.valid) {
+        if (errorOut) *errorOut = res.reason;
+        return false;
+    }
+    m_state.device.webhookEndpoint = res.normalizedEndpoint;
     return persist(errorOut);
 }
 
@@ -408,6 +667,9 @@ RelayNotification PhoneRelayEngine::sendNotification(const QString &title,
         n.deliveredAtUtc = QDateTime::currentDateTimeUtc();
         n.statusDetail = sendRes.detail;
         m_state.device.lastSeenUtc = n.deliveredAtUtc;
+        if (m_state.device.kdeConnectDeviceId.isEmpty() && !sendRes.resolvedKdeConnectId.isEmpty()) {
+            m_state.device.kdeConnectDeviceId = sendRes.resolvedKdeConnectId;
+        }
         appendHistory(n);
     } else {
         n.status = DeliveryStatus::Queued;
@@ -440,6 +702,9 @@ int PhoneRelayEngine::flushQueue(QString *errorOut)
             item.deliveredAtUtc = QDateTime::currentDateTimeUtc();
             item.statusDetail = sendRes.detail;
             m_state.device.lastSeenUtc = item.deliveredAtUtc;
+            if (m_state.device.kdeConnectDeviceId.isEmpty() && !sendRes.resolvedKdeConnectId.isEmpty()) {
+                m_state.device.kdeConnectDeviceId = sendRes.resolvedKdeConnectId;
+            }
             appendHistory(item);
             deliveredNow += 1;
         } else {
@@ -459,23 +724,30 @@ RelayTestReport PhoneRelayEngine::testRelay()
     RelayTestReport report;
     const EndpointValidationResult tsRes = validateRelayEndpoint(m_state.device.tailscaleEndpoint);
     const EndpointValidationResult lanRes = validateRelayEndpoint(m_state.device.localLanEndpoint);
+    const EndpointValidationResult whRes = validateWebhookEndpoint(m_state.device.webhookEndpoint);
 
     report.tailscaleEndpointValid = tsRes.valid && tsRes.isTailscale;
     report.localLanEndpointValid = lanRes.valid && lanRes.isLocalLan;
+    report.webhookEndpointValid = whRes.valid;
 
     const TransportProbeResult probeRes = m_transport->probe(m_state.device);
     report.reachable = probeRes.reachable;
     report.selectedTransport = probeRes.activeTransport;
-    report.ok = report.tailscaleEndpointValid && probeRes.reachable;
+    report.resolvedKdeConnectId = probeRes.resolvedKdeConnectId;
+    report.ok = probeRes.reachable;
 
     if (probeRes.reachable) {
         m_state.device.lastSeenUtc = QDateTime::currentDateTimeUtc();
+        if (m_state.device.kdeConnectDeviceId.isEmpty() && !probeRes.resolvedKdeConnectId.isEmpty()) {
+            m_state.device.kdeConnectDeviceId = probeRes.resolvedKdeConnectId;
+        }
         persist(nullptr);
     }
 
-    report.summary = QStringLiteral("Tailscale=%1 | LAN=%2 | Erişim=%3 (%4)")
+    report.summary = QStringLiteral("Tailscale=%1 | LAN=%2 | Webhook=%3 | Erişim=%4 (%5)")
                          .arg(report.tailscaleEndpointValid ? QStringLiteral("geçerli") : QStringLiteral("geçersiz"),
                               report.localLanEndpointValid ? QStringLiteral("geçerli") : QStringLiteral("geçersiz"),
+                              report.webhookEndpointValid ? QStringLiteral("tanımlı") : QStringLiteral("yok"),
                               report.reachable ? QStringLiteral("çevrimiçi") : QStringLiteral("çevrimdışı"),
                               probeRes.detail);
     return report;

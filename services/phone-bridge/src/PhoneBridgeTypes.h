@@ -10,6 +10,7 @@ namespace zethropol::phonebridge {
 enum class TransportKind {
     TailscaleRelay,
     LocalKdeConnect,
+    Webhook,
     Auto
 };
 
@@ -51,6 +52,7 @@ struct DeviceProfile {
     QString tailscaleEndpoint = QStringLiteral("100.64.0.47:17160");
     QString kdeConnectDeviceId;
     QString localLanEndpoint = QStringLiteral("192.168.1.47:1716");
+    QString webhookEndpoint;
     QStringList remoteControlHosts = {
         QStringLiteral("Lenovo G50-80 (Tailscale + RustDesk)"),
         QStringLiteral("ASUS D515DA (Tailscale + RustDesk)")
@@ -111,5 +113,6 @@ QString deliveryStatusToString(DeliveryStatus status);
 DeliveryStatus deliveryStatusFromString(const QString &value);
 
 EndpointValidationResult validateRelayEndpoint(const QString &endpoint);
+EndpointValidationResult validateWebhookEndpoint(const QString &url);
 
 } // namespace zethropol::phonebridge

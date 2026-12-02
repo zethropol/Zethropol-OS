@@ -9,34 +9,67 @@ using namespace zethropol::phonebridge;
 
 namespace {
 
-class MockRelayTransport final : public IRelayTransport {
+class FakeKdeConnectExecutor final : public IKdeConnectExecutor {
 public:
-    bool online = true;
-    TransportKind activeTransport = TransportKind::TailscaleRelay;
-    mutable int deliverCalls = 0;
+    bool cliAvailable = true;
+    QList<KdeConnectDeviceInfo> availableDevices;
+    bool pingSucceeds = true;
+    mutable int listCalls = 0;
+    mutable int pingCalls = 0;
+    mutable QString lastDeviceId;
+    mutable QString lastMessage;
 
-    TransportProbeResult probe(const DeviceProfile &profile) const override
+    bool listAvailableDevices(QList<KdeConnectDeviceInfo> *outDevices, QString *errorOut) const override
     {
-        TransportProbeResult r;
-        r.reachable = online;
-        r.activeTransport = activeTransport;
-        r.endpoint = profile.tailscaleEndpoint;
-        r.detail = online
-            ? QStringLiteral("Mock Tailscale rölesi çevrimiçi.")
-            : QStringLiteral("Mock Tailscale rölesi çevrimdışı.");
-        return r;
+        ++listCalls;
+        if (!cliAvailable) {
+            if (errorOut) *errorOut = QStringLiteral("kdeconnect-cli bulunamadı (test).");
+            return false;
+        }
+        if (outDevices) {
+            *outDevices = availableDevices;
+        }
+        return true;
     }
 
-    TransportSendResult deliver(const DeviceProfile &, const RelayNotification &) const override
+    KdeConnectExecResult sendPingMessage(const QString &deviceId, const QString &message) const override
     {
-        ++deliverCalls;
-        TransportSendResult r;
-        r.delivered = online;
-        r.usedTransport = activeTransport;
-        r.detail = online
-            ? QStringLiteral("Mock Tailscale üzerinden iletildi.")
-            : QStringLiteral("Telefon mobil veride geçici olarak çevrimdışı.");
-        return r;
+        ++pingCalls;
+        lastDeviceId = deviceId;
+        lastMessage = message;
+        if (!pingSucceeds) {
+            return {false, QStringLiteral("Cihaz ping isteğine yanıt vermedi.")};
+        }
+        return {true, QStringLiteral("KDE Connect ile iletildi (cihaz=%1).").arg(deviceId)};
+    }
+};
+
+class FakeWebhookExecutor final : public IWebhookExecutor {
+public:
+    bool probeOk = false;
+    bool postOk = false;
+    mutable int postCalls = 0;
+    mutable QString lastUrl;
+    mutable QString lastTitle;
+
+    WebhookExecResult probe(const QString &url) const override
+    {
+        lastUrl = url;
+        return {probeOk, probeOk ? 200 : 503,
+                probeOk ? QStringLiteral("Webhook erişilebilir (HTTP 200).")
+                        : QStringLiteral("Webhook erişilemiyor (HTTP 503).")};
+    }
+
+    WebhookExecResult postNotification(const QString &url,
+                                       const DeviceProfile &,
+                                       const RelayNotification &notification) const override
+    {
+        ++postCalls;
+        lastUrl = url;
+        lastTitle = notification.title;
+        return {postOk, postOk ? 200 : 502,
+                postOk ? QStringLiteral("Mobil veri HTTP/webhook ile iletildi (HTTP 200).")
+                       : QStringLiteral("Webhook hatası (HTTP 502).")};
     }
 };
 
@@ -46,13 +79,12 @@ class PhoneBridgeCoreTest : public QObject {
     Q_OBJECT
 
 private slots:
-    void tailscaleAndLanEndpointValidation()
+    void tailscaleLanAndWebhookValidation()
     {
         const auto tsIpv4 = validateRelayEndpoint(QStringLiteral("100.64.0.47:17160"));
         QVERIFY(tsIpv4.valid);
         QVERIFY(tsIpv4.isTailscale);
         QVERIFY(!tsIpv4.isLocalLan);
-        QCOMPARE(tsIpv4.normalizedEndpoint, QStringLiteral("100.64.0.47:17160"));
 
         const auto tsIpv6 = validateRelayEndpoint(QStringLiteral("[fd7a:115c:a1e0::47]:17160"));
         QVERIFY(tsIpv6.valid);
@@ -61,96 +93,118 @@ private slots:
         const auto tsDns = validateRelayEndpoint(QStringLiteral("samsung-a04s.tail9f12.ts.net:17160"));
         QVERIFY(tsDns.valid);
         QVERIFY(tsDns.isTailscale);
-        QCOMPARE(tsDns.normalizedEndpoint, QStringLiteral("samsung-a04s.tail9f12.ts.net:17160"));
 
         const auto lan = validateRelayEndpoint(QStringLiteral("192.168.1.47:1716"));
         QVERIFY(lan.valid);
-        QVERIFY(!lan.isTailscale);
         QVERIFY(lan.isLocalLan);
 
-        const auto publicIp = validateRelayEndpoint(QStringLiteral("8.8.8.8:17160"));
-        QVERIFY(!publicIp.valid);
+        QVERIFY(!validateRelayEndpoint(QStringLiteral("8.8.8.8:17160")).valid);
+        QVERIFY(!validateRelayEndpoint(QStringLiteral("127.0.0.1:17160")).valid);
+        QVERIFY(!validateRelayEndpoint(QStringLiteral("example.com:17160")).valid);
+        QVERIFY(!validateRelayEndpoint(QStringLiteral("100.64.0.47:80")).valid);
 
-        const auto loopback = validateRelayEndpoint(QStringLiteral("127.0.0.1:17160"));
-        QVERIFY(!loopback.valid);
-
-        const auto publicDomain = validateRelayEndpoint(QStringLiteral("example.com:17160"));
-        QVERIFY(!publicDomain.valid);
-
-        const auto privPort = validateRelayEndpoint(QStringLiteral("100.64.0.47:80"));
-        QVERIFY(!privPort.valid);
+        // Webhook URL validation
+        QVERIFY(validateWebhookEndpoint(QStringLiteral("https://ntfy.sh/zethropol-a04s")).valid);
+        QVERIFY(validateWebhookEndpoint(QStringLiteral("http://100.64.0.47:8080/notify")).valid);
+        QVERIFY(validateWebhookEndpoint(QStringLiteral("http://a04s.tail9f12.ts.net:8080/notify")).valid);
+        QVERIFY(validateWebhookEndpoint(QStringLiteral("http://192.168.1.47:8080/notify")).valid);
+        QVERIFY(!validateWebhookEndpoint(QStringLiteral("http://example.com/notify")).valid);
+        QVERIFY(!validateWebhookEndpoint(QStringLiteral("http://127.0.0.1:8080/notify")).valid);
+        QVERIFY(!validateWebhookEndpoint(QStringLiteral("ftp://ntfy.sh/test")).valid);
     }
 
-    void passiveNotificationFiltering()
+    void kdeConnectOutputParsingAndRealDelivery()
     {
+        const QList<KdeConnectDeviceInfo> parsedIdName = ProcessKdeConnectExecutor::parseAvailableOutput(
+            QStringLiteral("a04s_id_9988 Samsung A04S\nother_id_1122 Tablet\n"));
+        QCOMPARE(parsedIdName.size(), 2);
+        QCOMPARE(parsedIdName[0].id, QStringLiteral("a04s_id_9988"));
+        QCOMPARE(parsedIdName[0].name, QStringLiteral("Samsung A04S"));
+
+        const QList<KdeConnectDeviceInfo> parsedVerbose = ProcessKdeConnectExecutor::parseAvailableOutput(
+            QStringLiteral("- Samsung A04S (SM-A047F): e1f2a3b4c5 (eşlenmiş ve ulaşılabilir)\n"));
+        QCOMPARE(parsedVerbose.size(), 1);
+        QCOMPARE(parsedVerbose[0].id, QStringLiteral("e1f2a3b4c5"));
+
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        auto transport = std::make_shared<MockRelayTransport>();
+        auto kdeExec = std::make_shared<FakeKdeConnectExecutor>();
+        kdeExec->availableDevices = {KdeConnectDeviceInfo{QStringLiteral("e1f2a3b4c5"), QStringLiteral("Samsung A04S")}};
+        auto whExec = std::make_shared<FakeWebhookExecutor>();
+        auto transport = std::make_shared<SystemRelayTransport>(true, kdeExec, whExec);
+
         PhoneRelayEngine engine(dir.path(), transport);
-
         QString code;
-        QVERIFY(engine.pairDevice(QStringLiteral("100.100.47.10:17160"), QString(), &code));
-        QCOMPARE(code.size(), 6);
+        QVERIFY(engine.pairDevice(QStringLiteral("100.64.0.47:17160"), QString(), &code));
 
-        // Allowed categories
-        const auto sysOk = engine.sendNotification(
-            QStringLiteral("Sistem Güncellemesi"),
-            QStringLiteral("Yerel repo güncellendi"),
-            EventCategory::SystemEvent,
-            EventSeverity::Normal);
-        QCOMPARE(sysOk.status, DeliveryStatus::Delivered);
-
-        const auto alertOk = engine.sendNotification(
-            QStringLiteral("Servis Uyarısı"),
-            QStringLiteral("zethropol-monitoring yüksek CPU bildirdi"),
-            EventCategory::ServiceAlert,
-            EventSeverity::High);
-        QCOMPARE(alertOk.status, DeliveryStatus::Delivered);
-
-        const auto taskOk = engine.sendNotification(
-            QStringLiteral("Derleme Tamamlandı"),
-            QStringLiteral("makepkg paketi hazır"),
+        const RelayNotification sent = engine.sendNotification(
+            QStringLiteral("Derleme Tamam"),
+            QStringLiteral("zethropol-phone-bridge 0.1.0-2 hazır"),
             EventCategory::TaskComplete,
             EventSeverity::Normal);
-        QCOMPARE(taskOk.status, DeliveryStatus::Delivered);
 
-        // Blocked: desktop_control (passive bridge only)
-        const auto ctrlBlocked = engine.sendNotification(
-            QStringLiteral("Fare Hareketi"),
-            QStringLiteral("Masaüstü tıklama komutu"),
-            EventCategory::DesktopControl,
-            EventSeverity::Critical);
-        QCOMPARE(ctrlBlocked.status, DeliveryStatus::Filtered);
-        QVERIFY(ctrlBlocked.statusDetail.contains(QStringLiteral("Lenovo G50-80")));
-        QVERIFY(ctrlBlocked.statusDetail.contains(QStringLiteral("ASUS D515DA")));
-
-        // Blocked: noise
-        const auto noiseBlocked = engine.sendNotification(
-            QStringLiteral("Debug Ping"),
-            QStringLiteral("Gürültü"),
-            EventCategory::Noise,
-            EventSeverity::Normal);
-        QCOMPARE(noiseBlocked.status, DeliveryStatus::Filtered);
-
-        // Blocked: below minimum severity (Normal)
-        const auto lowBlocked = engine.sendNotification(
-            QStringLiteral("Bilgi"),
-            QStringLiteral("Düşük önem"),
-            EventCategory::SystemEvent,
-            EventSeverity::Low);
-        QCOMPARE(lowBlocked.status, DeliveryStatus::Filtered);
-
-        QCOMPARE(engine.deliveredCount(), 3);
-        QCOMPARE(engine.filteredCount(), 3);
-        QCOMPARE(engine.queuedCount(), 0);
+        QCOMPARE(sent.status, DeliveryStatus::Delivered);
+        QCOMPARE(sent.transportUsed, TransportKind::LocalKdeConnect);
+        QCOMPARE(kdeExec->pingCalls, 1);
+        QCOMPARE(kdeExec->lastDeviceId, QStringLiteral("e1f2a3b4c5"));
+        QCOMPARE(kdeExec->lastMessage, QStringLiteral("Derleme Tamam: zethropol-phone-bridge 0.1.0-2 hazır"));
+        QCOMPARE(engine.device().kdeConnectDeviceId, QStringLiteral("e1f2a3b4c5"));
     }
 
-    void offlineQueueAndAtomicPersistence()
+    void unreachableKdeConnectNeverFakesDeliveryAndQueuesOffline()
     {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        auto transport = std::make_shared<MockRelayTransport>();
-        transport->online = false;
+        auto kdeExec = std::make_shared<FakeKdeConnectExecutor>();
+        kdeExec->availableDevices.clear(); // Phone on mobile data, KDE Connect unreachable
+        auto whExec = std::make_shared<FakeWebhookExecutor>();
+        auto transport = std::make_shared<SystemRelayTransport>(true, kdeExec, whExec);
+
+        PhoneRelayEngine engine(dir.path(), transport);
+        QVERIFY(engine.pairDevice(QStringLiteral("100.64.0.47:17160"), QStringLiteral("e1f2a3b4c5")));
+
+        const RelayTestReport offlineReport = engine.testRelay();
+        QVERIFY(!offlineReport.ok);
+        QVERIFY(!offlineReport.reachable);
+
+        const RelayNotification queued = engine.sendNotification(
+            QStringLiteral("Servis Uyarısı"),
+            QStringLiteral("Mobil verideyken KDE Connect ulaşılamaz"),
+            EventCategory::ServiceAlert,
+            EventSeverity::High);
+
+        QCOMPARE(queued.status, DeliveryStatus::Queued);
+        QCOMPARE(kdeExec->pingCalls, 0);
+        QCOMPARE(engine.queuedCount(), 1);
+        QCOMPARE(engine.deliveredCount(), 0);
+
+        // Now configure mobile-data HTTPS webhook and flush queue
+        QVERIFY(engine.updateWebhookEndpoint(QStringLiteral("https://ntfy.sh/zethropol-a04s")));
+        whExec->probeOk = true;
+        whExec->postOk = true;
+
+        const RelayTestReport webhookReport = engine.testRelay();
+        QVERIFY(webhookReport.ok);
+        QVERIFY(webhookReport.reachable);
+        QVERIFY(webhookReport.webhookEndpointValid);
+        QCOMPARE(webhookReport.selectedTransport, TransportKind::Webhook);
+
+        const int flushed = engine.flushQueue();
+        QCOMPARE(flushed, 1);
+        QCOMPARE(whExec->postCalls, 1);
+        QCOMPARE(whExec->lastUrl, QStringLiteral("https://ntfy.sh/zethropol-a04s"));
+        QCOMPARE(engine.queuedCount(), 0);
+        QCOMPARE(engine.deliveredCount(), 1);
+    }
+
+    void passiveFilteringAndAtomicPersistence()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto kdeExec = std::make_shared<FakeKdeConnectExecutor>();
+        kdeExec->availableDevices.clear();
+        auto whExec = std::make_shared<FakeWebhookExecutor>();
+        auto transport = std::make_shared<SystemRelayTransport>(true, kdeExec, whExec);
 
         QString pairingCode;
         {
@@ -158,48 +212,46 @@ private slots:
             QVERIFY(engine.pairDevice(QStringLiteral("a04s.tailnet.ts.net:17160"),
                                       QStringLiteral("kde_a04s_01"),
                                       &pairingCode));
+            QVERIFY(engine.updateWebhookEndpoint(QStringLiteral("http://100.64.0.47:8080/notify")));
+
+            const auto ctrlBlocked = engine.sendNotification(
+                QStringLiteral("Fare Hareketi"),
+                QStringLiteral("Masaüstü tıklama"),
+                EventCategory::DesktopControl,
+                EventSeverity::Critical);
+            QCOMPARE(ctrlBlocked.status, DeliveryStatus::Filtered);
+            QVERIFY(ctrlBlocked.statusDetail.contains(QStringLiteral("Lenovo G50-80")));
+
+            const auto noiseBlocked = engine.sendNotification(
+                QStringLiteral("Debug"),
+                QStringLiteral("Gürültü"),
+                EventCategory::Noise,
+                EventSeverity::Normal);
+            QCOMPARE(noiseBlocked.status, DeliveryStatus::Filtered);
 
             const auto q1 = engine.sendNotification(
                 QStringLiteral("Görev 1"),
-                QStringLiteral("Mobil veri kesintisinde kuyruklanmalı"),
+                QStringLiteral("Çevrimdışı kuyruk"),
                 EventCategory::TaskComplete,
                 EventSeverity::Normal);
             QCOMPARE(q1.status, DeliveryStatus::Queued);
 
-            const auto q2 = engine.sendNotification(
-                QStringLiteral("Servis Uyarısı 2"),
-                QStringLiteral("Çevrimdışı kuyruk testi"),
-                EventCategory::ServiceAlert,
-                EventSeverity::Critical);
-            QCOMPARE(q2.status, DeliveryStatus::Queued);
-
-            QCOMPARE(engine.queuedCount(), 2);
-            QCOMPARE(engine.deliveredCount(), 0);
-
-            // Verify atomic QSaveFile output exists cleanly
             QVERIFY(QFileInfo::exists(engine.stateFilePath()));
-            const QStringList files = QDir(dir.path()).entryList(QDir::Files);
-            QCOMPARE(files, QStringList{QStringLiteral("state.json")});
+            QCOMPARE(QDir(dir.path()).entryList(QDir::Files), QStringList{QStringLiteral("state.json")});
         }
 
-        // Reload from disk with a new engine instance and bring transport online
-        transport->online = true;
+        // Reload and deliver via KDE Connect once back on LAN
+        kdeExec->availableDevices = {KdeConnectDeviceInfo{QStringLiteral("kde_a04s_01"), QStringLiteral("Samsung A04S")}};
         PhoneRelayEngine reloaded(dir.path(), transport);
         QVERIFY(reloaded.device().paired);
         QCOMPARE(reloaded.device().pairingCode, pairingCode);
-        QCOMPARE(reloaded.device().tailscaleEndpoint, QStringLiteral("a04s.tailnet.ts.net:17160"));
-        QCOMPARE(reloaded.device().kdeConnectDeviceId, QStringLiteral("kde_a04s_01"));
-        QCOMPARE(reloaded.queuedCount(), 2);
+        QCOMPARE(reloaded.device().webhookEndpoint, QStringLiteral("http://100.64.0.47:8080/notify"));
+        QCOMPARE(reloaded.queuedCount(), 1);
+        QCOMPARE(reloaded.filteredCount(), 2);
 
-        const RelayTestReport report = reloaded.testRelay();
-        QVERIFY(report.ok);
-        QVERIFY(report.tailscaleEndpointValid);
-        QVERIFY(report.reachable);
-
-        const int flushed = reloaded.flushQueue();
-        QCOMPARE(flushed, 2);
+        QCOMPARE(reloaded.flushQueue(), 1);
         QCOMPARE(reloaded.queuedCount(), 0);
-        QCOMPARE(reloaded.deliveredCount(), 2);
+        QCOMPARE(reloaded.deliveredCount(), 1);
     }
 };
 

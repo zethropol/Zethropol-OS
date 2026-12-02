@@ -12,27 +12,43 @@ using namespace zethropol::phonebridge;
 
 namespace {
 
-class SmokeMockTransport final : public IRelayTransport {
+class SmokeKdeConnectExecutor final : public IKdeConnectExecutor {
 public:
-    bool online = false;
+    bool reachable = false;
+    mutable int pingCalls = 0;
 
-    TransportProbeResult probe(const DeviceProfile &profile) const override
+    bool listAvailableDevices(QList<KdeConnectDeviceInfo> *outDevices, QString *) const override
     {
-        return TransportProbeResult{
-            online,
-            TransportKind::TailscaleRelay,
-            profile.tailscaleEndpoint,
-            online ? QStringLiteral("Smoke mock çevrimiçi") : QStringLiteral("Smoke mock çevrimdışı")
-        };
+        if (outDevices) {
+            outDevices->clear();
+            if (reachable) {
+                outDevices->append(KdeConnectDeviceInfo{QStringLiteral("smoke_a04s_id"), QStringLiteral("Samsung A04S")});
+            }
+        }
+        return true;
     }
 
-    TransportSendResult deliver(const DeviceProfile &, const RelayNotification &) const override
+    KdeConnectExecResult sendPingMessage(const QString &deviceId, const QString &) const override
     {
-        return TransportSendResult{
-            online,
-            TransportKind::TailscaleRelay,
-            online ? QStringLiteral("Smoke mock iletildi") : QStringLiteral("Smoke mock çevrimdışı")
-        };
+        ++pingCalls;
+        return {reachable, reachable
+                    ? QStringLiteral("KDE Connect smoke iletildi (%1)").arg(deviceId)
+                    : QStringLiteral("KDE Connect smoke çevrimdışı")};
+    }
+};
+
+class SmokeWebhookExecutor final : public IWebhookExecutor {
+public:
+    bool ok = false;
+
+    WebhookExecResult probe(const QString &) const override
+    {
+        return {ok, ok ? 200 : 503, ok ? QStringLiteral("Smoke webhook OK") : QStringLiteral("Smoke webhook offline")};
+    }
+
+    WebhookExecResult postNotification(const QString &, const DeviceProfile &, const RelayNotification &) const override
+    {
+        return {ok, ok ? 200 : 503, ok ? QStringLiteral("Smoke webhook delivered") : QStringLiteral("Smoke webhook offline")};
     }
 };
 
@@ -68,13 +84,14 @@ private slots:
         QQuickStyle::setStyle(QStringLiteral("Basic"));
     }
 
-    void qmlLoadsPairsQueuesAndFlushes()
+    void qmlLoadsPairsQueuesAndFlushesViaKdeConnect()
     {
         QTemporaryDir tempDir;
         QVERIFY(tempDir.isValid());
 
-        auto transport = std::make_shared<SmokeMockTransport>();
-        transport->online = false;
+        auto kdeExec = std::make_shared<SmokeKdeConnectExecutor>();
+        auto whExec = std::make_shared<SmokeWebhookExecutor>();
+        auto transport = std::make_shared<SystemRelayTransport>(true, kdeExec, whExec);
 
         PhoneBridgeModel model(tempDir.path(), transport);
         QQmlApplicationEngine engine;
@@ -98,7 +115,15 @@ private slots:
         QQuickItem *sendBtn = findVisualItemByObjectName(win->contentItem(), QStringLiteral("phoneBridgeSendNotifButton"));
         QQuickItem *testBtn = findVisualItemByObjectName(win->contentItem(), QStringLiteral("phoneBridgeTestRelayButton"));
         QQuickItem *flushBtn = findVisualItemByObjectName(win->contentItem(), QStringLiteral("phoneBridgeFlushQueueButton"));
-        QVERIFY(pairBtn && sendBtn && testBtn && flushBtn);
+        QQuickItem *webhookInput = findVisualItemByObjectName(win->contentItem(), QStringLiteral("phoneBridgeWebhookInput"));
+        QQuickItem *saveBtn = findVisualItemByObjectName(win->contentItem(), QStringLiteral("phoneBridgeSaveEndpointsButton"));
+        QVERIFY(pairBtn && sendBtn && testBtn && flushBtn && webhookInput && saveBtn);
+
+        // Save optional mobile-data webhook URL
+        webhookInput->setProperty("text", QStringLiteral("https://ntfy.sh/zethropol-a04s"));
+        QCoreApplication::processEvents();
+        clickItem(win, saveBtn);
+        QCOMPARE(model.webhookEndpoint(), QStringLiteral("https://ntfy.sh/zethropol-a04s"));
 
         // Pair device
         QVERIFY(!model.paired());
@@ -106,19 +131,20 @@ private slots:
         QVERIFY(model.paired());
         QCOMPARE(model.pairingCode().size(), 6);
 
-        // Send notification while offline -> queued
+        // Send notification while both KDE Connect and webhook are offline -> queued
         clickItem(win, sendBtn);
         QCOMPARE(model.queuedCount(), 1);
         QCOMPARE(model.deliveredCount(), 0);
 
-        // Bring mock transport online, run relay test, and flush queue
-        transport->online = true;
+        // Bring KDE Connect online, run relay test, and flush queue
+        kdeExec->reachable = true;
         clickItem(win, testBtn);
         QVERIFY(model.relayReachable());
 
         clickItem(win, flushBtn);
         QCOMPARE(model.queuedCount(), 0);
         QCOMPARE(model.deliveredCount(), 1);
+        QCOMPARE(kdeExec->pingCalls, 1);
     }
 };
 

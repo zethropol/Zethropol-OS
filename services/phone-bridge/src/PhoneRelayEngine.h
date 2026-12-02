@@ -9,16 +9,66 @@
 
 namespace zethropol::phonebridge {
 
+struct KdeConnectDeviceInfo {
+    QString id;
+    QString name;
+};
+
+struct KdeConnectExecResult {
+    bool ok = false;
+    QString detail;
+};
+
+class IKdeConnectExecutor {
+public:
+    virtual ~IKdeConnectExecutor() = default;
+    virtual bool listAvailableDevices(QList<KdeConnectDeviceInfo> *outDevices, QString *errorOut) const = 0;
+    virtual KdeConnectExecResult sendPingMessage(const QString &deviceId, const QString &message) const = 0;
+};
+
+class ProcessKdeConnectExecutor final : public IKdeConnectExecutor {
+public:
+    bool listAvailableDevices(QList<KdeConnectDeviceInfo> *outDevices, QString *errorOut) const override;
+    KdeConnectExecResult sendPingMessage(const QString &deviceId, const QString &message) const override;
+
+    static QList<KdeConnectDeviceInfo> parseAvailableOutput(const QString &stdoutText);
+};
+
+struct WebhookExecResult {
+    bool ok = false;
+    int httpStatus = 0;
+    QString detail;
+};
+
+class IWebhookExecutor {
+public:
+    virtual ~IWebhookExecutor() = default;
+    virtual WebhookExecResult probe(const QString &url) const = 0;
+    virtual WebhookExecResult postNotification(const QString &url,
+                                               const DeviceProfile &profile,
+                                               const RelayNotification &notification) const = 0;
+};
+
+class QtNetworkWebhookExecutor final : public IWebhookExecutor {
+public:
+    WebhookExecResult probe(const QString &url) const override;
+    WebhookExecResult postNotification(const QString &url,
+                                       const DeviceProfile &profile,
+                                       const RelayNotification &notification) const override;
+};
+
 struct TransportProbeResult {
     bool reachable = false;
-    TransportKind activeTransport = TransportKind::TailscaleRelay;
+    TransportKind activeTransport = TransportKind::LocalKdeConnect;
     QString endpoint;
+    QString resolvedKdeConnectId;
     QString detail;
 };
 
 struct TransportSendResult {
     bool delivered = false;
-    TransportKind usedTransport = TransportKind::TailscaleRelay;
+    TransportKind usedTransport = TransportKind::LocalKdeConnect;
+    QString resolvedKdeConnectId;
     QString detail;
 };
 
@@ -31,13 +81,20 @@ public:
 
 class SystemRelayTransport final : public IRelayTransport {
 public:
-    explicit SystemRelayTransport(bool allowLiveNetwork = true);
+    explicit SystemRelayTransport(bool allowLiveNetwork = true,
+                                  std::shared_ptr<IKdeConnectExecutor> kdeExecutor = nullptr,
+                                  std::shared_ptr<IWebhookExecutor> webhookExecutor = nullptr);
 
     TransportProbeResult probe(const DeviceProfile &profile) const override;
     TransportSendResult deliver(const DeviceProfile &profile, const RelayNotification &notification) const override;
 
+    static KdeConnectDeviceInfo resolveTargetDevice(const DeviceProfile &profile,
+                                                    const QList<KdeConnectDeviceInfo> &availableDevices);
+
 private:
     bool m_allowLiveNetwork = true;
+    std::shared_ptr<IKdeConnectExecutor> m_kdeExecutor;
+    std::shared_ptr<IWebhookExecutor> m_webhookExecutor;
 };
 
 struct FilterDecision {
@@ -49,8 +106,10 @@ struct RelayTestReport {
     bool ok = false;
     bool tailscaleEndpointValid = false;
     bool localLanEndpointValid = false;
+    bool webhookEndpointValid = false;
     bool reachable = false;
-    TransportKind selectedTransport = TransportKind::TailscaleRelay;
+    TransportKind selectedTransport = TransportKind::LocalKdeConnect;
+    QString resolvedKdeConnectId;
     QString summary;
 };
 
@@ -72,6 +131,8 @@ public:
                          const QString &localLanEndpoint,
                          TransportKind preferredTransport,
                          QString *errorOut = nullptr);
+
+    bool updateWebhookEndpoint(const QString &webhookUrl, QString *errorOut = nullptr);
 
     bool updateKdeConnectDeviceId(const QString &kdeDeviceId, QString *errorOut = nullptr);
 
