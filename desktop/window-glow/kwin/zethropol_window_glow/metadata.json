@@ -1,0 +1,21 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "dev@zethropol.org",
+                "Name": "Zethropol OS"
+            }
+        ],
+        "Description": "Lightweight Neon Navy ambient edge glow around the active window",
+        "Description[tr]": "Aktif pencere çevresinde düşük kaynak tüketimli Zethropol Neon Lacivert kenar parıltısı",
+        "Icon": "zethropol-window-glow",
+        "Id": "zethropol_window_glow",
+        "License": "MIT",
+        "Name": "Zethropol Window Glow",
+        "Name[tr]": "Zethropol Pencere Çevresi Işıklandırma",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-API": "declarativescript",
+    "X-Plasma-MainScript": "ui/main.qml"
+}

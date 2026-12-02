@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Zethropol Window Glow
+GenericName=Neon Navy Window Border Glow
+GenericName[tr]=Pencere Çevresi Işıklandırma Efekti
+Comment=Configure Zethropol Neon Navy active window ambient edge lighting for KWin/Plasma 6
+Comment[tr]=KWin/Plasma 6 için Zethropol Neon Lacivert aktif pencere kenar parıltısı ayarları
+Exec=zethropol-window-glow
+Icon=zethropol-window-glow
+Terminal=false
+Type=Application
+Categories=Settings;DesktopSettings;Qt;
+Keywords=glow;border;window;kwin;plasma;neon;navy;zethropol;
+StartupWMClass=zethropol-window-glow

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="">
+    <entry name="enabled" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="mode" type="String">
+      <default>breathe</default>
+    </entry>
+    <entry name="intensity" type="Double">
+      <default>0.78</default>
+    </entry>
+    <entry name="thicknessPx" type="Int">
+      <default>3</default>
+    </entry>
+    <entry name="speed" type="Double">
+      <default>1.0</default>
+    </entry>
+    <entry name="fullscreenPolicy" type="String">
+      <default>disable</default>
+    </entry>
+    <entry name="lowResourceMode" type="Bool">
+      <default>false</default>
+    </entry>
+  </group>
+</kcfg>
