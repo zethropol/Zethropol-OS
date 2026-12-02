@@ -12,6 +12,8 @@ class AnchaModel : public QAbstractListModel {
     Q_OBJECT
 
     Q_PROPERTY(QString dataDir READ dataDir WRITE setDataDir NOTIFY dataDirChanged)
+    Q_PROPERTY(QString executionProfile READ executionProfile WRITE setExecutionProfile NOTIFY stateChanged)
+    Q_PROPERTY(QString executionProfileLabel READ executionProfileLabel NOTIFY stateChanged)
     Q_PROPERTY(int totalJobs READ totalJobs NOTIFY stateChanged)
     Q_PROPERTY(int queuedJobs READ queuedJobs NOTIFY stateChanged)
     Q_PROPERTY(int completedJobs READ completedJobs NOTIFY stateChanged)
@@ -42,6 +44,10 @@ public:
 
     QString dataDir() const;
     void setDataDir(const QString &dir);
+
+    QString executionProfile() const;
+    QString executionProfileLabel() const;
+    void setExecutionProfile(const QString &profile);
 
     int totalJobs() const;
     int queuedJobs() const;

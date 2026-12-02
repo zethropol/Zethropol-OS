@@ -2,9 +2,15 @@
 
 #include <QJsonObject>
 #include <QString>
+#include <QStringList>
 #include <QVector>
 
 namespace zethropol::ancha {
+
+enum class ExecutionProfile {
+    DevPc = 0,
+    AnchaProduction = 1
+};
 
 enum class JobPriority {
     Low = 0,
@@ -26,7 +32,8 @@ struct ModelWorkerInfo {
     QString displayName;
     QString subsystem;     // ZCI, ZEKANS, ZEPICA, ZETONE
     QString schemaVersion; // e.g. zethropol.zepica.ancha-job.v1
-    QString endpoint;      // local-mock://... or http(s)://...
+    QString endpoint;      // local-cli://..., local-mock://..., or http(s)://...
+    QStringList capabilities;
     int vramMbRequired = 2048;
     int ramMbRequired = 2048;
     int maxConcurrentJobs = 1;
@@ -35,6 +42,7 @@ struct ModelWorkerInfo {
 };
 
 struct ResourceBudget {
+    ExecutionProfile profile = ExecutionProfile::DevPc;
     int totalVramMb = 16384;
     int totalRamMb = 32768;
     int usedVramMb = 0;
@@ -59,6 +67,11 @@ struct AnchaJob {
     QString createdAt;
     QString updatedAt;
 };
+
+QString executionProfileToString(ExecutionProfile p);
+ExecutionProfile executionProfileFromString(const QString &value, bool *ok = nullptr);
+QString executionProfileLabelTr(ExecutionProfile p);
+ResourceBudget budgetForExecutionProfile(ExecutionProfile p);
 
 QString priorityToString(JobPriority p);
 JobPriority priorityFromString(const QString &value);

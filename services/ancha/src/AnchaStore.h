@@ -17,9 +17,11 @@ public:
 
     bool loadState(QVector<AnchaJob> &outJobs,
                    QVector<ModelWorkerInfo> &outModels,
+                   ExecutionProfile *outProfile = nullptr,
                    QString *errorOut = nullptr) const;
     bool saveState(const QVector<AnchaJob> &jobs,
                    const QVector<ModelWorkerInfo> &models,
+                   ExecutionProfile profile = ExecutionProfile::DevPc,
                    QString *errorOut = nullptr) const;
 
     static QString defaultBaseDataDir();

@@ -3,6 +3,7 @@
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QCoreApplication>
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -37,11 +38,12 @@ int main(int argc, char *argv[])
     QCommandLineOption outputDirOpt(QStringLiteral("output-dir"), QStringLiteral("Veri/çıktı kök dizini"), QStringLiteral("dir"));
     QCommandLineOption backendOpt(QStringLiteral("backend"), QStringLiteral("Arka uç: local-dev | ancha-remote"), QStringLiteral("kind"), QStringLiteral("local-dev"));
     QCommandLineOption anchaOpt(QStringLiteral("ancha-endpoint"), QStringLiteral("ANCHA uzak orkestrasyon URL'si"), QStringLiteral("url"));
+    QCommandLineOption anchaJobOpt(QStringLiteral("ancha-job"), QStringLiteral("ANCHA JSON iş paketi dosyasını doğrudan yürüt"), QStringLiteral("path"));
 
     parser.addOptions({
         listProfilesOpt, analyzeTrOpt, historyOpt, jsonOpt, topicOpt, verseOpt,
         genreOpt, vocalOpt, moodOpt, tempoOpt, durationOpt, seedOpt,
-        outputDirOpt, backendOpt, anchaOpt
+        outputDirOpt, backendOpt, anchaOpt, anchaJobOpt
     });
     parser.process(app);
 
@@ -104,6 +106,28 @@ int main(int argc, char *argv[])
     }
 
     ZetoneEngine engine(parser.value(outputDirOpt));
+
+    if (parser.isSet(anchaJobOpt)) {
+        QFile f(parser.value(anchaJobOpt));
+        if (!f.open(QIODevice::ReadOnly)) {
+            err << "Hata: ANCHA iş dosyası açılamadı: " << f.errorString() << "\n";
+            return 1;
+        }
+        const QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
+        if (!doc.isObject()) {
+            err << "Hata: Geçersiz ANCHA JSON iş paketi.\n";
+            return 1;
+        }
+        CompositionRecord rec;
+        QJsonObject anchaRes;
+        QString anchaErr;
+        if (!engine.executeAnchaEnvelope(doc.object(), rec, &anchaRes, &anchaErr)) {
+            err << "Hata: " << anchaErr << "\n";
+            return 1;
+        }
+        out << QJsonDocument(anchaRes).toJson(QJsonDocument::Indented);
+        return 0;
+    }
 
     if (parser.isSet(historyOpt)) {
         QVector<CompositionRecord> history;

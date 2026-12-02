@@ -140,6 +140,39 @@ private slots:
         QCOMPARE(model.totalCount(), 1);
         QVERIFY(!QFile::exists(rec.audioPath));
     }
+
+    void executesAnchaEnvelopeWithTurkishPhonetics()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        ZetoneEngine engine(tempDir.filePath(QStringLiteral("zetone-ancha")));
+
+        const QJsonObject env{
+            {QStringLiteral("schema"), QStringLiteral("zethropol.zetone.ancha-job.v1")},
+            {QStringLiteral("subsystem"), QStringLiteral("ZETONE")},
+            {QStringLiteral("parameters"), QJsonObject{
+                {QStringLiteral("topic"), QStringLiteral("Boğazda neon gece")},
+                {QStringLiteral("sampleVerse"), QStringLiteral("Işıklar yansır mavi sulara")},
+                {QStringLiteral("genreId"), QStringLiteral("turkish-rock")},
+                {QStringLiteral("vocalProfileId"), QStringLiteral("tr-female-clear")},
+                {QStringLiteral("tempoBpm"), 124},
+                {QStringLiteral("durationSeconds"), 6},
+                {QStringLiteral("seed"), 303}
+            }}
+        };
+        CompositionRecord rec;
+        QJsonObject res;
+        QString err;
+        QVERIFY2(engine.executeAnchaEnvelope(env, rec, &res, &err), qPrintable(err));
+        QCOMPARE(res.value(QStringLiteral("subsystem")).toString(), QStringLiteral("ZETONE"));
+        QCOMPARE(res.value(QStringLiteral("genreId")).toString(), QStringLiteral("turkish-rock"));
+        QCOMPARE(res.value(QStringLiteral("turkishPhoneticsApplied")).toBool(), true);
+        QVERIFY(res.value(QStringLiteral("totalSyllables")).toInt() > 20);
+        QVERIFY(res.value(QStringLiteral("vowelHarmonyRatio")).toDouble() > 0.5);
+        QVERIFY(rec.lyrics.contains(QStringLiteral("Işıklar yansır mavi sulara")));
+        QVERIFY(QFile::exists(rec.audioPath));
+        QVERIFY(QFile::exists(rec.lyricsPath));
+    }
 };
 
 QTEST_GUILESS_MAIN(ZetoneCoreTest)

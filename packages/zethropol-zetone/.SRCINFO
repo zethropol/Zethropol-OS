@@ -1,7 +1,7 @@
 pkgbase = zethropol-zetone
 	pkgdesc = Zethropol OS ZETONE modular Turkish phonetics, lyrics, and music generation subsystem (Qt6/QML studio, CLI, ANCHA-ready core)
 	pkgver = 0.1.0
-	pkgrel = 2
+	pkgrel = 3
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -12,7 +12,7 @@ pkgbase = zethropol-zetone
 	depends = qt6-base
 	depends = qt6-declarative
 	optdepends = plasma-integration: KDE Plasma platform theme integration
-	source = zethropol-zetone-0.1.0-2-src.tar.gz
-	sha256sums = d74a77b76a2cab1cf9633c2faa578e6b4a3f9b729af41eb572e624c07a3ee6c3
+	source = zethropol-zetone-0.1.0-3-src.tar.gz
+	sha256sums = fd09f4e91d8bdcd0a446d4599b602207cc7ebca12d6b1a71cc99002be3d3f840
 
 pkgname = zethropol-zetone

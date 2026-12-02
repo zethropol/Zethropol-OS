@@ -220,4 +220,70 @@ bool ZepicaEngine::generate(const GenerationRequest &request,
     return true;
 }
 
+bool ZepicaEngine::executeAnchaEnvelope(const QJsonObject &envelope,
+                                        GenerationRecord &outRecord,
+                                        QJsonObject *anchaResultOut,
+                                        QString *errorOut)
+{
+    const QString schema = envelope.value(QStringLiteral("schema")).toString().trimmed();
+    const QString subsystem = envelope.value(QStringLiteral("subsystem")).toString().trimmed().toUpper();
+    if (schema != QStringLiteral("zethropol.zepica.ancha-job.v1") || subsystem != QStringLiteral("ZEPICA")) {
+        if (errorOut) {
+            *errorOut = QStringLiteral("Geçersiz ZEPICA ANCHA iş paketi şeması veya alt sistemi.");
+        }
+        return false;
+    }
+
+    const QJsonObject params = envelope.value(QStringLiteral("parameters")).toObject();
+    if (params.isEmpty()) {
+        if (errorOut) *errorOut = QStringLiteral("ZEPICA ANCHA iş paketinde parameters alanı boş olamaz.");
+        return false;
+    }
+
+    bool modeOk = false;
+    const QString rawMode = params.value(QStringLiteral("styleMode")).toString(QStringLiteral("anime"));
+    const StyleMode mode = styleModeFromString(rawMode, &modeOk);
+    if (!modeOk) {
+        if (errorOut) *errorOut = QStringLiteral("Desteklenmeyen ZEPICA stil modu: %1").arg(rawMode);
+        return false;
+    }
+
+    GenerationRequest req;
+    req.prompt = params.value(QStringLiteral("prompt")).toString();
+    req.negativePrompt = params.value(QStringLiteral("negativePrompt")).toString();
+    req.mode = mode;
+    req.profileId = params.value(QStringLiteral("profileId")).toString();
+    req.width = params.value(QStringLiteral("width")).toInt(768);
+    req.height = params.value(QStringLiteral("height")).toInt(mode == StyleMode::Photorealistic ? 768 : 512);
+    req.steps = params.value(QStringLiteral("steps")).toInt(mode == StyleMode::Photorealistic ? 36 : 28);
+    req.cfgScale = params.value(QStringLiteral("cfgScale")).toDouble(mode == StyleMode::Photorealistic ? 5.5 : 7.0);
+    req.seed = static_cast<qint64>(params.value(QStringLiteral("seed")).toDouble(-1));
+    req.backend = BackendKind::LocalDev;
+
+    if (!generate(req, outRecord, errorOut)) {
+        return false;
+    }
+
+    if (anchaResultOut) {
+        *anchaResultOut = QJsonObject{
+            {QStringLiteral("schema"), schema},
+            {QStringLiteral("subsystem"), QStringLiteral("ZEPICA")},
+            {QStringLiteral("artifactType"), QStringLiteral("image/png")},
+            {QStringLiteral("id"), outRecord.id},
+            {QStringLiteral("mode"), styleModeToString(outRecord.mode)},
+            {QStringLiteral("modeLabel"), styleModeLabelTr(outRecord.mode)},
+            {QStringLiteral("profileId"), outRecord.profileId},
+            {QStringLiteral("profileName"), outRecord.profileName},
+            {QStringLiteral("width"), outRecord.width},
+            {QStringLiteral("height"), outRecord.height},
+            {QStringLiteral("seed"), outRecord.seed},
+            {QStringLiteral("imagePath"), outRecord.imagePath},
+            {QStringLiteral("metadataPath"), outRecord.metadataPath},
+            {QStringLiteral("sha256"), outRecord.sha256},
+            {QStringLiteral("status"), outRecord.status}
+        };
+    }
+    return true;
+}
+
 } // namespace zethropol::zepica

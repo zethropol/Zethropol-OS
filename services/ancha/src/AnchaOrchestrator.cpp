@@ -1,6 +1,12 @@
 #include "AnchaOrchestrator.h"
 
 #include <QDateTime>
+#include <QDir>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QProcess>
+#include <QStandardPaths>
+#include <QTemporaryFile>
 #include <QUuid>
 
 namespace zethropol::ancha {
@@ -30,6 +36,27 @@ void AnchaOrchestrator::setResourceBudget(int totalVramMb, int totalRamMb)
 {
     m_budget.totalVramMb = std::max(1024, totalVramMb);
     m_budget.totalRamMb = std::max(1024, totalRamMb);
+}
+
+ExecutionProfile AnchaOrchestrator::executionProfile() const
+{
+    return m_budget.profile;
+}
+
+bool AnchaOrchestrator::setExecutionProfile(ExecutionProfile profile, QString *errorOut)
+{
+    const ResourceBudget next = budgetForExecutionProfile(profile);
+    m_budget.profile = next.profile;
+    m_budget.totalVramMb = next.totalVramMb;
+    m_budget.totalRamMb = next.totalRamMb;
+    for (ModelWorkerInfo &worker : m_models) {
+        if (profile == ExecutionProfile::AnchaProduction) {
+            worker.maxConcurrentJobs = (worker.subsystem == QStringLiteral("ZCI")) ? 4 : 2;
+        } else {
+            worker.maxConcurrentJobs = (worker.subsystem == QStringLiteral("ZCI")) ? 2 : 1;
+        }
+    }
+    return persist(errorOut);
 }
 
 const QVector<ModelWorkerInfo> &AnchaOrchestrator::models() const
@@ -113,6 +140,61 @@ QString AnchaOrchestrator::submitJob(const QJsonObject &envelope,
         return {};
     }
     return job.id;
+}
+
+QString AnchaOrchestrator::submitZepicaJob(const QString &prompt,
+                                           const QString &styleMode,
+                                           const QString &profileId,
+                                           int width,
+                                           int height,
+                                           int steps,
+                                           JobPriority priority,
+                                           QString *errorOut)
+{
+    const QString mode = styleMode.trimmed().isEmpty() ? QStringLiteral("anime") : styleMode.trimmed().toLower();
+    QJsonObject params{
+        {QStringLiteral("prompt"), prompt.trimmed()},
+        {QStringLiteral("styleMode"), mode},
+        {QStringLiteral("width"), width},
+        {QStringLiteral("height"), height},
+        {QStringLiteral("steps"), steps}
+    };
+    if (!profileId.trimmed().isEmpty()) {
+        params.insert(QStringLiteral("profileId"), profileId.trimmed());
+    }
+    const QJsonObject env{
+        {QStringLiteral("schema"), QStringLiteral("zethropol.zepica.ancha-job.v1")},
+        {QStringLiteral("subsystem"), QStringLiteral("ZEPICA")},
+        {QStringLiteral("parameters"), params}
+    };
+    return submitJob(env, priority, QString(), 0, QString(), errorOut);
+}
+
+QString AnchaOrchestrator::submitZetoneJob(const QString &topic,
+                                           const QString &sampleVerse,
+                                           const QString &genreId,
+                                           const QString &vocalProfileId,
+                                           int tempoBpm,
+                                           int durationSeconds,
+                                           JobPriority priority,
+                                           QString *errorOut)
+{
+    QJsonObject params{
+        {QStringLiteral("topic"), topic.trimmed()},
+        {QStringLiteral("genreId"), genreId.trimmed().isEmpty() ? QStringLiteral("anatolian-synth") : genreId.trimmed()},
+        {QStringLiteral("vocalProfileId"), vocalProfileId.trimmed().isEmpty() ? QStringLiteral("tr-female-clear") : vocalProfileId.trimmed()},
+        {QStringLiteral("tempoBpm"), tempoBpm},
+        {QStringLiteral("durationSeconds"), durationSeconds}
+    };
+    if (!sampleVerse.trimmed().isEmpty()) {
+        params.insert(QStringLiteral("sampleVerse"), sampleVerse.trimmed());
+    }
+    const QJsonObject env{
+        {QStringLiteral("schema"), QStringLiteral("zethropol.zetone.ancha-job.v1")},
+        {QStringLiteral("subsystem"), QStringLiteral("ZETONE")},
+        {QStringLiteral("parameters"), params}
+    };
+    return submitJob(env, priority, QString(), 0, QString(), errorOut);
 }
 
 QStringList AnchaOrchestrator::submitCreativePipeline(const QString &themePrompt,
@@ -256,9 +338,16 @@ QString AnchaOrchestrator::dispatchNext(QString *errorOut)
     job.errorMessage.clear();
     job.updatedAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
 
-    // Execute via local-mock worker (in production machine, RPC/HTTP worker adapter plugs in here)
-    job.result = executeLocalMockWorker(job, worker);
-    job.status = JobStatus::Completed;
+    // Execute via real local-cli worker (ZEPICA/ZETONE) when available, otherwise clean local-mock fallback
+    bool execOk = true;
+    QString execErr;
+    job.result = executeWorker(job, worker, &execOk, &execErr);
+    if (execOk) {
+        job.status = JobStatus::Completed;
+    } else {
+        job.status = JobStatus::Failed;
+        job.errorMessage = execErr;
+    }
     job.updatedAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
 
     // Release resources cleanly
@@ -307,7 +396,15 @@ bool AnchaOrchestrator::cancelJob(const QString &jobId, QString *errorOut)
 
 bool AnchaOrchestrator::reload(QString *errorOut)
 {
-    return m_store.loadState(m_jobs, m_models, errorOut);
+    ExecutionProfile loadedProfile = ExecutionProfile::DevPc;
+    const bool ok = m_store.loadState(m_jobs, m_models, &loadedProfile, errorOut);
+    if (ok) {
+        const ResourceBudget next = budgetForExecutionProfile(loadedProfile);
+        m_budget.profile = next.profile;
+        m_budget.totalVramMb = next.totalVramMb;
+        m_budget.totalRamMb = next.totalRamMb;
+    }
+    return ok;
 }
 
 const AnchaJob *AnchaOrchestrator::findJob(const QString &jobId) const
@@ -343,7 +440,128 @@ int AnchaOrchestrator::findJobIndexById(const QString &jobId) const
 
 bool AnchaOrchestrator::persist(QString *errorOut)
 {
-    return m_store.saveState(m_jobs, m_models, errorOut);
+    return m_store.saveState(m_jobs, m_models, m_budget.profile, errorOut);
+}
+
+QJsonObject AnchaOrchestrator::executeWorker(const AnchaJob &job,
+                                             const ModelWorkerInfo &worker,
+                                             bool *okOut,
+                                             QString *errorOut) const
+{
+    if (okOut) *okOut = true;
+    if (errorOut) errorOut->clear();
+
+    if (worker.endpoint.startsWith(QStringLiteral("local-cli://"))) {
+        const QString binaryName = worker.endpoint.mid(QStringLiteral("local-cli://").size()).trimmed();
+        QString cliPath;
+        if (job.subsystem == QStringLiteral("ZEPICA")) {
+            const QString envPath = qEnvironmentVariable("ZETHROPOL_ZEPICA_CLI").trimmed();
+            if (!envPath.isEmpty() && QFileInfo::exists(envPath)) {
+                cliPath = envPath;
+            }
+        } else if (job.subsystem == QStringLiteral("ZETONE")) {
+            const QString envPath = qEnvironmentVariable("ZETHROPOL_ZETONE_CLI").trimmed();
+            if (!envPath.isEmpty() && QFileInfo::exists(envPath)) {
+                cliPath = envPath;
+            }
+        }
+        if (cliPath.isEmpty() && !binaryName.isEmpty()) {
+            cliPath = QStandardPaths::findExecutable(binaryName);
+        }
+
+        if (!cliPath.isEmpty()) {
+            QTemporaryFile tmpFile(QDir::tempPath() + QStringLiteral("/ancha-job-XXXXXX.json"));
+            if (!tmpFile.open()) {
+                if (okOut) *okOut = false;
+                if (errorOut) *errorOut = QStringLiteral("Geçici ANCHA iş dosyası oluşturulamadı.");
+                return {};
+            }
+            tmpFile.write(QJsonDocument(job.payload).toJson(QJsonDocument::Indented));
+            tmpFile.flush();
+
+            const QString artifactRoot = QDir(m_store.baseDataDir())
+                .filePath(QStringLiteral("artifacts/") + job.subsystem.toLower());
+            auto runCli = [&](const QStringList &args, QByteArray *stdoutOut, QString *stderrOut) -> bool {
+                QProcess proc;
+                proc.setProgram(cliPath);
+                proc.setArguments(args);
+                proc.start();
+                if (!proc.waitForFinished(30000) || proc.exitStatus() != QProcess::NormalExit || proc.exitCode() != 0) {
+                    if (stderrOut) {
+                        const QString errText = QString::fromUtf8(proc.readAllStandardError()).trimmed();
+                        *stderrOut = errText.isEmpty() ? QStringLiteral("çıkış kodu %1").arg(proc.exitCode()) : errText;
+                    }
+                    return false;
+                }
+                if (stdoutOut) *stdoutOut = proc.readAllStandardOutput();
+                return true;
+            };
+
+            QByteArray rawStdout;
+            QString stderrText;
+            bool ran = runCli({
+                QStringLiteral("--ancha-job"), tmpFile.fileName(),
+                QStringLiteral("--output-dir"), artifactRoot
+            }, &rawStdout, &stderrText);
+
+            // Backward-compatible fallback for older host CLI binaries (0.1.0-2) without --ancha-job
+            if (!ran && stderrText.contains(QStringLiteral("ancha-job"), Qt::CaseInsensitive)) {
+                const QJsonObject params = job.payload.value(QStringLiteral("parameters")).toObject();
+                QStringList legacyArgs;
+                if (job.subsystem == QStringLiteral("ZEPICA")) {
+                    legacyArgs << QStringLiteral("--prompt") << params.value(QStringLiteral("prompt")).toString()
+                               << QStringLiteral("--mode") << params.value(QStringLiteral("styleMode")).toString(QStringLiteral("anime"))
+                               << QStringLiteral("--width") << QString::number(params.value(QStringLiteral("width")).toInt(768))
+                               << QStringLiteral("--height") << QString::number(params.value(QStringLiteral("height")).toInt(512))
+                               << QStringLiteral("--steps") << QString::number(params.value(QStringLiteral("steps")).toInt(28))
+                               << QStringLiteral("--output-dir") << artifactRoot
+                               << QStringLiteral("--json");
+                    const QString profId = params.value(QStringLiteral("profileId")).toString().trimmed();
+                    if (!profId.isEmpty()) legacyArgs << QStringLiteral("--profile") << profId;
+                } else if (job.subsystem == QStringLiteral("ZETONE")) {
+                    legacyArgs << QStringLiteral("--topic") << params.value(QStringLiteral("topic")).toString()
+                               << QStringLiteral("--genre") << params.value(QStringLiteral("genreId")).toString(QStringLiteral("anatolian-synth"))
+                               << QStringLiteral("--vocal") << params.value(QStringLiteral("vocalProfileId")).toString(QStringLiteral("tr-female-clear"))
+                               << QStringLiteral("--tempo") << QString::number(params.value(QStringLiteral("tempoBpm")).toInt(112))
+                               << QStringLiteral("--duration") << QString::number(params.value(QStringLiteral("durationSeconds")).toInt(12))
+                               << QStringLiteral("--output-dir") << artifactRoot
+                               << QStringLiteral("--json");
+                    const QString verse = params.value(QStringLiteral("sampleVerse")).toString().trimmed();
+                    if (!verse.isEmpty()) legacyArgs << QStringLiteral("--verse") << verse;
+                }
+                if (!legacyArgs.isEmpty()) {
+                    stderrText.clear();
+                    ran = runCli(legacyArgs, &rawStdout, &stderrText);
+                }
+            }
+
+            if (!ran) {
+                if (okOut) *okOut = false;
+                if (errorOut) {
+                    *errorOut = QStringLiteral("ANCHA CLI işçisi (%1) başarısız oldu: %2")
+                                    .arg(binaryName, stderrText);
+                }
+                return {};
+            }
+
+            const QJsonDocument outDoc = QJsonDocument::fromJson(rawStdout);
+            if (!outDoc.isObject()) {
+                if (okOut) *okOut = false;
+                if (errorOut) *errorOut = QStringLiteral("ANCHA CLI işçisi geçerli JSON döndürmedi: %1").arg(binaryName);
+                return {};
+            }
+
+            QJsonObject res = outDoc.object();
+            res.insert(QStringLiteral("workerId"), worker.id);
+            res.insert(QStringLiteral("endpoint"), worker.endpoint);
+            res.insert(QStringLiteral("executionBackend"), QStringLiteral("local-cli"));
+            res.insert(QStringLiteral("executionProfile"), executionProfileToString(m_budget.profile));
+            res.insert(QStringLiteral("executedAt"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+            return res;
+        }
+    }
+
+    return executeLocalMockWorker(job, worker);
 }
 
 QJsonObject AnchaOrchestrator::executeLocalMockWorker(const AnchaJob &job, const ModelWorkerInfo &worker) const
@@ -351,6 +569,8 @@ QJsonObject AnchaOrchestrator::executeLocalMockWorker(const AnchaJob &job, const
     QJsonObject res;
     res.insert(QStringLiteral("workerId"), worker.id);
     res.insert(QStringLiteral("endpoint"), worker.endpoint);
+    res.insert(QStringLiteral("executionBackend"), QStringLiteral("local-mock"));
+    res.insert(QStringLiteral("executionProfile"), executionProfileToString(m_budget.profile));
     res.insert(QStringLiteral("executedAt"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
     res.insert(QStringLiteral("subsystem"), job.subsystem);
 
@@ -359,10 +579,14 @@ QJsonObject AnchaOrchestrator::executeLocalMockWorker(const AnchaJob &job, const
                    QStringLiteral("ZCI tarafından zenginleştirilmiş konsept: ")
                        + job.payload.value(QStringLiteral("parameters")).toObject().value(QStringLiteral("prompt")).toString());
     } else if (job.subsystem == QStringLiteral("ZEPICA")) {
+        const QString styleMode = job.payload.value(QStringLiteral("parameters")).toObject()
+                                      .value(QStringLiteral("styleMode")).toString(QStringLiteral("anime"));
         res.insert(QStringLiteral("artifactType"), QStringLiteral("image/png"));
+        res.insert(QStringLiteral("mode"), styleMode);
         res.insert(QStringLiteral("statusDetail"), QStringLiteral("ZEPICA görsel üretim sözleşmesi doğrulandı ve yürütüldü"));
     } else if (job.subsystem == QStringLiteral("ZETONE")) {
         res.insert(QStringLiteral("artifactType"), QStringLiteral("audio/wav"));
+        res.insert(QStringLiteral("turkishPhoneticsApplied"), true);
         res.insert(QStringLiteral("statusDetail"), QStringLiteral("ZETONE Türkçe söz/beste sözleşmesi doğrulandı ve yürütüldü"));
     } else {
         res.insert(QStringLiteral("statusDetail"), QStringLiteral("Model işçisi görevi başarıyla tamamladı"));

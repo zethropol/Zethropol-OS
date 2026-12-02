@@ -29,13 +29,14 @@ int main(int argc, char *argv[])
     QCommandLineOption submitFileOpt(QStringLiteral("submit-file"), QStringLiteral("JSON iş paketi dosyasını kuyruğa ekle"), QStringLiteral("path"));
     QCommandLineOption priorityOpt(QStringLiteral("priority"), QStringLiteral("Öncelik: low | normal | high | critical"), QStringLiteral("p"), QStringLiteral("normal"));
     QCommandLineOption pipelineOpt(QStringLiteral("pipeline"), QStringLiteral("Çoklu model yaratıcı iş akışı başlat (ZCI -> ZETONE + ZEPICA)"), QStringLiteral("theme"));
+    QCommandLineOption profileOpt(QStringLiteral("profile"), QStringLiteral("Çalışma profili: dev-pc | ancha-prod"), QStringLiteral("name"));
     QCommandLineOption runAllOpt(QStringLiteral("run-all"), QStringLiteral("Kuyruktaki tüm uygun işleri yürüt"));
     QCommandLineOption dataDirOpt(QStringLiteral("data-dir"), QStringLiteral("ANCHA veri dizini"), QStringLiteral("dir"));
     QCommandLineOption jsonOpt(QStringLiteral("json"), QStringLiteral("JSON çıktısı ver"));
 
     parser.addOptions({
         statusOpt, modelsOpt, historyOpt, submitFileOpt, priorityOpt,
-        pipelineOpt, runAllOpt, dataDirOpt, jsonOpt
+        pipelineOpt, profileOpt, runAllOpt, dataDirOpt, jsonOpt
     });
     parser.process(app);
 
@@ -43,6 +44,20 @@ int main(int argc, char *argv[])
     QTextStream err(stderr);
 
     AnchaOrchestrator orch(parser.value(dataDirOpt));
+
+    if (parser.isSet(profileOpt)) {
+        bool profOk = false;
+        const ExecutionProfile prof = executionProfileFromString(parser.value(profileOpt), &profOk);
+        if (!profOk) {
+            err << "Hata: Geçersiz çalışma profili (dev-pc veya ancha-prod kullanın).\n";
+            return 2;
+        }
+        QString profErr;
+        if (!orch.setExecutionProfile(prof, &profErr)) {
+            err << "Hata: " << profErr << "\n";
+            return 1;
+        }
+    }
 
     if (parser.isSet(modelsOpt)) {
         if (parser.isSet(jsonOpt)) {
@@ -130,6 +145,8 @@ int main(int argc, char *argv[])
         const ResourceBudget b = orch.budget();
         if (parser.isSet(jsonOpt)) {
             QJsonObject o{
+                {QStringLiteral("executionProfile"), executionProfileToString(orch.executionProfile())},
+                {QStringLiteral("executionProfileLabel"), executionProfileLabelTr(orch.executionProfile())},
                 {QStringLiteral("totalJobs"), static_cast<int>(orch.jobs().size())},
                 {QStringLiteral("queued"), queued},
                 {QStringLiteral("completed"), completed},
@@ -140,7 +157,7 @@ int main(int argc, char *argv[])
             };
             out << QJsonDocument(o).toJson(QJsonDocument::Indented);
         } else {
-            out << "ANCHA Durumu — Modeller: " << orch.models().size()
+            out << "ANCHA Durumu [" << executionProfileToString(orch.executionProfile()) << "] — Modeller: " << orch.models().size()
                 << " | Toplam İş: " << orch.jobs().size()
                 << " (Kuyrukta: " << queued << ", Tamamlanan: " << completed << ", Hatalı: " << failed << ")\n"
                 << "Kaynak Bütçesi — VRAM: " << b.totalVramMb << " MB | RAM: " << b.totalRamMb << " MB\n";

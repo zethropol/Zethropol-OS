@@ -151,6 +151,62 @@ private slots:
         QCOMPARE(orch.dispatchNext(&err), jobId);
         QCOMPARE(orch.findJob(jobId)->status, JobStatus::Completed);
     }
+
+    void separatesDevPcAndAnchaProdProfilesAndRoutesZepicaZetone()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QString dataDir = tempDir.filePath(QStringLiteral("ancha-profiles"));
+
+        {
+            AnchaOrchestrator orch(dataDir);
+            QCOMPARE(orch.executionProfile(), ExecutionProfile::DevPc);
+            QCOMPARE(orch.budget().totalRamMb, 32768);
+
+            // Submit both anime & photorealistic ZEPICA jobs + ZETONE lyrics/phonetics job
+            QString err;
+            const QString animeId = orch.submitZepicaJob(
+                QStringLiteral("Neon lacivert anime karakter"),
+                QStringLiteral("anime"), QStringLiteral("anime-neon"),
+                512, 512, 28, JobPriority::High, &err);
+            QVERIFY2(!animeId.isEmpty(), qPrintable(err));
+
+            const QString photoId = orch.submitZepicaJob(
+                QStringLiteral("Stüdyo fotogerçekçi portre"),
+                QStringLiteral("photorealistic"), QStringLiteral("photo-studio"),
+                512, 512, 36, JobPriority::Normal, &err);
+            QVERIFY2(!photoId.isEmpty(), qPrintable(err));
+
+            const QString badId = orch.submitZepicaJob(
+                QStringLiteral("Geçersiz stil"),
+                QStringLiteral("pixel-invalid"), QString(),
+                512, 512, 28, JobPriority::Normal, &err);
+            QVERIFY(badId.isEmpty());
+
+            const QString songId = orch.submitZetoneJob(
+                QStringLiteral("Anadolu gecesi"),
+                QStringLiteral("Yıldızlar altında yeni bir şarkı"),
+                QStringLiteral("anatolian-synth"),
+                QStringLiteral("tr-female-clear"),
+                112, 6, JobPriority::High, &err);
+            QVERIFY2(!songId.isEmpty(), qPrintable(err));
+
+            QCOMPARE(orch.runAllPending(&err), 3);
+            QCOMPARE(orch.findJob(animeId)->status, JobStatus::Completed);
+            QCOMPARE(orch.findJob(photoId)->status, JobStatus::Completed);
+            QCOMPARE(orch.findJob(songId)->status, JobStatus::Completed);
+
+            // Switch to separate physical ANCHA production profile and verify persistence
+            QVERIFY2(orch.setExecutionProfile(ExecutionProfile::AnchaProduction, &err), qPrintable(err));
+            QCOMPARE(orch.executionProfile(), ExecutionProfile::AnchaProduction);
+            QCOMPARE(orch.budget().totalVramMb, 49152);
+            QCOMPARE(orch.budget().totalRamMb, 131072);
+        }
+
+        AnchaOrchestrator reloaded(dataDir);
+        QCOMPARE(reloaded.executionProfile(), ExecutionProfile::AnchaProduction);
+        QCOMPARE(reloaded.budget().totalVramMb, 49152);
+    }
 };
 
 QTEST_GUILESS_MAIN(AnchaCoreTest)

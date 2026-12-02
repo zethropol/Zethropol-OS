@@ -261,4 +261,69 @@ bool ZetoneEngine::compose(const CompositionRequest &request,
     return true;
 }
 
+bool ZetoneEngine::executeAnchaEnvelope(const QJsonObject &envelope,
+                                        CompositionRecord &outRecord,
+                                        QJsonObject *anchaResultOut,
+                                        QString *errorOut)
+{
+    const QString schema = envelope.value(QStringLiteral("schema")).toString().trimmed();
+    const QString subsystem = envelope.value(QStringLiteral("subsystem")).toString().trimmed().toUpper();
+    if (schema != QStringLiteral("zethropol.zetone.ancha-job.v1") || subsystem != QStringLiteral("ZETONE")) {
+        if (errorOut) {
+            *errorOut = QStringLiteral("Geçersiz ZETONE ANCHA iş paketi şeması veya alt sistemi.");
+        }
+        return false;
+    }
+
+    const QJsonObject params = envelope.value(QStringLiteral("parameters")).toObject();
+    if (params.isEmpty()) {
+        if (errorOut) *errorOut = QStringLiteral("ZETONE ANCHA iş paketinde parameters alanı boş olamaz.");
+        return false;
+    }
+
+    CompositionRequest req;
+    req.topic = params.value(QStringLiteral("topic")).toString();
+    req.sampleVerse = params.value(QStringLiteral("sampleVerse")).toString();
+    req.genreId = params.value(QStringLiteral("genreId")).toString(QStringLiteral("anatolian-synth"));
+    req.vocalProfileId = params.value(QStringLiteral("vocalProfileId")).toString(QStringLiteral("tr-female-clear"));
+    req.mood = params.value(QStringLiteral("mood")).toString(QStringLiteral("neon-night"));
+    req.tempoBpm = params.value(QStringLiteral("tempoBpm")).toInt(112);
+    req.durationSeconds = params.value(QStringLiteral("durationSeconds")).toInt(12);
+    req.seed = static_cast<qint64>(params.value(QStringLiteral("seed")).toDouble(-1));
+    req.backend = BackendKind::LocalDev;
+
+    if (!compose(req, outRecord, errorOut)) {
+        return false;
+    }
+
+    const LyricsProsodyReport prosody = analyzeLyricsProsody(outRecord.lyrics);
+
+    if (anchaResultOut) {
+        *anchaResultOut = QJsonObject{
+            {QStringLiteral("schema"), schema},
+            {QStringLiteral("subsystem"), QStringLiteral("ZETONE")},
+            {QStringLiteral("artifactType"), QStringLiteral("audio/wav")},
+            {QStringLiteral("id"), outRecord.id},
+            {QStringLiteral("title"), outRecord.title},
+            {QStringLiteral("genreId"), outRecord.genreId},
+            {QStringLiteral("genreName"), outRecord.genreName},
+            {QStringLiteral("vocalProfileId"), outRecord.vocalProfileId},
+            {QStringLiteral("vocalProfileName"), outRecord.vocalProfileName},
+            {QStringLiteral("musicalKey"), outRecord.musicalKey},
+            {QStringLiteral("tempoBpm"), outRecord.tempoBpm},
+            {QStringLiteral("seed"), outRecord.seed},
+            {QStringLiteral("totalSyllables"), prosody.totalSyllables},
+            {QStringLiteral("averageSyllablesPerLine"), prosody.averageSyllablesPerLine},
+            {QStringLiteral("vowelHarmonyRatio"), prosody.vowelHarmonyRatio},
+            {QStringLiteral("turkishPhoneticsApplied"), true},
+            {QStringLiteral("audioPath"), outRecord.audioPath},
+            {QStringLiteral("lyricsPath"), outRecord.lyricsPath},
+            {QStringLiteral("metadataPath"), outRecord.metadataPath},
+            {QStringLiteral("sha256"), outRecord.sha256},
+            {QStringLiteral("status"), outRecord.status}
+        };
+    }
+    return true;
+}
+
 } // namespace zethropol::zetone

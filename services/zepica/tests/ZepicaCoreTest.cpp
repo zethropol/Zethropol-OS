@@ -138,6 +138,60 @@ private slots:
         QCOMPARE(model.totalCount(), 2);
         QVERIFY(!QFile::exists(animeRec.imagePath));
     }
+
+    void executesAnchaEnvelopeForAnimeAndPhotorealistic()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        ZepicaEngine engine(tempDir.filePath(QStringLiteral("zepica-ancha")));
+
+        // Anime ANCHA job envelope
+        const QJsonObject animeEnv{
+            {QStringLiteral("schema"), QStringLiteral("zethropol.zepica.ancha-job.v1")},
+            {QStringLiteral("subsystem"), QStringLiteral("ZEPICA")},
+            {QStringLiteral("parameters"), QJsonObject{
+                {QStringLiteral("prompt"), QStringLiteral("Neon lacivert anime ufuk")},
+                {QStringLiteral("styleMode"), QStringLiteral("anime")},
+                {QStringLiteral("width"), 512},
+                {QStringLiteral("height"), 512},
+                {QStringLiteral("steps"), 24},
+                {QStringLiteral("seed"), 101}
+            }}
+        };
+        GenerationRecord animeRec;
+        QJsonObject animeRes;
+        QString err;
+        QVERIFY2(engine.executeAnchaEnvelope(animeEnv, animeRec, &animeRes, &err), qPrintable(err));
+        QCOMPARE(animeRes.value(QStringLiteral("mode")).toString(), QStringLiteral("anime"));
+        QVERIFY(QFile::exists(animeRec.imagePath));
+
+        // Photorealistic ANCHA job envelope
+        const QJsonObject photoEnv{
+            {QStringLiteral("schema"), QStringLiteral("zethropol.zepica.ancha-job.v1")},
+            {QStringLiteral("subsystem"), QStringLiteral("ZEPICA")},
+            {QStringLiteral("parameters"), QJsonObject{
+                {QStringLiteral("prompt"), QStringLiteral("35mm fotogerçekçi İstanbul gecesi")},
+                {QStringLiteral("styleMode"), QStringLiteral("photorealistic")},
+                {QStringLiteral("width"), 512},
+                {QStringLiteral("height"), 512},
+                {QStringLiteral("steps"), 32},
+                {QStringLiteral("seed"), 202}
+            }}
+        };
+        GenerationRecord photoRec;
+        QJsonObject photoRes;
+        QVERIFY2(engine.executeAnchaEnvelope(photoEnv, photoRec, &photoRes, &err), qPrintable(err));
+        QCOMPARE(photoRes.value(QStringLiteral("mode")).toString(), QStringLiteral("photorealistic"));
+        QVERIFY(QFile::exists(photoRec.imagePath));
+
+        // Invalid styleMode rejected
+        QJsonObject badEnv = photoEnv;
+        QJsonObject badParams = badEnv.value(QStringLiteral("parameters")).toObject();
+        badParams.insert(QStringLiteral("styleMode"), QStringLiteral("unknown-mode"));
+        badEnv.insert(QStringLiteral("parameters"), badParams);
+        QVERIFY(!engine.executeAnchaEnvelope(badEnv, photoRec, &photoRes, &err));
+        QVERIFY(!err.isEmpty());
+    }
 };
 
 QTEST_MAIN(ZepicaCoreTest)

@@ -55,8 +55,23 @@ def config_load(path):
     data = json.loads(Path(path).read_text())
     required = {'version','engine','model','model_sha256','agent_base','start_sha256',
                 'runner_sha256','engine_port','gateway_port','alias'}
-    if set(data) != required or data['version'] != '1.0.0' or data['alias'] != 'zekans-gemma4-e4b':
+    optional = {'role','hardware_profile','execution_mode','default_temperature','max_stage_steps'}
+    keys = set(data)
+    if not required.issubset(keys) or keys - (required | optional) or data['version'] != '1.0.0' or data['alias'] != 'zekans-gemma4-e4b':
         raise ValueError('Unsupported fixed ZEKANS profile')
+    data.setdefault('role', 'zekans-code')
+    data.setdefault('hardware_profile', 'dev-pc-ryzen5-3600-32gb')
+    data.setdefault('execution_mode', 'staged')
+    data.setdefault('default_temperature', 0.15)
+    data.setdefault('max_stage_steps', 4)
+    if data['role'] != 'zekans-code':
+        raise ValueError('ZEKANS profile must remain isolated with role=zekans-code')
+    if data['execution_mode'] not in {'staged', 'single'}:
+        raise ValueError('Unsupported ZEKANS execution_mode')
+    if type(data['default_temperature']) not in {int, float} or not 0.0 <= float(data['default_temperature']) <= 0.2:
+        raise ValueError('ZEKANS coding temperature must stay deterministic in [0.0, 0.2]')
+    if type(data['max_stage_steps']) is not int or not 1 <= data['max_stage_steps'] <= 8:
+        raise ValueError('Invalid ZEKANS max_stage_steps budget')
     for name in ('engine_port','gateway_port'):
         port = data[name]
         if type(port) is not int or not 1024 <= port <= 65535 or port in {8087,8088,8089}:
@@ -71,6 +86,64 @@ def config_load(path):
         if not isinstance(data[key],str) or len(data[key]) != 64 or any(c not in '0123456789abcdef' for c in data[key]):
             raise ValueError('Explicit source/model SHA-256 required')
     return data
+
+
+def plan_coding_stages(message, files, expected_behavior=None, *, max_stages=4):
+    """Decompose a coding task into bounded sequential sub-stages for Ryzen 5 3600 + 32 GB RAM."""
+    if not isinstance(message, str) or not message.strip():
+        raise ValueError('Kodlama görev mesajı boş olamaz.')
+    clean_files = [str(f).strip() for f in files if str(f).strip()]
+    if not clean_files:
+        raise ValueError('En az bir hedef dosya gereklidir.')
+    max_stages = max(1, min(int(max_stages), 8))
+    stages = []
+    # Stage 1: scope & contract check (read-only/minimal diff planning)
+    stages.append({
+        'stage_index': 1,
+        'name': 'kapsam-ve-analiz',
+        'goal': 'Hedef dosyaları ve mevcut sözleşmeleri incele; minimum değişiklik planını çıkar.',
+        'files': clean_files[:2],
+        'temperature': 0.1,
+        'max_model_calls': 1,
+    })
+    # Middle stages: chunk files cleanly so CPU-only 4B stays deterministic and fast
+    chunk_size = max(1, (len(clean_files) + max(1, max_stages - 2) - 1) // max(1, max_stages - 2))
+    idx = 2
+    for offset in range(0, len(clean_files), chunk_size):
+        if idx >= max_stages:
+            break
+        batch = clean_files[offset:offset + chunk_size]
+        stages.append({
+            'stage_index': idx,
+            'name': f'uygulama-adimi-{idx - 1}',
+            'goal': f"Belirlenen dosyaları adım adım düzenle: {', '.join(batch)}. Görev: {message.strip()}",
+            'files': batch,
+            'temperature': 0.15,
+            'max_model_calls': 2,
+        })
+        idx += 1
+    # Final stage: verification & edge-case check
+    if len(stages) < max_stages:
+        verify_goal = 'Değişiklikleri test et, kenar durumları ve biçim sınırlarını doğrula.'
+        if expected_behavior:
+            verify_goal += f' Beklenen davranış: {expected_behavior.strip()}'
+        stages.append({
+            'stage_index': len(stages) + 1,
+            'name': 'dogrulama-ve-kontrol',
+            'goal': verify_goal,
+            'files': clean_files,
+            'temperature': 0.1,
+            'max_model_calls': 1,
+        })
+    return {
+        'role': 'zekans-code',
+        'hardware_profile': 'dev-pc-ryzen5-3600-32gb',
+        'execution_mode': 'staged',
+        'passive_standby': True,
+        'min_available_ram_gib': 12,
+        'total_stages': len(stages),
+        'stages': stages,
+    }
 
 
 def runner_source(config):
@@ -185,7 +258,10 @@ class Proxy(ThreadingHTTPServer):
         allowed={'messages','model','max_tokens','stream','temperature','stream_options'}
         if not isinstance(body,dict) or set(body)-allowed or body.get('model')!=self.config['alias']:
             raise ValueError('Only the fixed plain-text Gemma profile is permitted')
-        if body.get('max_tokens')!=OUTPUT or body.get('temperature')!=.2 or type(body.get('stream',False)) is not bool:
+        temp = body.get('temperature')
+        if (body.get('max_tokens')!=OUTPUT
+                or type(temp) not in {int, float} or not 0.0 <= float(temp) <= 0.2
+                or type(body.get('stream',False)) is not bool):
             raise ValueError('Unsupported output/sampling profile')
         if not isinstance(body.get('messages'),list) or not body['messages']:
             raise ValueError('Messages required')
@@ -324,12 +400,17 @@ def main():
     parser.add_argument('--verify-spec',type=Path)
     parser.add_argument('--verify-allow-file',action='append',default=[])
     parser.add_argument('--check-task',action='store_true',help='Only print the local preflight result; no model/process launch')
+    parser.add_argument('--plan-stages',action='store_true',help='Print the staged Ryzen 5 3600 + 32 GB RAM sub-stage execution plan as JSON; no model launch')
     parser.add_argument('--keep-logs',action='store_true',help='Preserve temporary work and profile-result directory after exit')
     parser.add_argument('files',nargs='+')
     args=parser.parse_args();config=config_load(args.config)
     decision=assess(args.message,args.expected_behavior)
     if args.check_task:
         print(json.dumps({'proceed':decision.proceed,'reason':decision.reason,'question':decision.question},ensure_ascii=False));return 0
+    if args.plan_stages:
+        plan=plan_coding_stages(args.message,args.files,args.expected_behavior,max_stages=config['max_stage_steps'])
+        plan['preflight']={'proceed':decision.proceed,'reason':decision.reason,'question':decision.question}
+        print(json.dumps(plan,ensure_ascii=False,indent=2));return 0 if decision.proceed else 2
     if not decision.proceed:
         print(decision.question);return 2
     if bool(args.verify_spec)!=bool(args.verify_allow_file):parser.error('Verification spec and explicit allow-file are required together')

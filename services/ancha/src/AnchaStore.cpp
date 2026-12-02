@@ -65,6 +65,9 @@ QJsonObject modelToJson(const ModelWorkerInfo &m)
     o.insert(QStringLiteral("subsystem"), m.subsystem);
     o.insert(QStringLiteral("schemaVersion"), m.schemaVersion);
     o.insert(QStringLiteral("endpoint"), m.endpoint);
+    QJsonArray caps;
+    for (const QString &c : m.capabilities) caps.append(c);
+    o.insert(QStringLiteral("capabilities"), caps);
     o.insert(QStringLiteral("vramMbRequired"), m.vramMbRequired);
     o.insert(QStringLiteral("ramMbRequired"), m.ramMbRequired);
     o.insert(QStringLiteral("maxConcurrentJobs"), m.maxConcurrentJobs);
@@ -80,6 +83,10 @@ ModelWorkerInfo modelFromJson(const QJsonObject &o)
     m.subsystem = o.value(QStringLiteral("subsystem")).toString();
     m.schemaVersion = o.value(QStringLiteral("schemaVersion")).toString();
     m.endpoint = o.value(QStringLiteral("endpoint")).toString();
+    const QJsonArray caps = o.value(QStringLiteral("capabilities")).toArray();
+    for (const QJsonValue &v : caps) {
+        if (v.isString()) m.capabilities.append(v.toString());
+    }
     m.vramMbRequired = o.value(QStringLiteral("vramMbRequired")).toInt(2048);
     m.ramMbRequired = o.value(QStringLiteral("ramMbRequired")).toInt(2048);
     m.maxConcurrentJobs = o.value(QStringLiteral("maxConcurrentJobs")).toInt(1);
@@ -120,10 +127,12 @@ QString AnchaStore::stateFilePath() const
 
 bool AnchaStore::loadState(QVector<AnchaJob> &outJobs,
                            QVector<ModelWorkerInfo> &outModels,
+                           ExecutionProfile *outProfile,
                            QString *errorOut) const
 {
     outJobs.clear();
     outModels = defaultModelRegistry();
+    if (outProfile) *outProfile = ExecutionProfile::DevPc;
     if (errorOut) errorOut->clear();
 
     QFile file(stateFilePath());
@@ -149,6 +158,12 @@ bool AnchaStore::loadState(QVector<AnchaJob> &outJobs,
     }
 
     const QJsonObject root = doc.object();
+    if (outProfile && root.contains(QStringLiteral("executionProfile"))) {
+        bool ok = false;
+        const ExecutionProfile loaded = executionProfileFromString(
+            root.value(QStringLiteral("executionProfile")).toString(), &ok);
+        if (ok) *outProfile = loaded;
+    }
     const QJsonArray modelsArr = root.value(QStringLiteral("models")).toArray();
     if (!modelsArr.isEmpty()) {
         outModels.clear();
@@ -173,6 +188,7 @@ bool AnchaStore::loadState(QVector<AnchaJob> &outJobs,
 
 bool AnchaStore::saveState(const QVector<AnchaJob> &jobs,
                            const QVector<ModelWorkerInfo> &models,
+                           ExecutionProfile profile,
                            QString *errorOut) const
 {
     if (errorOut) errorOut->clear();
@@ -193,6 +209,7 @@ bool AnchaStore::saveState(const QVector<AnchaJob> &jobs,
     QJsonObject root;
     root.insert(QStringLiteral("version"), 1);
     root.insert(QStringLiteral("subsystem"), QStringLiteral("ANCHA"));
+    root.insert(QStringLiteral("executionProfile"), executionProfileToString(profile));
     root.insert(QStringLiteral("models"), modelsArr);
     root.insert(QStringLiteral("jobs"), jobsArr);
 

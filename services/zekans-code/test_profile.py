@@ -140,5 +140,28 @@ class MonitorTests(unittest.TestCase):
             self.assertFalse(cfg[key].startswith('~'))
             self.assertTrue(cfg[key].startswith(expected))
 
+    def test_zekans_hybrid_profile_and_staged_execution_plan(self):
+        cfg=z.config_load(HERE/'profile.json')
+        self.assertEqual(cfg['role'],'zekans-code')
+        self.assertEqual(cfg['hardware_profile'],'dev-pc-ryzen5-3600-32gb')
+        self.assertEqual(cfg['execution_mode'],'staged')
+        self.assertLessEqual(cfg['default_temperature'],0.2)
+        plan=z.plan_coding_stages(
+            'A, B ve C modüllerini güncelle ve birim test ekle.',
+            ['a.py','b.py','c.py','test_all.py'],
+            expected_behavior='Tüm testler yeşil geçmeli.',
+            max_stages=cfg['max_stage_steps'])
+        self.assertEqual(plan['role'],'zekans-code')
+        self.assertTrue(plan['passive_standby'])
+        self.assertEqual(plan['min_available_ram_gib'],12)
+        self.assertGreaterEqual(plan['total_stages'],3)
+        self.assertLessEqual(plan['total_stages'],cfg['max_stage_steps'])
+        self.assertEqual(plan['stages'][0]['name'],'kapsam-ve-analiz')
+        self.assertEqual(plan['stages'][-1]['name'],'dogrulama-ve-kontrol')
+        proxy=object.__new__(z.Proxy);proxy.config={'alias':'zekans-gemma4-e4b'}
+        low_temp_body={'model':'zekans-gemma4-e4b','messages':[{'role':'user','content':'kod'}],
+                       'max_tokens':768,'temperature':0.15,'stream':True}
+        self.assertEqual(proxy.prepare(low_temp_body)['temperature'],0.15)
+
 
 if __name__=='__main__':unittest.main()

@@ -60,6 +60,30 @@ QString AnchaModel::dataDir() const
     return m_orch.store().baseDataDir();
 }
 
+QString AnchaModel::executionProfile() const
+{
+    return executionProfileToString(m_orch.executionProfile());
+}
+
+QString AnchaModel::executionProfileLabel() const
+{
+    return executionProfileLabelTr(m_orch.executionProfile());
+}
+
+void AnchaModel::setExecutionProfile(const QString &profile)
+{
+    bool ok = false;
+    const ExecutionProfile parsed = executionProfileFromString(profile, &ok);
+    if (!ok) {
+        setLastError(QStringLiteral("Geçersiz ANCHA çalışma profili (dev-pc veya ancha-prod kullanın)."));
+        return;
+    }
+    QString err;
+    m_orch.setExecutionProfile(parsed, &err);
+    setLastError(err);
+    emit stateChanged();
+}
+
 void AnchaModel::setDataDir(const QString &dir)
 {
     if (m_orch.store().baseDataDir() == dir) return;

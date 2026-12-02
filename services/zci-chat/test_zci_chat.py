@@ -308,4 +308,81 @@ class Tests(unittest.TestCase):
         self.assertEqual(len(created), 1)
         self.assertFalse(created[0].exists())
 
+    def test_zci_gemma_hybrid_profile_and_zekans_separation(self):
+        self.gemma()
+        raw_example = json.loads((Path(__file__).resolve().parent / 'config.gemma4.example.json').read_text())
+        self.assertEqual(raw_example['hardware_profile'], 'dev-pc-hybrid')
+        self.assertEqual(raw_example['role'], 'zci-chat')
+        self.assertEqual(raw_example['default_temperature'], 0.35)
+        self.assertEqual(raw_example['default_top_p'], 0.92)
+        self.assertEqual(raw_example['session_memory_turns'], 16)
+        with self.opener.open(self.url + '/v1/zci/profile') as response:
+            prof = json.load(response)
+        self.assertEqual(prof['role'], 'zci-chat')
+        self.assertEqual(prof['hardware_profile'], 'dev-pc-hybrid')
+        self.assertTrue(prof['passive_standby'])
+        self.assertFalse(prof['vram_lock_when_idle'])
+        self.assertEqual(prof['min_available_ram_gib'], 12)
+        self.assertTrue(prof['zekans_separated'])
+        self.assertEqual(prof['ancha_targets'], ['ZEPICA', 'ZETONE'])
+        bad_role = replace(self.config, role='zekans-code')
+        with self.assertRaises(ValueError):
+            bad_role.validate()
+
+    def test_zci_routes_zepica_and_zetone_via_ancha_and_separates_zekans(self):
+        self.gemma()
+        dispatched_cmds = []
+        def fake_runner(cmd, **kwargs):
+            dispatched_cmds.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0, '{"completed": 1}', '')
+        fake_cli = self.model.parent / 'fake-ancha-cli'
+        fake_cli.write_text('#!/bin/sh\necho ok\n')
+        fake_cli.chmod(0o700)
+        self.gateway.ancha = z.AnchaBridge(str(fake_cli), runner=fake_runner)
+
+        def post_route(body):
+            req = urllib.request.Request(
+                self.url + '/v1/ancha/route',
+                data=json.dumps(body, ensure_ascii=False).encode(),
+                headers={'Content-Type': 'application/json'})
+            with self.opener.open(req, timeout=5) as resp:
+                return json.load(resp)
+
+        # 1. ZEPICA anime + photorealistic routing via ANCHA
+        anime = post_route({'prompt': 'Neon lacivert anime şehir görseli çiz', 'execute': True})
+        self.assertEqual(anime['intent']['target'], 'ZEPICA')
+        self.assertEqual(anime['intent']['styleMode'], 'anime')
+        self.assertEqual(anime['envelope']['schema'], 'zethropol.zepica.ancha-job.v1')
+        self.assertTrue(anime['dispatch']['dispatched'])
+
+        photo = post_route({'prompt': '35mm stüdyo fotogerçekçi İstanbul portre fotoğrafı üret', 'execute': False})
+        self.assertEqual(photo['intent']['target'], 'ZEPICA')
+        self.assertEqual(photo['intent']['styleMode'], 'photorealistic')
+        self.assertEqual(photo['envelope']['parameters']['styleMode'], 'photorealistic')
+
+        # 2. ZETONE Turkish lyrics + genre routing via ANCHA
+        song = post_route({
+            'prompt': 'Gece yarısı Anadolu rock şarkı sözü ve beste yap',
+            'sample_verse': 'Yıldızlar yanar sessiz gökyüzünde',
+            'execute': True,
+        })
+        self.assertEqual(song['intent']['target'], 'ZETONE')
+        self.assertEqual(song['intent']['genreId'], 'turkish-rock')
+        self.assertEqual(song['envelope']['schema'], 'zethropol.zetone.ancha-job.v1')
+        self.assertEqual(song['envelope']['parameters']['sampleVerse'], 'Yıldızlar yanar sessiz gökyüzünde')
+        self.assertTrue(song['dispatch']['dispatched'])
+        self.assertEqual(len(dispatched_cmds), 2)
+
+        # 3. ZEKANS boundary stays separated (no ANCHA creative envelope)
+        code = post_route({'prompt': 'Bu modülü refactor et ve cmake ile derle'})
+        self.assertEqual(code['intent']['target'], 'ZEKANS')
+        self.assertNotIn('envelope', code)
+
+        # 4. Missing ANCHA CLI fails closed with 503
+        self.gateway.ancha = z.AnchaBridge('/nonexistent/zethropol-ancha-cli')
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            post_route({'prompt': 'Anime kapak görseli üret', 'execute': True})
+        self.assertEqual(caught.exception.code, 503)
+        caught.exception.close()
+
 if __name__ == '__main__': unittest.main(verbosity=2)

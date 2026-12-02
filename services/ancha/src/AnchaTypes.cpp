@@ -2,6 +2,49 @@
 
 namespace zethropol::ancha {
 
+QString executionProfileToString(ExecutionProfile p)
+{
+    return p == ExecutionProfile::AnchaProduction
+        ? QStringLiteral("ancha-prod")
+        : QStringLiteral("dev-pc");
+}
+
+ExecutionProfile executionProfileFromString(const QString &value, bool *ok)
+{
+    const QString v = value.trimmed().toLower();
+    if (v == QStringLiteral("dev-pc") || v == QStringLiteral("dev") || v == QStringLiteral("development")) {
+        if (ok) *ok = true;
+        return ExecutionProfile::DevPc;
+    }
+    if (v == QStringLiteral("ancha-prod") || v == QStringLiteral("prod") || v == QStringLiteral("production")) {
+        if (ok) *ok = true;
+        return ExecutionProfile::AnchaProduction;
+    }
+    if (ok) *ok = false;
+    return ExecutionProfile::DevPc;
+}
+
+QString executionProfileLabelTr(ExecutionProfile p)
+{
+    return p == ExecutionProfile::AnchaProduction
+        ? QStringLiteral("ANCHA Üretim Bilgisayarı (Tam Kapasite)")
+        : QStringLiteral("dev-pc Geliştirme & Temel Test Profili");
+}
+
+ResourceBudget budgetForExecutionProfile(ExecutionProfile p)
+{
+    ResourceBudget b;
+    b.profile = p;
+    if (p == ExecutionProfile::AnchaProduction) {
+        b.totalVramMb = 49152;
+        b.totalRamMb = 131072;
+    } else {
+        b.totalVramMb = 16384;
+        b.totalRamMb = 32768;
+    }
+    return b;
+}
+
 QString priorityToString(JobPriority p)
 {
     switch (p) {
@@ -76,6 +119,7 @@ QVector<ModelWorkerInfo> defaultModelRegistry()
             QStringLiteral("ZCI"),
             QStringLiteral("zethropol.zci.ancha-job.v1"),
             QStringLiteral("local-mock://zci"),
+            {QStringLiteral("turkish-chat"), QStringLiteral("intent-routing"), QStringLiteral("creative-concept")},
             4096,
             4096,
             2,
@@ -88,6 +132,7 @@ QVector<ModelWorkerInfo> defaultModelRegistry()
             QStringLiteral("ZEKANS"),
             QStringLiteral("zethropol.zekans.ancha-job.v1"),
             QStringLiteral("local-mock://zekans"),
+            {QStringLiteral("deterministic-coding"), QStringLiteral("staged-execution")},
             4096,
             4096,
             1,
@@ -99,7 +144,8 @@ QVector<ModelWorkerInfo> defaultModelRegistry()
             QStringLiteral("ZEPICA Görsel Üretim Motoru"),
             QStringLiteral("ZEPICA"),
             QStringLiteral("zethropol.zepica.ancha-job.v1"),
-            QStringLiteral("local-mock://zepica"),
+            QStringLiteral("local-cli://zethropol-zepica-cli"),
+            {QStringLiteral("anime"), QStringLiteral("photorealistic"), QStringLiteral("image/png")},
             6144,
             6144,
             1,
@@ -111,7 +157,8 @@ QVector<ModelWorkerInfo> defaultModelRegistry()
             QStringLiteral("ZETONE Türkçe Ses & Müzik Motoru"),
             QStringLiteral("ZETONE"),
             QStringLiteral("zethropol.zetone.ancha-job.v1"),
-            QStringLiteral("local-mock://zetone"),
+            QStringLiteral("local-cli://zethropol-zetone-cli"),
+            {QStringLiteral("lyrics-generation"), QStringLiteral("genre-composition"), QStringLiteral("turkish-phonetics"), QStringLiteral("audio/wav")},
             4096,
             4096,
             1,
@@ -147,6 +194,11 @@ bool validateJobEnvelope(const QJsonObject &envelope, QString *subsystemOut, QSt
         const int h = params.value(QStringLiteral("height")).toInt(0);
         if (w < 256 || h < 256 || (w % 64) != 0 || (h % 64) != 0) {
             return fail(QStringLiteral("ZEPICA iş paketinde geçerli 64 katı genişlik/yükseklik gereklidir."));
+        }
+        const QString styleMode = params.value(QStringLiteral("styleMode")).toString().trimmed().toLower();
+        if (!styleMode.isEmpty() && styleMode != QStringLiteral("anime")
+            && styleMode != QStringLiteral("photorealistic") && styleMode != QStringLiteral("photo")) {
+            return fail(QStringLiteral("ZEPICA iş paketinde styleMode 'anime' veya 'photorealistic' olmalıdır."));
         }
     } else if (schema == QStringLiteral("zethropol.zetone.ancha-job.v1")) {
         if (subsystem != QStringLiteral("ZETONE")) {

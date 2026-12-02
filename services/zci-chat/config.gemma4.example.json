@@ -6,5 +6,11 @@
   "gateway_port": 19086,
   "model_sha256": "0ffb122c8b6921f13cbc34186e052524d0b5803b17f4867b7197a561400b3770",
   "timeout": 180,
-  "profile": "gemma4-e4b"
+  "profile": "gemma4-e4b",
+  "hardware_profile": "dev-pc-hybrid",
+  "role": "zci-chat",
+  "default_temperature": 0.35,
+  "default_top_p": 0.92,
+  "session_memory_turns": 16,
+  "ancha_cli": "zethropol-ancha-cli"
 }

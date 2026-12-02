@@ -24,9 +24,26 @@ from inference_guard import BusyError, ModelLease, ResourceError
 CONTEXT = 32768
 OUTPUT = 768
 ALIAS = 'zci-chat-qwen3-4b'
+HARDWARE_PROFILES = {'dev-pc-hybrid', 'ancha-prod'}
 PROFILES = {
-    'qwen3-4b': {'alias': ALIAS, 'top_k': 20, 'min_p': 0, 'thinking': True},
-    'gemma4-e4b': {'alias': 'zci-chat-gemma4-e4b', 'top_k': 64, 'min_p': .05, 'thinking': False},
+    'qwen3-4b': {
+        'alias': ALIAS,
+        'top_k': 20,
+        'min_p': 0,
+        'temperature': 0.2,
+        'top_p': 0.95,
+        'thinking': True,
+        'role': 'zci-chat',
+    },
+    'gemma4-e4b': {
+        'alias': 'zci-chat-gemma4-e4b',
+        'top_k': 64,
+        'min_p': .05,
+        'temperature': 0.35,
+        'top_p': 0.92,
+        'thinking': False,
+        'role': 'zci-chat',
+    },
 }
 WARNING = '\n\n[ZCI: Yanıt tamamlanamadı — çıktı sınırına ulaşıldı.]'
 INTERRUPTED = '\n\n[ZCI: Bağlantı kesildi; yanıt tamamlanamadı.]'
@@ -52,6 +69,12 @@ class Config:
     model_sha256: str = ''
     timeout: float = 180
     profile: str = 'qwen3-4b'
+    hardware_profile: str = 'dev-pc-hybrid'
+    role: str = 'zci-chat'
+    default_temperature: float | None = None
+    default_top_p: float | None = None
+    session_memory_turns: int = 16
+    ancha_cli: str = 'zethropol-ancha-cli'
 
     @classmethod
     def load(cls, path):
@@ -67,6 +90,20 @@ class Config:
     def validate(self):
         if self.profile not in PROFILES:
             raise ValueError('Unknown fixed ZCI chat profile')
+        if self.hardware_profile not in HARDWARE_PROFILES:
+            raise ValueError('Unsupported hardware profile')
+        if self.role != 'zci-chat':
+            raise ValueError('ZCI chat gateway only accepts role=zci-chat; Zekans uses its own isolated profile')
+        if type(self.session_memory_turns) is not int or not 1 <= self.session_memory_turns <= 64:
+            raise ValueError('Invalid session_memory_turns budget')
+        if self.default_temperature is not None and (
+                type(self.default_temperature) not in {int, float} or not 0 <= self.default_temperature <= 2):
+            raise ValueError('Invalid default_temperature')
+        if self.default_top_p is not None and (
+                type(self.default_top_p) not in {int, float} or not 0 < self.default_top_p <= 1):
+            raise ValueError('Invalid default_top_p')
+        if not isinstance(self.ancha_cli, str) or not self.ancha_cli.strip():
+            raise ValueError('Invalid ancha_cli binary name')
         for port in (self.engine_port, self.gateway_port):
             if type(port) is not int or not 1024 <= port <= 65535 or port in {8087, 8088, 8089}:
                 raise ValueError('Use separate unprivileged loopback ports; 8087/8088/8089 are reserved.')
@@ -80,6 +117,18 @@ class Config:
             raise ValueError('An explicit model SHA-256 is required')
 
     @property
+    def effective_temperature(self):
+        if self.default_temperature is not None:
+            return float(self.default_temperature)
+        return float(PROFILES[self.profile]['temperature'])
+
+    @property
+    def effective_top_p(self):
+        if self.default_top_p is not None:
+            return float(self.default_top_p)
+        return float(PROFILES[self.profile]['top_p'])
+
+    @property
     def upstream(self):
         return f'http://127.0.0.1:{self.engine_port}'
 
@@ -90,6 +139,156 @@ class Config:
     @property
     def aliases(self):
         return (self.alias, self.alias+'-thinking') if PROFILES[self.profile]['thinking'] else (self.alias,)
+
+
+def detect_creative_intent(prompt, *, subsystem='auto', style_mode=None, genre_id=None, sample_verse=None):
+    """Classify ZCI user prompt into ZEPICA (image), ZETONE (music/lyrics), ZEKANS (code boundary), or ZCI (chat)."""
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise ChatError('Yönlendirme istemi boş olamaz.', 400)
+    text = prompt.strip()
+    lower = text.lower()
+    explicit = (subsystem or 'auto').strip().upper()
+    if explicit not in {'AUTO', 'ZEPICA', 'ZETONE', 'ZEKANS', 'ZCI'}:
+        raise ChatError('Desteklenmeyen hedef alt sistem: ' + explicit, 400)
+
+    photo_hints = ('fotogerçekçi', 'fotogercekci', 'photorealistic', 'gerçekçi', 'gercekci',
+                   'fotoğraf', 'fotograf', '35mm', 'stüdyo', 'studyo', 'portre fotoğraf')
+    anime_hints = ('anime', 'manga', 'cel shading', 'çizim', 'cizim', 'illüstrasyon', 'illustrasyon')
+    image_hints = ('görsel', 'gorsel', 'resim', 'afiş', 'afis', 'kapak', 'çiz', 'ciz', 'render') + photo_hints + anime_hints
+    music_hints = ('şarkı', 'sarki', 'beste', 'müzik', 'muzik', 'melodi', 'söz yaz', 'soz yaz',
+                   'nakarat', 'kıta', 'kita', 'telaffuz', 'vokal', 'türkü', 'turku', 'rap', 'synthwave')
+    code_hints = ('refactor', 'derle', 'kod yaz', 'kodunu düzenle', 'bug düzelt', 'pull request', 'cmake', 'pytest', 'unittest')
+
+    target = explicit
+    if target == 'AUTO':
+        if any(h in lower for h in music_hints):
+            target = 'ZETONE'
+        elif any(h in lower for h in image_hints):
+            target = 'ZEPICA'
+        elif any(h in lower for h in code_hints):
+            target = 'ZEKANS'
+        else:
+            target = 'ZCI'
+
+    if target == 'ZEPICA':
+        resolved_mode = (style_mode or '').strip().lower()
+        if resolved_mode not in {'anime', 'photorealistic'}:
+            resolved_mode = 'photorealistic' if any(h in lower for h in photo_hints) else 'anime'
+        return {
+            'target': 'ZEPICA',
+            'prompt': text,
+            'styleMode': resolved_mode,
+            'profileId': 'photo-studio' if resolved_mode == 'photorealistic' else 'anime-neon',
+            'width': 768,
+            'height': 768 if resolved_mode == 'photorealistic' else 512,
+            'steps': 36 if resolved_mode == 'photorealistic' else 30,
+        }
+
+    if target == 'ZETONE':
+        resolved_genre = (genre_id or '').strip().lower()
+        if not resolved_genre:
+            if 'rock' in lower:
+                resolved_genre = 'turkish-rock'
+            elif 'pop' in lower:
+                resolved_genre = 'turkish-pop'
+            elif 'rap' in lower or 'trap' in lower:
+                resolved_genre = 'rap-trap'
+            elif 'lofi' in lower or 'lo-fi' in lower or 'akustik' in lower:
+                resolved_genre = 'lofi-chill'
+            elif 'sinematik' in lower or 'orkestra' in lower or 'epik' in lower:
+                resolved_genre = 'cinematic-epic'
+            else:
+                resolved_genre = 'anatolian-synth'
+        return {
+            'target': 'ZETONE',
+            'topic': text,
+            'sampleVerse': (sample_verse or '').strip(),
+            'genreId': resolved_genre,
+            'vocalProfileId': 'tr-female-clear',
+            'tempoBpm': 112,
+            'durationSeconds': 12,
+        }
+
+    if target == 'ZEKANS':
+        return {
+            'target': 'ZEKANS',
+            'prompt': text,
+            'boundary': 'Kodlama görevleri ayrı ve kısıtlı Zekans kodlama ajanına (services/zekans-code/zekans_code.py) yönlendirilir.',
+        }
+
+    return {'target': 'ZCI', 'prompt': text}
+
+
+def build_ancha_envelope(intent):
+    """Build a canonical ANCHA v1 job envelope for ZEPICA or ZETONE."""
+    target = intent.get('target')
+    if target == 'ZEPICA':
+        return {
+            'schema': 'zethropol.zepica.ancha-job.v1',
+            'subsystem': 'ZEPICA',
+            'parameters': {
+                'prompt': intent['prompt'],
+                'styleMode': intent['styleMode'],
+                'profileId': intent['profileId'],
+                'width': intent['width'],
+                'height': intent['height'],
+                'steps': intent['steps'],
+            },
+        }
+    if target == 'ZETONE':
+        params = {
+            'topic': intent['topic'],
+            'genreId': intent['genreId'],
+            'vocalProfileId': intent['vocalProfileId'],
+            'tempoBpm': intent['tempoBpm'],
+            'durationSeconds': intent['durationSeconds'],
+        }
+        if intent.get('sampleVerse'):
+            params['sampleVerse'] = intent['sampleVerse']
+        return {
+            'schema': 'zethropol.zetone.ancha-job.v1',
+            'subsystem': 'ZETONE',
+            'parameters': params,
+        }
+    raise ChatError('ANCHA iş paketi yalnızca ZEPICA ve ZETONE alt sistemleri için üretilir.', 400)
+
+
+class AnchaBridge:
+    """Fail-closed CLI bridge from ZCI chat gateway to zethropol-ancha-cli."""
+    def __init__(self, cli_binary='zethropol-ancha-cli', data_dir=None, runner=None):
+        self.cli_binary = cli_binary
+        self.data_dir = data_dir
+        self.runner = runner or subprocess.run
+
+    def resolve_cli(self):
+        candidate = Path(self.cli_binary)
+        if candidate.is_absolute():
+            return str(candidate) if candidate.is_file() else None
+        return shutil.which(self.cli_binary)
+
+    def submit_and_run(self, envelope, *, priority='normal', execute=True, timeout=60):
+        cli_path = self.resolve_cli()
+        if not cli_path:
+            raise ChatError('ANCHA CLI bulunamadı; istek güvenli biçimde reddedildi.', 503)
+        with tempfile.TemporaryDirectory(prefix='zci-ancha-job-') as tmpdir:
+            job_file = Path(tmpdir) / 'job.json'
+            job_file.write_text(json.dumps(envelope, ensure_ascii=False, indent=2), encoding='utf-8')
+            cmd = [cli_path, '--submit-file', str(job_file), '--priority', str(priority), '--json']
+            if execute:
+                cmd.append('--run-all')
+            if self.data_dir:
+                cmd.extend(['--data-dir', str(self.data_dir)])
+            proc = self.runner(cmd, capture_output=True, text=True, timeout=timeout, check=False)
+        if proc.returncode != 0:
+            detail = (proc.stderr or proc.stdout or '').strip()
+            raise ChatError('ANCHA iş yürütmesi başarısız oldu: ' + (detail or f'kod {proc.returncode}'), 502)
+        return {
+            'dispatched': True,
+            'executed': bool(execute),
+            'subsystem': envelope['subsystem'],
+            'schema': envelope['schema'],
+            'stdout': proc.stdout.strip(),
+        }
 
 def file_hash(path):
     h = hashlib.sha256()
@@ -258,9 +457,10 @@ class Backend:
             raise ChatError('Model istek hazırlanırken değişti.')
         # Profiles provide defaults; supported UI sampling controls remain explicit.
         profile = PROFILES[self.config.profile]
+        default_temp = self.config.effective_temperature if not kwargs['enable_thinking'] else .6
         payload = {'model': self.config.alias, 'messages': messages, 'stream': stream,
-                   'max_tokens': output, 'temperature': .2 if not kwargs['enable_thinking'] else .6,
-                   'top_p': .95, 'top_k': profile['top_k'], 'min_p': profile['min_p'], 'seed': 7,
+                   'max_tokens': output, 'temperature': default_temp,
+                   'top_p': self.config.effective_top_p, 'top_k': profile['top_k'], 'min_p': profile['min_p'], 'seed': 7,
                    'cache_prompt': False, 'chat_template_kwargs': kwargs, 'reasoning_format': 'auto'}
         for key, low, high in [('temperature', 0, 2), ('top_p', .000001, 1),
                                ('min_p', 0, 1), ('frequency_penalty', -2, 2),
@@ -308,8 +508,9 @@ class Gateway(ThreadingHTTPServer):
     daemon_threads = True
     # Reuse TIME_WAIT addresses after an owned shutdown; never enable SO_REUSEPORT.
     allow_reuse_address = True
-    def __init__(self, config):
+    def __init__(self, config, ancha_bridge=None):
         self.backend = Backend(config)
+        self.ancha = ancha_bridge or AnchaBridge(config.ancha_cli)
         super().__init__(('127.0.0.1', config.gateway_port), Handler)
         self.thread = None
     def start(self):
@@ -335,6 +536,22 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
     def do_GET(self):
         try:
+            if self.path == '/v1/zci/profile':
+                cfg = self.server.backend.config
+                return self.json(200, {
+                    'role': cfg.role,
+                    'profile': cfg.profile,
+                    'alias': cfg.alias,
+                    'hardware_profile': cfg.hardware_profile,
+                    'passive_standby': True,
+                    'vram_lock_when_idle': False,
+                    'min_available_ram_gib': 12,
+                    'default_temperature': cfg.effective_temperature,
+                    'default_top_p': cfg.effective_top_p,
+                    'session_memory_turns': cfg.session_memory_turns,
+                    'zekans_separated': True,
+                    'ancha_targets': ['ZEPICA', 'ZETONE'],
+                })
             if self.path not in {'/health', '/v1/models'}:
                 return self.json(404, {'detail': 'Not found'})
             self.server.backend.identity()
@@ -346,6 +563,35 @@ class Handler(BaseHTTPRequestHandler):
             self.json(error.status, {'detail': str(error)})
     def do_POST(self):
         backend = self.server.backend
+        if self.path == '/v1/ancha/route':
+            try:
+                self.connection.settimeout(10)
+                size = int(self.headers.get('Content-Length', '0'))
+                if not 0 < size <= 65536:
+                    raise ChatError('Yönlendirme isteği boyutu geçersiz.', 400)
+                body = json.loads(self.rfile.read(size))
+                if not isinstance(body, dict):
+                    raise ChatError('Geçersiz yönlendirme isteği.', 400)
+                intent = detect_creative_intent(
+                    body.get('prompt', ''),
+                    subsystem=body.get('subsystem', 'auto'),
+                    style_mode=body.get('style_mode'),
+                    genre_id=body.get('genre_id'),
+                    sample_verse=body.get('sample_verse'),
+                )
+                response_data = {'intent': intent}
+                if intent['target'] in {'ZEPICA', 'ZETONE'}:
+                    envelope = build_ancha_envelope(intent)
+                    response_data['envelope'] = envelope
+                    if body.get('execute') is True:
+                        priority = body.get('priority', 'normal')
+                        response_data['dispatch'] = self.server.ancha.submit_and_run(
+                            envelope, priority=priority, execute=True)
+                return self.json(200, response_data)
+            except ChatError as error:
+                return self.json(error.status, {'detail': str(error)})
+            except (ValueError, TypeError, socket.timeout):
+                return self.json(400, {'detail': 'Geçersiz ANCHA yönlendirme isteği.'})
         if self.path != '/v1/chat/completions':
             return self.json(404, {'detail': 'Not found'})
         if not backend.turn.acquire(blocking=False):

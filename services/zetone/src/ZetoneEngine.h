@@ -19,6 +19,11 @@ public:
                  CompositionRecord &outRecord,
                  QString *errorOut = nullptr);
 
+    bool executeAnchaEnvelope(const QJsonObject &envelope,
+                              CompositionRecord &outRecord,
+                              QJsonObject *anchaResultOut = nullptr,
+                              QString *errorOut = nullptr);
+
     static QString generateTurkishLyrics(const CompositionRequest &request,
                                          const MusicProfile &music,
                                          qint64 resolvedSeed);

@@ -8,5 +8,10 @@
   "runner_sha256": "4d3823cfcdb0d6864c0c3746d9da627f021bb6ab5870368747d7ac36499fd5ae",
   "engine_port": 29024,
   "gateway_port": 29014,
-  "alias": "zekans-gemma4-e4b"
+  "alias": "zekans-gemma4-e4b",
+  "role": "zekans-code",
+  "hardware_profile": "dev-pc-ryzen5-3600-32gb",
+  "execution_mode": "staged",
+  "default_temperature": 0.15,
+  "max_stage_steps": 4
 }
