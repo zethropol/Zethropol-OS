@@ -684,6 +684,38 @@ RelayNotification PhoneRelayEngine::sendNotification(const QString &title,
     return n;
 }
 
+RelayNotification PhoneRelayEngine::ingestDesktopNotification(const DesktopNotificationEvent &event,
+                                                              QString *errorOut)
+{
+    const QString sourceApp = event.appName.trimmed().isEmpty()
+        ? QStringLiteral("desktop")
+        : event.appName.trimmed();
+
+    if (DesktopNotificationListener::isLoopBlockedSource(sourceApp)) {
+        RelayNotification blocked;
+        blocked.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        blocked.title = event.summary.trimmed().isEmpty() ? sourceApp : event.summary.trimmed();
+        blocked.body = event.body.trimmed();
+        blocked.sourceService = sourceApp;
+        blocked.category = EventCategory::Noise;
+        blocked.severity = EventSeverity::Low;
+        blocked.status = DeliveryStatus::Filtered;
+        blocked.statusDetail = QStringLiteral("Bildirim döngüsü koruması: '%1' kaynaklı bildirim engellendi.").arg(sourceApp);
+        blocked.createdAtUtc = QDateTime::currentDateTimeUtc();
+        appendHistory(blocked);
+        persist(errorOut);
+        return blocked;
+    }
+
+    const EventCategory cat = DesktopNotificationListener::classifyCategory(event);
+    const EventSeverity sev = DesktopNotificationListener::classifySeverity(event, cat);
+    const QString title = event.summary.trimmed().isEmpty()
+        ? sourceApp
+        : QStringLiteral("[%1] %2").arg(sourceApp, event.summary.trimmed());
+
+    return sendNotification(title, event.body, cat, sev, sourceApp, errorOut);
+}
+
 int PhoneRelayEngine::flushQueue(QString *errorOut)
 {
     if (!m_state.device.paired || m_state.queue.isEmpty()) {

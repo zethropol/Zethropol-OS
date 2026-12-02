@@ -14,6 +14,8 @@ qt_standard_project_setup(REQUIRES 6.5)
 qt_policy(SET QTP0004 NEW)
 
 add_library(zethropol_phone_bridge_core STATIC
+    src/DesktopNotificationListener.h
+    src/DesktopNotificationListener.cpp
     src/PhoneBridgeTypes.h
     src/PhoneBridgeTypes.cpp
     src/PhoneBridgeStore.h

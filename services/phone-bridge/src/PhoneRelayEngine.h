@@ -1,5 +1,6 @@
 #pragma once
 
+#include "DesktopNotificationListener.h"
 #include "PhoneBridgeStore.h"
 #include "PhoneBridgeTypes.h"
 
@@ -153,6 +154,9 @@ public:
                                        EventSeverity severity = EventSeverity::Normal,
                                        const QString &sourceService = QStringLiteral("dev-pc"),
                                        QString *errorOut = nullptr);
+
+    RelayNotification ingestDesktopNotification(const DesktopNotificationEvent &event,
+                                                QString *errorOut = nullptr);
 
     int flushQueue(QString *errorOut = nullptr);
 

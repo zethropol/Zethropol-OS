@@ -1,3 +1,4 @@
+#include "DesktopNotificationListener.h"
 #include "PhoneRelayEngine.h"
 
 #include <QCommandLineOption>
@@ -161,6 +162,31 @@ int main(int argc, char *argv[])
         out << "zethropol-phone-bridge daemon başlatıldı (aralık=" << sec
             << "s, veri=" << engine.dataDir() << ")\n";
         out.flush();
+
+        DesktopNotificationListener listener;
+        QObject::connect(&listener, &DesktopNotificationListener::notificationCaptured, &app,
+                         [&engine, &out](const DesktopNotificationEvent &ev) {
+                             engine.reload(nullptr);
+                             const RelayNotification result = engine.ingestDesktopNotification(ev, nullptr);
+                             if (result.status == DeliveryStatus::Queued && engine.queuedCount() > 0) {
+                                 engine.flushQueue(nullptr);
+                             }
+                             out << "[dbus-notify] " << ev.appName << " -> ["
+                                 << deliveryStatusToString(result.status) << "] "
+                                 << result.title << "\n";
+                             out.flush();
+                         });
+
+        if (!parser.isSet(isolatedOpt)) {
+            QString listenErr;
+            if (listener.start(&listenErr)) {
+                out << "org.freedesktop.Notifications D-Bus dinleyici aktif.\n";
+            } else {
+                err << "Uyarı: " << listenErr << "\n";
+            }
+            out.flush();
+            err.flush();
+        }
 
         QTimer timer;
         QObject::connect(&timer, &QTimer::timeout, &app, [&engine]() {

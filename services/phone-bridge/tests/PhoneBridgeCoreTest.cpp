@@ -253,6 +253,116 @@ private slots:
         QCOMPARE(reloaded.queuedCount(), 0);
         QCOMPARE(reloaded.deliveredCount(), 1);
     }
+
+    void dbusMonitorCaptureLoopPreventionAndAutoDelivery()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        auto kdeExec = std::make_shared<FakeKdeConnectExecutor>();
+        kdeExec->availableDevices = {KdeConnectDeviceInfo{QStringLiteral("a04s_dbus_id"), QStringLiteral("Samsung A04S")}};
+        auto whExec = std::make_shared<FakeWebhookExecutor>();
+        auto transport = std::make_shared<SystemRelayTransport>(true, kdeExec, whExec);
+
+        PhoneRelayEngine engine(dir.path(), transport);
+        QVERIFY(engine.pairDevice(QStringLiteral("100.64.0.47:17160"), QStringLiteral("a04s_dbus_id")));
+
+        DesktopNotificationListener listener;
+        QList<RelayNotification> results;
+        QObject::connect(&listener, &DesktopNotificationListener::notificationCaptured,
+                         [&](const DesktopNotificationEvent &ev) {
+                             results.append(engine.ingestDesktopNotification(ev));
+                         });
+
+        const QString dbusStream = QStringLiteral(
+            "method call time=1764700001.100 sender=:1.42 -> destination=org.freedesktop.Notifications serial=10 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=Notify\n"
+            "   string \"makepkg\"\n"
+            "   uint32 0\n"
+            "   string \"package-x-generic\"\n"
+            "   string \"Paket Derleme Tamamlandı\"\n"
+            "   string \"zethropol-phone-bridge 0.1.0-3 hazır\"\n"
+            "   array [\n"
+            "   ]\n"
+            "   array [\n"
+            "      dict entry(\n"
+            "         string \"urgency\"\n"
+            "         variant             byte 1\n"
+            "      )\n"
+            "   ]\n"
+            "   int32 5000\n"
+            "method call time=1764700002.200 sender=:1.55 -> destination=org.freedesktop.Notifications serial=11 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=Notify\n"
+            "   string \"KDE Connect\"\n"
+            "   uint32 0\n"
+            "   string \"kdeconnect\"\n"
+            "   string \"Ping!\"\n"
+            "   string \"Döngüye girmemeli\"\n"
+            "   array [\n"
+            "   ]\n"
+            "   array [\n"
+            "   ]\n"
+            "   int32 -1\n"
+            "method call time=1764700003.300 sender=:1.60 -> destination=org.freedesktop.Notifications serial=12 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=Notify\n"
+            "   string \"zethropol-phone-bridge\"\n"
+            "   uint32 0\n"
+            "   string \"zethropol-phone-bridge\"\n"
+            "   string \"Kendinden Gelen\"\n"
+            "   string \"Döngü koruması testi\"\n"
+            "   array [\n"
+            "   ]\n"
+            "   array [\n"
+            "   ]\n"
+            "   int32 -1\n"
+            "method call time=1764700004.400 sender=:1.61 -> destination=org.freedesktop.Notifications serial=13 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=Notify\n"
+            "   string \"zethropol-phone-cli\"\n"
+            "   uint32 0\n"
+            "   string \"\"\n"
+            "   string \"CLI İç Bildirimi\"\n"
+            "   string \"Engellenmeli\"\n"
+            "   array [\n"
+            "   ]\n"
+            "   array [\n"
+            "   ]\n"
+            "   int32 3000\n"
+            "method call time=1764700005.500 sender=:1.70 -> destination=org.freedesktop.Notifications serial=14 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=Notify\n"
+            "   string \"systemd\"\n"
+            "   uint32 0\n"
+            "   string \"dialog-warning\"\n"
+            "   string \"Servis Uyarısı\"\n"
+            "   string \"zethropol-monitoring yeniden başlatıldı\"\n"
+            "   array [\n"
+            "   ]\n"
+            "   array [\n"
+            "      dict entry(\n"
+            "         string \"urgency\"\n"
+            "         variant             byte 2\n"
+            "      )\n"
+            "   ]\n"
+            "   int32 0\n");
+
+        listener.feedDbusMonitorOutput(dbusStream);
+        listener.flushPendingMessage();
+
+        QCOMPARE(results.size(), 5);
+
+        // 0: makepkg -> TaskComplete -> Delivered
+        QCOMPARE(results[0].status, DeliveryStatus::Delivered);
+        QCOMPARE(results[0].category, EventCategory::TaskComplete);
+
+        // 1, 2, 3: KDE Connect, zethropol-phone-bridge, zethropol-phone-cli -> Filtered (no loop!)
+        QCOMPARE(results[1].status, DeliveryStatus::Filtered);
+        QCOMPARE(results[2].status, DeliveryStatus::Filtered);
+        QCOMPARE(results[3].status, DeliveryStatus::Filtered);
+
+        // 4: systemd urgency=2 -> ServiceAlert / Critical -> Delivered
+        QCOMPARE(results[4].status, DeliveryStatus::Delivered);
+        QCOMPARE(results[4].category, EventCategory::ServiceAlert);
+        QCOMPARE(results[4].severity, EventSeverity::Critical);
+
+        QCOMPARE(kdeExec->pingCalls, 2);
+        QCOMPARE(engine.deliveredCount(), 2);
+        QCOMPARE(engine.filteredCount(), 3);
+        QCOMPARE(engine.queuedCount(), 0);
+    }
 };
 
 QTEST_MAIN(PhoneBridgeCoreTest)
