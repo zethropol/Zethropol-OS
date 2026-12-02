@@ -27,7 +27,7 @@ int main(int argc, char *argv[])
     QCommandLineOption disableOpt(QStringLiteral("disable"), QStringLiteral("Efekti kapat"));
     QCommandLineOption modeOpt(QStringLiteral("mode"), QStringLiteral("Animasyon modu: static | breathe | flow"), QStringLiteral("mode"));
     QCommandLineOption intensityOpt(QStringLiteral("intensity"), QStringLiteral("Işık yoğunluğu (0.10 - 1.00)"), QStringLiteral("val"));
-    QCommandLineOption thicknessOpt(QStringLiteral("thickness"), QStringLiteral("Kenar kalınlığı (1 - 8 px)"), QStringLiteral("px"));
+    QCommandLineOption thicknessOpt(QStringLiteral("thickness"), QStringLiteral("Kenar kalınlığı (1 - 12 px)"), QStringLiteral("px"));
     QCommandLineOption speedOpt(QStringLiteral("speed"), QStringLiteral("Animasyon hızı (0.25 - 3.00)"), QStringLiteral("val"));
     QCommandLineOption fullscreenOpt(QStringLiteral("fullscreen"), QStringLiteral("Tam ekran politikası: disable | dim | keep"), QStringLiteral("policy"));
     QCommandLineOption lowResOpt(QStringLiteral("low-resource"), QStringLiteral("Düşük kaynak modu: true | false"), QStringLiteral("bool"));

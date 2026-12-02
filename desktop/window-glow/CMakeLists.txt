@@ -6,7 +6,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2)
+find_package(Qt6 REQUIRED COMPONENTS Core DBus Gui Qml Quick QuickControls2)
+find_package(LayerShellQt REQUIRED)
 
 include(GNUInstallDirs)
 
@@ -20,6 +21,8 @@ add_library(zethropol_window_glow_core STATIC
     src/WindowGlowStore.cpp
     src/WindowGlowController.h
     src/WindowGlowController.cpp
+    src/OverlayStateModel.h
+    src/OverlayStateModel.cpp
 )
 target_include_directories(zethropol_window_glow_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -27,6 +30,7 @@ target_include_directories(zethropol_window_glow_core PUBLIC
 target_compile_options(zethropol_window_glow_core PRIVATE -Wall -Wextra)
 target_link_libraries(zethropol_window_glow_core PUBLIC
     Qt6::Core
+    Qt6::DBus
     Qt6::Gui
     Qt6::Qml
     Qt6::Quick
@@ -64,7 +68,23 @@ qt_add_resources(zethropol-window-glow "window_glow_icons"
         data/zethropol-window-glow-256.png
 )
 
-install(TARGETS zethropol-window-glow zethropol-window-glow-cli
+qt_add_executable(zethropol-window-glow-daemon
+    src/daemon_main.cpp
+)
+target_compile_options(zethropol-window-glow-daemon PRIVATE -Wall -Wextra)
+target_link_libraries(zethropol-window-glow-daemon PRIVATE
+    zethropol_window_glow_core
+    LayerShellQt::Interface
+)
+
+qt_add_qml_module(zethropol-window-glow-daemon
+    URI Zethropol.WindowGlowOverlay
+    VERSION 1.0
+    QML_FILES
+        qml/Overlay.qml
+)
+
+install(TARGETS zethropol-window-glow zethropol-window-glow-cli zethropol-window-glow-daemon
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 install(FILES data/org.zethropol.window-glow.desktop
@@ -81,15 +101,19 @@ install(FILES data/zethropol-window-glow-512.png
 install(FILES data/zethropol-window-glow.svg
     DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
 )
-# Install KWin 6 declarative script KPackage
+# Install KWin 6 JavaScript geometry bridge script
 install(FILES kwin/zethropol_window_glow/metadata.json
     DESTINATION ${CMAKE_INSTALL_DATADIR}/kwin/scripts/zethropol_window_glow
 )
 install(FILES kwin/zethropol_window_glow/contents/config/main.xml
     DESTINATION ${CMAKE_INSTALL_DATADIR}/kwin/scripts/zethropol_window_glow/contents/config
 )
-install(FILES kwin/zethropol_window_glow/contents/ui/main.qml
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/kwin/scripts/zethropol_window_glow/contents/ui
+install(FILES kwin/zethropol_window_glow/contents/code/main.js
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/kwin/scripts/zethropol_window_glow/contents/code
+)
+# Install systemd user service for the click-through overlay daemon
+install(FILES deployment/systemd/zethropol-window-glow.service
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/systemd/user
 )
 
 include(CTest)
@@ -120,6 +144,7 @@ if(BUILD_TESTING)
         FILES
             qml/Main.qml
             qml/ZethropolButton.qml
+            qml/Overlay.qml
     )
     qt_add_resources(window_glow_qml_smoke_test "window_glow_smoke_icons"
         PREFIX "/icons"

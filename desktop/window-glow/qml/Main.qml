@@ -458,7 +458,7 @@ ApplicationWindow {
                             Slider {
                                 objectName: "thicknessSlider"
                                 Layout.fillWidth: true
-                                from: 1; to: 8; stepSize: 1
+                                from: 1; to: 12; stepSize: 1
                                 value: GlowBridge.thicknessPx
                                 onMoved: GlowBridge.setThicknessPx(Math.round(value))
                             }

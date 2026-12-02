@@ -1,5 +1,7 @@
 #include "WindowGlowController.h"
 
+#include <QDBusConnection>
+#include <QDBusMessage>
 #include <QProcess>
 #include <QStandardPaths>
 
@@ -29,6 +31,16 @@ bool WindowGlowController::saveAndNotify(const QString &successMessage)
     }
     m_statusBanner = successMessage;
     emit stateChanged();
+
+    // Notify running overlay daemon over session D-Bus for instant live update
+    if (QDBusConnection::sessionBus().isConnected()) {
+        QDBusMessage msg = QDBusMessage::createMethodCall(
+            QStringLiteral("org.zethropol.WindowGlow"),
+            QStringLiteral("/WindowGlow"),
+            QStringLiteral("org.zethropol.WindowGlow"),
+            QStringLiteral("reloadConfig"));
+        QDBusConnection::sessionBus().send(msg);
+    }
     return true;
 }
 

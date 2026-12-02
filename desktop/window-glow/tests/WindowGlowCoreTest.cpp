@@ -1,3 +1,4 @@
+#include "OverlayStateModel.h"
 #include "WindowGlowController.h"
 #include "WindowGlowStore.h"
 #include "WindowGlowTypes.h"
@@ -32,7 +33,7 @@ private slots:
 
         const WindowGlowConfig clean = sanitizeConfig(bad);
         QCOMPARE(clean.intensity, 1.00);
-        QCOMPARE(clean.thicknessPx, 8);
+        QCOMPARE(clean.thicknessPx, 12);
         QCOMPARE(clean.speed, 0.25);
         QCOMPARE(clean.primaryColor, QStringLiteral("#00E5FF"));
         QCOMPARE(clean.secondaryColor, QStringLiteral("#2979FF"));
@@ -134,6 +135,47 @@ private slots:
         QCOMPARE(reloaded.lowResourceMode(), true);
         QCOMPARE(reloaded.primaryColor(), QStringLiteral("#FF4081"));
         QCOMPARE(reloaded.secondaryColor(), QStringLiteral("#00B0FF"));
+    }
+
+    void overlayGeometryTrackingLiveColorReloadAndFullscreenHide()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        WindowGlowController ctrl(dir.path());
+        QVERIFY(ctrl.setPrimaryColor(QStringLiteral("#00E676")));
+        QVERIFY(ctrl.setThicknessPx(6));
+
+        OverlayStateModel overlay(dir.path());
+        overlay.setScreenSize(1920, 1080);
+        QVERIFY(!overlay.visible()); // No active window yet
+
+        // Active window geometry received from KWin JS bridge
+        overlay.updateActiveWindow(120, 80, 900, 620, false, false, false);
+        QVERIFY(overlay.visible());
+        QCOMPARE(overlay.windowX(), 120);
+        QCOMPARE(overlay.windowY(), 80);
+        QCOMPARE(overlay.windowWidth(), 900);
+        QCOMPARE(overlay.windowHeight(), 620);
+        QCOMPARE(overlay.primaryColor(), QStringLiteral("#00E676"));
+        QCOMPARE(overlay.effectiveThicknessPx(), 6);
+
+        // Live color change saved atomically -> overlay reloads without restart
+        QVERIFY(ctrl.setPrimaryColor(QStringLiteral("#FF1744")));
+        overlay.reloadConfig();
+        QCOMPARE(overlay.primaryColor(), QStringLiteral("#FF1744"));
+
+        // Fullscreen hides overlay automatically
+        overlay.updateActiveWindow(0, 0, 1920, 1080, true, false, false);
+        QVERIFY(!overlay.visible());
+
+        // Minimized hides overlay automatically
+        overlay.updateActiveWindow(120, 80, 900, 620, false, true, false);
+        QVERIFY(!overlay.visible());
+
+        // Restore active window -> visible again
+        overlay.updateActiveWindow(120, 80, 900, 620, false, false, false);
+        QVERIFY(overlay.visible());
     }
 };
 

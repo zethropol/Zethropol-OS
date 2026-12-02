@@ -7,8 +7,8 @@
                 "Name": "Zethropol OS"
             }
         ],
-        "Description": "Lightweight Neon Navy ambient edge glow around the active window",
-        "Description[tr]": "Aktif pencere çevresinde düşük kaynak tüketimli Zethropol Neon Lacivert kenar parıltısı",
+        "Description": "Reports active window geometry over D-Bus to the Zethropol Window Glow overlay daemon",
+        "Description[tr]": "Aktif pencere geometrisini D-Bus üzerinden Zethropol Pencere Işıklandırma overlay servisine aktarır",
         "Icon": "zethropol-window-glow",
         "Id": "zethropol_window_glow",
         "License": "MIT",
@@ -16,6 +16,6 @@
         "Name[tr]": "Zethropol Pencere Çevresi Işıklandırma",
         "Version": "0.1.0"
     },
-    "X-Plasma-API": "declarativescript",
-    "X-Plasma-MainScript": "ui/main.qml"
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
 }

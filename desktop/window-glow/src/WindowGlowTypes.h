@@ -22,7 +22,7 @@ struct WindowGlowConfig {
     bool enabled = true;
     AnimationMode mode = AnimationMode::Breathe;
     double intensity = 0.90;     // 0.10 .. 1.00
-    int thicknessPx = 4;         // 1 .. 8
+    int thicknessPx = 4;         // 1 .. 12
     double speed = 1.0;          // 0.25 .. 3.00
     FullscreenPolicy fullscreenPolicy = FullscreenPolicy::Disable;
     bool lowResourceMode = false;

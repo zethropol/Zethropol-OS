@@ -1,0 +1,15 @@
+[Unit]
+Description=Zethropol OS Transparent Active Window Glow Overlay Daemon
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/zethropol-window-glow-daemon
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=graphical-session.target

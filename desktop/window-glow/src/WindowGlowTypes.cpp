@@ -67,7 +67,7 @@ WindowGlowConfig sanitizeConfig(const WindowGlowConfig &cfg)
     WindowGlowConfig out = cfg;
     out.schemaVersion = 2;
     out.intensity = std::round(std::clamp(cfg.intensity, 0.10, 1.00) * 100.0) / 100.0;
-    out.thicknessPx = std::clamp(cfg.thicknessPx, 1, 8);
+    out.thicknessPx = std::clamp(cfg.thicknessPx, 1, 12);
     out.speed = std::round(std::clamp(cfg.speed, 0.25, 3.00) * 100.0) / 100.0;
     out.primaryColor = isValidHexColor(cfg.primaryColor) ? cfg.primaryColor.trimmed().toUpper() : QStringLiteral("#00E5FF");
     out.secondaryColor = isValidHexColor(cfg.secondaryColor) ? cfg.secondaryColor.trimmed().toUpper() : QStringLiteral("#2979FF");

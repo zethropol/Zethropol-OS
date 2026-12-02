@@ -1,3 +1,4 @@
+#include "OverlayStateModel.h"
 #include "WindowGlowController.h"
 
 #include <QQmlApplicationEngine>
@@ -101,6 +102,48 @@ private slots:
 
         clickItem(win, toggleBtn);
         QCOMPARE(ctrl.enabled(), true);
+    }
+
+    void overlayQmlRendersActiveGeometryAndHidesOnFullscreen()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+
+        WindowGlowController ctrl(tempDir.path());
+        QVERIFY(ctrl.setPrimaryColor(QStringLiteral("#00E5FF")));
+        QVERIFY(ctrl.setThicknessPx(5));
+
+        OverlayStateModel overlay(tempDir.path());
+        overlay.setScreenSize(1920, 1080);
+
+        QQmlApplicationEngine engine;
+        QList<QQmlError> warnings;
+        QObject::connect(&engine, &QQmlEngine::warnings, &engine,
+                         [&warnings](const QList<QQmlError> &errs) { warnings.append(errs); });
+
+        engine.rootContext()->setContextProperty(QStringLiteral("OverlayState"), &overlay);
+        engine.load(QUrl(QStringLiteral("qrc:/qt/qml/Zethropol/WindowGlow/qml/Overlay.qml")));
+
+        QVERIFY2(!engine.rootObjects().isEmpty(), "Overlay.qml failed to instantiate");
+        QVERIFY2(warnings.isEmpty(),
+                 qPrintable(QStringLiteral("Unexpected Overlay.qml warnings: %1").arg(warnings.count())));
+
+        auto *win = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+        QVERIFY(win != nullptr);
+        QQuickItem *frame = findVisualItemByObjectName(win->contentItem(), QStringLiteral("windowGlowActiveFrame"));
+        QVERIFY(frame != nullptr);
+        QCOMPARE(frame->isVisible(), false);
+
+        overlay.updateActiveWindow(200, 140, 800, 500, false, false, false);
+        QCoreApplication::processEvents();
+        QCOMPARE(frame->isVisible(), true);
+        QVERIFY(frame->width() > 800);
+        QVERIFY(frame->height() > 500);
+
+        // Fullscreen hides the visual frame
+        overlay.updateActiveWindow(0, 0, 1920, 1080, true, false, false);
+        QCoreApplication::processEvents();
+        QCOMPARE(frame->isVisible(), false);
     }
 };
 
