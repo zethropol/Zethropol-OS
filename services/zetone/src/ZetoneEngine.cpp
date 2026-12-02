@@ -59,6 +59,37 @@ QString ZetoneEngine::generateTurkishLyrics(const CompositionRequest &request,
     const QString topic = request.topic.trimmed();
     const QString sample = request.sampleVerse.trimmed();
     const QString coreTheme = !topic.isEmpty() ? topic : QStringLiteral("gece ve umut");
+    const QString mood = request.mood.trimmed().toLower();
+    const QString genre = music.id.trimmed().toLower();
+
+    QString moodAtmosphere = QStringLiteral("sessiz gecede");
+    QString moodClosing = QStringLiteral("Yeni güne uzanır bu sıcak ezgi");
+    if (mood == QStringLiteral("melancholic")) {
+        moodAtmosphere = QStringLiteral("yağmurlu akşamda");
+        moodClosing = QStringLiteral("Yavaşça dağılır içimdeki hüzünlü sis");
+    } else if (mood == QStringLiteral("energetic")) {
+        moodAtmosphere = QStringLiteral("parlak ritimlerle");
+        moodClosing = QStringLiteral("Hiç durmadan yükselir içimizdeki bu coşku");
+    } else if (mood == QStringLiteral("epic")) {
+        moodAtmosphere = QStringLiteral("geniş ufuklarda");
+        moodClosing = QStringLiteral("Dağların ardında yankılanır özgür sesimiz");
+    } else if (mood == QStringLiteral("calm")) {
+        moodAtmosphere = QStringLiteral("sakin bir rüzgârda");
+        moodClosing = QStringLiteral("Huzurla diner dalgalar sabahın ilk ışığında");
+    }
+
+    QString genreBridge = QStringLiteral("Kalbin ritmi karışır derin mavi dalgalara");
+    if (genre == QStringLiteral("turkish-rock")) {
+        genreBridge = QStringLiteral("Gitar telleri titrer rüzgârlı tepelerde");
+    } else if (genre == QStringLiteral("turkish-pop")) {
+        genreBridge = QStringLiteral("Şehrin ışıkları dans eder her adımda");
+    } else if (genre == QStringLiteral("cinematic-epic")) {
+        genreBridge = QStringLiteral("Yaylılar yükselir zamanın ötesine doğru");
+    } else if (genre == QStringLiteral("lofi-chill")) {
+        genreBridge = QStringLiteral("Pencere kenarında süzülür yumuşak bir melodi");
+    } else if (genre == QStringLiteral("rap-trap")) {
+        genreBridge = QStringLiteral("Hece hece akar sözler keskin bir ritimle");
+    }
 
     QStringList lines;
     lines << QStringLiteral("[Giriş — %1 | %2 BPM]").arg(music.musicalKey).arg(request.tempoBpm);
@@ -69,12 +100,12 @@ QString ZetoneEngine::generateTurkishLyrics(const CompositionRequest &request,
         for (const QString &s : sampleLines) {
             lines << s.trimmed();
         }
-        lines << QStringLiteral("Yankılanır sessiz gecede %1 izi").arg(coreTheme);
+        lines << QStringLiteral("Yankılanır %1 %2 izi").arg(moodAtmosphere, coreTheme);
     } else {
         lines << QStringLiteral("Karanlık gökyüzünde parlar %1 ışığı").arg(coreTheme);
-        lines << QStringLiteral("Rüzgar taşır uzaklardan eski bir ezgiyi");
+        lines << QStringLiteral("Rüzgâr taşır uzaklardan eski bir ezgiyi");
         lines << QStringLiteral("Adım adım yürürüz bilinmeyen yollara");
-        lines << QStringLiteral("Kalbin ritmi karışır derin mavi dalgalara");
+        lines << genreBridge;
     }
 
     lines << QStringLiteral("\n[Nakarat]");
@@ -85,18 +116,18 @@ QString ZetoneEngine::generateTurkishLyrics(const CompositionRequest &request,
 
     lines << QStringLiteral("\n[Kıta 2]");
     if ((resolvedSeed % 2) == 0) {
-        lines << QStringLiteral("Şehrin ışıkları titreşir camgöbeği ufukta");
-        lines << QStringLiteral("Zaman durur bir an için bu sonsuz yolculukta");
+        lines << QStringLiteral("Şehrin ışıkları titreşir uzak ufukta");
+        lines << QStringLiteral("Zaman durur bir an için bu uzun yolculukta");
     } else {
         lines << QStringLiteral("Dalgalar vurur kıyıya sabaha karşı sessizce");
         lines << QStringLiteral("Bir melodi yükselir gökyüzüne incelikle");
     }
     lines << QStringLiteral("Sözler akar hece hece yüreğin derininden");
-    lines << QStringLiteral("Hiç eksilmez bu coşku %1 izinden").arg(coreTheme);
+    lines << QStringLiteral("Hiç eksilmez bu nefes %1 izinden").arg(coreTheme);
 
     lines << QStringLiteral("\n[Çıkış]");
     lines << QStringLiteral("Sönmesin ışıklar, sürsün bu ezgi");
-    lines << QStringLiteral("ZETONE yankısı taşır yeni güne bizi");
+    lines << moodClosing;
 
     return lines.join(QLatin1Char('\n'));
 }

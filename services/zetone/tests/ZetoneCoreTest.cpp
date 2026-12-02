@@ -170,8 +170,40 @@ private slots:
         QVERIFY(res.value(QStringLiteral("totalSyllables")).toInt() > 20);
         QVERIFY(res.value(QStringLiteral("vowelHarmonyRatio")).toDouble() > 0.5);
         QVERIFY(rec.lyrics.contains(QStringLiteral("Işıklar yansır mavi sulara")));
+        QVERIFY(!rec.lyrics.contains(QStringLiteral("ZETONE"), Qt::CaseInsensitive));
+        QVERIFY(!rec.lyrics.contains(QStringLiteral("Zethropol"), Qt::CaseInsensitive));
         QVERIFY(QFile::exists(rec.audioPath));
         QVERIFY(QFile::exists(rec.lyricsPath));
+    }
+
+    void generatedLyricsNeverContainBrandOrSystemNames()
+    {
+        const QStringList moods = {
+            QStringLiteral("neon-night"),
+            QStringLiteral("melancholic"),
+            QStringLiteral("energetic"),
+            QStringLiteral("epic"),
+            QStringLiteral("calm")
+        };
+        for (const MusicProfile &mp : builtinMusicProfiles()) {
+            for (const QString &mood : moods) {
+                CompositionRequest req;
+                req.topic = QStringLiteral("Yıldızlı gece yürüyüşü");
+                req.genreId = mp.id;
+                req.mood = mood;
+                req.tempoBpm = mp.defaultBpm;
+
+                const QString lyricsEven = ZetoneEngine::generateTurkishLyrics(req, mp, 100);
+                const QString lyricsOdd = ZetoneEngine::generateTurkishLyrics(req, mp, 101);
+                for (const QString &lyrics : {lyricsEven, lyricsOdd}) {
+                    QVERIFY(!lyrics.contains(QStringLiteral("ZETONE"), Qt::CaseInsensitive));
+                    QVERIFY(!lyrics.contains(QStringLiteral("Zethropol"), Qt::CaseInsensitive));
+                    const LyricsProsodyReport prosody = analyzeLyricsProsody(lyrics);
+                    QVERIFY(prosody.totalSyllables > 30);
+                    QVERIFY(!prosody.lines.isEmpty());
+                }
+            }
+        }
     }
 };
 
