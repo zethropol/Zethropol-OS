@@ -5,7 +5,8 @@ Window {
     id: overlayRoot
     objectName: "windowGlowOverlayRoot"
 
-    visible: true
+    // Must remain false until daemon_main attaches LayerShellQt::Window and calls show() once
+    visible: false
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.WindowTransparentForInput | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.Tool
 

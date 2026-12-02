@@ -1,6 +1,6 @@
 pkgname=zethropol-window-glow
 pkgver=0.1.0
-pkgrel=3
+pkgrel=4
 pkgdesc="Zethropol OS active window ambient border glow (LayerShellQt overlay daemon, KWin 6 JS geometry bridge, CLI, and Qt6/QML settings)"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -22,7 +22,7 @@ optdepends=(
     "plasma-integration: KDE Plasma platform theme integration"
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("ece5b807ff9679481560eb3e460abd95fed772a2f8081af5e4cd94fe5ad365f9")
+sha256sums=("0c8dd6135d72eaee1f8893a913526cb6ea05b7d8c03eb9dfb88e57f61ada1d1e")
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"

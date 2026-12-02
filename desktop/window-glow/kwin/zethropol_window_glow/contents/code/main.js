@@ -17,25 +17,27 @@ function isExcluded(win) {
 }
 
 function sendGeometry(win) {
-    if (!win) {
-        callDBus("org.zethropol.WindowGlow", "/WindowGlow", "org.zethropol.WindowGlow", "clearActiveWindow");
-        return;
-    }
-    const g = win.frameGeometry;
-    const x = Math.round(g ? g.x : win.x);
-    const y = Math.round(g ? g.y : win.y);
-    const w = Math.round(g ? g.width : win.width);
-    const h = Math.round(g ? g.height : win.height);
-    callDBus(
-        "org.zethropol.WindowGlow",
-        "/WindowGlow",
-        "org.zethropol.WindowGlow",
-        "updateActiveWindow",
-        x, y, w, h,
-        Boolean(win.fullScreen),
-        Boolean(win.minimized),
-        isExcluded(win)
-    );
+    try {
+        if (!win) {
+            callDBus("org.zethropol.WindowGlow", "/WindowGlow", "org.zethropol.WindowGlow", "clearActiveWindow");
+            return;
+        }
+        const g = win.frameGeometry;
+        const x = Math.round(g ? g.x : win.x);
+        const y = Math.round(g ? g.y : win.y);
+        const w = Math.round(g ? g.width : win.width);
+        const h = Math.round(g ? g.height : win.height);
+        callDBus(
+            "org.zethropol.WindowGlow",
+            "/WindowGlow",
+            "org.zethropol.WindowGlow",
+            "updateActiveWindow",
+            x, y, w, h,
+            Boolean(win.fullScreen),
+            Boolean(win.minimized),
+            isExcluded(win)
+        );
+    } catch (e) {}
 }
 
 function onGeometryChanged() {

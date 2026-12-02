@@ -1,6 +1,5 @@
 #include "OverlayStateModel.h"
 
-#include <LayerShellQt/Shell>
 #include <LayerShellQt/Window>
 
 #include <QCommandLineOption>
@@ -13,7 +12,6 @@
 #include <QRegion>
 #include <QScreen>
 #include <QSurfaceFormat>
-#include <QTextStream>
 
 int main(int argc, char *argv[])
 {
@@ -21,10 +19,6 @@ int main(int argc, char *argv[])
     const bool isWayland = !isOffscreen
         && (!qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY")
             || qEnvironmentVariable("XDG_SESSION_TYPE") == QStringLiteral("wayland"));
-
-    if (isWayland) {
-        LayerShellQt::Shell::useLayerShell();
-    }
 
     QSurfaceFormat fmt = QSurfaceFormat::defaultFormat();
     fmt.setAlphaBufferSize(8);
@@ -73,6 +67,11 @@ int main(int argc, char *argv[])
 
     auto *win = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
     if (win) {
+        // Guard: if a platform surface/shell integration already exists, close first before attaching LayerShellQt
+        if (win->isVisible() || win->handle() != nullptr) {
+            win->close();
+        }
+
         win->setColor(Qt::transparent);
         win->setFlags(Qt::FramelessWindowHint
                       | Qt::WindowTransparentForInput
@@ -97,6 +96,8 @@ int main(int argc, char *argv[])
         } else if (QScreen *scr = QGuiApplication::primaryScreen()) {
             win->setGeometry(scr->geometry());
         }
+
+        // Single show() for the entire lifetime; all geometry/color/visibility updates happen in-place via OverlayState
         win->show();
     }
 

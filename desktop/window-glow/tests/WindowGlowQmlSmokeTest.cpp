@@ -106,6 +106,13 @@ private slots:
 
     void overlayQmlRendersActiveGeometryAndHidesOnFullscreen()
     {
+        static QStringList capturedLogs;
+        capturedLogs.clear();
+        const QtMessageHandler prevHandler = qInstallMessageHandler(
+            [](QtMsgType, const QMessageLogContext &, const QString &msg) {
+                capturedLogs.append(msg);
+            });
+
         QTemporaryDir tempDir;
         QVERIFY(tempDir.isValid());
 
@@ -130,20 +137,42 @@ private slots:
 
         auto *win = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
         QVERIFY(win != nullptr);
+
+        // Must start hidden so daemon_main can attach LayerShellQt before the single show()
+        QCOMPARE(win->isVisible(), false);
+        win->setGeometry(0, 0, 1920, 1080);
+        win->show();
+        QCoreApplication::processEvents();
+        QCOMPARE(win->isVisible(), true);
+
         QQuickItem *frame = findVisualItemByObjectName(win->contentItem(), QStringLiteral("windowGlowActiveFrame"));
         QVERIFY(frame != nullptr);
         QCOMPARE(frame->isVisible(), false);
 
+        // Update active window geometry in-place (no close/re-show)
         overlay.updateActiveWindow(200, 140, 800, 500, false, false, false);
         QCoreApplication::processEvents();
         QCOMPARE(frame->isVisible(), true);
         QVERIFY(frame->width() > 800);
         QVERIFY(frame->height() > 500);
 
-        // Fullscreen hides the visual frame
+        // Live color change in-place
+        QVERIFY(ctrl.setPrimaryColor(QStringLiteral("#00E676")));
+        overlay.reloadConfig();
+        QCoreApplication::processEvents();
+        QCOMPARE(overlay.primaryColor(), QStringLiteral("#00E676"));
+
+        // Fullscreen hides the visual frame while keeping overlay window alive
         overlay.updateActiveWindow(0, 0, 1920, 1080, true, false, false);
         QCoreApplication::processEvents();
         QCOMPARE(frame->isVisible(), false);
+        QCOMPARE(win->isVisible(), true);
+
+        qInstallMessageHandler(prevHandler);
+        for (const QString &line : capturedLogs) {
+            QVERIFY2(!line.contains(QStringLiteral("already has a shell integration"), Qt::CaseInsensitive),
+                     qPrintable(QStringLiteral("Unexpected shell integration warning: %1").arg(line)));
+        }
     }
 };
 
