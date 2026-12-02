@@ -8,6 +8,7 @@ Item {
     property alias cfg_desktopOpacity: desktopOpacitySpin.value
     property alias cfg_popupOpacity: popupOpacitySpin.value
     property alias cfg_useCustomGlassBackground: customBgCheck.checked
+    property string cfg_scalingProfile: "auto"
 
     ColumnLayout {
         anchors.left: parent.left
@@ -44,6 +45,19 @@ Item {
                 from: 55
                 to: 100
                 stepSize: 5
+            }
+        }
+
+        RowLayout {
+            spacing: 10
+            Label {
+                text: "Boyutlandırma profili (1366x768 uyumu):"
+            }
+            ComboBox {
+                id: scalingProfileCombo
+                model: ["auto", "compact", "standard"]
+                currentIndex: Math.max(0, model.indexOf(configPage.cfg_scalingProfile))
+                onActivated: configPage.cfg_scalingProfile = currentText
             }
         }
     }

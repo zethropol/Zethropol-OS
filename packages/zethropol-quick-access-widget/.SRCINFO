@@ -1,7 +1,7 @@
 pkgbase = zethropol-quick-access-widget
 	pkgdesc = Zethropol OS Plasma 6 Neon Navy quick access widget for folders, files, and URLs with pinning and atomic JSON persistence
 	pkgver = 0.1.0
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -14,7 +14,7 @@ pkgbase = zethropol-quick-access-widget
 	depends = libplasma
 	depends = kirigami
 	depends = kpackage
-	source = zethropol-quick-access-widget-0.1.0-1-src.tar.gz
-	sha256sums = 533449c1570ceaac12d96ed29edc1bfe1355c7c2294feede18cd6c13eabd42af
+	source = zethropol-quick-access-widget-0.1.0-2-src.tar.gz
+	sha256sums = 3a712a5ebd1932a6d3ecb77aa7566f5422696ef2c2bd5ceee739bf7bb1d79f8c
 
 pkgname = zethropol-quick-access-widget

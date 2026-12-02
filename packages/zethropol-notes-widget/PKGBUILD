@@ -1,6 +1,6 @@
 pkgname=zethropol-notes-widget
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Zethropol OS Plasma 6 Neon Navy notes widget with pinning, search, and atomic JSON persistence"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -19,7 +19,7 @@ makedepends=(
     "ninja"
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("cac177fe226e49fc85ac7234d12d544cf8a27cd6572dc67fc01363a71bb2de83")
+sha256sums=("912e88f2cab2d6eb2ee10b120753b0147150d8f406fb057c1b4361d173ddd9ab")
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"

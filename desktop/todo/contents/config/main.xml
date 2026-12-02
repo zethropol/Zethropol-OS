@@ -14,5 +14,8 @@
     <entry name="useCustomGlassBackground" type="Bool">
       <default>true</default>
     </entry>
+    <entry name="scalingProfile" type="String">
+      <default>auto</default>
+    </entry>
   </group>
 </kcfg>

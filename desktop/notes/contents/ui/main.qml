@@ -42,6 +42,12 @@ PlasmoidItem {
         ? root.desktopOpacityFactor
         : root.popupOpacityFactor
 
+    readonly property string activeScalingProfile: {
+        if (!Plasmoid.configuration || Plasmoid.configuration.scalingProfile === undefined)
+            return "auto"
+        return String(Plasmoid.configuration.scalingProfile || "auto")
+    }
+
     readonly property alias notesModelRef: notesSource
 
     NotesModel {
@@ -60,5 +66,6 @@ PlasmoidItem {
         notesModel: root.notesModelRef
         isDesktopCard: !root.isPanelFormFactor
         surfaceOpacity: root.activeSurfaceOpacity
+        scalingProfile: root.activeScalingProfile
     }
 }

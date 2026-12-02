@@ -1,6 +1,6 @@
 pkgname=zethropol-quick-launch-widget
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Zethropol OS Plasma 6 Neon Navy quick launch widget with desktop app search, pinned favorites, and custom commands"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -19,7 +19,7 @@ makedepends=(
     "ninja"
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("024f232a94d045ee2f985d16765b7bd005459bd44f0c5194ed7c68a53cd1cc9e")
+sha256sums=("7402fe2127ba31148bb9d922d9767c8a1e337841176e2cc703debc563c633a8f")
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"

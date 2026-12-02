@@ -8,16 +8,25 @@ Item {
     required property var launcherModel
     property bool isDesktopCard: true
     property real surfaceOpacity: 0.92
+    property string scalingProfile: "auto"
+
+    WidgetScalingHelper {
+        id: scaling
+        widgetId: "quick-launch"
+        profile: fullRoot.scalingProfile
+    }
 
     property string pendingRemoveId: ""
     property string pendingRemoveName: ""
 
-    implicitWidth: 560
-    implicitHeight: 460
-    Layout.minimumWidth: 420
-    Layout.minimumHeight: 340
-    Layout.preferredWidth: 580
-    Layout.preferredHeight: 480
+    implicitWidth: scaling.preferredWidth
+    implicitHeight: scaling.preferredHeight
+    Layout.minimumWidth: scaling.minWidth
+    Layout.minimumHeight: scaling.minHeight
+    Layout.preferredWidth: scaling.preferredWidth
+    Layout.preferredHeight: scaling.preferredHeight
+    Layout.maximumWidth: scaling.maxWidth
+    Layout.maximumHeight: scaling.maxHeight
 
     function requestRemoveFavorite(itemId, itemName) {
         pendingRemoveId = itemId
@@ -28,14 +37,15 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 16
+        clip: true
         color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, Math.max(0.45, Math.min(1.0, fullRoot.surfaceOpacity)))
         border.width: 1
         border.color: "#1F3370"
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 14
-            spacing: 10
+            anchors.margins: scaling.cardPadding
+            spacing: scaling.itemSpacing
 
             // Header bar
             Rectangle {

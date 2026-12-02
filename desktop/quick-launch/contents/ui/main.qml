@@ -42,6 +42,12 @@ PlasmoidItem {
         ? root.desktopOpacityFactor
         : root.popupOpacityFactor
 
+    readonly property string activeScalingProfile: {
+        if (!Plasmoid.configuration || Plasmoid.configuration.scalingProfile === undefined)
+            return "auto"
+        return String(Plasmoid.configuration.scalingProfile || "auto")
+    }
+
     readonly property alias launcherModelRef: launcherSource
 
     QuickLaunchModel {
@@ -60,5 +66,6 @@ PlasmoidItem {
         launcherModel: root.launcherModelRef
         isDesktopCard: !root.isPanelFormFactor
         surfaceOpacity: root.activeSurfaceOpacity
+        scalingProfile: root.activeScalingProfile
     }
 }

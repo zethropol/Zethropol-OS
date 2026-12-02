@@ -17,5 +17,8 @@
     <entry name="hideMissingPaths" type="Bool">
       <default>false</default>
     </entry>
+    <entry name="scalingProfile" type="String">
+      <default>auto</default>
+    </entry>
   </group>
 </kcfg>

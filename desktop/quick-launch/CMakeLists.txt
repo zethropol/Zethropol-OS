@@ -71,6 +71,7 @@ install(FILES
     contents/ui/main.qml
     contents/ui/CompactRepresentation.qml
     contents/ui/FullRepresentation.qml
+    contents/ui/WidgetScalingHelper.qml
     contents/ui/ZethropolButton.qml
     contents/ui/configGeneral.qml
     DESTINATION "${ZETHROPOL_PLASMOID_INSTALL_DIR}/contents/ui"
