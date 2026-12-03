@@ -116,11 +116,18 @@ QString statusLabelTr(JobStatus s)
     }
 }
 
-bool isJobStatusSatisfied(JobStatus s)
+bool isJobStatusSatisfied(JobStatus s, bool allowDegradedContinuation)
 {
-    return s == JobStatus::Completed
-        || s == JobStatus::Mocked
-        || s == JobStatus::CompletedDegraded;
+    if (s == JobStatus::Completed) return true;
+    if (allowDegradedContinuation && (s == JobStatus::Mocked || s == JobStatus::CompletedDegraded)) {
+        return true;
+    }
+    return false;
+}
+
+bool jobDegradedUpstream(const AnchaJob &job)
+{
+    return job.result.value(QStringLiteral("degradedUpstream")).toBool(false);
 }
 
 QString jobExecutionBackend(const AnchaJob &job)

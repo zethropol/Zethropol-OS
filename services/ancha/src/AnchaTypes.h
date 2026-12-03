@@ -59,6 +59,7 @@ struct OllamaRuntimeConfig {
     QString prodZciModel = QStringLiteral("gemma3:12b");
     QString prodZekansModel = QStringLiteral("qwen2.5-coder:14b");
     int timeoutMs = 4000;
+    int prodTimeoutMs = 15000;
     bool allowMockExecution = false;
     QString configSource;
 };
@@ -94,7 +95,8 @@ QString priorityLabelTr(JobPriority p);
 QString statusToString(JobStatus s);
 JobStatus statusFromString(const QString &value);
 QString statusLabelTr(JobStatus s);
-bool isJobStatusSatisfied(JobStatus s);
+bool isJobStatusSatisfied(JobStatus s, bool allowDegradedContinuation = false);
+bool jobDegradedUpstream(const AnchaJob &job);
 
 QString jobExecutionBackend(const AnchaJob &job);
 QString jobUsedModel(const AnchaJob &job);

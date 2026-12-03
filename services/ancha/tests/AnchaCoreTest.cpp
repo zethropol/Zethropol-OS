@@ -97,15 +97,15 @@ private slots:
             // Step 0 (ZCI) must run before Step 1 (ZETONE) and Step 2 (ZEPICA)
             const QString first = orch.dispatchNext(&err);
             QCOMPARE(first, ids.at(0));
-            QVERIFY(isJobStatusSatisfied(orch.findJob(ids.at(0))->status));
+            QVERIFY(isJobStatusSatisfied(orch.findJob(ids.at(0))->status, true));
             QCOMPARE(orch.findJob(ids.at(1))->status, JobStatus::Queued);
             QCOMPARE(orch.findJob(ids.at(2))->status, JobStatus::Queued);
 
             // Run remaining 2 jobs (ZETONE + ZEPICA)
             const int rem = orch.runAllPending(&err);
             QCOMPARE(rem, 2);
-            QVERIFY(isJobStatusSatisfied(orch.findJob(ids.at(1))->status));
-            QVERIFY(isJobStatusSatisfied(orch.findJob(ids.at(2))->status));
+            QVERIFY(isJobStatusSatisfied(orch.findJob(ids.at(1))->status, true));
+            QVERIFY(isJobStatusSatisfied(orch.findJob(ids.at(2))->status, true));
         }
 
         // Verify atomic state.json on disk and reload cleanly
@@ -116,7 +116,7 @@ private slots:
         QCOMPARE(reloaded.jobs().size(), 3);
         for (const QString &id : ids) {
             QVERIFY(reloaded.findJob(id) != nullptr);
-            QVERIFY(isJobStatusSatisfied(reloaded.findJob(id)->status));
+            QVERIFY(isJobStatusSatisfied(reloaded.findJob(id)->status, true));
         }
     }
 
@@ -534,6 +534,86 @@ private slots:
         QVERIFY(!model.data(idx, AnchaModel::ExecutionBackendRole).toString().isEmpty());
         QVERIFY(!model.data(idx, AnchaModel::ExecutionModeLabelRole).toString().isEmpty());
         QVERIFY(!model.data(idx, AnchaModel::UsedModelRole).toString().isEmpty());
+    }
+
+    void pipelineDegradedLineageAndContinuationPolicy()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+
+        // 1. Default policy (allowMockExecution=false): Failed/Degraded upstream blocks downstream
+        {
+            AnchaOrchestrator orch(tempDir.filePath(QStringLiteral("p-block")));
+            QString pipeId, err;
+            const QStringList ids = orch.submitCreativePipeline(QStringLiteral("Blok testi"), QStringLiteral("anatolian-synth"), QStringLiteral("anime"), &pipeId, &err);
+            QCOMPARE(ids.size(), 3);
+
+            // Allow ZCI to complete as CompletedDegraded, then switch back to default production policy
+            orch.setAllowMockExecution(true);
+            QCOMPARE(orch.dispatchNext(&err), ids.at(0));
+            QCOMPARE(orch.findJob(ids.at(0))->status, JobStatus::CompletedDegraded);
+
+            orch.setAllowMockExecution(false);
+            QVERIFY(orch.dispatchNext(&err).isEmpty());
+            QCOMPARE(orch.findJob(ids.at(1))->status, JobStatus::Failed);
+            QCOMPARE(orch.findJob(ids.at(2))->status, JobStatus::Failed);
+            QVERIFY(orch.findJob(ids.at(1))->errorMessage.contains(QStringLiteral("mock/degraded")));
+        }
+
+        // 2. Explicit mock policy (allowMockExecution=true): downstream runs but preserves degraded lineage
+        {
+            AnchaOrchestrator orch(tempDir.filePath(QStringLiteral("p-lineage")));
+            orch.setAllowMockExecution(true);
+            QString pipeId, err;
+            const QStringList ids = orch.submitCreativePipeline(QStringLiteral("Lineage testi"), QStringLiteral("anatolian-synth"), QStringLiteral("anime"), &pipeId, &err);
+            QCOMPARE(ids.size(), 3);
+            QCOMPARE(orch.runAllPending(&err), 3);
+
+            QCOMPARE(orch.findJob(ids.at(0))->status, JobStatus::CompletedDegraded);
+            QCOMPARE(orch.findJob(ids.at(1))->status, JobStatus::CompletedDegraded);
+            QCOMPARE(orch.findJob(ids.at(2))->status, JobStatus::CompletedDegraded);
+            QCOMPARE(jobDegradedUpstream(*orch.findJob(ids.at(1))), true);
+            QCOMPARE(jobDegradedUpstream(*orch.findJob(ids.at(2))), true);
+            QCOMPARE(orch.findJob(ids.at(1))->result.value(QStringLiteral("upstreamJobId")).toString(), ids.at(0));
+        }
+
+        // 3. Cancelled upstream blocks downstream
+        {
+            AnchaOrchestrator orch(tempDir.filePath(QStringLiteral("p-cancel")));
+            QString pipeId, err;
+            const QStringList ids = orch.submitCreativePipeline(QStringLiteral("Cancel testi"), QStringLiteral("anatolian-synth"), QStringLiteral("anime"), &pipeId, &err);
+            QVERIFY(orch.cancelJob(ids.at(0), &err));
+            QVERIFY(orch.dispatchNext(&err).isEmpty());
+            QCOMPARE(orch.findJob(ids.at(1))->status, JobStatus::Failed);
+            QCOMPARE(orch.findJob(ids.at(2))->status, JobStatus::Failed);
+        }
+    }
+
+    void loadsIndependentDevPcAndAnchaProdTimeouts()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QString confPath = tempDir.filePath(QStringLiteral("ancha.conf"));
+        {
+            QFile f(confPath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("[Ollama.DevPc]\ntimeout_ms=3500\n[Ollama.AnchaProd]\ntimeout_ms=22000\n");
+            f.close();
+        }
+        AnchaOrchestrator orch(tempDir.path());
+        QCOMPARE(orch.ollamaConfig().timeoutMs, 3500);
+        QCOMPARE(orch.ollamaConfig().prodTimeoutMs, 22000);
+
+        // Invalid out-of-range timeout falls back to safe default
+        {
+            QFile f(confPath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("[Ollama.DevPc]\ntimeout_ms=50\n[Ollama.AnchaProd]\ntimeout_ms=999999\n");
+            f.close();
+        }
+        QVERIFY(orch.reload());
+        QCOMPARE(orch.ollamaConfig().timeoutMs, 4000);
+        QCOMPARE(orch.ollamaConfig().prodTimeoutMs, 15000);
     }
 };
 

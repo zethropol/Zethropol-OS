@@ -77,6 +77,9 @@ void AnchaOrchestrator::setOllamaConfig(const OllamaRuntimeConfig &config)
     if (m_ollamaConfig.timeoutMs < 200) {
         m_ollamaConfig.timeoutMs = 200;
     }
+    if (m_ollamaConfig.prodTimeoutMs < 200) {
+        m_ollamaConfig.prodTimeoutMs = 200;
+    }
 }
 
 bool AnchaOrchestrator::allowMockExecution() const
@@ -291,15 +294,23 @@ QString AnchaOrchestrator::dispatchNext(QString *errorOut)
 {
     if (errorOut) errorOut->clear();
 
-    // First propagate upstream dependency failures cleanly
+    // First propagate upstream dependency failures and degraded-continuation blocks cleanly
     bool changed = false;
     for (AnchaJob &job : m_jobs) {
         if (job.status != JobStatus::Queued || job.dependsOnJobId.isEmpty()) continue;
         const int depIdx = findJobIndexById(job.dependsOnJobId);
-        if (depIdx >= 0 && (m_jobs.at(depIdx).status == JobStatus::Failed
-                            || m_jobs.at(depIdx).status == JobStatus::Cancelled)) {
+        if (depIdx < 0) continue;
+        const JobStatus depStatus = m_jobs.at(depIdx).status;
+        if (depStatus == JobStatus::Failed || depStatus == JobStatus::Cancelled) {
             job.status = JobStatus::Failed;
             job.errorMessage = QStringLiteral("Üst bağımlılık başarısız oldu: %1").arg(job.dependsOnJobId);
+            job.updatedAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
+            changed = true;
+        } else if (!m_ollamaConfig.allowMockExecution
+                   && (depStatus == JobStatus::Mocked || depStatus == JobStatus::CompletedDegraded)) {
+            job.status = JobStatus::Failed;
+            job.errorMessage = QStringLiteral("Üst bağımlılık sahte/yedek (mock/degraded) modda tamamlandı; üretim politikasında devam engellendi: %1")
+                                   .arg(job.dependsOnJobId);
             job.updatedAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
             changed = true;
         }
@@ -316,7 +327,7 @@ QString AnchaOrchestrator::dispatchNext(QString *errorOut)
 
         if (!job.dependsOnJobId.isEmpty()) {
             const int depIdx = findJobIndexById(job.dependsOnJobId);
-            if (depIdx < 0 || !isJobStatusSatisfied(m_jobs.at(depIdx).status)) {
+            if (depIdx < 0 || !isJobStatusSatisfied(m_jobs.at(depIdx).status, m_ollamaConfig.allowMockExecution)) {
                 continue;
             }
         }
@@ -372,6 +383,28 @@ QString AnchaOrchestrator::dispatchNext(QString *errorOut)
     JobStatus execStatus = JobStatus::Completed;
     QString execErr;
     job.result = executeWorker(job, worker, &execStatus, &execErr);
+
+    // Preserve degraded/mock lineage when continuing from a non-production upstream job
+    if (!job.dependsOnJobId.isEmpty()) {
+        const int depIdx = findJobIndexById(job.dependsOnJobId);
+        if (depIdx >= 0) {
+            const AnchaJob &dep = m_jobs.at(depIdx);
+            if (dep.status == JobStatus::Mocked || dep.status == JobStatus::CompletedDegraded || jobDegradedUpstream(dep)) {
+                job.result.insert(QStringLiteral("degradedUpstream"), true);
+                job.result.insert(QStringLiteral("upstreamJobId"), dep.id);
+                job.result.insert(QStringLiteral("upstreamStatus"), statusToString(dep.status));
+                if (execStatus == JobStatus::Completed) {
+                    execStatus = JobStatus::CompletedDegraded;
+                    if (job.result.value(QStringLiteral("fallbackReason")).toString().trimmed().isEmpty()) {
+                        job.result.insert(QStringLiteral("fallbackReason"),
+                                          QStringLiteral("Üst iş (%1) sahte/yedek (%2) çıktısına dayanıyor")
+                                              .arg(dep.subsystem, statusToString(dep.status)));
+                    }
+                }
+            }
+        }
+    }
+
     job.status = execStatus;
     job.errorMessage = execErr;
     job.updatedAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
@@ -703,7 +736,7 @@ QJsonObject AnchaOrchestrator::executeOllamaWorker(const AnchaJob &job,
         model = envModel;
     }
 
-    int timeoutMs = m_ollamaConfig.timeoutMs;
+    int timeoutMs = isProd ? m_ollamaConfig.prodTimeoutMs : m_ollamaConfig.timeoutMs;
     const int envTimeout = qEnvironmentVariableIntValue("ANCHA_OLLAMA_TIMEOUT_MS");
     if (envTimeout >= 200 && envTimeout <= 120000) {
         timeoutMs = envTimeout;

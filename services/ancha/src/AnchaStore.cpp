@@ -347,6 +347,10 @@ OllamaRuntimeConfig AnchaStore::loadRuntimeConfig() const
             const QString m = ini.value(QStringLiteral("zekans_model")).toString().trimmed();
             if (!m.isEmpty()) cfg.prodZekansModel = m;
         }
+        if (ini.contains(QStringLiteral("timeout_ms"))) {
+            const int t = ini.value(QStringLiteral("timeout_ms")).toInt();
+            if (t >= 200 && t <= 120000) cfg.prodTimeoutMs = t;
+        }
         ini.endGroup();
     }
 
