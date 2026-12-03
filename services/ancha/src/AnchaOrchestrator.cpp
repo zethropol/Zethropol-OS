@@ -750,8 +750,8 @@ QJsonObject AnchaOrchestrator::executeOllamaWorker(const AnchaJob &job,
             res.insert(QStringLiteral("fallbackReason"), reason);
             res.insert(QStringLiteral("ollamaEndpoint"), endpoint);
             res.insert(QStringLiteral("ollamaModel"), model);
-            res.insert(QStringLiteral("keepAlive"), 0);
-            res.insert(QStringLiteral("passiveStandby"), true);
+            res.insert(QStringLiteral("keepAlive"), QStringLiteral("5m"));
+            res.insert(QStringLiteral("passiveStandby"), false);
             if (statusOut) *statusOut = JobStatus::CompletedDegraded;
             if (errorOut) *errorOut = reason;
             return res;
@@ -767,8 +767,8 @@ QJsonObject AnchaOrchestrator::executeOllamaWorker(const AnchaJob &job,
             {QStringLiteral("subsystem"), job.subsystem},
             {QStringLiteral("ollamaEndpoint"), endpoint},
             {QStringLiteral("ollamaModel"), model},
-            {QStringLiteral("keepAlive"), 0},
-            {QStringLiteral("passiveStandby"), true},
+            {QStringLiteral("keepAlive"), QStringLiteral("5m")},
+            {QStringLiteral("passiveStandby"), false},
             {QStringLiteral("fallbackUsed"), false}
         };
     };
@@ -787,40 +787,56 @@ QJsonObject AnchaOrchestrator::executeOllamaWorker(const AnchaJob &job,
         prompt = QStringLiteral("Zethropol OS görevi");
     }
 
-    const QJsonObject reqBody{
+    QJsonObject options{
+        {QStringLiteral("temperature"), isZekans ? 0.15 : 0.35}
+    };
+    if (!isZekans) {
+        options.insert(QStringLiteral("num_predict"), 256);
+    }
+
+    QJsonObject reqBody{
         {QStringLiteral("model"), model},
         {QStringLiteral("prompt"), prompt},
         {QStringLiteral("stream"), false},
-        {QStringLiteral("keep_alive"), 0},
-        {QStringLiteral("options"), QJsonObject{
-            {QStringLiteral("temperature"), isZekans ? 0.15 : 0.35}
-        }}
+        {QStringLiteral("keep_alive"), QStringLiteral("5m")},
+        {QStringLiteral("options"), options}
     };
+    if (!isZekans) {
+        reqBody.insert(QStringLiteral("think"), false);
+    }
 
     QNetworkAccessManager nam;
     QNetworkRequest req(url);
     req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
-    req.setTransferTimeout(timeoutMs);
 
     QEventLoop loop;
     QTimer timer;
     timer.setSingleShot(true);
+    bool timedOut = false;
     QNetworkReply *reply = nam.post(req, QJsonDocument(reqBody).toJson(QJsonDocument::Compact));
-    QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    QObject::connect(reply, &QNetworkReply::finished, &loop, [&]() {
+        timer.stop();
+        loop.quit();
+    });
     QObject::connect(&timer, &QTimer::timeout, &loop, [&]() {
+        timedOut = true;
         if (reply->isRunning()) {
             reply->abort();
         }
         loop.quit();
     });
-    timer.start(timeoutMs + 250);
+    timer.start(timeoutMs);
     loop.exec();
 
     const int httpStatus = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     const QNetworkReply::NetworkError netErr = reply->error();
     const QString errStr = reply->errorString();
-    const QByteArray raw = reply->readAll();
+    const QByteArray raw = reply->isOpen() ? reply->readAll() : QByteArray();
     reply->deleteLater();
+
+    if (timedOut) {
+        return handleFailure(QStringLiteral("Ollama isteği zaman aşımına uğradı (%1 ms)").arg(timeoutMs));
+    }
 
     if (netErr != QNetworkReply::NoError || httpStatus < 200 || httpStatus >= 300) {
         const QJsonDocument errDoc = QJsonDocument::fromJson(raw);
@@ -856,8 +872,8 @@ QJsonObject AnchaOrchestrator::executeOllamaWorker(const AnchaJob &job,
     res.insert(QStringLiteral("subsystem"), job.subsystem);
     res.insert(QStringLiteral("ollamaEndpoint"), endpoint);
     res.insert(QStringLiteral("ollamaModel"), model);
-    res.insert(QStringLiteral("keepAlive"), 0);
-    res.insert(QStringLiteral("passiveStandby"), true);
+    res.insert(QStringLiteral("keepAlive"), QStringLiteral("5m"));
+    res.insert(QStringLiteral("passiveStandby"), false);
     res.insert(QStringLiteral("fallbackUsed"), false);
     res.insert(QStringLiteral("response"), text);
     if (job.subsystem == QStringLiteral("ZCI")) {

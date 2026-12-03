@@ -260,13 +260,16 @@ private slots:
         QCOMPARE(zciJob->status, JobStatus::Completed);
         QCOMPARE(zciJob->result.value(QStringLiteral("executionBackend")).toString(), QStringLiteral("ollama"));
         QCOMPARE(zciJob->result.value(QStringLiteral("ollamaModel")).toString(), QStringLiteral("gemma3:4b"));
-        QCOMPARE(zciJob->result.value(QStringLiteral("keepAlive")).toInt(-1), 0);
+        QCOMPARE(zciJob->result.value(QStringLiteral("keepAlive")).toString(), QStringLiteral("5m"));
         QCOMPARE(zciJob->result.value(QStringLiteral("fallbackUsed")).toBool(true), false);
         QVERIFY(!capturedBodies.isEmpty());
-        QCOMPARE(capturedBodies.last().value(QStringLiteral("keep_alive")).toInt(-1), 0);
+        QCOMPARE(capturedBodies.last().value(QStringLiteral("keep_alive")).toString(), QStringLiteral("5m"));
         QCOMPARE(capturedBodies.last().value(QStringLiteral("model")).toString(), QStringLiteral("gemma3:4b"));
+        QCOMPARE(capturedBodies.last().value(QStringLiteral("think")).toBool(true), false);
+        QCOMPARE(capturedBodies.last().value(QStringLiteral("options")).toObject().value(QStringLiteral("num_predict")).toInt(0), 256);
+        QCOMPARE(capturedBodies.last().value(QStringLiteral("options")).toObject().value(QStringLiteral("temperature")).toDouble(0.0), 0.35);
 
-        // 2. ancha-prod ZEKANS job uses prod model (qwen2.5-coder:14b) and keep_alive=0
+        // 2. ancha-prod ZEKANS job uses prod model (qwen2.5-coder:14b) and keep_alive="5m"
         QVERIFY(orch.setExecutionProfile(ExecutionProfile::AnchaProduction, &err));
         const QJsonObject zekansEnv{
             {QStringLiteral("schema"), QStringLiteral("zethropol.zekans.ancha-job.v1")},
@@ -277,7 +280,9 @@ private slots:
         QCOMPARE(orch.dispatchNext(&err), zekansId);
         QCOMPARE(orch.findJob(zekansId)->result.value(QStringLiteral("ollamaModel")).toString(), QStringLiteral("qwen2.5-coder:14b"));
         QCOMPARE(capturedBodies.last().value(QStringLiteral("model")).toString(), QStringLiteral("qwen2.5-coder:14b"));
-        QCOMPARE(capturedBodies.last().value(QStringLiteral("keep_alive")).toInt(-1), 0);
+        QCOMPARE(capturedBodies.last().value(QStringLiteral("keep_alive")).toString(), QStringLiteral("5m"));
+        QVERIFY(!capturedBodies.last().contains(QStringLiteral("think")));
+        QVERIFY(!capturedBodies.last().value(QStringLiteral("options")).toObject().contains(QStringLiteral("num_predict")));
 
         // 3. Offline Ollama fails when mock is disabled (default)
         server.close();
@@ -614,6 +619,49 @@ private slots:
         QVERIFY(orch.reload());
         QCOMPARE(orch.ollamaConfig().timeoutMs, 4000);
         QCOMPARE(orch.ollamaConfig().prodTimeoutMs, 15000);
+    }
+
+    void ollamaTimeoutAbortsCleanlyWithClearMessage()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+
+        // Slow server that accepts connection and never responds before timeout
+        QTcpServer slowServer;
+        QVERIFY(slowServer.listen(QHostAddress::LocalHost, 0));
+        QList<QTcpSocket *> heldSockets;
+        QObject::connect(&slowServer, &QTcpServer::newConnection, &slowServer, [&]() {
+            heldSockets.append(slowServer.nextPendingConnection());
+        });
+
+        AnchaOrchestrator orch(tempDir.path());
+        OllamaRuntimeConfig cfg = orch.ollamaConfig();
+        cfg.devPcEndpoint = QStringLiteral("http://127.0.0.1:%1/api/generate").arg(slowServer.serverPort());
+        cfg.timeoutMs = 300;
+        cfg.allowMockExecution = false;
+        orch.setOllamaConfig(cfg);
+
+        QString err;
+        const QJsonObject zciEnv{
+            {QStringLiteral("schema"), QStringLiteral("zethropol.zci.ancha-job.v1")},
+            {QStringLiteral("subsystem"), QStringLiteral("ZCI")},
+            {QStringLiteral("parameters"), QJsonObject{{QStringLiteral("prompt"), QStringLiteral("Timeout testi")}}}
+        };
+        const QString id = orch.submitJob(zciEnv, JobPriority::Normal, QString(), 0, QString(), &err);
+        QVERIFY(!id.isEmpty());
+        QCOMPARE(orch.dispatchNext(&err), id);
+
+        const AnchaJob *job = orch.findJob(id);
+        QVERIFY(job != nullptr);
+        QCOMPARE(job->status, JobStatus::Failed);
+        QVERIFY2(job->errorMessage.contains(QStringLiteral("zaman aşımına uğradı"))
+                 && job->errorMessage.contains(QStringLiteral("300 ms")),
+                 qPrintable(job->errorMessage));
+
+        for (QTcpSocket *s : heldSockets) {
+            s->close();
+            s->deleteLater();
+        }
     }
 };
 
