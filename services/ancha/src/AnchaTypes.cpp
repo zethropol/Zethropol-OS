@@ -83,6 +83,8 @@ QString statusToString(JobStatus s)
     case JobStatus::Completed: return QStringLiteral("completed");
     case JobStatus::Failed: return QStringLiteral("failed");
     case JobStatus::Cancelled: return QStringLiteral("cancelled");
+    case JobStatus::Mocked: return QStringLiteral("mocked");
+    case JobStatus::CompletedDegraded: return QStringLiteral("completed_degraded");
     case JobStatus::Queued:
     default: return QStringLiteral("queued");
     }
@@ -95,6 +97,8 @@ JobStatus statusFromString(const QString &value)
     if (v == QStringLiteral("completed")) return JobStatus::Completed;
     if (v == QStringLiteral("failed")) return JobStatus::Failed;
     if (v == QStringLiteral("cancelled")) return JobStatus::Cancelled;
+    if (v == QStringLiteral("mocked")) return JobStatus::Mocked;
+    if (v == QStringLiteral("completed_degraded") || v == QStringLiteral("degraded")) return JobStatus::CompletedDegraded;
     return JobStatus::Queued;
 }
 
@@ -105,9 +109,87 @@ QString statusLabelTr(JobStatus s)
     case JobStatus::Completed: return QStringLiteral("Tamamlandı");
     case JobStatus::Failed: return QStringLiteral("Hatalı");
     case JobStatus::Cancelled: return QStringLiteral("İptal");
+    case JobStatus::Mocked: return QStringLiteral("Sahte (Mock)");
+    case JobStatus::CompletedDegraded: return QStringLiteral("Yedek (Fallback)");
     case JobStatus::Queued:
     default: return QStringLiteral("Kuyrukta");
     }
+}
+
+bool isJobStatusSatisfied(JobStatus s)
+{
+    return s == JobStatus::Completed
+        || s == JobStatus::Mocked
+        || s == JobStatus::CompletedDegraded;
+}
+
+QString jobExecutionBackend(const AnchaJob &job)
+{
+    return job.result.value(QStringLiteral("executionBackend")).toString().trimmed();
+}
+
+QString jobUsedModel(const AnchaJob &job)
+{
+    const QString ollamaModel = job.result.value(QStringLiteral("ollamaModel")).toString().trimmed();
+    if (!ollamaModel.isEmpty()) return ollamaModel;
+    const QString profileId = job.result.value(QStringLiteral("profileId")).toString().trimmed();
+    if (!profileId.isEmpty()) return profileId;
+    const QString genreId = job.result.value(QStringLiteral("genreId")).toString().trimmed();
+    if (!genreId.isEmpty()) return genreId;
+    return job.modelId;
+}
+
+bool jobFallbackUsed(const AnchaJob &job)
+{
+    return job.result.value(QStringLiteral("fallbackUsed")).toBool(false);
+}
+
+QString jobFallbackReason(const AnchaJob &job)
+{
+    return job.result.value(QStringLiteral("fallbackReason")).toString().trimmed();
+}
+
+QString jobExecutionModeLabelTr(const AnchaJob &job)
+{
+    const QString backend = jobExecutionBackend(job);
+    if (backend == QStringLiteral("ollama")) {
+        return job.status == JobStatus::Failed
+            ? QStringLiteral("Gerçek (Ollama — Hata)")
+            : QStringLiteral("Gerçek (Ollama)");
+    }
+    if (backend == QStringLiteral("local-cli")) {
+        return job.status == JobStatus::Failed
+            ? QStringLiteral("Gerçek (CLI — Hata)")
+            : QStringLiteral("Gerçek (CLI)");
+    }
+    if (backend == QStringLiteral("local-mock-fallback") || jobFallbackUsed(job)) {
+        return QStringLiteral("Yedek (Mock Fallback)");
+    }
+    if (backend == QStringLiteral("local-mock")) {
+        return QStringLiteral("Sahte (Mock)");
+    }
+    if (job.status == JobStatus::Queued) return QStringLiteral("Bekliyor");
+    if (job.status == JobStatus::Running) return QStringLiteral("Çalışıyor");
+    if (job.status == JobStatus::Cancelled) return QStringLiteral("İptal");
+    return QStringLiteral("Bilinmiyor");
+}
+
+QStringList jobArtifactPaths(const AnchaJob &job)
+{
+    QStringList paths;
+    const QStringList keys = {
+        QStringLiteral("imagePath"),
+        QStringLiteral("audioPath"),
+        QStringLiteral("lyricsPath"),
+        QStringLiteral("metadataPath")
+    };
+    for (const QString &k : keys) {
+        const QString p = job.result.value(k).toString().trimmed();
+        if (!p.isEmpty() && !paths.contains(p)) {
+            paths.append(p);
+        }
+    }
+    return paths;
 }
 
 QVector<ModelWorkerInfo> defaultModelRegistry()

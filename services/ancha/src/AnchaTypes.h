@@ -24,7 +24,9 @@ enum class JobStatus {
     Running = 1,
     Completed = 2,
     Failed = 3,
-    Cancelled = 4
+    Cancelled = 4,
+    Mocked = 5,
+    CompletedDegraded = 6
 };
 
 struct ModelWorkerInfo {
@@ -57,6 +59,8 @@ struct OllamaRuntimeConfig {
     QString prodZciModel = QStringLiteral("gemma3:12b");
     QString prodZekansModel = QStringLiteral("qwen2.5-coder:14b");
     int timeoutMs = 4000;
+    bool allowMockExecution = false;
+    QString configSource;
 };
 
 struct AnchaJob {
@@ -90,6 +94,14 @@ QString priorityLabelTr(JobPriority p);
 QString statusToString(JobStatus s);
 JobStatus statusFromString(const QString &value);
 QString statusLabelTr(JobStatus s);
+bool isJobStatusSatisfied(JobStatus s);
+
+QString jobExecutionBackend(const AnchaJob &job);
+QString jobUsedModel(const AnchaJob &job);
+bool jobFallbackUsed(const AnchaJob &job);
+QString jobFallbackReason(const AnchaJob &job);
+QString jobExecutionModeLabelTr(const AnchaJob &job);
+QStringList jobArtifactPaths(const AnchaJob &job);
 
 QVector<ModelWorkerInfo> defaultModelRegistry();
 bool validateJobEnvelope(const QJsonObject &envelope, QString *subsystemOut, QString *errorOut);

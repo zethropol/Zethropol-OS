@@ -35,6 +35,12 @@ QVariant AnchaModel::data(const QModelIndex &index, int role) const
     case StatusLabelRole: return statusLabelTr(j.status);
     case ErrorRole: return j.errorMessage;
     case CreatedAtRole: return j.createdAt;
+    case ExecutionBackendRole: return jobExecutionBackend(j);
+    case ExecutionModeLabelRole: return jobExecutionModeLabelTr(j);
+    case UsedModelRole: return jobUsedModel(j);
+    case FallbackUsedRole: return jobFallbackUsed(j);
+    case FallbackReasonRole: return jobFallbackReason(j);
+    case ArtifactPathsRole: return jobArtifactPaths(j).join(QStringLiteral(" | "));
     default: return {};
     }
 }
@@ -51,7 +57,13 @@ QHash<int, QByteArray> AnchaModel::roleNames() const
         {StatusRole, "status"},
         {StatusLabelRole, "statusLabel"},
         {ErrorRole, "errorMessage"},
-        {CreatedAtRole, "createdAt"}
+        {CreatedAtRole, "createdAt"},
+        {ExecutionBackendRole, "executionBackend"},
+        {ExecutionModeLabelRole, "executionModeLabel"},
+        {UsedModelRole, "usedModel"},
+        {FallbackUsedRole, "fallbackUsed"},
+        {FallbackReasonRole, "fallbackReason"},
+        {ArtifactPathsRole, "artifactPaths"}
     };
 }
 
@@ -120,6 +132,24 @@ int AnchaModel::completedJobs() const
     return c;
 }
 
+int AnchaModel::degradedJobs() const
+{
+    int c = 0;
+    for (const AnchaJob &j : m_orch.jobs()) {
+        if (j.status == JobStatus::CompletedDegraded) ++c;
+    }
+    return c;
+}
+
+int AnchaModel::mockedJobs() const
+{
+    int c = 0;
+    for (const AnchaJob &j : m_orch.jobs()) {
+        if (j.status == JobStatus::Mocked) ++c;
+    }
+    return c;
+}
+
 int AnchaModel::failedJobs() const
 {
     int c = 0;
@@ -127,6 +157,18 @@ int AnchaModel::failedJobs() const
         if (j.status == JobStatus::Failed) ++c;
     }
     return c;
+}
+
+bool AnchaModel::allowMockExecution() const
+{
+    return m_orch.allowMockExecution();
+}
+
+void AnchaModel::setAllowMockExecution(bool allow)
+{
+    if (m_orch.allowMockExecution() == allow) return;
+    m_orch.setAllowMockExecution(allow);
+    emit stateChanged();
 }
 
 int AnchaModel::totalVramMb() const

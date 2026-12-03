@@ -7,6 +7,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
+#include <QSettings>
 #include <QStandardPaths>
 
 namespace zethropol::ancha {
@@ -128,12 +129,14 @@ QString AnchaStore::stateFilePath() const
 bool AnchaStore::loadState(QVector<AnchaJob> &outJobs,
                            QVector<ModelWorkerInfo> &outModels,
                            ExecutionProfile *outProfile,
-                           QString *errorOut) const
+                           QString *errorOut,
+                           bool *migratedOut) const
 {
     outJobs.clear();
     outModels = defaultModelRegistry();
     if (outProfile) *outProfile = ExecutionProfile::DevPc;
     if (errorOut) errorOut->clear();
+    if (migratedOut) *migratedOut = false;
 
     QFile file(stateFilePath());
     if (!file.exists()) {
@@ -158,22 +161,66 @@ bool AnchaStore::loadState(QVector<AnchaJob> &outJobs,
     }
 
     const QJsonObject root = doc.object();
+    const int stateVersion = root.value(QStringLiteral("version")).toInt(1);
+    bool migrated = false;
+
     if (outProfile && root.contains(QStringLiteral("executionProfile"))) {
         bool ok = false;
         const ExecutionProfile loaded = executionProfileFromString(
             root.value(QStringLiteral("executionProfile")).toString(), &ok);
         if (ok) *outProfile = loaded;
     }
+
+    const QVector<ModelWorkerInfo> defaults = defaultModelRegistry();
     const QJsonArray modelsArr = root.value(QStringLiteral("models")).toArray();
     if (!modelsArr.isEmpty()) {
         outModels.clear();
         for (const QJsonValue &v : modelsArr) {
             if (v.isObject()) {
-                const ModelWorkerInfo m = modelFromJson(v.toObject());
-                if (!m.id.isEmpty()) outModels.push_back(m);
+                ModelWorkerInfo m = modelFromJson(v.toObject());
+                if (m.id.isEmpty()) continue;
+
+                // Version 1 -> 2 migration: upgrade legacy default local-mock:// endpoints for ZCI/ZEKANS
+                // while preserving any custom user-defined endpoints (e.g., custom http(s):// URLs).
+                if (stateVersion < CurrentStateVersion) {
+                    const QString sub = m.subsystem.toUpper();
+                    if ((sub == QStringLiteral("ZCI") && m.endpoint == QStringLiteral("local-mock://zci"))
+                        || (sub == QStringLiteral("ZEKANS") && m.endpoint == QStringLiteral("local-mock://zekans"))) {
+                        for (const ModelWorkerInfo &def : defaults) {
+                            if (def.subsystem.toUpper() == sub) {
+                                m.endpoint = def.endpoint;
+                                if (!m.capabilities.contains(QStringLiteral("ollama-passive-standby"))) {
+                                    m.capabilities.append(QStringLiteral("ollama-passive-standby"));
+                                }
+                                migrated = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                outModels.push_back(m);
+            }
+        }
+        // Ensure any missing default workers are appended without overwriting user records
+        for (const ModelWorkerInfo &def : defaults) {
+            bool found = false;
+            for (const ModelWorkerInfo &existing : outModels) {
+                if (existing.id == def.id) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                outModels.push_back(def);
+                migrated = true;
             }
         }
     }
+
+    if (stateVersion < CurrentStateVersion) {
+        migrated = true;
+    }
+    if (migratedOut) *migratedOut = migrated;
 
     const QJsonArray jobsArr = root.value(QStringLiteral("jobs")).toArray();
     outJobs.reserve(jobsArr.size());
@@ -207,7 +254,7 @@ bool AnchaStore::saveState(const QVector<AnchaJob> &jobs,
     for (const AnchaJob &j : jobs) jobsArr.append(jobToJson(j));
 
     QJsonObject root;
-    root.insert(QStringLiteral("version"), 1);
+    root.insert(QStringLiteral("version"), CurrentStateVersion);
     root.insert(QStringLiteral("subsystem"), QStringLiteral("ANCHA"));
     root.insert(QStringLiteral("executionProfile"), executionProfileToString(profile));
     root.insert(QStringLiteral("models"), modelsArr);
@@ -230,6 +277,87 @@ bool AnchaStore::saveState(const QVector<AnchaJob> &jobs,
         return false;
     }
     return true;
+}
+
+QString AnchaStore::configFilePath() const
+{
+    const QString envPath = qEnvironmentVariable("ANCHA_CONFIG_PATH").trimmed();
+    if (!envPath.isEmpty() && QFileInfo::exists(envPath)) {
+        return envPath;
+    }
+    const QString localConf = QDir(m_baseDataDir).filePath(QStringLiteral("ancha.conf"));
+    if (QFileInfo::exists(localConf)) {
+        return localConf;
+    }
+    const QString userConf = QDir(QStandardPaths::writableLocation(QStandardPaths::ConfigLocation))
+        .filePath(QStringLiteral("zethropol/ancha.conf"));
+    if (QFileInfo::exists(userConf)) {
+        return userConf;
+    }
+    const QString sysConf = QStringLiteral("/etc/zethropol/ancha.conf");
+    if (QFileInfo::exists(sysConf)) {
+        return sysConf;
+    }
+    return {};
+}
+
+OllamaRuntimeConfig AnchaStore::loadRuntimeConfig() const
+{
+    OllamaRuntimeConfig cfg;
+    const QString confPath = configFilePath();
+    if (!confPath.isEmpty()) {
+        cfg.configSource = confPath;
+        QSettings ini(confPath, QSettings::IniFormat);
+
+        ini.beginGroup(QStringLiteral("Orchestrator"));
+        if (ini.contains(QStringLiteral("allow_mock"))) {
+            cfg.allowMockExecution = ini.value(QStringLiteral("allow_mock"), false).toBool();
+        }
+        ini.endGroup();
+
+        ini.beginGroup(QStringLiteral("Ollama.DevPc"));
+        if (ini.contains(QStringLiteral("endpoint"))) {
+            const QString ep = ini.value(QStringLiteral("endpoint")).toString().trimmed();
+            if (!ep.isEmpty()) cfg.devPcEndpoint = ep;
+        }
+        if (ini.contains(QStringLiteral("zci_model"))) {
+            const QString m = ini.value(QStringLiteral("zci_model")).toString().trimmed();
+            if (!m.isEmpty()) cfg.devPcZciModel = m;
+        }
+        if (ini.contains(QStringLiteral("zekans_model"))) {
+            const QString m = ini.value(QStringLiteral("zekans_model")).toString().trimmed();
+            if (!m.isEmpty()) cfg.devPcZekansModel = m;
+        }
+        if (ini.contains(QStringLiteral("timeout_ms"))) {
+            const int t = ini.value(QStringLiteral("timeout_ms")).toInt();
+            if (t >= 200 && t <= 120000) cfg.timeoutMs = t;
+        }
+        ini.endGroup();
+
+        ini.beginGroup(QStringLiteral("Ollama.AnchaProd"));
+        if (ini.contains(QStringLiteral("endpoint"))) {
+            const QString ep = ini.value(QStringLiteral("endpoint")).toString().trimmed();
+            if (!ep.isEmpty()) cfg.prodEndpoint = ep;
+        }
+        if (ini.contains(QStringLiteral("zci_model"))) {
+            const QString m = ini.value(QStringLiteral("zci_model")).toString().trimmed();
+            if (!m.isEmpty()) cfg.prodZciModel = m;
+        }
+        if (ini.contains(QStringLiteral("zekans_model"))) {
+            const QString m = ini.value(QStringLiteral("zekans_model")).toString().trimmed();
+            if (!m.isEmpty()) cfg.prodZekansModel = m;
+        }
+        ini.endGroup();
+    }
+
+    const QString envAllowMock = qEnvironmentVariable("ANCHA_ALLOW_MOCK").trimmed().toLower();
+    if (envAllowMock == QStringLiteral("1") || envAllowMock == QStringLiteral("true") || envAllowMock == QStringLiteral("yes")) {
+        cfg.allowMockExecution = true;
+    } else if (envAllowMock == QStringLiteral("0") || envAllowMock == QStringLiteral("false") || envAllowMock == QStringLiteral("no")) {
+        cfg.allowMockExecution = false;
+    }
+
+    return cfg;
 }
 
 } // namespace zethropol::ancha

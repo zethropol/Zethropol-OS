@@ -8,6 +8,7 @@ data_dir=~/.local/share/zethropol-ancha
 total_vram_mb=16384
 total_ram_mb=32768
 max_retries=2
+allow_mock=false
 
 [Ollama.DevPc]
 endpoint=http://127.0.0.1:11434/api/generate

@@ -75,7 +75,8 @@ ApplicationWindow {
                     Text {
                         objectName: "anchaStatsLabel"
                         text: "Kuyrukta: " + AnchaBridge.queuedJobs
-                              + "  •  Tamamlanan: " + AnchaBridge.completedJobs
+                              + "  •  Gerçek Tamamlanan: " + AnchaBridge.completedJobs
+                              + "  •  Yedek/Mock: " + (AnchaBridge.degradedJobs + AnchaBridge.mockedJobs)
                               + "  •  Hatalı: " + AnchaBridge.failedJobs
                               + "  •  VRAM Bütçesi: " + AnchaBridge.totalVramMb + " MB"
                         textFormat: Text.PlainText
@@ -247,13 +248,30 @@ ApplicationWindow {
                     required property string status
                     required property string statusLabel
                     required property string errorMessage
+                    required property string executionBackend
+                    required property string executionModeLabel
+                    required property string usedModel
+                    required property bool fallbackUsed
+                    required property string fallbackReason
+                    required property string artifactPaths
+
+                    readonly property bool isDegradedOrMock: status === "mocked" || status === "completed_degraded" || fallbackUsed
+                    readonly property string detailText: fallbackReason.length > 0
+                        ? ("Fallback: " + fallbackReason)
+                        : (errorMessage.length > 0
+                            ? errorMessage
+                            : (artifactPaths.length > 0
+                                ? ("Çıktı: " + artifactPaths)
+                                : ("İş ID: " + jobId.substring(0, 8) + "  •  Öncelik: " + priorityLabel)))
 
                     width: jobsListView.width
-                    implicitHeight: 54
+                    implicitHeight: 74
                     radius: 10
                     color: "#070C24"
                     border.width: 1
-                    border.color: status === "completed" ? "#00E5FF" : (status === "failed" ? "#FF4D8D" : "#1F3370")
+                    border.color: status === "completed" ? "#00E5FF"
+                                : (isDegradedOrMock ? "#FFB300"
+                                : (status === "failed" ? "#FF4D8D" : "#1F3370"))
 
                     RowLayout {
                         anchors.fill: parent
@@ -290,11 +308,19 @@ ApplicationWindow {
                             }
                             Text {
                                 Layout.fillWidth: true
-                                text: errorMessage.length > 0
-                                    ? errorMessage
-                                    : ("İş ID: " + jobId.substring(0, 8) + "  •  Öncelik: " + priorityLabel)
+                                text: "Yürütme: " + executionModeLabel
+                                      + (executionBackend.length > 0 ? (" [" + executionBackend + "]") : "")
+                                      + (usedModel.length > 0 ? ("  •  Model: " + usedModel) : "")
                                 textFormat: Text.PlainText
-                                color: errorMessage.length > 0 ? "#FF6B9D" : "#B8D8FF"
+                                color: isDegradedOrMock ? "#FFD54F" : "#7CE8FF"
+                                font.pixelSize: 10
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: detailText
+                                textFormat: Text.PlainText
+                                color: status === "failed" ? "#FF6B9D" : (isDegradedOrMock ? "#FFB74D" : "#B8D8FF")
                                 font.pixelSize: 10
                                 elide: Text.ElideRight
                             }
@@ -302,9 +328,13 @@ ApplicationWindow {
 
                         Rectangle {
                             radius: 6
-                            color: status === "completed" ? "#0B2942" : (status === "failed" ? "#361233" : "#1B164F")
+                            color: status === "completed" ? "#0B2942"
+                                 : (isDegradedOrMock ? "#3B2A06"
+                                 : (status === "failed" ? "#361233" : "#1B164F"))
                             border.width: 1
-                            border.color: status === "completed" ? "#00E5FF" : (status === "failed" ? "#FF4D8D" : "#7C4DFF")
+                            border.color: status === "completed" ? "#00E5FF"
+                                        : (isDegradedOrMock ? "#FFB300"
+                                        : (status === "failed" ? "#FF4D8D" : "#7C4DFF"))
                             implicitWidth: statusTxt.implicitWidth + 14
                             implicitHeight: 24
                             Text {

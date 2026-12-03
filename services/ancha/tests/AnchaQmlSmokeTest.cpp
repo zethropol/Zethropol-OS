@@ -50,6 +50,7 @@ private slots:
         QVERIFY(tempDir.isValid());
 
         AnchaModel model(tempDir.path());
+        model.setAllowMockExecution(true);
         QQmlApplicationEngine engine;
         QList<QQmlError> warnings;
         QObject::connect(&engine, &QQmlEngine::warnings, &engine,
@@ -79,7 +80,7 @@ private slots:
         QCOMPARE(model.queuedJobs(), 3);
 
         clickItem(win, runBtn);
-        QCOMPARE(model.completedJobs(), 3);
+        QCOMPARE(model.completedJobs() + model.degradedJobs() + model.mockedJobs(), 3);
         QCOMPARE(model.queuedJobs(), 0);
     }
 };

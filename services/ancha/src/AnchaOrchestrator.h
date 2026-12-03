@@ -26,6 +26,9 @@ public:
     OllamaRuntimeConfig ollamaConfig() const;
     void setOllamaConfig(const OllamaRuntimeConfig &config);
 
+    bool allowMockExecution() const;
+    void setAllowMockExecution(bool allow);
+
     const QVector<ModelWorkerInfo> &models() const;
     const QVector<AnchaJob> &jobs() const;
 
@@ -77,8 +80,14 @@ private:
     int findModelIndexById(const QString &modelId) const;
     int findJobIndexById(const QString &jobId) const;
     bool persist(QString *errorOut);
-    QJsonObject executeWorker(const AnchaJob &job, const ModelWorkerInfo &worker, bool *okOut, QString *errorOut) const;
-    QJsonObject executeOllamaWorker(const AnchaJob &job, const ModelWorkerInfo &worker) const;
+    QJsonObject executeWorker(const AnchaJob &job,
+                              const ModelWorkerInfo &worker,
+                              JobStatus *statusOut,
+                              QString *errorOut) const;
+    QJsonObject executeOllamaWorker(const AnchaJob &job,
+                                    const ModelWorkerInfo &worker,
+                                    JobStatus *statusOut,
+                                    QString *errorOut) const;
     QJsonObject executeLocalMockWorker(const AnchaJob &job, const ModelWorkerInfo &worker) const;
 
     AnchaStore m_store;

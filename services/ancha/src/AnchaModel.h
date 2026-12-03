@@ -17,7 +17,10 @@ class AnchaModel : public QAbstractListModel {
     Q_PROPERTY(int totalJobs READ totalJobs NOTIFY stateChanged)
     Q_PROPERTY(int queuedJobs READ queuedJobs NOTIFY stateChanged)
     Q_PROPERTY(int completedJobs READ completedJobs NOTIFY stateChanged)
+    Q_PROPERTY(int degradedJobs READ degradedJobs NOTIFY stateChanged)
+    Q_PROPERTY(int mockedJobs READ mockedJobs NOTIFY stateChanged)
     Q_PROPERTY(int failedJobs READ failedJobs NOTIFY stateChanged)
+    Q_PROPERTY(bool allowMockExecution READ allowMockExecution WRITE setAllowMockExecution NOTIFY stateChanged)
     Q_PROPERTY(int totalVramMb READ totalVramMb NOTIFY stateChanged)
     Q_PROPERTY(int totalRamMb READ totalRamMb NOTIFY stateChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
@@ -33,7 +36,13 @@ public:
         StatusRole,
         StatusLabelRole,
         ErrorRole,
-        CreatedAtRole
+        CreatedAtRole,
+        ExecutionBackendRole,
+        ExecutionModeLabelRole,
+        UsedModelRole,
+        FallbackUsedRole,
+        FallbackReasonRole,
+        ArtifactPathsRole
     };
 
     explicit AnchaModel(const QString &baseDataDir = QString(), QObject *parent = nullptr);
@@ -52,7 +61,11 @@ public:
     int totalJobs() const;
     int queuedJobs() const;
     int completedJobs() const;
+    int degradedJobs() const;
+    int mockedJobs() const;
     int failedJobs() const;
+    bool allowMockExecution() const;
+    void setAllowMockExecution(bool allow);
     int totalVramMb() const;
     int totalRamMb() const;
     QString lastError() const;

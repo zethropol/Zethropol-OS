@@ -82,6 +82,7 @@ private slots:
         QStringList ids;
         {
             AnchaOrchestrator orch(dataDir);
+            orch.setAllowMockExecution(true);
             QString pipeId;
             QString err;
             ids = orch.submitCreativePipeline(
@@ -96,15 +97,15 @@ private slots:
             // Step 0 (ZCI) must run before Step 1 (ZETONE) and Step 2 (ZEPICA)
             const QString first = orch.dispatchNext(&err);
             QCOMPARE(first, ids.at(0));
-            QCOMPARE(orch.findJob(ids.at(0))->status, JobStatus::Completed);
+            QVERIFY(isJobStatusSatisfied(orch.findJob(ids.at(0))->status));
             QCOMPARE(orch.findJob(ids.at(1))->status, JobStatus::Queued);
             QCOMPARE(orch.findJob(ids.at(2))->status, JobStatus::Queued);
 
             // Run remaining 2 jobs (ZETONE + ZEPICA)
             const int rem = orch.runAllPending(&err);
             QCOMPARE(rem, 2);
-            QCOMPARE(orch.findJob(ids.at(1))->status, JobStatus::Completed);
-            QCOMPARE(orch.findJob(ids.at(2))->status, JobStatus::Completed);
+            QVERIFY(isJobStatusSatisfied(orch.findJob(ids.at(1))->status));
+            QVERIFY(isJobStatusSatisfied(orch.findJob(ids.at(2))->status));
         }
 
         // Verify atomic state.json on disk and reload cleanly
@@ -115,7 +116,7 @@ private slots:
         QCOMPARE(reloaded.jobs().size(), 3);
         for (const QString &id : ids) {
             QVERIFY(reloaded.findJob(id) != nullptr);
-            QCOMPARE(reloaded.findJob(id)->status, JobStatus::Completed);
+            QVERIFY(isJobStatusSatisfied(reloaded.findJob(id)->status));
         }
     }
 
@@ -278,15 +279,261 @@ private slots:
         QCOMPARE(capturedBodies.last().value(QStringLiteral("model")).toString(), QStringLiteral("qwen2.5-coder:14b"));
         QCOMPARE(capturedBodies.last().value(QStringLiteral("keep_alive")).toInt(-1), 0);
 
-        // 3. Offline Ollama falls back cleanly without failing the job
+        // 3. Offline Ollama fails when mock is disabled (default)
         server.close();
-        const QString offlineId = orch.submitJob(zciEnv, JobPriority::Normal, QString(), 0, QString(), &err);
-        QCOMPARE(orch.dispatchNext(&err), offlineId);
-        const AnchaJob *offlineJob = orch.findJob(offlineId);
-        QCOMPARE(offlineJob->status, JobStatus::Completed);
-        QCOMPARE(offlineJob->result.value(QStringLiteral("executionBackend")).toString(), QStringLiteral("local-mock-fallback"));
-        QCOMPARE(offlineJob->result.value(QStringLiteral("fallbackUsed")).toBool(false), true);
-        QVERIFY(!offlineJob->result.value(QStringLiteral("fallbackReason")).toString().isEmpty());
+        QCOMPARE(orch.allowMockExecution(), false);
+        const QString offlineFailId = orch.submitJob(zciEnv, JobPriority::Normal, QString(), 0, QString(), &err);
+        QCOMPARE(orch.dispatchNext(&err), offlineFailId);
+        const AnchaJob *offlineFailJob = orch.findJob(offlineFailId);
+        QCOMPARE(offlineFailJob->status, JobStatus::Failed);
+        QCOMPARE(jobExecutionBackend(*offlineFailJob), QStringLiteral("ollama"));
+        QCOMPARE(jobFallbackUsed(*offlineFailJob), false);
+        QVERIFY(!offlineFailJob->errorMessage.isEmpty());
+
+        // 4. Offline Ollama uses CompletedDegraded fallback only when mock mode is explicitly enabled
+        orch.setAllowMockExecution(true);
+        const QString offlineDegradedId = orch.submitJob(zciEnv, JobPriority::Normal, QString(), 0, QString(), &err);
+        QCOMPARE(orch.dispatchNext(&err), offlineDegradedId);
+        const AnchaJob *offlineJob = orch.findJob(offlineDegradedId);
+        QCOMPARE(offlineJob->status, JobStatus::CompletedDegraded);
+        QCOMPARE(jobExecutionBackend(*offlineJob), QStringLiteral("local-mock-fallback"));
+        QCOMPARE(jobFallbackUsed(*offlineJob), true);
+        QVERIFY(!jobFallbackReason(*offlineJob).isEmpty());
+    }
+
+    void ollamaModelNotFoundFailsWithoutMockAndDegradesWithMock()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+
+        QTcpServer server;
+        QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+        QObject::connect(&server, &QTcpServer::newConnection, &server, [&]() {
+            QTcpSocket *sock = server.nextPendingConnection();
+            QObject::connect(sock, &QTcpSocket::readyRead, sock, [sock]() {
+                sock->readAll();
+                const QByteArray body = R"({"error":"model 'nonexistent:latest' not found"})";
+                const QByteArray resp = "HTTP/1.1 404 Not Found\r\nContent-Type: application/json\r\nContent-Length: "
+                    + QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body;
+                sock->write(resp);
+                sock->flush();
+                sock->disconnectFromHost();
+            });
+        });
+
+        AnchaOrchestrator orch(tempDir.path());
+        OllamaRuntimeConfig cfg = orch.ollamaConfig();
+        cfg.devPcEndpoint = QStringLiteral("http://127.0.0.1:%1/api/generate").arg(server.serverPort());
+        cfg.devPcZciModel = QStringLiteral("nonexistent:latest");
+        cfg.allowMockExecution = false;
+        orch.setOllamaConfig(cfg);
+
+        QString err;
+        const QJsonObject zciEnv{
+            {QStringLiteral("schema"), QStringLiteral("zethropol.zci.ancha-job.v1")},
+            {QStringLiteral("subsystem"), QStringLiteral("ZCI")},
+            {QStringLiteral("parameters"), QJsonObject{{QStringLiteral("prompt"), QStringLiteral("Test")}}}
+        };
+
+        const QString failId = orch.submitJob(zciEnv, JobPriority::Normal, QString(), 0, QString(), &err);
+        QCOMPARE(orch.dispatchNext(&err), failId);
+        const AnchaJob *failJob = orch.findJob(failId);
+        QCOMPARE(failJob->status, JobStatus::Failed);
+        QVERIFY(failJob->errorMessage.contains(QStringLiteral("not found")));
+
+        orch.setAllowMockExecution(true);
+        const QString degId = orch.submitJob(zciEnv, JobPriority::Normal, QString(), 0, QString(), &err);
+        QCOMPARE(orch.dispatchNext(&err), degId);
+        QCOMPARE(orch.findJob(degId)->status, JobStatus::CompletedDegraded);
+        QCOMPARE(jobFallbackUsed(*orch.findJob(degId)), true);
+    }
+
+    void missingAndFailingCliWorkersRespectMockPolicy()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+
+        // 1. Missing ZEPICA CLI fails when mock is disabled, degrades when mock is enabled
+        qputenv("ZETHROPOL_ZEPICA_CLI", QByteArrayLiteral("/nonexistent/zethropol-zepica-cli-missing"));
+        {
+            AnchaOrchestrator orch(tempDir.path());
+            QString err;
+            const QString id1 = orch.submitZepicaJob(QStringLiteral("Test"), QStringLiteral("anime"), QString(), 512, 512, 20, JobPriority::Normal, &err);
+            QVERIFY(!id1.isEmpty());
+            QCOMPARE(orch.dispatchNext(&err), id1);
+            QCOMPARE(orch.findJob(id1)->status, JobStatus::Failed);
+            QCOMPARE(jobExecutionBackend(*orch.findJob(id1)), QStringLiteral("local-cli"));
+
+            orch.setAllowMockExecution(true);
+            const QString id2 = orch.submitZepicaJob(QStringLiteral("Test"), QStringLiteral("anime"), QString(), 512, 512, 20, JobPriority::Normal, &err);
+            QCOMPARE(orch.dispatchNext(&err), id2);
+            QCOMPARE(orch.findJob(id2)->status, JobStatus::CompletedDegraded);
+            QCOMPARE(jobFallbackUsed(*orch.findJob(id2)), true);
+        }
+        qunsetenv("ZETHROPOL_ZEPICA_CLI");
+
+        // 2. Failing ZETONE CLI (exit code 1) ALWAYS fails even when mock is enabled
+        const QString fakeFailCli = tempDir.filePath(QStringLiteral("fake-zetone-fail.sh"));
+        {
+            QFile f(fakeFailCli);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("#!/bin/sh\necho 'sentetik zetone hatasi' >&2\nexit 1\n");
+            f.close();
+            QVERIFY(f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+        }
+        qputenv("ZETHROPOL_ZETONE_CLI", fakeFailCli.toUtf8());
+        {
+            AnchaOrchestrator orch(tempDir.path());
+            orch.setAllowMockExecution(true);
+            QString err;
+            const QString id = orch.submitZetoneJob(QStringLiteral("Test"), QString(), QStringLiteral("anatolian-synth"), QStringLiteral("tr-female-clear"), 112, 8, JobPriority::Normal, &err);
+            QVERIFY(!id.isEmpty());
+            QCOMPARE(orch.dispatchNext(&err), id);
+            QCOMPARE(orch.findJob(id)->status, JobStatus::Failed);
+            QVERIFY(orch.findJob(id)->errorMessage.contains(QStringLiteral("sentetik zetone hatasi")));
+        }
+        qunsetenv("ZETHROPOL_ZETONE_CLI");
+    }
+
+    void explicitLocalMockModeRequiresAllowMockFlag()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        AnchaOrchestrator orch(tempDir.path());
+
+        ModelWorkerInfo mockZci = orch.models().first();
+        mockZci.endpoint = QStringLiteral("local-mock://zci");
+        QString err;
+        QVERIFY(orch.registerModel(mockZci, &err));
+
+        const QJsonObject zciEnv{
+            {QStringLiteral("schema"), QStringLiteral("zethropol.zci.ancha-job.v1")},
+            {QStringLiteral("subsystem"), QStringLiteral("ZCI")},
+            {QStringLiteral("parameters"), QJsonObject{{QStringLiteral("prompt"), QStringLiteral("Mock testi")}}}
+        };
+
+        // Mock closed -> Failed
+        const QString idClosed = orch.submitJob(zciEnv, JobPriority::Normal, QString(), 0, QString(), &err);
+        QCOMPARE(orch.dispatchNext(&err), idClosed);
+        QCOMPARE(orch.findJob(idClosed)->status, JobStatus::Failed);
+
+        // Mock open -> Mocked (not Completed!)
+        orch.setAllowMockExecution(true);
+        const QString idOpen = orch.submitJob(zciEnv, JobPriority::Normal, QString(), 0, QString(), &err);
+        QCOMPARE(orch.dispatchNext(&err), idOpen);
+        QCOMPARE(orch.findJob(idOpen)->status, JobStatus::Mocked);
+        QCOMPARE(jobExecutionBackend(*orch.findJob(idOpen)), QStringLiteral("local-mock"));
+    }
+
+    void migratesLegacyV1StatePreservingCustomEndpointsAndJobs()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QString statePath = tempDir.filePath(QStringLiteral("state.json"));
+
+        // Write legacy v1 state.json with old local-mock://zci and custom http endpoint for zekans
+        const QJsonObject legacyRoot{
+            {QStringLiteral("version"), 1},
+            {QStringLiteral("subsystem"), QStringLiteral("ANCHA")},
+            {QStringLiteral("executionProfile"), QStringLiteral("dev-pc")},
+            {QStringLiteral("models"), QJsonArray{
+                QJsonObject{
+                    {QStringLiteral("id"), QStringLiteral("zci")},
+                    {QStringLiteral("displayName"), QStringLiteral("ZCI")},
+                    {QStringLiteral("subsystem"), QStringLiteral("ZCI")},
+                    {QStringLiteral("schemaVersion"), QStringLiteral("zethropol.zci.ancha-job.v1")},
+                    {QStringLiteral("endpoint"), QStringLiteral("local-mock://zci")},
+                    {QStringLiteral("capabilities"), QJsonArray{QStringLiteral("turkish-chat")}},
+                    {QStringLiteral("vramMbRequired"), 4096},
+                    {QStringLiteral("ramMbRequired"), 4096},
+                    {QStringLiteral("maxConcurrentJobs"), 2},
+                    {QStringLiteral("healthy"), true}
+                },
+                QJsonObject{
+                    {QStringLiteral("id"), QStringLiteral("zekans")},
+                    {QStringLiteral("displayName"), QStringLiteral("ZEKANS")},
+                    {QStringLiteral("subsystem"), QStringLiteral("ZEKANS")},
+                    {QStringLiteral("schemaVersion"), QStringLiteral("zethropol.zekans.ancha-job.v1")},
+                    {QStringLiteral("endpoint"), QStringLiteral("http://127.0.0.1:22434/api/generate")},
+                    {QStringLiteral("capabilities"), QJsonArray{QStringLiteral("deterministic-coding")}},
+                    {QStringLiteral("vramMbRequired"), 4096},
+                    {QStringLiteral("ramMbRequired"), 4096},
+                    {QStringLiteral("maxConcurrentJobs"), 1},
+                    {QStringLiteral("healthy"), true}
+                }
+            }},
+            {QStringLiteral("jobs"), QJsonArray{
+                QJsonObject{
+                    {QStringLiteral("id"), QStringLiteral("legacy-job-1")},
+                    {QStringLiteral("subsystem"), QStringLiteral("ZCI")},
+                    {QStringLiteral("modelId"), QStringLiteral("zci")},
+                    {QStringLiteral("schema"), QStringLiteral("zethropol.zci.ancha-job.v1")},
+                    {QStringLiteral("status"), QStringLiteral("completed")},
+                    {QStringLiteral("priority"), QStringLiteral("normal")},
+                    {QStringLiteral("payload"), QJsonObject{}},
+                    {QStringLiteral("result"), QJsonObject{{QStringLiteral("executionBackend"), QStringLiteral("local-mock")}}}
+                }
+            }}
+        };
+        {
+            QFile f(statePath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(QJsonDocument(legacyRoot).toJson(QJsonDocument::Indented));
+            f.close();
+        }
+
+        AnchaOrchestrator orch(tempDir.path());
+        // Legacy job preserved
+        QVERIFY(orch.findJob(QStringLiteral("legacy-job-1")) != nullptr);
+        // ZCI migrated from local-mock://zci to ollama://...
+        QString zciEndpoint, zekansEndpoint;
+        bool hasZepica = false, hasZetone = false;
+        for (const ModelWorkerInfo &m : orch.models()) {
+            if (m.id == QStringLiteral("zci")) zciEndpoint = m.endpoint;
+            if (m.id == QStringLiteral("zekans")) zekansEndpoint = m.endpoint;
+            if (m.id == QStringLiteral("zepica")) hasZepica = true;
+            if (m.id == QStringLiteral("zetone")) hasZetone = true;
+        }
+        QCOMPARE(zciEndpoint, QStringLiteral("ollama://127.0.0.1:11434/api/generate"));
+        // Custom user endpoint for ZEKANS preserved!
+        QCOMPARE(zekansEndpoint, QStringLiteral("http://127.0.0.1:22434/api/generate"));
+        // Missing default workers appended
+        QVERIFY(hasZepica);
+        QVERIFY(hasZetone);
+
+        // Verify persisted state.json upgraded to version 2
+        QFile f(statePath);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
+        QCOMPARE(doc.object().value(QStringLiteral("version")).toInt(), 2);
+    }
+
+    void guiModelAndRuntimeConfigConsistency()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+
+        // Write ancha.conf in dataDir
+        const QString confPath = tempDir.filePath(QStringLiteral("ancha.conf"));
+        {
+            QFile f(confPath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("[Orchestrator]\nallow_mock=true\n[Ollama.DevPc]\nendpoint=http://127.0.0.1:19999/api/generate\nzci_model=custom-zci:1b\n");
+            f.close();
+        }
+
+        AnchaModel model(tempDir.path());
+        QCOMPARE(model.allowMockExecution(), true);
+        QVERIFY(model.startCreativePipeline(QStringLiteral("GUI tutarlılık testi")));
+        QCOMPARE(model.runQueue(), 3);
+        QCOMPARE(model.totalJobs(), 3);
+        QVERIFY(model.degradedJobs() >= 1);
+
+        // Verify new QML roles are populated
+        const QModelIndex idx = model.index(0, 0);
+        QVERIFY(!model.data(idx, AnchaModel::ExecutionBackendRole).toString().isEmpty());
+        QVERIFY(!model.data(idx, AnchaModel::ExecutionModeLabelRole).toString().isEmpty());
+        QVERIFY(!model.data(idx, AnchaModel::UsedModelRole).toString().isEmpty());
     }
 };
 
