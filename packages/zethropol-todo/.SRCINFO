@@ -1,7 +1,7 @@
 pkgbase = zethropol-todo
 	pkgdesc = Zethropol OS Plasma 6 Neon Navy to-do list widget with priorities, search, and atomic JSON persistence
 	pkgver = 0.1.0
-	pkgrel = 6
+	pkgrel = 8
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -14,7 +14,7 @@ pkgbase = zethropol-todo
 	depends = libplasma
 	depends = kirigami
 	depends = kpackage
-	source = zethropol-todo-0.1.0-6-src.tar.gz
-	sha256sums = ecab5d1a41d50d7b8a5ff221ac7b1f0922786a460e0fe225e4ddc43f627a9bff
+	source = zethropol-todo-0.1.0-8-src.tar.gz
+	sha256sums = 24761695314061ecd9168ade86e78a119cbd7c34688b54adeab3784692a11460
 
 pkgname = zethropol-todo

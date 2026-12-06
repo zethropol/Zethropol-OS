@@ -1,0 +1,8 @@
+module org.zethropol.quicklaunch
+export 1.0
+linktarget zethropol_quicklaunch_qml
+optional plugin zethropol_quicklaunch_qml
+classname org_zethropol_quicklaunchPlugin
+typeinfo zethropol_quicklaunch_qml.qmltypes
+prefer :/qt/qml/org/zethropol/quicklaunch/
+

@@ -1,0 +1,49 @@
+Start testing: Dec 06 19:48 +03
+----------------------------------------------------------
+1/2 Testing: quickaccess_core_test
+1/2 Test: quickaccess_core_test
+Command: "/home/Zevor/Zethropol-OS/desktop/quick-access/build/quickaccess_core_test"
+Directory: /home/Zevor/Zethropol-OS/desktop/quick-access/build
+"quickaccess_core_test" start time: Dec 06 19:48 +03
+Output:
+----------------------------------------------------------
+********* Start testing of QuickAccessCoreTest *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 16.2.1 20260810), cachyos unknown
+PASS   : QuickAccessCoreTest::initTestCase()
+PASS   : QuickAccessCoreTest::defaultDirectoriesCustomItemsPersistenceAndFiltering()
+PASS   : QuickAccessCoreTest::handlesCorruptJsonGracefully()
+PASS   : QuickAccessCoreTest::cleanupTestCase()
+Totals: 4 passed, 0 failed, 0 skipped, 0 blacklisted, 3ms
+********* Finished testing of QuickAccessCoreTest *********
+<end of output>
+Test time =   0.02 sec
+----------------------------------------------------------
+Test Passed.
+"quickaccess_core_test" end time: Dec 06 19:48 +03
+"quickaccess_core_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/2 Testing: quickaccess_qml_test
+2/2 Test: quickaccess_qml_test
+Command: "/home/Zevor/Zethropol-OS/desktop/quick-access/build/quickaccess_qml_test"
+Directory: /home/Zevor/Zethropol-OS/desktop/quick-access/build
+"quickaccess_qml_test" start time: Dec 06 19:48 +03
+Output:
+----------------------------------------------------------
+********* Start testing of QuickAccessQmlTest *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 16.2.1 20260810), cachyos unknown
+PASS   : QuickAccessQmlTest::initTestCase()
+PASS   : QuickAccessQmlTest::metadataIsValidPlasma6Widget()
+PASS   : QuickAccessQmlTest::widgetQmlEndToEndFlow()
+PASS   : QuickAccessQmlTest::cleanupTestCase()
+Totals: 4 passed, 0 failed, 0 skipped, 0 blacklisted, 149ms
+********* Finished testing of QuickAccessQmlTest *********
+<end of output>
+Test time =   0.18 sec
+----------------------------------------------------------
+Test Passed.
+"quickaccess_qml_test" end time: Dec 06 19:48 +03
+"quickaccess_qml_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 06 19:48 +03

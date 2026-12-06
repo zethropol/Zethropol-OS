@@ -1,0 +1,50 @@
+Start testing: Dec 06 19:48 +03
+----------------------------------------------------------
+1/2 Testing: notes_core_test
+1/2 Test: notes_core_test
+Command: "/home/Zevor/Zethropol-OS/desktop/notes/build/notes_core_test"
+Directory: /home/Zevor/Zethropol-OS/desktop/notes/build
+"notes_core_test" start time: Dec 06 19:48 +03
+Output:
+----------------------------------------------------------
+********* Start testing of NotesCoreTest *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 16.2.1 20260810), cachyos unknown
+PASS   : NotesCoreTest::initTestCase()
+PASS   : NotesCoreTest::atomicJsonPersistenceAndReload()
+PASS   : NotesCoreTest::updatePinFilterSearchAndDelete()
+PASS   : NotesCoreTest::handlesCorruptJsonGracefully()
+PASS   : NotesCoreTest::cleanupTestCase()
+Totals: 5 passed, 0 failed, 0 skipped, 0 blacklisted, 3ms
+********* Finished testing of NotesCoreTest *********
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"notes_core_test" end time: Dec 06 19:48 +03
+"notes_core_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/2 Testing: notes_qml_test
+2/2 Test: notes_qml_test
+Command: "/home/Zevor/Zethropol-OS/desktop/notes/build/notes_qml_test"
+Directory: /home/Zevor/Zethropol-OS/desktop/notes/build
+"notes_qml_test" start time: Dec 06 19:48 +03
+Output:
+----------------------------------------------------------
+********* Start testing of NotesQmlTest *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 16.2.1 20260810), cachyos unknown
+PASS   : NotesQmlTest::initTestCase()
+PASS   : NotesQmlTest::metadataIsValidPlasma6Widget()
+PASS   : NotesQmlTest::widgetQmlEndToEndFlow()
+PASS   : NotesQmlTest::cleanupTestCase()
+Totals: 4 passed, 0 failed, 0 skipped, 0 blacklisted, 101ms
+********* Finished testing of NotesQmlTest *********
+<end of output>
+Test time =   0.13 sec
+----------------------------------------------------------
+Test Passed.
+"notes_qml_test" end time: Dec 06 19:48 +03
+"notes_qml_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 06 19:48 +03

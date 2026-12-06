@@ -17,14 +17,22 @@ Item {
         implicitHeight: 30
         radius: 9
         border.width: 1
-        border.color: compactMouse.containsMouse
-            ? Qt.rgba(1, 1, 1, 0.85)
-            : Qt.rgba(1, 1, 1, 0.50)
+        border.color: compactMouse.containsMouse ? "#00E5FF" : "#7EA8DC"
 
         gradient: Gradient {
             orientation: Gradient.Vertical
-            GradientStop { position: 0.0; color: compactMouse.containsMouse ? "#1D2B6E" : "#131C4A" }
-            GradientStop { position: 1.0; color: compactMouse.containsMouse ? "#111B4D" : "#0A1030" }
+            GradientStop { position: 0.0; color: compactMouse.containsMouse ? "#1B2D6B" : "#101B46" }
+            GradientStop { position: 1.0; color: compactMouse.containsMouse ? "#0E1944" : "#080E29" }
+        }
+
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: 8
+            anchors.rightMargin: 8
+            height: 1
+            color: "#38D8ECFF"
         }
 
         RowLayout {

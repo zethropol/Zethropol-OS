@@ -11,19 +11,23 @@ PlasmoidItem {
     preferredRepresentation: fullRepresentation
 
     readonly property real scaleFactor: Plasmoid.configuration.scalePercent / 100
+    readonly property var trLocale: Qt.locale("tr_TR")
+    readonly property int refreshIntervalMs: Math.max(10, Plasmoid.configuration.updateInterval) * 1000
     property var rates: ({})   // son geçerli değerler korunur
     property bool fxError: false
     property bool metalError: false
     property bool cryptoError: false
     property bool loading: false
     property string lastUpdate: ""
+    property real lastRefreshMs: 0
+    property bool viewVisible: false
     property int pending: 0
     readonly property bool anyError: fxError || metalError || cryptoError
     readonly property real ozToGram: 31.1034768
 
     function fmt(v, d) {
         if (v === undefined || v === null || isNaN(v)) return "—"
-        return Number(v).toLocaleString(Qt.locale("tr_TR"), "f", d)
+        return Number(v).toLocaleString(trLocale, "f", d)
     }
 
     function getJson(url, ok, fail) {
@@ -52,6 +56,7 @@ PlasmoidItem {
         pending--
         if (pending <= 0) {
             loading = false
+            lastRefreshMs = Date.now()
             if (!anyError) lastUpdate = Qt.formatTime(new Date(), "hh:mm:ss")
         }
     }
@@ -100,9 +105,17 @@ PlasmoidItem {
         return Plasmoid.configuration.cryptoCurrency === 2 ? fmt(rates[k + "Try"], 0) + " ₺" : ""
     }
 
+    function refreshIfStale() {
+        if (loading) return
+        if (lastRefreshMs === 0 || (Date.now() - lastRefreshMs) >= refreshIntervalMs) {
+            refresh()
+        }
+    }
+
     Timer {
-        interval: Math.max(10, Plasmoid.configuration.updateInterval) * 1000
-        running: true; repeat: true; triggeredOnStart: true
+        interval: root.refreshIntervalMs
+        running: root.viewVisible
+        repeat: true
         onTriggered: root.refresh()
     }
 
@@ -113,20 +126,36 @@ PlasmoidItem {
         Layout.preferredWidth: 300
         Layout.preferredHeight: 380
 
+        onVisibleChanged: {
+            root.viewVisible = visible
+            if (visible) {
+                root.refreshIfStale()
+            }
+        }
+        Component.onCompleted: {
+            root.viewVisible = visible
+            if (visible) {
+                root.refreshIfStale()
+            }
+        }
+
         // Widget boyutuna duyarlı birim * kullanıcı çarpanı
         readonly property real unit: Math.max(7, Math.min(width / 18, height / 17)) * root.scaleFactor
 
         Rectangle {
             anchors.fill: parent
             radius: view.unit
+            clip: true
             opacity: Plasmoid.configuration.backgroundOpacity / 100
             gradient: Gradient {
                 orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: "#0A1030" }
+                GradientStop { position: 0.0; color: "#0E173D" }
+                GradientStop { position: 0.55; color: "#080E29" }
                 GradientStop { position: 1.0; color: "#050818" }
             }
-            border.width: 2
-            border.color: "#00E5FF"
+            border.width: 1
+            border.color: "#2A448A"
+
         }
 
         ColumnLayout {
@@ -145,7 +174,7 @@ PlasmoidItem {
                     width: view.unit * 0.7; height: width; radius: width / 2
                     color: root.anyError ? "#FF5252" : (root.loading ? "#FFD54F" : "#00E676")
                     SequentialAnimation on opacity {
-                        running: root.loading; loops: Animation.Infinite
+                        running: view.visible && root.loading; loops: Animation.Infinite
                         NumberAnimation { to: 0.3; duration: 400 }
                         NumberAnimation { to: 1.0; duration: 400 }
                     }
@@ -160,7 +189,7 @@ PlasmoidItem {
                 value: root.fmt(root.rates.gold, 2) + " ₺"; stale: root.metalError || root.fxError }
             MarketRow { symbol: "GÜMÜŞ"; title: "Gram gümüş"; unit: view.unit; accent: "#40C4FF"
                 value: root.fmt(root.rates.silver, 2) + " ₺"; stale: root.metalError || root.fxError }
-            MarketRow { symbol: "BTC"; title: "Bitcoin"; unit: view.unit; accent: "#7C4DFF"
+            MarketRow { symbol: "BTC"; title: "Bitcoin"; unit: view.unit; accent: "#8055D9"
                 value: root.cryptoMain("btc"); subValue: root.cryptoSub("btc"); stale: root.cryptoError }
             MarketRow { symbol: "ETH"; title: "Ethereum"; unit: view.unit; accent: "#B388FF"
                 value: root.cryptoMain("eth"); subValue: root.cryptoSub("eth"); stale: root.cryptoError }

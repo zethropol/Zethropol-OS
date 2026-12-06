@@ -15,7 +15,7 @@ Rectangle {
     color: "#F2060A1E"
     radius: unit
     border.width: 2
-    border.color: "#7C4DFF"
+    border.color: "#8055D9"
 
     readonly property var dayNames: ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]
     property string defaultDate: ""

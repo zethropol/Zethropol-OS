@@ -8,6 +8,7 @@ Item {
     required property var taskModel
     property bool isDesktopCard: true
     property real surfaceOpacity: 0.92
+    readonly property real clampedOpacity: Math.max(0.45, Math.min(1.0, surfaceOpacity))
     property bool autoFitScale: true
     property real scaleFactor: 1.0
     property real textScale: 1.0
@@ -81,9 +82,10 @@ Item {
         anchors.fill: parent
         radius: scaling.px(16, 3)
         clip: true
-        color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, Math.max(0.45, Math.min(1.0, fullRoot.surfaceOpacity)))
+        color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, fullRoot.clampedOpacity)
         border.width: 1
-        border.color: "#1F3370"
+        border.color: "#2A448A"
+
 
         ColumnLayout {
             anchors.fill: parent
@@ -95,9 +97,12 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: headerRow.implicitHeight + scaling.px(16, 4)
                 radius: scaling.px(12, 3)
-                color: "#0A1030"
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#0E173D" }
+                    GradientStop { position: 1.0; color: "#080E29" }
+                }
                 border.width: 1
-                border.color: "#1F3370"
+                border.color: "#29458C"
 
                 RowLayout {
                     id: headerRow
@@ -113,7 +118,7 @@ Item {
                         border.color: Qt.rgba(1, 1, 1, 0.45)
                         gradient: Gradient {
                             GradientStop { position: 0.0; color: "#00E5FF" }
-                            GradientStop { position: 1.0; color: "#7C4DFF" }
+                            GradientStop { position: 1.0; color: "#8055D9" }
                         }
                         Text {
                             anchors.centerIn: parent
@@ -494,7 +499,7 @@ Item {
                                         radius: scaling.px(5, 3)
                                         color: "#1B164F"
                                         border.width: 1
-                                        border.color: "#7C4DFF"
+                                        border.color: "#8055D9"
                                         implicitWidth: tagTxt.implicitWidth + scaling.px(10, 4)
                                         implicitHeight: scaling.px(18, 4)
                                         Text {
@@ -819,7 +824,7 @@ Item {
             radius: scaling.px(14, 3)
             color: "#0A1030"
             border.width: 1
-            border.color: "#7C4DFF"
+            border.color: "#8055D9"
         }
 
         header: Item {

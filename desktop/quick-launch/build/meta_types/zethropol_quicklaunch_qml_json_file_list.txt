@@ -1,0 +1,2 @@
+/home/Zevor/Zethropol-OS/desktop/quick-launch/build/zethropol_quicklaunch_qml_autogen/include/../LQ2XCCBAWP/moc_QuickLaunchModel.cpp.json
+/home/Zevor/Zethropol-OS/desktop/quick-launch/build/zethropol_quicklaunch_qml_autogen/include/zethropol_quicklaunch_qml_org_zethropol_quicklaunchPlugin.moc.json

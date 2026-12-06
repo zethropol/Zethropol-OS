@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zethropol OS"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "AFAD verileriyle Türkiye son depremlerini takip eden Plasma 6 masaüstü widget'ı",
+        "Icon": "dialog-warning",
+        "Id": "org.zethropol.plasma.earthquake",
+        "License": "MIT",
+        "Name": "Zethropol Türkiye Deprem Takip",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

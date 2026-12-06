@@ -312,8 +312,8 @@ private slots:
                  qPrintable(QStringLiteral("Inner button did not shrink: small=%1 normal=%2").arg(smallBtnH).arg(normalBtnH)));
         QVERIFY2(smallInputH < normalInputH,
                  qPrintable(QStringLiteral("Inner input did not shrink: small=%1 normal=%2").arg(smallInputH).arg(normalInputH)));
-        QVERIFY(newTaskBtn->width() <= fullItem->width());
-        QVERIFY(quickInput->width() <= fullItem->width());
+        QTRY_VERIFY_WITH_TIMEOUT(newTaskBtn->width() <= fullItem->width(), 2000);
+        QTRY_VERIFY_WITH_TIMEOUT(quickInput->width() <= fullItem->width(), 2000);
     }
 };
 

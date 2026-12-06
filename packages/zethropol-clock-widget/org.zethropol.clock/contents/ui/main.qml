@@ -13,6 +13,7 @@ PlasmoidItem {
 
     readonly property real scaleFactor: Plasmoid.configuration.scalePercent / 100
     readonly property var trLocale: Qt.locale("tr_TR")
+    readonly property bool showSeconds: Boolean(Plasmoid.configuration.showSeconds)
 
     property date now: new Date()
     property var items: []            // kalıcı alarm/hatırlatıcı listesi
@@ -44,7 +45,12 @@ PlasmoidItem {
         items = list
         Plasmoid.configuration.itemsJson = JSON.stringify(list)
     }
-    Component.onCompleted: loadItems()
+    Component.onCompleted: {
+        loadItems()
+        root.now = new Date()
+        root.checkItems()
+        root.scheduleNextTick()
+    }
 
     function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }
 
@@ -121,9 +127,28 @@ PlasmoidItem {
         patchItem(id, { enabled: true, snoozeUntil: Date.now() + 5 * 60 * 1000 })
     }
 
+    function scheduleNextTick() {
+        var d = root.now
+        var delayMs = root.showSeconds
+            ? Math.max(100, 1000 - d.getMilliseconds() + 15)
+            : Math.max(250, 60000 - (d.getSeconds() * 1000 + d.getMilliseconds()) + 50)
+        clockTimer.interval = delayMs
+        clockTimer.restart()
+    }
+
+    onShowSecondsChanged: {
+        root.now = new Date()
+        root.scheduleNextTick()
+    }
+
     Timer {
-        interval: 1000; running: true; repeat: true; triggeredOnStart: true
-        onTriggered: { root.now = new Date(); root.checkItems() }
+        id: clockTimer
+        repeat: false
+        onTriggered: {
+            root.now = new Date()
+            root.checkItems()
+            root.scheduleNextTick()
+        }
     }
 
     // ---- görünüm için türetilmiş veriler ----
@@ -164,14 +189,17 @@ PlasmoidItem {
         Rectangle {
             anchors.fill: parent
             radius: view.unit
+            clip: true
             opacity: Plasmoid.configuration.backgroundOpacity / 100
             gradient: Gradient {
                 orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: "#0A1030" }
+                GradientStop { position: 0.0; color: "#0E173D" }
+                GradientStop { position: 0.55; color: "#080E29" }
                 GradientStop { position: 1.0; color: "#050818" }
             }
-            border.width: 2
-            border.color: "#00E5FF"
+            border.width: 1
+            border.color: "#2A448A"
+
         }
 
         ColumnLayout {
@@ -213,7 +241,7 @@ PlasmoidItem {
                         width: parent.width / 7
                         horizontalAlignment: Text.AlignHCenter
                         text: root.trLocale.dayName((index + 1) % 7, Locale.ShortFormat)
-                        color: "#7C4DFF"; font.bold: true; font.pixelSize: view.unit * 0.8
+                        color: "#8055D9"; font.bold: true; font.pixelSize: view.unit * 0.8
                     }
                 }
             }
@@ -244,9 +272,12 @@ PlasmoidItem {
                             anchors.centerIn: parent
                             width: Math.min(parent.width, parent.height) * 0.9; height: width
                             radius: width / 2
-                            color: cell.isToday ? "#00E5FF" : (cell.isSelected ? "#337C4DFF" : "transparent")
-                            border.width: (cell.isSelected || root.hasReminder(cell.key)) ? 2 : 0
-                            border.color: cell.isSelected ? "#7C4DFF" : "#FF4081"
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: cell.isToday ? "#EAF2FF" : (cell.isSelected ? "#1B2D6B" : "transparent") }
+                                GradientStop { position: 1.0; color: cell.isToday ? "#C6D8F0" : (cell.isSelected ? "#0E173D" : "transparent") }
+                            }
+                            border.width: (cell.isToday || cell.isSelected || root.hasReminder(cell.key)) ? 1.5 : 0
+                            border.color: cell.isToday ? "#00E5FF" : (cell.isSelected ? "#2979FF" : "#8055D9")
                         }
                         Text {
                             anchors.centerIn: parent
@@ -307,7 +338,7 @@ PlasmoidItem {
                     radius: view.unit * 0.4
                     color: "#14FFFFFF"
                     border.width: 1
-                    border.color: modelData.kind === "alarm" ? "#2979FF" : "#7C4DFF"
+                    border.color: modelData.kind === "alarm" ? "#2979FF" : "#8055D9"
                     opacity: modelData.enabled ? 1.0 : 0.55
                     RowLayout {
                         anchors { fill: parent; leftMargin: view.unit * 0.6; rightMargin: view.unit * 0.4 }

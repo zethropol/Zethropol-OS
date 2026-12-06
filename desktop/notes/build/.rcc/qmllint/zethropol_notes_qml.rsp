@@ -1,0 +1,11 @@
+--bare
+-I
+/home/Zevor/Zethropol-OS/desktop/notes/build/qml
+-I
+/home/Zevor/Zethropol-OS/desktop/notes/build/qml/org/zethropol/notes
+-I
+/home/Zevor/Zethropol-OS/desktop/notes/build
+-I
+/usr/lib/qt6/qml
+--resource
+/home/Zevor/Zethropol-OS/desktop/notes/build/.qt/rcc/qmake_org_zethropol_notes.qrc

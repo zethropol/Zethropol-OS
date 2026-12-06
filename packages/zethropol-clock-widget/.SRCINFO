@@ -1,0 +1,14 @@
+pkgbase = zethropol-clock-widget
+	pkgdesc = Zethropol OS Plasma 6 clock, calendar, alarm and reminder plasmoid
+	pkgver = 0.1.0
+	pkgrel = 4
+	url = https://github.com/zethropol/Zethropol-OS
+	arch = any
+	license = MIT
+	depends = plasma-workspace
+	depends = qt6-declarative
+	depends = libplasma
+	depends = kirigami
+	depends = knotifications
+
+pkgname = zethropol-clock-widget

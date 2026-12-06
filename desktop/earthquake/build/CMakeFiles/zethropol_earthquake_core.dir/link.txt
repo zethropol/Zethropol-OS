@@ -1,0 +1,2 @@
+/usr/bin/ar qc libzethropol_earthquake_core.a CMakeFiles/zethropol_earthquake_core.dir/zethropol_earthquake_core_autogen/mocs_compilation.cpp.o CMakeFiles/zethropol_earthquake_core.dir/plugin/src/EarthquakeTypes.cpp.o CMakeFiles/zethropol_earthquake_core.dir/plugin/src/TurkeyGeoFilter.cpp.o CMakeFiles/zethropol_earthquake_core.dir/plugin/src/AfadProvider.cpp.o CMakeFiles/zethropol_earthquake_core.dir/plugin/src/EarthquakeStore.cpp.o CMakeFiles/zethropol_earthquake_core.dir/plugin/src/EarthquakeModel.cpp.o
+/usr/bin/ranlib libzethropol_earthquake_core.a

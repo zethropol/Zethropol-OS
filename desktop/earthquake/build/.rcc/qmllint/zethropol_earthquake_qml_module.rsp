@@ -1,0 +1,12 @@
+-I
+/home/Zevor/Zethropol-OS/desktop/earthquake/build/qml
+-I
+/home/Zevor/Zethropol-OS/desktop/earthquake/build/qml/org/zethropol/earthquake
+-I
+/home/Zevor/Zethropol-OS/desktop/earthquake/build
+-I
+/usr/lib/qt6/qml
+--resource
+/home/Zevor/Zethropol-OS/desktop/earthquake/build/.qt/rcc/qmake_org_zethropol_earthquake.qrc
+--module
+org.zethropol.earthquake

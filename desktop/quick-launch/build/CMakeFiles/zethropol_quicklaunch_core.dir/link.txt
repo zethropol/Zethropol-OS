@@ -1,0 +1,2 @@
+/usr/bin/ar qc libzethropol_quicklaunch_core.a CMakeFiles/zethropol_quicklaunch_core.dir/zethropol_quicklaunch_core_autogen/mocs_compilation.cpp.o CMakeFiles/zethropol_quicklaunch_core.dir/plugin/src/LauncherStore.cpp.o CMakeFiles/zethropol_quicklaunch_core.dir/plugin/src/QuickLaunchModel.cpp.o
+/usr/bin/ranlib libzethropol_quicklaunch_core.a

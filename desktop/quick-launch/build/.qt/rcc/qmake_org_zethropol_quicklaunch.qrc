@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/qt/qml/org/zethropol/quicklaunch">
+    <file alias="qmldir">/home/Zevor/Zethropol-OS/desktop/quick-launch/build/qml/org/zethropol/quicklaunch/qmldir</file>
+  </qresource>
+</RCC>
+

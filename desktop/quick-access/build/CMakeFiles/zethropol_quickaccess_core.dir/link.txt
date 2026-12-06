@@ -1,0 +1,2 @@
+/usr/bin/ar qc libzethropol_quickaccess_core.a CMakeFiles/zethropol_quickaccess_core.dir/zethropol_quickaccess_core_autogen/mocs_compilation.cpp.o CMakeFiles/zethropol_quickaccess_core.dir/plugin/src/QuickAccessStore.cpp.o CMakeFiles/zethropol_quickaccess_core.dir/plugin/src/QuickAccessModel.cpp.o
+/usr/bin/ranlib libzethropol_quickaccess_core.a

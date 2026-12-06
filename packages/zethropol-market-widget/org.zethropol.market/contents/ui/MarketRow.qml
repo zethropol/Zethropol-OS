@@ -19,9 +19,12 @@ Item {
         anchors.fill: parent
         anchors.margins: 1
         radius: row.unit * 0.5
-        color: "#14FFFFFF"
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#0E173D" }
+            GradientStop { position: 1.0; color: "#080E29" }
+        }
         border.width: 1
-        border.color: Qt.rgba(row.accent.r, row.accent.g, row.accent.b, 0.55)
+        border.color: "#29458C"
     }
     Rectangle {
         width: Math.max(3, row.unit * 0.25); radius: width / 2; color: row.accent

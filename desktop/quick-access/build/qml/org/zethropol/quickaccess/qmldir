@@ -1,0 +1,8 @@
+module org.zethropol.quickaccess
+export 1.0
+linktarget zethropol_quickaccess_qml
+optional plugin zethropol_quickaccess_qml
+classname org_zethropol_quickaccessPlugin
+typeinfo zethropol_quickaccess_qml.qmltypes
+prefer :/qt/qml/org/zethropol/quickaccess/
+

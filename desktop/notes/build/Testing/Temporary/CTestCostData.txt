@@ -1,0 +1,3 @@
+notes_core_test 3 0.00480095
+notes_qml_test 3 0.0417146
+---

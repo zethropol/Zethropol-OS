@@ -1,0 +1,18 @@
+{
+    "classes": [
+        {
+            "className": "org_zethropol_quicklaunchPlugin",
+            "lineNumber": 11,
+            "object": true,
+            "qualifiedClassName": "org_zethropol_quicklaunchPlugin",
+            "superClasses": [
+                {
+                    "access": "public",
+                    "name": "QQmlEngineExtensionPlugin"
+                }
+            ]
+        }
+    ],
+    "inputFile": "zethropol_quicklaunch_qml_org_zethropol_quicklaunchPlugin.cpp",
+    "outputRevision": 69
+}

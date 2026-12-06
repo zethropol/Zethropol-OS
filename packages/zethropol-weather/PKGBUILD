@@ -1,6 +1,6 @@
 pkgname=zethropol-weather
 pkgver=0.1.0
-pkgrel=5
+pkgrel=7
 pkgdesc="Zethropol OS Plasma 6 weather plasmoid with Turkish il/ilçe search, 3/5/7-day forecast, and adjustable glass opacity"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -19,7 +19,7 @@ makedepends=(
     "ninja"
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("c651da1433cb3b908477d6e1944dcdaead02da6128dd4017c4fe47aaab5c71fa")
+sha256sums=("5b1d18b540be6f6f7791e8ba8166d5fc124195475151479c05e4b63a41950548")
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"

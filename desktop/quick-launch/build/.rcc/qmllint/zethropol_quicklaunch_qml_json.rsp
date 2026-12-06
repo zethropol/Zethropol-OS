@@ -1,0 +1,13 @@
+--bare
+-I
+/home/Zevor/Zethropol-OS/desktop/quick-launch/build/qml
+-I
+/home/Zevor/Zethropol-OS/desktop/quick-launch/build/qml/org/zethropol/quicklaunch
+-I
+/home/Zevor/Zethropol-OS/desktop/quick-launch/build
+-I
+/usr/lib/qt6/qml
+--resource
+/home/Zevor/Zethropol-OS/desktop/quick-launch/build/.qt/rcc/qmake_org_zethropol_quicklaunch.qrc
+--json
+/home/Zevor/Zethropol-OS/desktop/quick-launch/build/zethropol_quicklaunch_qml_qmllint.json

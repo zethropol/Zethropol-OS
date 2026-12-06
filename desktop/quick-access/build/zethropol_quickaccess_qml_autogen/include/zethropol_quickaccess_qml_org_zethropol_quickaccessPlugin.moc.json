@@ -1,0 +1,18 @@
+{
+    "classes": [
+        {
+            "className": "org_zethropol_quickaccessPlugin",
+            "lineNumber": 11,
+            "object": true,
+            "qualifiedClassName": "org_zethropol_quickaccessPlugin",
+            "superClasses": [
+                {
+                    "access": "public",
+                    "name": "QQmlEngineExtensionPlugin"
+                }
+            ]
+        }
+    ],
+    "inputFile": "zethropol_quickaccess_qml_org_zethropol_quickaccessPlugin.cpp",
+    "outputRevision": 69
+}

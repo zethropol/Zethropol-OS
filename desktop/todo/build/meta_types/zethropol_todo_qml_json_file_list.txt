@@ -1,0 +1,2 @@
+/home/Zevor/Zethropol-OS/desktop/todo/build/zethropol_todo_qml_autogen/include/../LQ2XCCBAWP/moc_TaskModel.cpp.json
+/home/Zevor/Zethropol-OS/desktop/todo/build/zethropol_todo_qml_autogen/include/zethropol_todo_qml_org_zethropol_todoPlugin.moc.json

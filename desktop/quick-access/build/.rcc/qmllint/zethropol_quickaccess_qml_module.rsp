@@ -1,0 +1,12 @@
+-I
+/home/Zevor/Zethropol-OS/desktop/quick-access/build/qml
+-I
+/home/Zevor/Zethropol-OS/desktop/quick-access/build/qml/org/zethropol/quickaccess
+-I
+/home/Zevor/Zethropol-OS/desktop/quick-access/build
+-I
+/usr/lib/qt6/qml
+--resource
+/home/Zevor/Zethropol-OS/desktop/quick-access/build/.qt/rcc/qmake_org_zethropol_quickaccess.qrc
+--module
+org.zethropol.quickaccess

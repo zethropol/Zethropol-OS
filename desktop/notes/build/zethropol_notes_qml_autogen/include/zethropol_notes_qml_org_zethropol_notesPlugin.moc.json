@@ -1,0 +1,18 @@
+{
+    "classes": [
+        {
+            "className": "org_zethropol_notesPlugin",
+            "lineNumber": 11,
+            "object": true,
+            "qualifiedClassName": "org_zethropol_notesPlugin",
+            "superClasses": [
+                {
+                    "access": "public",
+                    "name": "QQmlEngineExtensionPlugin"
+                }
+            ]
+        }
+    ],
+    "inputFile": "zethropol_notes_qml_org_zethropol_notesPlugin.cpp",
+    "outputRevision": 69
+}

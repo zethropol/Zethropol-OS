@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/qt/qml/org/zethropol/quickaccess">
+    <file alias="qmldir">/home/Zevor/Zethropol-OS/desktop/quick-access/build/qml/org/zethropol/quickaccess/qmldir</file>
+  </qresource>
+</RCC>
+

@@ -1,0 +1,59 @@
+Start testing: Dec 06 19:48 +03
+----------------------------------------------------------
+1/2 Testing: earthquake_core_test
+1/2 Test: earthquake_core_test
+Command: "/home/Zevor/Zethropol-OS/desktop/earthquake/build/earthquake_core_test"
+Directory: /home/Zevor/Zethropol-OS/desktop/earthquake/build
+"earthquake_core_test" start time: Dec 06 19:48 +03
+Output:
+----------------------------------------------------------
+********* Start testing of EarthquakeCoreTest *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 16.2.1 20260810), cachyos unknown
+PASS   : EarthquakeCoreTest::initTestCase()
+PASS   : EarthquakeCoreTest::afadJsonValidMissingMalformedAndStringNumbers()
+PASS   : EarthquakeCoreTest::utcToTurkeyLocalTimeAndMidnightRollover()
+PASS   : EarthquakeCoreTest::turkeyGeoFilterInsideOutsideAndCoastalPoints()
+PASS   : EarthquakeCoreTest::dedupUpdateSortingTop10StatsAnd1000Truncation()
+PASS   : EarthquakeCoreTest::cachePersistenceAndCorruptCacheRecovery()
+PASS   : EarthquakeCoreTest::afadFilterUrlUsesHttpsLimit1000AndTimeDescWithoutMagnitudeFilter()
+PASS   : EarthquakeCoreTest::geoFilterBoundaryVertexEdgeCoastalAndOpenSeaCases()
+PASS   : EarthquakeCoreTest::staleOlderUpdateDoesNotOverwriteNewerRecordAndTop10PreservedBeyond24h()
+PASS   : EarthquakeCoreTest::mainDisplayFiltersBelowM4WhilePreserving24hStats()
+PASS   : EarthquakeCoreTest::cleanupTestCase()
+Totals: 11 passed, 0 failed, 0 skipped, 0 blacklisted, 19ms
+********* Finished testing of EarthquakeCoreTest *********
+<end of output>
+Test time =   0.03 sec
+----------------------------------------------------------
+Test Passed.
+"earthquake_core_test" end time: Dec 06 19:48 +03
+"earthquake_core_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/2 Testing: earthquake_qml_test
+2/2 Test: earthquake_qml_test
+Command: "/home/Zevor/Zethropol-OS/desktop/earthquake/build/earthquake_qml_test"
+Directory: /home/Zevor/Zethropol-OS/desktop/earthquake/build
+"earthquake_qml_test" start time: Dec 06 19:48 +03
+Output:
+----------------------------------------------------------
+********* Start testing of EarthquakeQmlTest *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 16.2.1 20260810), cachyos unknown
+PASS   : EarthquakeQmlTest::initTestCase()
+PASS   : EarthquakeQmlTest::compactFullAndDetailWindowLoadWithFallbackMapAndZeroWarnings()
+PASS   : EarthquakeQmlTest::notificationDeduplicationAcrossUpdatesAndRestarts()
+PASS   : EarthquakeQmlTest::reachabilityStatesLazyLoadRetryAndAttributionVisibility()
+PASS   : EarthquakeQmlTest::undefinedModelDoesNotThrowTypeErrorAndMainQmlHasNoShadowing()
+PASS   : EarthquakeQmlTest::detailWindowDisplaysAndSelectsBelowM4EventsAccurately()
+PASS   : EarthquakeQmlTest::cleanupTestCase()
+Totals: 7 passed, 0 failed, 0 skipped, 0 blacklisted, 170ms
+********* Finished testing of EarthquakeQmlTest *********
+<end of output>
+Test time =   0.20 sec
+----------------------------------------------------------
+Test Passed.
+"earthquake_qml_test" end time: Dec 06 19:48 +03
+"earthquake_qml_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 06 19:48 +03

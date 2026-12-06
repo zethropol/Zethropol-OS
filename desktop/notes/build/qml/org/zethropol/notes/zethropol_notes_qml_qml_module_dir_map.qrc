@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="/qt/qml/org/zethropol/notes">/home/Zevor/Zethropol-OS/desktop/notes/build/qml/org/zethropol/notes</file>
+
+  </qresource>
+</RCC>

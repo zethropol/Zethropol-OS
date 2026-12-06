@@ -1,0 +1,709 @@
+/****************************************************************************
+** Meta object code from reading C++ file 'NotesQmlTest.cpp'
+**
+** Created by: The Qt Meta Object Compiler version 69 (Qt 6.12.1)
+**
+** WARNING! All changes made in this file will be lost!
+*****************************************************************************/
+
+#include <QtCore/qmetatype.h>
+
+#include <QtCore/qtmochelpers.h>
+
+#include <memory>
+
+
+#include <QtCore/qxptype_traits.h>
+#if !defined(Q_MOC_OUTPUT_REVISION)
+#error "The header file 'NotesQmlTest.cpp' doesn't include <QObject>."
+#elif Q_MOC_OUTPUT_REVISION != 69
+#error "This file was generated using the moc from 6.12.1. It"
+#error "cannot be used with the include files from this version of Qt."
+#error "(The moc has changed too much.)"
+#endif
+
+#ifndef Q_CONSTINIT
+#define Q_CONSTINIT
+#endif
+
+QT_WARNING_PUSH
+QT_WARNING_DISABLE_DEPRECATED
+QT_WARNING_DISABLE_GCC("-Wuseless-cast")
+namespace {
+struct qt_meta_tag_ZN15MockPlasmaTypesE_t {};
+} // unnamed namespace
+
+template <> constexpr inline auto MockPlasmaTypes::qt_create_metaobjectdata<qt_meta_tag_ZN15MockPlasmaTypesE_t>()
+{
+    namespace QMC = QtMocConstants;
+    QtMocHelpers::StringRefStorage qt_stringData {
+        "MockPlasmaTypes",
+        "BackgroundHints",
+        "NoBackground",
+        "DefaultBackground",
+        "FormFactor",
+        "Planar",
+        "MediaCenter",
+        "Horizontal",
+        "Vertical",
+        "Application"
+    };
+
+    QtMocHelpers::UintData qt_methods {
+    };
+    QtMocHelpers::UintData qt_properties {
+    };
+    QtMocHelpers::UintData qt_enums {
+        // enum 'BackgroundHints'
+        QtMocHelpers::EnumData<enum BackgroundHints>(1, 1, QMC::EnumFlags{}).add({
+            {    2, BackgroundHints::NoBackground },
+            {    3, BackgroundHints::DefaultBackground },
+        }),
+        // enum 'FormFactor'
+        QtMocHelpers::EnumData<enum FormFactor>(4, 4, QMC::EnumFlags{}).add({
+            {    5, FormFactor::Planar },
+            {    6, FormFactor::MediaCenter },
+            {    7, FormFactor::Horizontal },
+            {    8, FormFactor::Vertical },
+            {    9, FormFactor::Application },
+        }),
+    };
+    return QtMocHelpers::metaObjectData<MockPlasmaTypes, qt_meta_tag_ZN15MockPlasmaTypesE_t>(QMC::MetaObjectFlag{}, qt_stringData,
+            qt_methods, qt_properties, qt_enums);
+}
+Q_CONSTINIT const QMetaObject MockPlasmaTypes::staticMetaObject = { {
+    QMetaObject::SuperData::link<QObject::staticMetaObject>(),
+    qt_staticMetaObjectStaticContent<qt_meta_tag_ZN15MockPlasmaTypesE_t>.stringdata,
+    qt_staticMetaObjectStaticContent<qt_meta_tag_ZN15MockPlasmaTypesE_t>.data,
+    qt_static_metacall,
+    nullptr,
+    qt_staticMetaObjectRelocatingContent<qt_meta_tag_ZN15MockPlasmaTypesE_t>.metaTypes,
+    nullptr
+} };
+
+void MockPlasmaTypes::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id, void **_a)
+{
+    auto *_t = static_cast<MockPlasmaTypes *>(_o);
+    (void)_t;
+    (void)_c;
+    (void)_id;
+    (void)_a;
+}
+
+const QMetaObject *MockPlasmaTypes::metaObject() const
+{
+    return QObject::d_ptr->metaObject ? QObject::d_ptr->dynamicMetaObject() : &staticMetaObject;
+}
+
+void *MockPlasmaTypes::qt_metacast(const char *_clname)
+{
+    if (!_clname) return nullptr;
+    if (!strcmp(_clname, qt_staticMetaObjectStaticContent<qt_meta_tag_ZN15MockPlasmaTypesE_t>.strings))
+        return static_cast<void*>(this);
+    return QObject::qt_metacast(_clname);
+}
+
+int MockPlasmaTypes::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
+{
+    _id = QObject::qt_metacall(_c, _id, _a);
+    return _id;
+}
+namespace {
+struct qt_meta_tag_ZN15MockNotesConfigE_t {};
+} // unnamed namespace
+
+template <> constexpr inline auto MockNotesConfig::qt_create_metaobjectdata<qt_meta_tag_ZN15MockNotesConfigE_t>()
+{
+    namespace QMC = QtMocConstants;
+    QtMocHelpers::StringRefStorage qt_stringData {
+        "MockNotesConfig",
+        "desktopOpacityChanged",
+        "",
+        "popupOpacityChanged",
+        "useCustomGlassBackgroundChanged",
+        "desktopOpacity",
+        "popupOpacity",
+        "useCustomGlassBackground"
+    };
+
+    QtMocHelpers::UintData qt_methods {
+        // Signal 'desktopOpacityChanged'
+        QtMocHelpers::SignalData<void()>(1, 2, QMC::AccessPublic, QMetaType::Void),
+        // Signal 'popupOpacityChanged'
+        QtMocHelpers::SignalData<void()>(3, 2, QMC::AccessPublic, QMetaType::Void),
+        // Signal 'useCustomGlassBackgroundChanged'
+        QtMocHelpers::SignalData<void()>(4, 2, QMC::AccessPublic, QMetaType::Void),
+    };
+    QtMocHelpers::UintData qt_properties {
+        // property 'desktopOpacity'
+        QtMocHelpers::PropertyData<int>(5, QMetaType::Int, QMC::DefaultPropertyFlags | QMC::Writable | QMC::StdCppSet, 0),
+        // property 'popupOpacity'
+        QtMocHelpers::PropertyData<int>(6, QMetaType::Int, QMC::DefaultPropertyFlags | QMC::Writable | QMC::StdCppSet, 1),
+        // property 'useCustomGlassBackground'
+        QtMocHelpers::PropertyData<bool>(7, QMetaType::Bool, QMC::DefaultPropertyFlags | QMC::Writable | QMC::StdCppSet, 2),
+    };
+    QtMocHelpers::UintData qt_enums {
+    };
+    return QtMocHelpers::metaObjectData<MockNotesConfig, qt_meta_tag_ZN15MockNotesConfigE_t>(QMC::MetaObjectFlag{}, qt_stringData,
+            qt_methods, qt_properties, qt_enums);
+}
+Q_CONSTINIT const QMetaObject MockNotesConfig::staticMetaObject = { {
+    QMetaObject::SuperData::link<QObject::staticMetaObject>(),
+    qt_staticMetaObjectStaticContent<qt_meta_tag_ZN15MockNotesConfigE_t>.stringdata,
+    qt_staticMetaObjectStaticContent<qt_meta_tag_ZN15MockNotesConfigE_t>.data,
+    qt_static_metacall,
+    nullptr,
+    qt_staticMetaObjectRelocatingContent<qt_meta_tag_ZN15MockNotesConfigE_t>.metaTypes,
+    nullptr
+} };
+
+void MockNotesConfig::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id, void **_a)
+{
+    auto *_t = static_cast<MockNotesConfig *>(_o);
+    if (_c == QMetaObject::InvokeMetaMethod) {
+        switch (_id) {
+        case 0: _t->desktopOpacityChanged(); break;
+        case 1: _t->popupOpacityChanged(); break;
+        case 2: _t->useCustomGlassBackgroundChanged(); break;
+        default: ;
+        }
+    }
+    if (_c == QMetaObject::IndexOfMethod) {
+        if (QtMocHelpers::indexOfMethod<void (MockNotesConfig::*)()>(_a, &MockNotesConfig::desktopOpacityChanged, 0))
+            return;
+        if (QtMocHelpers::indexOfMethod<void (MockNotesConfig::*)()>(_a, &MockNotesConfig::popupOpacityChanged, 1))
+            return;
+        if (QtMocHelpers::indexOfMethod<void (MockNotesConfig::*)()>(_a, &MockNotesConfig::useCustomGlassBackgroundChanged, 2))
+            return;
+    }
+    if (_c == QMetaObject::ReadProperty) {
+        void *_v = _a[0];
+        switch (_id) {
+        case 0: *reinterpret_cast<int*>(_v) = _t->desktopOpacity(); break;
+        case 1: *reinterpret_cast<int*>(_v) = _t->popupOpacity(); break;
+        case 2: *reinterpret_cast<bool*>(_v) = _t->useCustomGlassBackground(); break;
+        default: break;
+        }
+    }
+    if (_c == QMetaObject::WriteProperty) {
+        void *_v = _a[0];
+        switch (_id) {
+        case 0: _t->setDesktopOpacity(*reinterpret_cast<int*>(_v)); break;
+        case 1: _t->setPopupOpacity(*reinterpret_cast<int*>(_v)); break;
+        case 2: _t->setUseCustomGlassBackground(*reinterpret_cast<bool*>(_v)); break;
+        default: break;
+        }
+    }
+}
+
+const QMetaObject *MockNotesConfig::metaObject() const
+{
+    return QObject::d_ptr->metaObject ? QObject::d_ptr->dynamicMetaObject() : &staticMetaObject;
+}
+
+void *MockNotesConfig::qt_metacast(const char *_clname)
+{
+    if (!_clname) return nullptr;
+    if (!strcmp(_clname, qt_staticMetaObjectStaticContent<qt_meta_tag_ZN15MockNotesConfigE_t>.strings))
+        return static_cast<void*>(this);
+    return QObject::qt_metacast(_clname);
+}
+
+int MockNotesConfig::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
+{
+    _id = QObject::qt_metacall(_c, _id, _a);
+    if (_id < 0)
+        return _id;
+    if (_c == QMetaObject::InvokeMetaMethod) {
+        if (_id < 3)
+            qt_static_metacall(this, _c, _id, _a);
+        _id -= 3;
+    }
+    if (_c == QMetaObject::RegisterMethodArgumentMetaType) {
+        if (_id < 3)
+            *reinterpret_cast<QMetaType *>(_a[0]) = QMetaType();
+        _id -= 3;
+    }
+    if (_c == QMetaObject::ReadProperty || _c == QMetaObject::WriteProperty
+            || _c == QMetaObject::ResetProperty || _c == QMetaObject::BindableProperty
+            || _c == QMetaObject::RegisterPropertyMetaType) {
+        qt_static_metacall(this, _c, _id, _a);
+        _id -= 3;
+    }
+    return _id;
+}
+
+// SIGNAL 0
+void MockNotesConfig::desktopOpacityChanged()
+{
+    QMetaObject::activate(this, &staticMetaObject, 0, nullptr);
+}
+
+// SIGNAL 1
+void MockNotesConfig::popupOpacityChanged()
+{
+    QMetaObject::activate(this, &staticMetaObject, 1, nullptr);
+}
+
+// SIGNAL 2
+void MockNotesConfig::useCustomGlassBackgroundChanged()
+{
+    QMetaObject::activate(this, &staticMetaObject, 2, nullptr);
+}
+namespace {
+struct qt_meta_tag_ZN20MockPlasmoidAttachedE_t {};
+} // unnamed namespace
+
+template <> constexpr inline auto MockPlasmoidAttached::qt_create_metaobjectdata<qt_meta_tag_ZN20MockPlasmoidAttachedE_t>()
+{
+    namespace QMC = QtMocConstants;
+    QtMocHelpers::StringRefStorage qt_stringData {
+        "MockPlasmoidAttached",
+        "titleChanged",
+        "",
+        "backgroundHintsChanged",
+        "formFactorChanged",
+        "title",
+        "backgroundHints",
+        "formFactor",
+        "configuration"
+    };
+
+    QtMocHelpers::UintData qt_methods {
+        // Signal 'titleChanged'
+        QtMocHelpers::SignalData<void()>(1, 2, QMC::AccessPublic, QMetaType::Void),
+        // Signal 'backgroundHintsChanged'
+        QtMocHelpers::SignalData<void()>(3, 2, QMC::AccessPublic, QMetaType::Void),
+        // Signal 'formFactorChanged'
+        QtMocHelpers::SignalData<void()>(4, 2, QMC::AccessPublic, QMetaType::Void),
+    };
+    QtMocHelpers::UintData qt_properties {
+        // property 'title'
+        QtMocHelpers::PropertyData<QString>(5, QMetaType::QString, QMC::DefaultPropertyFlags | QMC::Writable | QMC::StdCppSet, 0),
+        // property 'backgroundHints'
+        QtMocHelpers::PropertyData<int>(6, QMetaType::Int, QMC::DefaultPropertyFlags | QMC::Writable | QMC::StdCppSet, 1),
+        // property 'formFactor'
+        QtMocHelpers::PropertyData<int>(7, QMetaType::Int, QMC::DefaultPropertyFlags | QMC::Writable | QMC::StdCppSet, 2),
+        // property 'configuration'
+        QtMocHelpers::PropertyData<QObject*>(8, QMetaType::QObjectStar, QMC::DefaultPropertyFlags | QMC::Constant),
+    };
+    QtMocHelpers::UintData qt_enums {
+    };
+    return QtMocHelpers::metaObjectData<MockPlasmoidAttached, qt_meta_tag_ZN20MockPlasmoidAttachedE_t>(QMC::MetaObjectFlag{}, qt_stringData,
+            qt_methods, qt_properties, qt_enums);
+}
+Q_CONSTINIT const QMetaObject MockPlasmoidAttached::staticMetaObject = { {
+    QMetaObject::SuperData::link<QObject::staticMetaObject>(),
+    qt_staticMetaObjectStaticContent<qt_meta_tag_ZN20MockPlasmoidAttachedE_t>.stringdata,
+    qt_staticMetaObjectStaticContent<qt_meta_tag_ZN20MockPlasmoidAttachedE_t>.data,
+    qt_static_metacall,
+    nullptr,
+    qt_staticMetaObjectRelocatingContent<qt_meta_tag_ZN20MockPlasmoidAttachedE_t>.metaTypes,
+    nullptr
+} };
+
+void MockPlasmoidAttached::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id, void **_a)
+{
+    auto *_t = static_cast<MockPlasmoidAttached *>(_o);
+    if (_c == QMetaObject::InvokeMetaMethod) {
+        switch (_id) {
+        case 0: _t->titleChanged(); break;
+        case 1: _t->backgroundHintsChanged(); break;
+        case 2: _t->formFactorChanged(); break;
+        default: ;
+        }
+    }
+    if (_c == QMetaObject::IndexOfMethod) {
+        if (QtMocHelpers::indexOfMethod<void (MockPlasmoidAttached::*)()>(_a, &MockPlasmoidAttached::titleChanged, 0))
+            return;
+        if (QtMocHelpers::indexOfMethod<void (MockPlasmoidAttached::*)()>(_a, &MockPlasmoidAttached::backgroundHintsChanged, 1))
+            return;
+        if (QtMocHelpers::indexOfMethod<void (MockPlasmoidAttached::*)()>(_a, &MockPlasmoidAttached::formFactorChanged, 2))
+            return;
+    }
+    if (_c == QMetaObject::ReadProperty) {
+        void *_v = _a[0];
+        switch (_id) {
+        case 0: *reinterpret_cast<QString*>(_v) = _t->title(); break;
+        case 1: *reinterpret_cast<int*>(_v) = _t->backgroundHints(); break;
+        case 2: *reinterpret_cast<int*>(_v) = _t->formFactor(); break;
+        case 3: *reinterpret_cast<QObject**>(_v) = _t->configuration(); break;
+        default: break;
+        }
+    }
+    if (_c == QMetaObject::WriteProperty) {
+        void *_v = _a[0];
+        switch (_id) {
+        case 0: _t->setTitle(*reinterpret_cast<QString*>(_v)); break;
+        case 1: _t->setBackgroundHints(*reinterpret_cast<int*>(_v)); break;
+        case 2: _t->setFormFactor(*reinterpret_cast<int*>(_v)); break;
+        default: break;
+        }
+    }
+}
+
+const QMetaObject *MockPlasmoidAttached::metaObject() const
+{
+    return QObject::d_ptr->metaObject ? QObject::d_ptr->dynamicMetaObject() : &staticMetaObject;
+}
+
+void *MockPlasmoidAttached::qt_metacast(const char *_clname)
+{
+    if (!_clname) return nullptr;
+    if (!strcmp(_clname, qt_staticMetaObjectStaticContent<qt_meta_tag_ZN20MockPlasmoidAttachedE_t>.strings))
+        return static_cast<void*>(this);
+    return QObject::qt_metacast(_clname);
+}
+
+int MockPlasmoidAttached::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
+{
+    _id = QObject::qt_metacall(_c, _id, _a);
+    if (_id < 0)
+        return _id;
+    if (_c == QMetaObject::InvokeMetaMethod) {
+        if (_id < 3)
+            qt_static_metacall(this, _c, _id, _a);
+        _id -= 3;
+    }
+    if (_c == QMetaObject::RegisterMethodArgumentMetaType) {
+        if (_id < 3)
+            *reinterpret_cast<QMetaType *>(_a[0]) = QMetaType();
+        _id -= 3;
+    }
+    if (_c == QMetaObject::ReadProperty || _c == QMetaObject::WriteProperty
+            || _c == QMetaObject::ResetProperty || _c == QMetaObject::BindableProperty
+            || _c == QMetaObject::RegisterPropertyMetaType) {
+        qt_static_metacall(this, _c, _id, _a);
+        _id -= 4;
+    }
+    return _id;
+}
+
+// SIGNAL 0
+void MockPlasmoidAttached::titleChanged()
+{
+    QMetaObject::activate(this, &staticMetaObject, 0, nullptr);
+}
+
+// SIGNAL 1
+void MockPlasmoidAttached::backgroundHintsChanged()
+{
+    QMetaObject::activate(this, &staticMetaObject, 1, nullptr);
+}
+
+// SIGNAL 2
+void MockPlasmoidAttached::formFactorChanged()
+{
+    QMetaObject::activate(this, &staticMetaObject, 2, nullptr);
+}
+namespace {
+struct qt_meta_tag_ZN12MockPlasmoidE_t {};
+} // unnamed namespace
+
+template <> constexpr inline auto MockPlasmoid::qt_create_metaobjectdata<qt_meta_tag_ZN12MockPlasmoidE_t>()
+{
+    namespace QMC = QtMocConstants;
+    QtMocHelpers::StringRefStorage qt_stringData {
+        "MockPlasmoid"
+    };
+
+    QtMocHelpers::UintData qt_methods {
+    };
+    QtMocHelpers::UintData qt_properties {
+    };
+    QtMocHelpers::UintData qt_enums {
+    };
+    return QtMocHelpers::metaObjectData<MockPlasmoid, qt_meta_tag_ZN12MockPlasmoidE_t>(QMC::MetaObjectFlag{}, qt_stringData,
+            qt_methods, qt_properties, qt_enums);
+}
+Q_CONSTINIT const QMetaObject MockPlasmoid::staticMetaObject = { {
+    QMetaObject::SuperData::link<QObject::staticMetaObject>(),
+    qt_staticMetaObjectStaticContent<qt_meta_tag_ZN12MockPlasmoidE_t>.stringdata,
+    qt_staticMetaObjectStaticContent<qt_meta_tag_ZN12MockPlasmoidE_t>.data,
+    qt_static_metacall,
+    nullptr,
+    qt_staticMetaObjectRelocatingContent<qt_meta_tag_ZN12MockPlasmoidE_t>.metaTypes,
+    nullptr
+} };
+
+void MockPlasmoid::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id, void **_a)
+{
+    auto *_t = static_cast<MockPlasmoid *>(_o);
+    (void)_t;
+    (void)_c;
+    (void)_id;
+    (void)_a;
+}
+
+const QMetaObject *MockPlasmoid::metaObject() const
+{
+    return QObject::d_ptr->metaObject ? QObject::d_ptr->dynamicMetaObject() : &staticMetaObject;
+}
+
+void *MockPlasmoid::qt_metacast(const char *_clname)
+{
+    if (!_clname) return nullptr;
+    if (!strcmp(_clname, qt_staticMetaObjectStaticContent<qt_meta_tag_ZN12MockPlasmoidE_t>.strings))
+        return static_cast<void*>(this);
+    return QObject::qt_metacast(_clname);
+}
+
+int MockPlasmoid::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
+{
+    _id = QObject::qt_metacall(_c, _id, _a);
+    return _id;
+}
+namespace {
+struct qt_meta_tag_ZN16MockPlasmoidItemE_t {};
+} // unnamed namespace
+
+template <> constexpr inline auto MockPlasmoidItem::qt_create_metaobjectdata<qt_meta_tag_ZN16MockPlasmoidItemE_t>()
+{
+    namespace QMC = QtMocConstants;
+    QtMocHelpers::StringRefStorage qt_stringData {
+        "MockPlasmoidItem",
+        "compactRepresentationChanged",
+        "",
+        "fullRepresentationChanged",
+        "preferredRepresentationChanged",
+        "expandedChanged",
+        "compactRepresentation",
+        "QQmlComponent*",
+        "fullRepresentation",
+        "preferredRepresentation",
+        "expanded"
+    };
+
+    QtMocHelpers::UintData qt_methods {
+        // Signal 'compactRepresentationChanged'
+        QtMocHelpers::SignalData<void()>(1, 2, QMC::AccessPublic, QMetaType::Void),
+        // Signal 'fullRepresentationChanged'
+        QtMocHelpers::SignalData<void()>(3, 2, QMC::AccessPublic, QMetaType::Void),
+        // Signal 'preferredRepresentationChanged'
+        QtMocHelpers::SignalData<void()>(4, 2, QMC::AccessPublic, QMetaType::Void),
+        // Signal 'expandedChanged'
+        QtMocHelpers::SignalData<void()>(5, 2, QMC::AccessPublic, QMetaType::Void),
+    };
+    QtMocHelpers::UintData qt_properties {
+        // property 'compactRepresentation'
+        QtMocHelpers::PropertyData<QQmlComponent*>(6, 0x80000000 | 7, QMC::DefaultPropertyFlags | QMC::Writable | QMC::EnumOrFlag | QMC::StdCppSet, 0),
+        // property 'fullRepresentation'
+        QtMocHelpers::PropertyData<QQmlComponent*>(8, 0x80000000 | 7, QMC::DefaultPropertyFlags | QMC::Writable | QMC::EnumOrFlag | QMC::StdCppSet, 1),
+        // property 'preferredRepresentation'
+        QtMocHelpers::PropertyData<QQmlComponent*>(9, 0x80000000 | 7, QMC::DefaultPropertyFlags | QMC::Writable | QMC::EnumOrFlag | QMC::StdCppSet, 2),
+        // property 'expanded'
+        QtMocHelpers::PropertyData<bool>(10, QMetaType::Bool, QMC::DefaultPropertyFlags | QMC::Writable | QMC::StdCppSet, 3),
+    };
+    QtMocHelpers::UintData qt_enums {
+    };
+    return QtMocHelpers::metaObjectData<MockPlasmoidItem, qt_meta_tag_ZN16MockPlasmoidItemE_t>(QMC::MetaObjectFlag{}, qt_stringData,
+            qt_methods, qt_properties, qt_enums);
+}
+Q_CONSTINIT const QMetaObject MockPlasmoidItem::staticMetaObject = { {
+    QMetaObject::SuperData::link<QQuickItem::staticMetaObject>(),
+    qt_staticMetaObjectStaticContent<qt_meta_tag_ZN16MockPlasmoidItemE_t>.stringdata,
+    qt_staticMetaObjectStaticContent<qt_meta_tag_ZN16MockPlasmoidItemE_t>.data,
+    qt_static_metacall,
+    nullptr,
+    qt_staticMetaObjectRelocatingContent<qt_meta_tag_ZN16MockPlasmoidItemE_t>.metaTypes,
+    nullptr
+} };
+
+void MockPlasmoidItem::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id, void **_a)
+{
+    auto *_t = static_cast<MockPlasmoidItem *>(_o);
+    if (_c == QMetaObject::InvokeMetaMethod) {
+        switch (_id) {
+        case 0: _t->compactRepresentationChanged(); break;
+        case 1: _t->fullRepresentationChanged(); break;
+        case 2: _t->preferredRepresentationChanged(); break;
+        case 3: _t->expandedChanged(); break;
+        default: ;
+        }
+    }
+    if (_c == QMetaObject::IndexOfMethod) {
+        if (QtMocHelpers::indexOfMethod<void (MockPlasmoidItem::*)()>(_a, &MockPlasmoidItem::compactRepresentationChanged, 0))
+            return;
+        if (QtMocHelpers::indexOfMethod<void (MockPlasmoidItem::*)()>(_a, &MockPlasmoidItem::fullRepresentationChanged, 1))
+            return;
+        if (QtMocHelpers::indexOfMethod<void (MockPlasmoidItem::*)()>(_a, &MockPlasmoidItem::preferredRepresentationChanged, 2))
+            return;
+        if (QtMocHelpers::indexOfMethod<void (MockPlasmoidItem::*)()>(_a, &MockPlasmoidItem::expandedChanged, 3))
+            return;
+    }
+    if (_c == QMetaObject::RegisterPropertyMetaType) {
+        switch (_id) {
+        default: *reinterpret_cast<int*>(_a[0]) = -1; break;
+        case 2:
+        case 1:
+        case 0:
+            *reinterpret_cast<int*>(_a[0]) = qRegisterMetaType< QQmlComponent* >(); break;
+        }
+    }
+    if (_c == QMetaObject::ReadProperty) {
+        void *_v = _a[0];
+        switch (_id) {
+        case 0: *reinterpret_cast<QQmlComponent**>(_v) = _t->compactRepresentation(); break;
+        case 1: *reinterpret_cast<QQmlComponent**>(_v) = _t->fullRepresentation(); break;
+        case 2: *reinterpret_cast<QQmlComponent**>(_v) = _t->preferredRepresentation(); break;
+        case 3: *reinterpret_cast<bool*>(_v) = _t->expanded(); break;
+        default: break;
+        }
+    }
+    if (_c == QMetaObject::WriteProperty) {
+        void *_v = _a[0];
+        switch (_id) {
+        case 0: _t->setCompactRepresentation(*reinterpret_cast<QQmlComponent**>(_v)); break;
+        case 1: _t->setFullRepresentation(*reinterpret_cast<QQmlComponent**>(_v)); break;
+        case 2: _t->setPreferredRepresentation(*reinterpret_cast<QQmlComponent**>(_v)); break;
+        case 3: _t->setExpanded(*reinterpret_cast<bool*>(_v)); break;
+        default: break;
+        }
+    }
+}
+
+const QMetaObject *MockPlasmoidItem::metaObject() const
+{
+    return QObject::d_ptr->metaObject ? QObject::d_ptr->dynamicMetaObject() : &staticMetaObject;
+}
+
+void *MockPlasmoidItem::qt_metacast(const char *_clname)
+{
+    if (!_clname) return nullptr;
+    if (!strcmp(_clname, qt_staticMetaObjectStaticContent<qt_meta_tag_ZN16MockPlasmoidItemE_t>.strings))
+        return static_cast<void*>(this);
+    return QQuickItem::qt_metacast(_clname);
+}
+
+int MockPlasmoidItem::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
+{
+    _id = QQuickItem::qt_metacall(_c, _id, _a);
+    if (_id < 0)
+        return _id;
+    if (_c == QMetaObject::InvokeMetaMethod) {
+        if (_id < 4)
+            qt_static_metacall(this, _c, _id, _a);
+        _id -= 4;
+    }
+    if (_c == QMetaObject::RegisterMethodArgumentMetaType) {
+        if (_id < 4)
+            *reinterpret_cast<QMetaType *>(_a[0]) = QMetaType();
+        _id -= 4;
+    }
+    if (_c == QMetaObject::ReadProperty || _c == QMetaObject::WriteProperty
+            || _c == QMetaObject::ResetProperty || _c == QMetaObject::BindableProperty
+            || _c == QMetaObject::RegisterPropertyMetaType) {
+        qt_static_metacall(this, _c, _id, _a);
+        _id -= 4;
+    }
+    return _id;
+}
+
+// SIGNAL 0
+void MockPlasmoidItem::compactRepresentationChanged()
+{
+    QMetaObject::activate(this, &staticMetaObject, 0, nullptr);
+}
+
+// SIGNAL 1
+void MockPlasmoidItem::fullRepresentationChanged()
+{
+    QMetaObject::activate(this, &staticMetaObject, 1, nullptr);
+}
+
+// SIGNAL 2
+void MockPlasmoidItem::preferredRepresentationChanged()
+{
+    QMetaObject::activate(this, &staticMetaObject, 2, nullptr);
+}
+
+// SIGNAL 3
+void MockPlasmoidItem::expandedChanged()
+{
+    QMetaObject::activate(this, &staticMetaObject, 3, nullptr);
+}
+namespace {
+struct qt_meta_tag_ZN12NotesQmlTestE_t {};
+} // unnamed namespace
+
+template <> constexpr inline auto NotesQmlTest::qt_create_metaobjectdata<qt_meta_tag_ZN12NotesQmlTestE_t>()
+{
+    namespace QMC = QtMocConstants;
+    QtMocHelpers::StringRefStorage qt_stringData {
+        "NotesQmlTest",
+        "initTestCase",
+        "",
+        "metadataIsValidPlasma6Widget",
+        "widgetQmlEndToEndFlow"
+    };
+
+    QtMocHelpers::UintData qt_methods {
+        // Slot 'initTestCase'
+        QtMocHelpers::SlotData<void()>(1, 2, QMC::AccessPrivate, QMetaType::Void),
+        // Slot 'metadataIsValidPlasma6Widget'
+        QtMocHelpers::SlotData<void()>(3, 2, QMC::AccessPrivate, QMetaType::Void),
+        // Slot 'widgetQmlEndToEndFlow'
+        QtMocHelpers::SlotData<void()>(4, 2, QMC::AccessPrivate, QMetaType::Void),
+    };
+    QtMocHelpers::UintData qt_properties {
+    };
+    QtMocHelpers::UintData qt_enums {
+    };
+    return QtMocHelpers::metaObjectData<NotesQmlTest, qt_meta_tag_ZN12NotesQmlTestE_t>(QMC::MetaObjectFlag{}, qt_stringData,
+            qt_methods, qt_properties, qt_enums);
+}
+Q_CONSTINIT const QMetaObject NotesQmlTest::staticMetaObject = { {
+    QMetaObject::SuperData::link<QObject::staticMetaObject>(),
+    qt_staticMetaObjectStaticContent<qt_meta_tag_ZN12NotesQmlTestE_t>.stringdata,
+    qt_staticMetaObjectStaticContent<qt_meta_tag_ZN12NotesQmlTestE_t>.data,
+    qt_static_metacall,
+    nullptr,
+    qt_staticMetaObjectRelocatingContent<qt_meta_tag_ZN12NotesQmlTestE_t>.metaTypes,
+    nullptr
+} };
+
+void NotesQmlTest::qt_static_metacall(QObject *_o, QMetaObject::Call _c, int _id, void **_a)
+{
+    auto *_t = static_cast<NotesQmlTest *>(_o);
+    if (_c == QMetaObject::InvokeMetaMethod) {
+        switch (_id) {
+        case 0: _t->initTestCase(); break;
+        case 1: _t->metadataIsValidPlasma6Widget(); break;
+        case 2: _t->widgetQmlEndToEndFlow(); break;
+        default: ;
+        }
+    }
+    (void)_a;
+}
+
+const QMetaObject *NotesQmlTest::metaObject() const
+{
+    return QObject::d_ptr->metaObject ? QObject::d_ptr->dynamicMetaObject() : &staticMetaObject;
+}
+
+void *NotesQmlTest::qt_metacast(const char *_clname)
+{
+    if (!_clname) return nullptr;
+    if (!strcmp(_clname, qt_staticMetaObjectStaticContent<qt_meta_tag_ZN12NotesQmlTestE_t>.strings))
+        return static_cast<void*>(this);
+    return QObject::qt_metacast(_clname);
+}
+
+int NotesQmlTest::qt_metacall(QMetaObject::Call _c, int _id, void **_a)
+{
+    _id = QObject::qt_metacall(_c, _id, _a);
+    if (_id < 0)
+        return _id;
+    if (_c == QMetaObject::InvokeMetaMethod) {
+        if (_id < 3)
+            qt_static_metacall(this, _c, _id, _a);
+        _id -= 3;
+    }
+    if (_c == QMetaObject::RegisterMethodArgumentMetaType) {
+        if (_id < 3)
+            *reinterpret_cast<QMetaType *>(_a[0]) = QMetaType();
+        _id -= 3;
+    }
+    return _id;
+}
+QT_WARNING_POP

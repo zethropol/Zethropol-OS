@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="/qt/qml/org/zethropol/todo">/home/Zevor/Zethropol-OS/desktop/todo/build/qml/org/zethropol/todo</file>
+
+  </qresource>
+</RCC>

@@ -1,0 +1,8 @@
+module org.zethropol.todo
+export 1.0
+linktarget zethropol_todo_qml
+optional plugin zethropol_todo_qml
+classname org_zethropol_todoPlugin
+typeinfo zethropol_todo_qml.qmltypes
+prefer :/qt/qml/org/zethropol/todo/
+

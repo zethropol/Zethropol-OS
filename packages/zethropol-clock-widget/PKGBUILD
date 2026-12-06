@@ -1,6 +1,6 @@
 pkgname=zethropol-clock-widget
 pkgver=0.1.0
-pkgrel=2
+pkgrel=4
 pkgdesc="Zethropol OS Plasma 6 clock, calendar, alarm and reminder plasmoid"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("any")

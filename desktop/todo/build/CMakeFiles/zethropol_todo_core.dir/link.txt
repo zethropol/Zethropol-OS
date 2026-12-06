@@ -1,0 +1,2 @@
+/usr/bin/ar qc libzethropol_todo_core.a CMakeFiles/zethropol_todo_core.dir/zethropol_todo_core_autogen/mocs_compilation.cpp.o CMakeFiles/zethropol_todo_core.dir/plugin/src/TaskStore.cpp.o CMakeFiles/zethropol_todo_core.dir/plugin/src/TaskModel.cpp.o
+/usr/bin/ranlib libzethropol_todo_core.a

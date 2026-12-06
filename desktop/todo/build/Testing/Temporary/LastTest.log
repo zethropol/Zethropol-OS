@@ -1,0 +1,50 @@
+Start testing: Dec 06 19:48 +03
+----------------------------------------------------------
+1/2 Testing: todo_store_model_test
+1/2 Test: todo_store_model_test
+Command: "/home/Zevor/Zethropol-OS/desktop/todo/build/todo_store_model_test"
+Directory: /home/Zevor/Zethropol-OS/desktop/todo/build
+"todo_store_model_test" start time: Dec 06 19:48 +03
+Output:
+----------------------------------------------------------
+********* Start testing of TaskStoreModelTest *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 16.2.1 20260810), cachyos unknown
+PASS   : TaskStoreModelTest::initTestCase()
+PASS   : TaskStoreModelTest::persistenceRoundTripAndAtomicJson()
+PASS   : TaskStoreModelTest::filteringSearchingUpdatingAndClearing()
+PASS   : TaskStoreModelTest::handlesCorruptJsonGracefully()
+PASS   : TaskStoreModelTest::cleanupTestCase()
+Totals: 5 passed, 0 failed, 0 skipped, 0 blacklisted, 3ms
+********* Finished testing of TaskStoreModelTest *********
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"todo_store_model_test" end time: Dec 06 19:48 +03
+"todo_store_model_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/2 Testing: todo_qml_smoke_test
+2/2 Test: todo_qml_smoke_test
+Command: "/home/Zevor/Zethropol-OS/desktop/todo/build/todo_qml_smoke_test"
+Directory: /home/Zevor/Zethropol-OS/desktop/todo/build
+"todo_qml_smoke_test" start time: Dec 06 19:48 +03
+Output:
+----------------------------------------------------------
+********* Start testing of TodoQmlSmokeTest *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 16.2.1 20260810), cachyos unknown
+PASS   : TodoQmlSmokeTest::initTestCase()
+PASS   : TodoQmlSmokeTest::metadataIsValidPlasma6Widget()
+PASS   : TodoQmlSmokeTest::widgetQmlEndToEndSmokeTest()
+PASS   : TodoQmlSmokeTest::cleanupTestCase()
+Totals: 4 passed, 0 failed, 0 skipped, 0 blacklisted, 165ms
+********* Finished testing of TodoQmlSmokeTest *********
+<end of output>
+Test time =   0.19 sec
+----------------------------------------------------------
+Test Passed.
+"todo_qml_smoke_test" end time: Dec 06 19:48 +03
+"todo_qml_smoke_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 06 19:48 +03

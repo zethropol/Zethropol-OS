@@ -1,0 +1,18 @@
+{
+    "classes": [
+        {
+            "className": "org_zethropol_earthquakePlugin",
+            "lineNumber": 11,
+            "object": true,
+            "qualifiedClassName": "org_zethropol_earthquakePlugin",
+            "superClasses": [
+                {
+                    "access": "public",
+                    "name": "QQmlEngineExtensionPlugin"
+                }
+            ]
+        }
+    ],
+    "inputFile": "zethropol_earthquake_qml_org_zethropol_earthquakePlugin.cpp",
+    "outputRevision": 69
+}

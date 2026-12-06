@@ -1,0 +1,63 @@
+{
+    "classes": [
+        {
+            "className": "AfadProvider",
+            "lineNumber": 25,
+            "object": true,
+            "qualifiedClassName": "zethropol::earthquake::AfadProvider",
+            "signals": [
+                {
+                    "access": "public",
+                    "arguments": [
+                        {
+                            "name": "events",
+                            "type": "QList<zethropol::earthquake::QuakeEvent>"
+                        },
+                        {
+                            "name": "rawRecordCount",
+                            "type": "int"
+                        }
+                    ],
+                    "index": 0,
+                    "lineNumber": 68,
+                    "name": "fetchSucceeded",
+                    "returnType": "void"
+                },
+                {
+                    "access": "public",
+                    "arguments": [
+                        {
+                            "name": "events",
+                            "type": "QList<zethropol::earthquake::QuakeEvent>"
+                        }
+                    ],
+                    "index": 1,
+                    "lineNumber": 69,
+                    "name": "significantFetchSucceeded",
+                    "returnType": "void"
+                },
+                {
+                    "access": "public",
+                    "arguments": [
+                        {
+                            "name": "errorMessage",
+                            "type": "QString"
+                        }
+                    ],
+                    "index": 2,
+                    "lineNumber": 70,
+                    "name": "fetchFailed",
+                    "returnType": "void"
+                }
+            ],
+            "superClasses": [
+                {
+                    "access": "public",
+                    "name": "QObject"
+                }
+            ]
+        }
+    ],
+    "inputFile": "AfadProvider.h",
+    "outputRevision": 69
+}

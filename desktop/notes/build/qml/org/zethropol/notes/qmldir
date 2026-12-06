@@ -1,0 +1,8 @@
+module org.zethropol.notes
+export 1.0
+linktarget zethropol_notes_qml
+optional plugin zethropol_notes_qml
+classname org_zethropol_notesPlugin
+typeinfo zethropol_notes_qml.qmltypes
+prefer :/qt/qml/org/zethropol/notes/
+

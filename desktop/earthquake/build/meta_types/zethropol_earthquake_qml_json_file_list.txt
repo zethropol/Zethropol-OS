@@ -1,0 +1,3 @@
+/home/Zevor/Zethropol-OS/desktop/earthquake/build/zethropol_earthquake_qml_autogen/include/../LQ2XCCBAWP/moc_AfadProvider.cpp.json
+/home/Zevor/Zethropol-OS/desktop/earthquake/build/zethropol_earthquake_qml_autogen/include/../LQ2XCCBAWP/moc_EarthquakeModel.cpp.json
+/home/Zevor/Zethropol-OS/desktop/earthquake/build/zethropol_earthquake_qml_autogen/include/zethropol_earthquake_qml_org_zethropol_earthquakePlugin.moc.json

@@ -1,0 +1,8 @@
+module org.zethropol.earthquake
+export 1.0
+linktarget zethropol_earthquake_qml
+optional plugin zethropol_earthquake_qml
+classname org_zethropol_earthquakePlugin
+typeinfo zethropol_earthquake_qml.qmltypes
+prefer :/qt/qml/org/zethropol/earthquake/
+

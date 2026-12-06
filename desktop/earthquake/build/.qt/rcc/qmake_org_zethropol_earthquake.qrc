@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/qt/qml/org/zethropol/earthquake">
+    <file alias="qmldir">/home/Zevor/Zethropol-OS/desktop/earthquake/build/qml/org/zethropol/earthquake/qmldir</file>
+  </qresource>
+</RCC>
+

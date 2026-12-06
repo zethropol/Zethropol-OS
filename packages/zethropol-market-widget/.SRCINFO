@@ -1,0 +1,13 @@
+pkgbase = zethropol-market-widget
+	pkgdesc = Zethropol OS Plasma 6 market rates plasmoid (USD, EUR, gold, silver, BTC, ETH)
+	pkgver = 0.1.0
+	pkgrel = 3
+	url = https://github.com/zethropol/Zethropol-OS
+	arch = any
+	license = MIT
+	depends = plasma-workspace
+	depends = qt6-declarative
+	depends = libplasma
+	depends = kirigami
+
+pkgname = zethropol-market-widget

@@ -1,0 +1,50 @@
+Start testing: Dec 06 19:48 +03
+----------------------------------------------------------
+1/2 Testing: quicklaunch_core_test
+1/2 Test: quicklaunch_core_test
+Command: "/home/Zevor/Zethropol-OS/desktop/quick-launch/build/quicklaunch_core_test"
+Directory: /home/Zevor/Zethropol-OS/desktop/quick-launch/build
+"quicklaunch_core_test" start time: Dec 06 19:48 +03
+Output:
+----------------------------------------------------------
+********* Start testing of QuickLaunchCoreTest *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 16.2.1 20260810), cachyos unknown
+PASS   : QuickLaunchCoreTest::initTestCase()
+PASS   : QuickLaunchCoreTest::parseExecStripsFieldCodesSafely()
+PASS   : QuickLaunchCoreTest::scansDesktopFilesPersistsFavoritesPinsAndLaunches()
+PASS   : QuickLaunchCoreTest::handlesCorruptFavoritesJsonGracefully()
+PASS   : QuickLaunchCoreTest::cleanupTestCase()
+Totals: 5 passed, 0 failed, 0 skipped, 0 blacklisted, 34ms
+********* Finished testing of QuickLaunchCoreTest *********
+<end of output>
+Test time =   0.04 sec
+----------------------------------------------------------
+Test Passed.
+"quicklaunch_core_test" end time: Dec 06 19:48 +03
+"quicklaunch_core_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/2 Testing: quicklaunch_qml_test
+2/2 Test: quicklaunch_qml_test
+Command: "/home/Zevor/Zethropol-OS/desktop/quick-launch/build/quicklaunch_qml_test"
+Directory: /home/Zevor/Zethropol-OS/desktop/quick-launch/build
+"quicklaunch_qml_test" start time: Dec 06 19:48 +03
+Output:
+----------------------------------------------------------
+********* Start testing of QuickLaunchQmlTest *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 16.2.1 20260810), cachyos unknown
+PASS   : QuickLaunchQmlTest::initTestCase()
+PASS   : QuickLaunchQmlTest::metadataIsValidPlasma6Widget()
+PASS   : QuickLaunchQmlTest::widgetQmlEndToEndFlow()
+PASS   : QuickLaunchQmlTest::cleanupTestCase()
+Totals: 4 passed, 0 failed, 0 skipped, 0 blacklisted, 166ms
+********* Finished testing of QuickLaunchQmlTest *********
+<end of output>
+Test time =   0.19 sec
+----------------------------------------------------------
+Test Passed.
+"quicklaunch_qml_test" end time: Dec 06 19:48 +03
+"quicklaunch_qml_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 06 19:48 +03

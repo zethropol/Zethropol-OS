@@ -1,0 +1,2 @@
+/usr/bin/ar qc libzethropol_notes_core.a CMakeFiles/zethropol_notes_core.dir/zethropol_notes_core_autogen/mocs_compilation.cpp.o CMakeFiles/zethropol_notes_core.dir/plugin/src/NotesStore.cpp.o CMakeFiles/zethropol_notes_core.dir/plugin/src/NotesModel.cpp.o
+/usr/bin/ranlib libzethropol_notes_core.a

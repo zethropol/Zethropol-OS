@@ -1,0 +1,2 @@
+/home/Zevor/Zethropol-OS/desktop/quick-access/build/zethropol_quickaccess_qml_autogen/include/../LQ2XCCBAWP/moc_QuickAccessModel.cpp.json
+/home/Zevor/Zethropol-OS/desktop/quick-access/build/zethropol_quickaccess_qml_autogen/include/zethropol_quickaccess_qml_org_zethropol_quickaccessPlugin.moc.json

@@ -1,0 +1,1 @@
+org.zethropol.earthquake(zethropol_earthquake_qml)

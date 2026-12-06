@@ -1,0 +1,1 @@
+/usr/bin/c++ -Wl,--dependency-file=CMakeFiles/notes_core_test.dir/link.d CMakeFiles/notes_core_test.dir/notes_core_test_autogen/mocs_compilation.cpp.o CMakeFiles/notes_core_test.dir/tests/NotesCoreTest.cpp.o -o notes_core_test  libzethropol_notes_core.a /usr/lib/libQt6Test.so.6.12.1 /usr/lib/libQt6Qml.so.6.12.1 /usr/lib/libQt6Network.so.6.12.1 /usr/lib/libQt6Core.so.6.12.1

@@ -1,0 +1,2 @@
+/home/Zevor/Zethropol-OS/desktop/notes/build/zethropol_notes_qml_autogen/include/../LQ2XCCBAWP/moc_NotesModel.cpp.json
+/home/Zevor/Zethropol-OS/desktop/notes/build/zethropol_notes_qml_autogen/include/zethropol_notes_qml_org_zethropol_notesPlugin.moc.json
