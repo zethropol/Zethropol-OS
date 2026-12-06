@@ -1,4 +1,6 @@
+#include "ZepicaConfig.h"
 #include "ZepicaEngine.h"
+#include "ZepicaModelManager.h"
 #include "ZepicaModel.h"
 #include "ZepicaTypes.h"
 
@@ -258,6 +260,490 @@ private slots:
         QVERIFY(QFile::exists(fbRec.imagePath));
 
         qunsetenv("ZEPICA_BACKEND_URL");
+    }
+
+    void testConfigMissingValidCorruptAndDefaults()
+    {
+        QTemporaryDir tmpDir;
+        QVERIFY(tmpDir.isValid());
+
+        // 1 & 4. Missing config file -> safe defaults, no file auto-created
+        const QString missingPath = tmpDir.filePath(QStringLiteral("missing.conf"));
+        const ZepicaConfigLoadResult missingRes = loadZepicaConfig(missingPath);
+        QVERIFY(missingRes.ok);
+        QVERIFY(!missingRes.fileFound);
+        QVERIFY(!QFile::exists(missingPath));
+        QCOMPARE(missingRes.config.defaultBackend, QStringLiteral("local-dev"));
+        QCOMPARE(missingRes.config.strictMode, false);
+
+        // 2. Valid config file
+        const QString validPath = tmpDir.filePath(QStringLiteral("valid.conf"));
+        QFile vf(validPath);
+        QVERIFY(vf.open(QIODevice::WriteOnly));
+        vf.write("[General]\noutput_dir=/tmp/z-out\nmodel_dir=/tmp/z-models\n"
+                 "[Backend]\ndefault_backend=http-worker\nstrict_mode=true\n"
+                 "worker_endpoint=http://127.0.0.1:8188/generate\nworker_timeout_ms=25000\n"
+                 "default_model_id=illustrious-xl-v2.0\nallowed_backends=local-dev,http-worker,sdcpp-vulkan\n");
+        vf.close();
+        const ZepicaConfigLoadResult validRes = loadZepicaConfig(validPath);
+        QVERIFY2(validRes.ok, qPrintable(validRes.errors.join(QStringLiteral("; "))));
+        QVERIFY(validRes.fileFound);
+        QCOMPARE(validRes.config.defaultBackend, QStringLiteral("http-worker"));
+        QCOMPARE(validRes.config.strictMode, true);
+        QCOMPARE(validRes.config.workerTimeoutMs, 25000);
+        QCOMPARE(validRes.config.defaultModelId, QStringLiteral("illustrious-xl-v2.0"));
+
+        // 3. Corrupt config file -> errors reported, not silently accepted
+        const QString badPath = tmpDir.filePath(QStringLiteral("corrupt.conf"));
+        QFile bf(badPath);
+        QVERIFY(bf.open(QIODevice::WriteOnly));
+        bf.write("bad-line-without-equals\nstrict_mode=maybe\ntimeout_ms=9999999\ndefault_backend=unknown-engine\n");
+        bf.close();
+        const ZepicaConfigLoadResult badRes = loadZepicaConfig(badPath);
+        QVERIFY(!badRes.ok);
+        QVERIFY(badRes.errors.size() >= 4);
+    }
+
+    void testModelCatalogSha256LicenseAndComponents()
+    {
+        QTemporaryDir tmpDir;
+        QVERIFY(tmpDir.isValid());
+
+        // 5 & 6. Builtin catalog loads; missing files -> NotInstalled (never Ready)
+        ZepicaModelManager mgr(tmpDir.path());
+        QVERIFY(mgr.catalog().size() >= 3);
+        mgr.verifyAllModels();
+        const ModelCatalogEntry *ill = mgr.findModel(QStringLiteral("illustrious-xl-v2.0"));
+        QVERIFY(ill != nullptr);
+        QCOMPARE(ill->installationStatus, ModelInstallationStatus::NotInstalled);
+        QCOMPARE(ill->licenseVerificationStatus, LicenseVerificationStatus::PendingReview);
+        // 9. Unverified license cannot be commercially Allowed
+        QCOMPARE(ZepicaModelManager::effectiveCommercialUseStatus(*ill), CommercialUseStatus::Unknown);
+        QVERIFY(!ZepicaModelManager::isEligibleForCommercialUse(*ill, tmpDir.path()));
+
+        // Create deterministic fixture files
+        const QString ckptPath = tmpDir.filePath(QStringLiteral("test-model.safetensors"));
+        const QString vaePath = tmpDir.filePath(QStringLiteral("test-vae.safetensors"));
+        const QString licPath = tmpDir.filePath(QStringLiteral("APACHE.txt"));
+        {
+            QFile f1(ckptPath);
+            QVERIFY(f1.open(QIODevice::WriteOnly));
+            f1.write("zepica-ckpt-fixture-v1");
+            f1.close();
+            QFile lf(licPath);
+            QVERIFY(lf.open(QIODevice::WriteOnly));
+            lf.write("Apache License 2.0");
+            lf.close();
+        }
+        const QString ckptSha = ZepicaModelManager::computeFileSha256(ckptPath);
+        QCOMPARE(ckptSha.size(), 64);
+
+        // 7 & 8. SHA-256 match vs mismatch (with required licenseFile evidence)
+        ModelCatalogEntry custom;
+        custom.modelId = QStringLiteral("fixture-model");
+        custom.displayName = QStringLiteral("Fixture");
+        custom.licenseId = QStringLiteral("Apache-2.0");
+        custom.licenseFile = QStringLiteral("APACHE.txt");
+        custom.licenseVerificationStatus = LicenseVerificationStatus::Verified;
+        custom.commercialUseStatus = CommercialUseStatus::Allowed;
+        custom.expectedFiles = {QStringLiteral("test-model.safetensors")};
+        custom.sha256 = ckptSha;
+        mgr.registerModel(custom);
+        QCOMPARE(mgr.verifyModel(QStringLiteral("fixture-model")), ModelInstallationStatus::Ready);
+        QVERIFY(ZepicaModelManager::isEligibleForCommercialUse(*mgr.findModel(QStringLiteral("fixture-model")), tmpDir.path()));
+        // Empty or missing modelsDir must be rejected
+        QVERIFY(!ZepicaModelManager::isEligibleForCommercialUse(*mgr.findModel(QStringLiteral("fixture-model")), QString()));
+        QVERIFY(!ZepicaModelManager::isEligibleForCommercialUse(*mgr.findModel(QStringLiteral("fixture-model")),
+                                                                tmpDir.filePath(QStringLiteral("nonexistent-dir"))));
+
+        custom.sha256 = QStringLiteral("0000000000000000000000000000000000000000000000000000000000000000");
+        mgr.registerModel(custom);
+        QCOMPARE(mgr.verifyModel(QStringLiteral("fixture-model")), ModelInstallationStatus::HashMismatch);
+
+        // 10. NonCommercial model rejected for commercial use
+        ModelCatalogEntry nc;
+        nc.modelId = QStringLiteral("faceid-nc");
+        nc.licenseId = QStringLiteral("InsightFace-NC");
+        nc.licenseVerificationStatus = LicenseVerificationStatus::Verified;
+        nc.commercialUseStatus = CommercialUseStatus::NonCommercial;
+        QString ncReason;
+        QVERIFY(!ZepicaModelManager::isEligibleForCommercialUse(nc, tmpDir.path(), &ncReason));
+        QVERIFY(!ncReason.isEmpty());
+
+        // 11. Component-based model: missing one component -> Incomplete (not Ready)
+        ModelCatalogEntry multi;
+        multi.modelId = QStringLiteral("multi-comp");
+        multi.licenseId = QStringLiteral("Apache-2.0");
+        multi.licenseVerificationStatus = LicenseVerificationStatus::Verified;
+        multi.commercialUseStatus = CommercialUseStatus::Allowed;
+        ModelComponentRecord c1;
+        c1.componentId = QStringLiteral("ckpt");
+        c1.role = QStringLiteral("checkpoint");
+        c1.relativePath = QStringLiteral("test-model.safetensors");
+        c1.expectedSha256 = ckptSha;
+        c1.licenseVerificationStatus = LicenseVerificationStatus::Verified;
+        c1.commercialUseStatus = CommercialUseStatus::Allowed;
+        ModelComponentRecord c2;
+        c2.componentId = QStringLiteral("vae");
+        c2.role = QStringLiteral("vae");
+        c2.relativePath = QStringLiteral("test-vae.safetensors");
+        c2.expectedSha256 = ckptSha;
+        c2.licenseVerificationStatus = LicenseVerificationStatus::Verified;
+        c2.commercialUseStatus = CommercialUseStatus::Allowed;
+        multi.components = {c1, c2};
+        mgr.registerModel(multi);
+        QCOMPARE(mgr.verifyModel(QStringLiteral("multi-comp")), ModelInstallationStatus::Incomplete);
+        QVERIFY(!QFile::exists(vaePath));
+    }
+
+    void testStrictModeLocalPreviewSeparationAndAnchaEnvelopeCompat()
+    {
+        QTemporaryDir tmpDir;
+        QVERIFY(tmpDir.isValid());
+
+        ZepicaEngine engine(tmpDir.path());
+        ZepicaConfig cfg = defaultZepicaConfig();
+        cfg.defaultBackend = QStringLiteral("http-worker");
+        cfg.workerEndpoint = QStringLiteral("http://127.0.0.1:1/generate");
+        cfg.workerTimeoutMs = 500;
+        cfg.strictMode = true;
+        engine.setConfig(cfg);
+
+        GenerationRequest req;
+        req.prompt = QStringLiteral("Strict mode testi");
+        req.mode = StyleMode::Anime;
+        req.width = 512;
+        req.height = 512;
+        req.steps = 20;
+
+        // 12. Strict mode enabled + unreachable worker -> explicit failure, no silent QPainter fallback, never real-model
+        GenerationRecord strictRec;
+        QString err;
+        QVERIFY(!engine.generate(req, strictRec, &err));
+        QCOMPARE(strictRec.status, QStringLiteral("failed"));
+        QCOMPARE(strictRec.isLocalPreview, false);
+        QVERIFY(strictRec.outputKind != QStringLiteral("real-model"));
+        QCOMPARE(strictRec.outputKind, QStringLiteral("unknown"));
+        QCOMPARE(strictRec.evidenceSource, QStringLiteral("unknown"));
+        QVERIFY(!err.isEmpty());
+        QVERIFY(!QFile::exists(strictRec.imagePath));
+        QVERIFY(!QFile::exists(strictRec.metadataPath));
+
+        // 13 & 14. Strict mode disabled -> LocalDev preview explicitly tagged as local-preview
+        cfg.strictMode = false;
+        cfg.workerEndpoint.clear();
+        cfg.defaultBackend = QStringLiteral("local-dev");
+        engine.setConfig(cfg);
+        GenerationRecord prevRec;
+        QVERIFY2(engine.generate(req, prevRec, &err), qPrintable(err));
+        QCOMPARE(prevRec.backendMode, QStringLiteral("local-dev"));
+        QCOMPARE(prevRec.outputKind, QStringLiteral("local-preview"));
+        QCOMPARE(prevRec.isLocalPreview, true);
+
+        // 15. ANCHA envelope v1 backward compatibility with explicit preview/outputKind fields
+        const QJsonObject envelope{
+            {QStringLiteral("schema"), QStringLiteral("zethropol.zepica.ancha-job.v1")},
+            {QStringLiteral("subsystem"), QStringLiteral("ZEPICA")},
+            {QStringLiteral("parameters"), QJsonObject{
+                {QStringLiteral("prompt"), QStringLiteral("ANCHA v1 test")},
+                {QStringLiteral("styleMode"), QStringLiteral("anime")},
+                {QStringLiteral("width"), 512},
+                {QStringLiteral("height"), 512}
+            }}
+        };
+        GenerationRecord anchaRec;
+        QJsonObject anchaOut;
+        QVERIFY2(engine.executeAnchaEnvelope(envelope, anchaRec, &anchaOut, &err), qPrintable(err));
+        QCOMPARE(anchaOut.value(QStringLiteral("artifactType")).toString(), QStringLiteral("image/png"));
+        QCOMPARE(anchaOut.value(QStringLiteral("outputKind")).toString(), QStringLiteral("local-preview"));
+        QCOMPARE(anchaOut.value(QStringLiteral("isLocalPreview")).toBool(), true);
+    }
+
+    void testAudit22BBConfigUnknownDuplicateLegacyAndTimeoutPriority()
+    {
+        QTemporaryDir tmpDir;
+        QVERIFY(tmpDir.isValid());
+
+        // 1 & 2. Unknown and typo keys rejected (not silently ignored)
+        const QString unkPath = tmpDir.filePath(QStringLiteral("unknown.conf"));
+        QFile uf(unkPath);
+        QVERIFY(uf.open(QIODevice::WriteOnly));
+        uf.write("[Backend]\nstrct_mode=true\nunknown_option=42\n");
+        uf.close();
+        const ZepicaConfigLoadResult unkRes = loadZepicaConfig(unkPath);
+        QVERIFY(!unkRes.ok);
+        QCOMPARE(unkRes.errors.size(), 2);
+
+        // 3. Supported legacy keys accepted with warning
+        const QString legPath = tmpDir.filePath(QStringLiteral("legacy.conf"));
+        QFile lf(legPath);
+        QVERIFY(lf.open(QIODevice::WriteOnly));
+        lf.write("[General]\ndefault_mode=anime\ndefault_profile=anime-cel\n");
+        lf.close();
+        const ZepicaConfigLoadResult legRes = loadZepicaConfig(legPath);
+        QVERIFY(legRes.ok);
+        QCOMPARE(legRes.warnings.size(), 2);
+
+        // 4. Duplicate key rejected
+        const QString dupPath = tmpDir.filePath(QStringLiteral("dup.conf"));
+        QFile df(dupPath);
+        QVERIFY(df.open(QIODevice::WriteOnly));
+        df.write("[Backend]\nstrict_mode=true\nstrict_mode=false\n");
+        df.close();
+        const ZepicaConfigLoadResult dupRes = loadZepicaConfig(dupPath);
+        QVERIFY(!dupRes.ok);
+        QCOMPARE(dupRes.errors.size(), 1);
+
+        // 5, 6, 7. Config timeout, env override priority, and invalid env handling
+        ZepicaEngine engine(tmpDir.path());
+        ZepicaConfig cfg = defaultZepicaConfig();
+        cfg.workerTimeoutMs = 250;
+        engine.setConfig(cfg);
+        qunsetenv("ZEPICA_BACKEND_TIMEOUT_MS");
+        QCOMPARE(engine.effectiveWorkerTimeoutMs(), 250);
+
+        qputenv("ZEPICA_BACKEND_TIMEOUT_MS", "450");
+        QCOMPARE(engine.effectiveWorkerTimeoutMs(), 450);
+
+        qputenv("ZEPICA_BACKEND_TIMEOUT_MS", "not-a-number");
+        QCOMPARE(engine.effectiveWorkerTimeoutMs(), 250);
+        qunsetenv("ZEPICA_BACKEND_TIMEOUT_MS");
+
+        // 15. Explicit LocalDev with strict_mode=true still produces tagged LocalPreview
+        cfg.defaultBackend = QStringLiteral("local-dev");
+        cfg.strictMode = true;
+        cfg.workerEndpoint.clear();
+        engine.setConfig(cfg);
+        GenerationRequest req;
+        req.prompt = QStringLiteral("Explicit local preview");
+        req.width = 512;
+        req.height = 512;
+        req.strictMode = true;
+        GenerationRecord rec;
+        QString err;
+        QVERIFY2(engine.generate(req, rec, &err), qPrintable(err));
+        QCOMPARE(rec.outputKind, QStringLiteral("local-preview"));
+        QCOMPARE(rec.isLocalPreview, true);
+    }
+
+    void testAudit22BBOptionalRequiredComponentsSizeAndLicenseFile()
+    {
+        QTemporaryDir tmpDir;
+        QVERIFY(tmpDir.isValid());
+
+        const QString ckptPath = tmpDir.filePath(QStringLiteral("ckpt.safetensors"));
+        const QString licPath = tmpDir.filePath(QStringLiteral("LICENSE.txt"));
+        {
+            QFile f(ckptPath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("exact-20-byte-data!!");
+            f.close();
+            QFile lf(licPath);
+            QVERIFY(lf.open(QIODevice::WriteOnly));
+            lf.write("CreativeML Open RAIL-M");
+            lf.close();
+        }
+        const QString ckptSha = ZepicaModelManager::computeFileSha256(ckptPath);
+
+        ZepicaModelManager mgr(tmpDir.path());
+        ModelCatalogEntry m;
+        m.modelId = QStringLiteral("comp-test");
+        m.licenseId = QStringLiteral("creativeml-openrail-m");
+        m.licenseFile = QStringLiteral("LICENSE.txt");
+        m.licenseVerificationStatus = LicenseVerificationStatus::Verified;
+        m.commercialUseStatus = CommercialUseStatus::Allowed;
+
+        ModelComponentRecord reqComp;
+        reqComp.componentId = QStringLiteral("ckpt");
+        reqComp.role = QStringLiteral("checkpoint");
+        reqComp.relativePath = QStringLiteral("ckpt.safetensors");
+        reqComp.expectedSizeBytes = 20;
+        reqComp.expectedSha256 = ckptSha;
+        reqComp.licenseFile = QStringLiteral("LICENSE.txt");
+        reqComp.licenseVerificationStatus = LicenseVerificationStatus::Verified;
+        reqComp.commercialUseStatus = CommercialUseStatus::Allowed;
+        reqComp.required = true;
+
+        ModelComponentRecord optComp;
+        optComp.componentId = QStringLiteral("opt-lora");
+        optComp.role = QStringLiteral("lora");
+        optComp.relativePath = QStringLiteral("missing-lora.safetensors");
+        optComp.required = false;
+
+        // 5 & 9. Missing unused optional component does NOT block Ready
+        m.components = {reqComp, optComp};
+        mgr.registerModel(m);
+        QCOMPARE(mgr.verifyModel(QStringLiteral("comp-test")), ModelInstallationStatus::Ready);
+
+        // 1 & 2. Main model Verified + empty licenseFile -> LicenseUnverified + commercial rejected
+        m.licenseFile.clear();
+        mgr.registerModel(m);
+        QCOMPARE(mgr.verifyModel(QStringLiteral("comp-test")), ModelInstallationStatus::LicenseUnverified);
+        QVERIFY(!ZepicaModelManager::isEligibleForCommercialUse(*mgr.findModel(QStringLiteral("comp-test")), tmpDir.path()));
+        m.licenseFile = QStringLiteral("LICENSE.txt");
+
+        // 3 & 4. Required component Verified + empty or missing licenseFile -> LicenseUnverified
+        m.components[0].licenseFile.clear();
+        mgr.registerModel(m);
+        QCOMPARE(mgr.verifyModel(QStringLiteral("comp-test")), ModelInstallationStatus::LicenseUnverified);
+        m.components[0].licenseFile = QStringLiteral("MISSING_COMP_LIC.txt");
+        mgr.registerModel(m);
+        QCOMPARE(mgr.verifyModel(QStringLiteral("comp-test")), ModelInstallationStatus::LicenseUnverified);
+        m.components[0].licenseFile = QStringLiteral("LICENSE.txt");
+
+        // 6. Installed optional component MUST pass its own license verification
+        const QString optPath = tmpDir.filePath(QStringLiteral("missing-lora.safetensors"));
+        {
+            QFile of(optPath);
+            QVERIFY(of.open(QIODevice::WriteOnly));
+            of.write("opt-lora-bytes");
+            of.close();
+        }
+        m.components[1].expectedSha256 = ZepicaModelManager::computeFileSha256(optPath);
+        m.components[1].licenseVerificationStatus = LicenseVerificationStatus::PendingReview;
+        mgr.registerModel(m);
+        QCOMPARE(mgr.verifyModel(QStringLiteral("comp-test")), ModelInstallationStatus::LicenseUnverified);
+        QFile::remove(optPath);
+
+        // 7, 8, 9. SizeMismatch vs HashMismatch distinct enum & JSON output
+        m.components[0].expectedSizeBytes = 999;
+        mgr.registerModel(m);
+        QCOMPARE(mgr.verifyModel(QStringLiteral("comp-test")), ModelInstallationStatus::SizeMismatch);
+        QCOMPARE(ZepicaModelManager::entryToJson(*mgr.findModel(QStringLiteral("comp-test")))
+                     .value(QStringLiteral("installationStatus")).toString(),
+                 QStringLiteral("size_mismatch"));
+        m.components[0].expectedSizeBytes = 20;
+        m.components[0].expectedSha256 = QStringLiteral("0000000000000000000000000000000000000000000000000000000000000000");
+        mgr.registerModel(m);
+        QCOMPARE(mgr.verifyModel(QStringLiteral("comp-test")), ModelInstallationStatus::HashMismatch);
+        QCOMPARE(ZepicaModelManager::entryToJson(*mgr.findModel(QStringLiteral("comp-test")))
+                     .value(QStringLiteral("installationStatus")).toString(),
+                 QStringLiteral("hash_mismatch"));
+        m.components[0].expectedSha256 = ckptSha;
+
+        // 12. Missing license file blocks Ready even when status==Verified
+        m.licenseFile = QStringLiteral("MISSING_LICENSE.txt");
+        mgr.registerModel(m);
+        QCOMPARE(mgr.verifyModel(QStringLiteral("comp-test")), ModelInstallationStatus::LicenseUnverified);
+
+        // 13. Empty/unreadable license file blocks Ready
+        const QString emptyLic = tmpDir.filePath(QStringLiteral("EMPTY_LICENSE.txt"));
+        {
+            QFile ef(emptyLic);
+            QVERIFY(ef.open(QIODevice::WriteOnly));
+            ef.close();
+        }
+        m.licenseFile = QStringLiteral("EMPTY_LICENSE.txt");
+        mgr.registerModel(m);
+        QCOMPARE(mgr.verifyModel(QStringLiteral("comp-test")), ModelInstallationStatus::LicenseUnverified);
+
+        // 14. Required component unverified license blocks Ready
+        m.licenseFile = QStringLiteral("LICENSE.txt");
+        m.components[0].licenseVerificationStatus = LicenseVerificationStatus::PendingReview;
+        mgr.registerModel(m);
+        QCOMPARE(mgr.verifyModel(QStringLiteral("comp-test")), ModelInstallationStatus::LicenseUnverified);
+    }
+
+    void testAudit22BDRealHttpTimeoutStrictUnconfiguredAndAnchaStrict()
+    {
+        QTemporaryDir tmpDir;
+        QVERIFY(tmpDir.isValid());
+
+        // 10 & 11. Local QTcpServer holds connection open -> verify 250 ms config timeout fires on real HTTP request
+        QTcpServer hangServer;
+        QVERIFY(hangServer.listen(QHostAddress::LocalHost, 0));
+        QObject::connect(&hangServer, &QTcpServer::newConnection, &hangServer, [&hangServer]() {
+            hangServer.nextPendingConnection();
+        });
+
+        ZepicaEngine engine(tmpDir.path());
+        ZepicaConfig cfg = defaultZepicaConfig();
+        cfg.defaultBackend = QStringLiteral("http-worker");
+        cfg.workerEndpoint = QStringLiteral("http://127.0.0.1:%1/generate").arg(hangServer.serverPort());
+        cfg.workerTimeoutMs = 250;
+        cfg.strictMode = true;
+        engine.setConfig(cfg);
+        qunsetenv("ZEPICA_BACKEND_URL");
+        qunsetenv("ZEPICA_BACKEND_TIMEOUT_MS");
+
+        GenerationRequest req;
+        req.prompt = QStringLiteral("Timeout test");
+        req.width = 512;
+        req.height = 512;
+
+        QElapsedTimer elapsed;
+        elapsed.start();
+        GenerationRecord toRec;
+        QString err;
+        QVERIFY(!engine.generate(req, toRec, &err));
+        QVERIFY2(elapsed.elapsed() < 1500, "HTTP worker timeout did not apply config workerTimeoutMs=250");
+        QCOMPARE(toRec.status, QStringLiteral("failed"));
+        QVERIFY(!QFile::exists(toRec.imagePath));
+
+        // 13. Strict mode + unconfigured real backend -> explicit failure
+        cfg.workerEndpoint.clear();
+        cfg.defaultBackend = QStringLiteral("sdcpp-vulkan");
+        engine.setConfig(cfg);
+        GenerationRecord uncfgRec;
+        QVERIFY(!engine.generate(req, uncfgRec, &err));
+        QCOMPARE(uncfgRec.status, QStringLiteral("failed"));
+        QCOMPARE(uncfgRec.isLocalPreview, false);
+
+        // 15 & 16. ANCHA envelope + strict_mode=true + failing worker -> returns false, no LocalPreview
+        cfg.defaultBackend = QStringLiteral("http-worker");
+        cfg.workerEndpoint = QStringLiteral("http://127.0.0.1:1/generate");
+        engine.setConfig(cfg);
+        const QJsonObject env{
+            {QStringLiteral("schema"), QStringLiteral("zethropol.zepica.ancha-job.v1")},
+            {QStringLiteral("subsystem"), QStringLiteral("ZEPICA")},
+            {QStringLiteral("parameters"), QJsonObject{
+                {QStringLiteral("prompt"), QStringLiteral("ANCHA strict fail")},
+                {QStringLiteral("styleMode"), QStringLiteral("anime")},
+                {QStringLiteral("width"), 512},
+                {QStringLiteral("height"), 512}
+            }}
+        };
+        GenerationRecord anchaStrictRec;
+        QJsonObject anchaOut;
+        QVERIFY(!engine.executeAnchaEnvelope(env, anchaStrictRec, &anchaOut, &err));
+        QCOMPARE(anchaStrictRec.status, QStringLiteral("failed"));
+        QCOMPARE(anchaStrictRec.isLocalPreview, false);
+        QVERIFY(!QFile::exists(anchaStrictRec.imagePath));
+    }
+
+    void testCliStrictSubprocessFailsWithoutFallback()
+    {
+        QTemporaryDir tmpDir;
+        QVERIFY(tmpDir.isValid());
+
+        const QString cliBin = QDir(QCoreApplication::applicationDirPath())
+                                   .filePath(QStringLiteral("zethropol-zepica-cli"));
+        QVERIFY2(QFileInfo::exists(cliBin), qPrintable(QStringLiteral("CLI binary not found: %1").arg(cliBin)));
+
+        QProcess proc;
+        proc.setProgram(cliBin);
+        proc.setArguments({
+            QStringLiteral("--strict"),
+            QStringLiteral("--json"),
+            QStringLiteral("--output-dir"), tmpDir.path(),
+            QStringLiteral("--prompt"), QStringLiteral("CLI strict subprocess test"),
+            QStringLiteral("--width"), QStringLiteral("512"),
+            QStringLiteral("--height"), QStringLiteral("512")
+        });
+        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+        env.insert(QStringLiteral("ZEPICA_BACKEND_URL"), QStringLiteral("http://127.0.0.1:1/generate"));
+        env.insert(QStringLiteral("ZEPICA_BACKEND_TIMEOUT_MS"), QStringLiteral("500"));
+        proc.setProcessEnvironment(env);
+
+        proc.start();
+        QVERIFY(proc.waitForFinished(5000));
+        QCOMPARE(proc.exitStatus(), QProcess::NormalExit);
+        QVERIFY2(proc.exitCode() != 0, "zethropol-zepica-cli --strict unexpectedly succeeded with unreachable backend");
+
+        // Confirm no QPainter fallback PNG was created
+        const QDir outDir(tmpDir.filePath(QStringLiteral("outputs")));
+        const QStringList pngs = outDir.exists() ? outDir.entryList({QStringLiteral("*.png")}, QDir::Files) : QStringList{};
+        QVERIFY2(pngs.isEmpty(), "Unexpected fallback PNG created in --strict mode");
     }
 };
 

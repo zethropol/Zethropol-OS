@@ -1,8 +1,10 @@
 #include "ZepicaEngine.h"
+#include "ZepicaModelManager.h"
 
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -29,6 +31,9 @@ int main(int argc, char *argv[])
     parser.addVersionOption();
 
     QCommandLineOption listProfilesOpt(QStringLiteral("list-profiles"), QStringLiteral("Tüm anime ve fotogerçekçi stil profillerini listele"));
+    QCommandLineOption listModelsOpt(QStringLiteral("list-models"), QStringLiteral("Kayıtlı model kataloğunu ve doğrulama durumlarını listele"));
+    QCommandLineOption strictOpt(QStringLiteral("strict"), QStringLiteral("Gerçek arka uç başarısız olduğunda yerel önizlemeye düşmeden hata döndür"));
+    QCommandLineOption configOpt(QStringLiteral("config"), QStringLiteral("Özel zepica.conf dosya yolu"), QStringLiteral("path"));
     QCommandLineOption historyOpt(QStringLiteral("history"), QStringLiteral("Üretim geçmişini listele"));
     QCommandLineOption jsonOpt(QStringLiteral("json"), QStringLiteral("Çıktıyı JSON biçiminde yazdır"));
     QCommandLineOption promptOpt(QStringLiteral("prompt"), QStringLiteral("Görsel istemi"), QStringLiteral("text"));
@@ -40,14 +45,16 @@ int main(int argc, char *argv[])
     QCommandLineOption stepsOpt(QStringLiteral("steps"), QStringLiteral("Örnekleme adımı (1..150)"), QStringLiteral("n"), QStringLiteral("28"));
     QCommandLineOption cfgOpt(QStringLiteral("cfg"), QStringLiteral("CFG ölçeği (1.0..20.0)"), QStringLiteral("val"), QStringLiteral("7.0"));
     QCommandLineOption seedOpt(QStringLiteral("seed"), QStringLiteral("Seed (-1 otomatik)"), QStringLiteral("n"), QStringLiteral("-1"));
+    QCommandLineOption modelIdOpt(QStringLiteral("model-id"), QStringLiteral("Model katalog kimliği"), QStringLiteral("id"), QStringLiteral("illustrious-xl-v2.0"));
     QCommandLineOption outputDirOpt(QStringLiteral("output-dir"), QStringLiteral("Veri/çıktı kök dizini"), QStringLiteral("dir"));
-    QCommandLineOption backendOpt(QStringLiteral("backend"), QStringLiteral("Arka uç: local-dev | ancha-remote"), QStringLiteral("kind"), QStringLiteral("local-dev"));
+    QCommandLineOption backendOpt(QStringLiteral("backend"), QStringLiteral("Arka uç: local-dev | sdcpp-vulkan | ancha-remote"), QStringLiteral("kind"), QStringLiteral("local-dev"));
     QCommandLineOption anchaOpt(QStringLiteral("ancha-endpoint"), QStringLiteral("ANCHA uzak orkestrasyon URL'si"), QStringLiteral("url"));
     QCommandLineOption anchaJobOpt(QStringLiteral("ancha-job"), QStringLiteral("ANCHA JSON iş paketi dosyasını doğrudan yürüt"), QStringLiteral("path"));
+    QCommandLineOption diagnosticOpt(QStringLiteral("diagnostic"), QStringLiteral("Tanılama seviyesi: normal | verbose | debug"), QStringLiteral("level"));
 
     parser.addOptions({
-        listProfilesOpt, historyOpt, jsonOpt, promptOpt, negOpt, modeOpt,
-        profileOpt, widthOpt, heightOpt, stepsOpt, cfgOpt, seedOpt,
+        listProfilesOpt, listModelsOpt, strictOpt, configOpt, historyOpt, jsonOpt, promptOpt, negOpt, modeOpt,
+        profileOpt, widthOpt, heightOpt, stepsOpt, cfgOpt, seedOpt, modelIdOpt, diagnosticOpt,
         outputDirOpt, backendOpt, anchaOpt, anchaJobOpt
     });
     parser.process(app);
@@ -80,7 +87,40 @@ int main(int argc, char *argv[])
         return 0;
     }
 
+    if (parser.isSet(listModelsOpt)) {
+        ZepicaModelManager mgr;
+        mgr.verifyAllModels();
+        if (parser.isSet(jsonOpt)) {
+            QJsonArray arr;
+            for (const ModelCatalogEntry &m : mgr.catalog()) {
+                arr.append(ZepicaModelManager::entryToJson(m));
+            }
+            out << QJsonDocument(arr).toJson(QJsonDocument::Indented);
+        } else {
+            for (const ModelCatalogEntry &m : mgr.catalog()) {
+                out << m.modelId << " [" << m.modelFamily << "] — " << m.displayName
+                    << " | lisans=" << m.licenseId << " (" << licenseVerificationToString(m.licenseVerificationStatus) << ")"
+                    << " | durum=" << installationStatusToString(m.installationStatus) << "\n";
+            }
+        }
+        return 0;
+    }
+
     ZepicaEngine engine(parser.value(outputDirOpt));
+    const QString configPath = parser.isSet(configOpt)
+        ? parser.value(configOpt) : defaultZepicaConfigPath();
+    if (QFileInfo::exists(configPath)) {
+        const ZepicaConfigLoadResult cfgRes = loadZepicaConfig(configPath);
+        if (!cfgRes.ok) {
+            err << "Hata: Geçersiz yapılandırma: " << cfgRes.errors.join(QStringLiteral("; ")) << "\n";
+            return 2;
+        }
+        engine.setConfig(cfgRes.config);
+    }
+    if (parser.value(backendOpt).compare(QStringLiteral("sdcpp-vulkan"), Qt::CaseInsensitive) == 0) {
+        engine.registerSdCppBackend(engine.config().modelDir, engine.config().sdCppExecutablePath, parser.isSet(strictOpt),
+                                    ZepicaModelManager::builtinCandidateCatalog());
+    }
 
     if (parser.isSet(anchaJobOpt)) {
         QFile f(parser.value(anchaJobOpt));
@@ -143,7 +183,7 @@ int main(int argc, char *argv[])
     bool backendOk = false;
     const BackendKind backend = backendKindFromString(parser.value(backendOpt), &backendOk);
     if (!backendOk) {
-        err << "Hata: Geçersiz arka uç (local-dev veya ancha-remote kullanın).\n";
+        err << "Hata: Geçersiz arka uç (local-dev, sdcpp-vulkan veya ancha-remote kullanın).\n";
         return 2;
     }
 
@@ -157,8 +197,11 @@ int main(int argc, char *argv[])
     req.steps = parser.value(stepsOpt).toInt();
     req.cfgScale = parser.value(cfgOpt).toDouble();
     req.seed = parser.value(seedOpt).toLongLong();
+    req.modelId = parser.value(modelIdOpt);
     req.backend = backend;
     req.anchaEndpoint = parser.value(anchaOpt);
+    req.strictMode = parser.isSet(strictOpt);
+    req.diagnosticLevel = parser.isSet(diagnosticOpt) ? parser.value(diagnosticOpt).toLower() : engine.config().diagnosticLevel;
 
     GenerationRecord rec;
     QString genErr;
@@ -174,8 +217,14 @@ int main(int argc, char *argv[])
         o.insert(QStringLiteral("profileId"), rec.profileId);
         o.insert(QStringLiteral("seed"), rec.seed);
         o.insert(QStringLiteral("status"), rec.status);
+        o.insert(QStringLiteral("backendMode"), rec.backendMode);
+        o.insert(QStringLiteral("outputKind"), rec.outputKind);
+        o.insert(QStringLiteral("isLocalPreview"), rec.isLocalPreview);
         o.insert(QStringLiteral("imagePath"), rec.imagePath);
         o.insert(QStringLiteral("metadataPath"), rec.metadataPath);
+        o.insert(QStringLiteral("diagnosticsPath"), rec.diagnosticsPath);
+        o.insert(QStringLiteral("diagnosticsPersisted"), rec.diagnosticsPersisted);
+        o.insert(QStringLiteral("diagnosticsError"), rec.diagnosticsError);
         o.insert(QStringLiteral("sha256"), rec.sha256);
         out << QJsonDocument(o).toJson(QJsonDocument::Indented);
     } else {

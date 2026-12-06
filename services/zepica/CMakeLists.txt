@@ -16,6 +16,26 @@ qt_policy(SET QTP0004 NEW)
 add_library(zethropol_zepica_core STATIC
     src/ZepicaTypes.h
     src/ZepicaTypes.cpp
+    src/ZepicaConfig.h
+    src/ZepicaConfig.cpp
+    src/ZepicaModelManager.h
+    src/ZepicaModelManager.cpp
+    src/IZepicaHardwareProbe.h
+    src/LinuxHardwareProbe.h
+    src/LinuxHardwareProbe.cpp
+    src/IZepicaBackend.h
+    src/ZepicaBackendRegistry.h
+    src/ZepicaBackendRegistry.cpp
+    src/HttpWorkerBackend.h
+    src/HttpWorkerBackend.cpp
+    src/SdCppBackend.h
+    src/SdCppBackend.cpp
+    src/ProcessExecutionOwner.h
+    src/ProcessExecutionOwner.cpp
+    src/ZepicaResourcePlanner.h
+    src/ZepicaResourcePlanner.cpp
+    src/ZepicaAsyncRunner.h
+    src/ZepicaAsyncRunner.cpp
     src/ZepicaStore.h
     src/ZepicaStore.cpp
     src/ZepicaEngine.h
@@ -54,10 +74,24 @@ target_link_libraries(zethropol-zepica PRIVATE
     zethropol_zepica_core
 )
 
+set_source_files_properties(qml/ZepicaTheme.qml PROPERTIES
+    QT_QML_SINGLETON_TYPE TRUE
+)
+
 qt_add_qml_module(zethropol-zepica
     URI Zethropol.Zepica
     VERSION 1.0
     QML_FILES
+        qml/ZepicaTheme.qml
+        qml/ZepicaSurfaceCard.qml
+        qml/ZepicaField.qml
+        qml/ZepicaTextArea.qml
+        qml/ZepicaSpinBox.qml
+        qml/ZepicaTaskProgressBar.qml
+        qml/StudioView.qml
+        qml/ModelHubView.qml
+        qml/LibraryView.qml
+        qml/EditView.qml
         qml/Main.qml
         qml/ZethropolButton.qml
 )
@@ -105,6 +139,91 @@ if(BUILD_TESTING)
         TIMEOUT 60
     )
 
+    qt_add_executable(zepica_planning_test
+        tests/ZepicaPlanningTest.cpp
+    )
+    target_compile_options(zepica_planning_test PRIVATE -Wall -Wextra)
+    target_link_libraries(zepica_planning_test PRIVATE
+        zethropol_zepica_core
+        Qt6::Test
+    )
+    add_test(NAME zepica_planning_test COMMAND zepica_planning_test)
+    set_tests_properties(zepica_planning_test PROPERTIES TIMEOUT 60)
+
+    qt_add_executable(zepica_async_runner_test
+        tests/ZepicaAsyncRunnerTest.cpp
+    )
+    target_compile_options(zepica_async_runner_test PRIVATE -Wall -Wextra)
+    target_link_libraries(zepica_async_runner_test PRIVATE
+        zethropol_zepica_core
+        Qt6::Test
+    )
+    add_test(NAME zepica_async_runner_test COMMAND zepica_async_runner_test)
+    set_tests_properties(zepica_async_runner_test PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 60
+    )
+
+    qt_add_executable(zepica_http_worker_backend_test
+        tests/HttpWorkerBackendTest.cpp
+    )
+    target_compile_options(zepica_http_worker_backend_test PRIVATE -Wall -Wextra)
+    target_link_libraries(zepica_http_worker_backend_test PRIVATE
+        zethropol_zepica_core
+        Qt6::Test
+    )
+    add_test(NAME zepica_http_worker_backend_test COMMAND zepica_http_worker_backend_test)
+    set_tests_properties(zepica_http_worker_backend_test PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 60
+    )
+
+    qt_add_executable(zepica_fake_sdcpp_bin
+        tests/FakeSdCppMain.cpp
+    )
+    target_compile_options(zepica_fake_sdcpp_bin PRIVATE -Wall -Wextra)
+    target_link_libraries(zepica_fake_sdcpp_bin PRIVATE
+        Qt6::Core
+        Qt6::Gui
+    )
+
+    qt_add_executable(zepica_sdcpp_backend_test
+        tests/SdCppBackendTest.cpp
+    )
+    add_dependencies(zepica_sdcpp_backend_test zepica_fake_sdcpp_bin)
+    target_compile_options(zepica_sdcpp_backend_test PRIVATE -Wall -Wextra)
+    target_compile_definitions(zepica_sdcpp_backend_test PRIVATE
+        FAKE_SDCPP_BIN_PATH="$<TARGET_FILE:zepica_fake_sdcpp_bin>"
+    )
+    target_link_libraries(zepica_sdcpp_backend_test PRIVATE
+        zethropol_zepica_core
+        Qt6::Test
+    )
+    add_test(NAME zepica_sdcpp_backend_test COMMAND zepica_sdcpp_backend_test)
+    set_tests_properties(zepica_sdcpp_backend_test PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 60
+    )
+
+    qt_add_executable(zepica_e2e_acceptance_test
+        tests/ZepicaE2eAcceptanceTest.cpp
+    )
+    add_dependencies(zepica_e2e_acceptance_test zepica_fake_sdcpp_bin zethropol-zepica-cli)
+    target_compile_options(zepica_e2e_acceptance_test PRIVATE -Wall -Wextra)
+    target_compile_definitions(zepica_e2e_acceptance_test PRIVATE
+        FAKE_SDCPP_BIN_PATH="$<TARGET_FILE:zepica_fake_sdcpp_bin>"
+        ZEPICA_CLI_BIN_PATH="$<TARGET_FILE:zethropol-zepica-cli>"
+    )
+    target_link_libraries(zepica_e2e_acceptance_test PRIVATE
+        zethropol_zepica_core
+        Qt6::Test
+    )
+    add_test(NAME zepica_e2e_acceptance_test COMMAND zepica_e2e_acceptance_test)
+    set_tests_properties(zepica_e2e_acceptance_test PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 60
+    )
+
     qt_add_executable(zepica_qml_smoke_test
         tests/ZepicaQmlSmokeTest.cpp
     )
@@ -113,9 +232,21 @@ if(BUILD_TESTING)
         zethropol_zepica_core
         Qt6::Test
     )
-    qt_add_resources(zepica_qml_smoke_test "zepica_smoke_qml"
-        PREFIX "/qt/qml/Zethropol/Zepica"
-        FILES
+    qt_add_qml_module(zepica_qml_smoke_test
+        URI Zethropol.Zepica
+        VERSION 1.0
+        OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/smoke_qml/Zethropol/Zepica"
+        QML_FILES
+            qml/ZepicaTheme.qml
+            qml/ZepicaSurfaceCard.qml
+            qml/ZepicaField.qml
+            qml/ZepicaTextArea.qml
+            qml/ZepicaSpinBox.qml
+            qml/ZepicaTaskProgressBar.qml
+            qml/StudioView.qml
+            qml/ModelHubView.qml
+            qml/LibraryView.qml
+            qml/EditView.qml
             qml/Main.qml
             qml/ZethropolButton.qml
     )

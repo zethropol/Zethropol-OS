@@ -1,13 +1,24 @@
 #pragma once
 
 #include "ZepicaEngine.h"
+#include "ZepicaModelManager.h"
 
 #include <QAbstractListModel>
+#include <QPointer>
 #include <QString>
+#include <QThread>
 #include <QVariantList>
 #include <QVector>
 
+#include <atomic>
+#include <functional>
+#include <deque>
+#include <map>
+#include <memory>
+
 namespace zethropol::zepica {
+
+struct SdCppProbeSnapshot;
 
 class ZepicaModel : public QAbstractListModel {
     Q_OBJECT
@@ -20,6 +31,13 @@ class ZepicaModel : public QAbstractListModel {
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
     Q_PROPERTY(QString lastGeneratedImagePath READ lastGeneratedImagePath NOTIFY lastGeneratedChanged)
     Q_PROPERTY(QString lastGeneratedSummary READ lastGeneratedSummary NOTIFY lastGeneratedChanged)
+    Q_PROPERTY(bool busy READ busy NOTIFY asyncTaskChanged)
+    Q_PROPERTY(QString activeTaskId READ activeTaskId NOTIFY asyncTaskChanged)
+    Q_PROPERTY(QString activeTaskState READ activeTaskState NOTIFY asyncTaskChanged)
+    Q_PROPERTY(int activeTaskProgress READ activeTaskProgress NOTIFY asyncTaskChanged)
+    Q_PROPERTY(QString selectedModelId READ selectedModelId WRITE setSelectedModelId NOTIFY selectedModelIdChanged)
+    Q_PROPERTY(bool modelCatalogVerifying READ modelCatalogVerifying NOTIFY modelCatalogVerifyingChanged)
+    Q_PROPERTY(QString activeBackend READ activeBackend NOTIFY activeBackendChanged)
 
 public:
     enum Roles {
@@ -39,10 +57,23 @@ public:
         BackendRole,
         ImagePathRole,
         MetadataPathRole,
-        StatusRole
+        StatusRole,
+        BackendModeRole,
+        OutputKindRole,
+        EvidenceSourceRole,
+        ModelIdRole,
+        ModelVersionRole,
+        Sha256Role,
+        IsLocalPreviewRole,
+        ImageExistsRole
     };
 
     explicit ZepicaModel(const QString &baseDataDir = QString(), QObject *parent = nullptr);
+    ~ZepicaModel() override;
+
+    void applyConfig(const ZepicaConfig &config);
+    bool modelCatalogVerifying() const;
+    QString activeBackend() const;
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
@@ -63,6 +94,33 @@ public:
     QString lastGeneratedImagePath() const;
     QString lastGeneratedSummary() const;
 
+    bool busy() const;
+    QString activeTaskId() const;
+    QString activeTaskState() const;
+    int activeTaskProgress() const;
+
+    QString selectedModelId() const;
+    void setSelectedModelId(const QString &modelId);
+
+    ZepicaEngine &engine();
+    ZepicaModelManager &modelManager();
+
+    struct DeleteFileOps {
+        std::function<bool(const QString &)> existsFn;
+        std::function<bool(const QString &, const QString &)> renameFn;
+        std::function<bool(const QString &)> removeFn;
+    };
+    void setDeleteFileOpsForTesting(DeleteFileOps ops);
+
+    Q_INVOKABLE QVariantList modelCatalogEntries() const;
+    Q_INVOKABLE void refreshModelCatalog();
+    Q_INVOKABLE QVariantList libraryRecords(const QString &searchText = QString(),
+                                            const QString &modeFilter = QStringLiteral("all"),
+                                            const QString &modelFilter = QStringLiteral("all"),
+                                            const QString &backendFilter = QStringLiteral("all"),
+                                            const QString &evidenceFilter = QStringLiteral("all"),
+                                            const QString &dateFilter = QString()) const;
+    Q_INVOKABLE QVariantMap verifyRecordIntegrity(const QString &recordId) const;
     Q_INVOKABLE QVariantList profilesForMode(const QString &mode) const;
     Q_INVOKABLE bool generateImage(const QString &prompt,
                                    const QString &negativePrompt,
@@ -75,7 +133,24 @@ public:
                                    qint64 seed,
                                    const QString &backend = QStringLiteral("local-dev"),
                                    const QString &anchaEndpoint = QString());
+    Q_INVOKABLE QString submitAsyncGeneration(const QString &prompt,
+                                              const QString &negativePrompt,
+                                              const QString &mode,
+                                              const QString &profileId,
+                                              int width,
+                                              int height,
+                                              int steps,
+                                              double cfgScale,
+                                              qint64 seed,
+                                              const QString &modelId = QString(),
+                                              const QString &preferredBackendId = QStringLiteral("auto"),
+                                              bool allowCpuFallback = false,
+                                              int timeoutMs = 0);
+    Q_INVOKABLE bool cancelActiveTask();
     Q_INVOKABLE bool deleteRecord(const QString &id);
+    Q_INVOKABLE QString diagnosticFilePath(const QString &taskId) const;
+    Q_INVOKABLE QString diagnosticLog(const QString &taskId) const;
+    Q_INVOKABLE bool deleteDiagnostic(const QString &taskId);
     Q_INVOKABLE bool reload();
 
 signals:
@@ -85,12 +160,34 @@ signals:
     void countsChanged();
     void lastErrorChanged();
     void lastGeneratedChanged();
+    void asyncTaskChanged();
+    void selectedModelIdChanged();
+    void modelCatalogChanged();
+    void modelCatalogVerifyingChanged();
+    void activeBackendChanged();
 
 private:
+    struct PendingAsyncTask {
+        GenerationRequest request;
+        GenerationExecutionPlan plan;
+    };
+
+    struct PendingProbeRequest {
+        GenerationRequest request;
+        ModelCatalogEntry model;
+        QString preferredBackendId;
+        bool allowCpuFallback = false;
+        int timeoutMs = 0;
+    };
+
+    void connectAsyncRunnerSignals();
+    QString submitPreparedAsync(const PendingProbeRequest &pending);
+    void drainSdCppProbeQueue(const SdCppProbeSnapshot &snapshot);
     void rebuildVisibleIndices();
     void setLastError(const QString &err);
 
     ZepicaEngine m_engine;
+    ZepicaModelManager m_modelManager;
     QVector<GenerationRecord> m_records;
     QVector<int> m_visibleIndices;
     QString m_activeMode = QStringLiteral("anime");
@@ -98,6 +195,20 @@ private:
     QString m_lastError;
     QString m_lastGeneratedImagePath;
     QString m_lastGeneratedSummary;
+
+    bool m_busy = false;
+    QString m_activeTaskId;
+    bool m_modelCatalogVerifying = false;
+    quint64 m_verifyGeneration = 0;
+    QPointer<QThread> m_verifyThread;
+    std::shared_ptr<std::atomic_bool> m_aliveFlag = std::make_shared<std::atomic_bool>(true);
+    QString m_activeTaskState;
+    int m_activeTaskProgress = 0;
+    QString m_selectedModelId = QStringLiteral("illustrious-xl-v2.0");
+    std::map<QString, PendingAsyncTask> m_pendingAsync;
+    std::deque<PendingProbeRequest> m_pendingProbeRequests;
+    bool m_sdCppProbeWaitActive = false;
+    DeleteFileOps m_deleteFileOps;
 };
 
 } // namespace zethropol::zepica

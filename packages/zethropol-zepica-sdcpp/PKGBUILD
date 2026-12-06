@@ -1,0 +1,68 @@
+pkgname=zethropol-zepica-sdcpp
+pkgver=0.1.0.r825c96f0
+pkgrel=1
+pkgdesc="Zethropol OS ZEPICA local inference runtime (stable-diffusion.cpp with Vulkan/CPU support)"
+url="https://github.com/leejet/stable-diffusion.cpp"
+arch=("x86_64")
+license=("MIT")
+depends=(
+    "glibc"
+    "gcc-libs"
+    "vulkan-icd-loader"
+)
+makedepends=(
+    "cmake"
+    "ninja"
+    "vulkan-headers"
+    "shaderc"
+    "glslang"
+)
+provides=("sd-cli")
+source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
+sha256sums=("38215140dd6016531d4992b3ec731f71f83acae1e9555313e988e905df337863")
+
+build() {
+    export GIT_CEILING_DIRECTORIES="$srcdir"
+    export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"
+    export CFLAGS="${CFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"
+    cmake -S "$srcdir/${pkgname}-${pkgver}" \
+          -B "$srcdir/build" \
+          -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_INSTALL_PREFIX=/usr \
+          -DCMAKE_SKIP_RPATH=ON \
+          -DGIT_EXE=NOTFOUND \
+          -DSDCPP_BUILD_VERSION="${pkgver}" \
+          -DSDCPP_BUILD_COMMIT="825c96f0" \
+          -DSD_VULKAN=ON \
+          -DSD_BUILD_EXAMPLES=ON \
+          -DSD_BUILD_SHARED_LIBS=OFF \
+          -DSD_BUILD_SHARED_GGML_LIB=OFF \
+          -DSD_OPENSSL=OFF \
+          -DGGML_NATIVE=OFF
+    cmake --build "$srcdir/build" --target sd-cli --parallel
+}
+
+check() {
+    local bin="$srcdir/build/bin/sd-cli"
+    test -x "$bin"
+    local ver_out
+    ver_out="$("$bin" --version)"
+    printf '%s\n' "$ver_out"
+    printf '%s\n' "$ver_out" | grep -q "825c96f0"
+    if printf '%s\n' "$ver_out" | grep -q "23ed45c"; then
+        echo "ERROR: Unexpected Zethropol-OS commit 23ed45c found in sd-cli --version" >&2
+        return 1
+    fi
+    "$bin" --help >/dev/null
+    "$bin" --list-devices
+}
+
+package() {
+    install -Dm755 "$srcdir/build/bin/sd-cli" \
+        "$pkgdir/usr/lib/zethropol-zepica/sd-cli"
+    install -dm755 "$pkgdir/usr/bin"
+    ln -s /usr/lib/zethropol-zepica/sd-cli "$pkgdir/usr/bin/sd-cli"
+    install -Dm644 "$srcdir/${pkgname}-${pkgver}/LICENSE" \
+        "$pkgdir/usr/share/licenses/${pkgname}/LICENSE"
+}

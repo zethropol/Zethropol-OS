@@ -14,3 +14,12 @@ active_backend=local-dev
 backend_url=
 ancha_endpoint=http://127.0.0.1:8420/v1/zepica/jobs
 timeout_ms=10000
+# stable-diffusion.cpp executable; leave empty to use ZEPICA_SDCPP_BIN, PATH,
+# /usr/lib/zethropol-zepica/sd-cli, /usr/bin, /usr/local/bin or ~/.local/bin discovery.
+sdcpp_executable=
+# Separate upper bound for real local inference (1 second .. 24 hours).
+inference_timeout_ms=1800000
+diagnostic_level=normal
+diagnostics_max_file_bytes=4194304
+diagnostics_max_total_bytes=268435456
+quarantine_timeout_ms=30000

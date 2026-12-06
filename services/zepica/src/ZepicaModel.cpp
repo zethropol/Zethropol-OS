@@ -1,6 +1,10 @@
 #include "ZepicaModel.h"
+#include "LinuxHardwareProbe.h"
+#include "SdCppBackend.h"
 
+#include <QCryptographicHash>
 #include <QFile>
+#include <QImage>
 #include <QVariantMap>
 
 namespace zethropol::zepica {
@@ -9,7 +13,89 @@ ZepicaModel::ZepicaModel(const QString &baseDataDir, QObject *parent)
     : QAbstractListModel(parent)
     , m_engine(baseDataDir)
 {
+    connectAsyncRunnerSignals();
+    m_modelManager.setModelsDir(m_engine.config().modelDir);
     reload();
+}
+
+ZepicaModel::~ZepicaModel()
+{
+    m_aliveFlag->store(false);
+    if (m_verifyThread && m_verifyThread->isRunning()) {
+        ZepicaWorkerReaper::instance().adopt(m_verifyThread);
+    }
+}
+
+void ZepicaModel::applyConfig(const ZepicaConfig &config)
+{
+    m_engine.setConfig(config);
+    m_modelManager.setModelsDir(m_engine.config().modelDir);
+    emit activeBackendChanged();
+    refreshModelCatalog();
+}
+
+bool ZepicaModel::modelCatalogVerifying() const
+{
+    return m_modelCatalogVerifying;
+}
+
+QString ZepicaModel::activeBackend() const
+{
+    return m_engine.config().defaultBackend;
+}
+
+void ZepicaModel::refreshModelCatalog()
+{
+    const QString modelsDir = m_modelManager.modelsDir();
+    const QVector<ModelCatalogEntry> currentCatalog = m_modelManager.catalog();
+    const quint64 gen = ++m_verifyGeneration;
+
+    if (!m_modelCatalogVerifying) {
+        m_modelCatalogVerifying = true;
+        emit modelCatalogVerifyingChanged();
+    }
+
+    auto alive = m_aliveFlag;
+    QThread *worker = QThread::create([this, alive, modelsDir, currentCatalog, gen]() {
+        ZepicaModelManager localMgr(modelsDir);
+        localMgr.setCatalog(currentCatalog);
+        localMgr.verifyAllModels();
+        const QVector<ModelCatalogEntry> verifiedCatalog = localMgr.catalog();
+        if (!alive->load()) {
+            return;
+        }
+        QMetaObject::invokeMethod(this, [this, alive, verifiedCatalog, modelsDir, gen]() {
+            if (!alive->load() || gen != m_verifyGeneration) {
+                return;
+            }
+            if (m_modelManager.modelsDir() == modelsDir) {
+                for (const ModelCatalogEntry &verified : verifiedCatalog) {
+                    if (m_modelManager.findModel(verified.modelId)) {
+                        m_modelManager.registerModel(verified);
+                    }
+                }
+            }
+            m_modelCatalogVerifying = false;
+            emit modelCatalogVerifyingChanged();
+            emit modelCatalogChanged();
+        }, Qt::QueuedConnection);
+    });
+    m_verifyThread = worker;
+    connect(worker, &QThread::finished, worker, &QObject::deleteLater);
+    worker->start();
+
+    // Also refresh SdCppBackend probe asynchronously if registered so Model Hub reflects real devices.
+    if (const auto backend = m_engine.backendRegistry().findBackend(QStringLiteral("sdcpp"))) {
+        if (const auto sdBackend = std::dynamic_pointer_cast<SdCppBackend>(backend)) {
+            if (sdBackend->probe().state == CapabilityState::Unknown) {
+                sdBackend->refreshProbeAsync(
+                    [this, alive](const SdCppProbeSnapshot &) {
+                        if (!alive->load()) return;
+                        emit modelCatalogChanged();
+                    }, this);
+            }
+        }
+    }
 }
 
 int ZepicaModel::rowCount(const QModelIndex &parent) const
@@ -46,6 +132,14 @@ QVariant ZepicaModel::data(const QModelIndex &index, int role) const
     case ImagePathRole: return r.imagePath;
     case MetadataPathRole: return r.metadataPath;
     case StatusRole: return r.status;
+    case BackendModeRole: return r.backendMode;
+    case OutputKindRole: return r.outputKind;
+    case EvidenceSourceRole: return r.evidenceSource;
+    case ModelIdRole: return r.modelId;
+    case ModelVersionRole: return r.modelVersion;
+    case Sha256Role: return r.sha256;
+    case IsLocalPreviewRole: return r.isLocalPreview;
+    case ImageExistsRole: return !r.imagePath.isEmpty() && QFile::exists(r.imagePath);
     default: return {};
     }
 }
@@ -69,7 +163,15 @@ QHash<int, QByteArray> ZepicaModel::roleNames() const
         {BackendRole, "backend"},
         {ImagePathRole, "imagePath"},
         {MetadataPathRole, "metadataPath"},
-        {StatusRole, "status"}
+        {StatusRole, "status"},
+        {BackendModeRole, "backendMode"},
+        {OutputKindRole, "outputKind"},
+        {EvidenceSourceRole, "evidenceSource"},
+        {ModelIdRole, "modelId"},
+        {ModelVersionRole, "modelVersion"},
+        {Sha256Role, "sha256"},
+        {IsLocalPreviewRole, "isLocalPreview"},
+        {ImageExistsRole, "imageExists"}
     };
 }
 
@@ -213,6 +315,11 @@ bool ZepicaModel::generateImage(const QString &prompt,
     return true;
 }
 
+void ZepicaModel::setDeleteFileOpsForTesting(DeleteFileOps ops)
+{
+    m_deleteFileOps = std::move(ops);
+}
+
 bool ZepicaModel::deleteRecord(const QString &id)
 {
     int idx = -1;
@@ -222,24 +329,123 @@ bool ZepicaModel::deleteRecord(const QString &id)
             break;
         }
     }
-    if (idx < 0) return false;
+    if (idx < 0) {
+        setLastError(QStringLiteral("Silinecek kayıt bulunamadı: %1").arg(id));
+        return false;
+    }
+
+    auto fileExists = [&](const QString &p) -> bool {
+        return m_deleteFileOps.existsFn ? m_deleteFileOps.existsFn(p) : QFile::exists(p);
+    };
+    auto fileRename = [&](const QString &from, const QString &to) -> bool {
+        return m_deleteFileOps.renameFn ? m_deleteFileOps.renameFn(from, to) : QFile::rename(from, to);
+    };
+    auto fileRemove = [&](const QString &p) -> bool {
+        return m_deleteFileOps.removeFn ? m_deleteFileOps.removeFn(p) : QFile::remove(p);
+    };
 
     const GenerationRecord removed = m_records.at(idx);
+
+    auto isSharedPath = [&](const QString &path) -> bool {
+        if (path.isEmpty()) return false;
+        for (int i = 0; i < m_records.size(); ++i) {
+            if (i == idx) continue;
+            if (m_records.at(i).imagePath == path || m_records.at(i).metadataPath == path) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    const bool canDeleteImg = !removed.imagePath.isEmpty() && !isSharedPath(removed.imagePath) && fileExists(removed.imagePath);
+    const bool canDeleteMeta = !removed.metadataPath.isEmpty() && !isSharedPath(removed.metadataPath) && fileExists(removed.metadataPath);
+
+    const QString quarantinedImg = canDeleteImg ? (removed.imagePath + QStringLiteral(".deleting")) : QString();
+    const QString quarantinedMeta = canDeleteMeta ? (removed.metadataPath + QStringLiteral(".deleting")) : QString();
+
+    // Step 1: Quarantine-rename files before touching history.json so we can roll back cleanly
+    if (canDeleteImg) {
+        if (fileExists(quarantinedImg)) fileRemove(quarantinedImg);
+        if (!fileRename(removed.imagePath, quarantinedImg)) {
+            setLastError(QStringLiteral("Görsel dosyası silme için karantinaya alınamadı: %1").arg(removed.imagePath));
+            return false;
+        }
+    }
+    if (canDeleteMeta) {
+        if (fileExists(quarantinedMeta)) fileRemove(quarantinedMeta);
+        if (!fileRename(removed.metadataPath, quarantinedMeta)) {
+            QString msg = QStringLiteral("Metadata dosyası silme için karantinaya alınamadı: %1").arg(removed.metadataPath);
+            if (canDeleteImg && !fileRename(quarantinedImg, removed.imagePath)) {
+                msg += QStringLiteral(" | Rollback başarısız: %1 geri alınamadı.").arg(quarantinedImg);
+            }
+            setLastError(msg);
+            return false;
+        }
+    }
+
+    // Step 2: Atomically persist updated history.json; rollback quarantined files on failure
     m_records.removeAt(idx);
     QString err;
     if (!m_engine.store().saveHistory(m_records, &err)) {
         m_records.insert(idx, removed);
-        setLastError(err);
+        QString msg = err.isEmpty()
+            ? QStringLiteral("history.json güncellenemedi; silme geri alındı.")
+            : err;
+        QStringList rollbackFailures;
+        if (canDeleteMeta && !fileRename(quarantinedMeta, removed.metadataPath)) {
+            rollbackFailures.push_back(quarantinedMeta);
+        }
+        if (canDeleteImg && !fileRename(quarantinedImg, removed.imagePath)) {
+            rollbackFailures.push_back(quarantinedImg);
+        }
+        if (!rollbackFailures.isEmpty()) {
+            msg += QStringLiteral(" | Rollback başarısız (karantinada kaldı): %1")
+                       .arg(rollbackFailures.join(QStringLiteral(", ")));
+        }
+        setLastError(msg);
         return false;
     }
 
-    if (!removed.imagePath.isEmpty()) QFile::remove(removed.imagePath);
-    if (!removed.metadataPath.isEmpty()) QFile::remove(removed.metadataPath);
+    // Step 3: Final removal of quarantined files (partial completion if cleanup fails)
+    QStringList remainingQuarantined;
+    if (canDeleteImg && fileExists(quarantinedImg) && !fileRemove(quarantinedImg)) {
+        remainingQuarantined.push_back(quarantinedImg);
+    }
+    if (canDeleteMeta && fileExists(quarantinedMeta) && !fileRemove(quarantinedMeta)) {
+        remainingQuarantined.push_back(quarantinedMeta);
+    }
 
-    setLastError(QString());
     rebuildVisibleIndices();
     emit countsChanged();
+
+    if (!remainingQuarantined.isEmpty()) {
+        setLastError(QStringLiteral("Kısmi tamamlanma: Kayıt geçmişten kaldırıldı ancak karantina temizliği başarısız (kalan dosyalar): %1")
+                         .arg(remainingQuarantined.join(QStringLiteral(", "))));
+        return true;
+    }
+
+    setLastError(QString());
     return true;
+}
+
+QString ZepicaModel::diagnosticFilePath(const QString &taskId) const
+{
+    return m_engine.store().diagnosticPath(taskId);
+}
+
+QString ZepicaModel::diagnosticLog(const QString &taskId) const
+{
+    QFile file(m_engine.store().diagnosticPath(taskId));
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    return QString::fromUtf8(file.readAll());
+}
+
+bool ZepicaModel::deleteDiagnostic(const QString &taskId)
+{
+    QString error;
+    const bool ok = m_engine.store().deleteDiagnostic(taskId, &error);
+    if (!ok) setLastError(error);
+    return ok;
 }
 
 bool ZepicaModel::reload()
@@ -275,6 +481,551 @@ void ZepicaModel::setLastError(const QString &err)
     if (m_lastError == err) return;
     m_lastError = err;
     emit lastErrorChanged();
+}
+
+bool ZepicaModel::busy() const
+{
+    return m_busy;
+}
+
+QString ZepicaModel::activeTaskId() const
+{
+    return m_activeTaskId;
+}
+
+QString ZepicaModel::activeTaskState() const
+{
+    return m_activeTaskState;
+}
+
+int ZepicaModel::activeTaskProgress() const
+{
+    return m_activeTaskProgress;
+}
+
+QString ZepicaModel::selectedModelId() const
+{
+    return m_selectedModelId;
+}
+
+void ZepicaModel::setSelectedModelId(const QString &modelId)
+{
+    const QString trimmed = modelId.trimmed();
+    if (trimmed.isEmpty() || trimmed == m_selectedModelId) {
+        return;
+    }
+    if (!m_modelManager.findModel(trimmed)) {
+        return;
+    }
+    m_selectedModelId = trimmed;
+    emit selectedModelIdChanged();
+}
+
+QVariantList ZepicaModel::modelCatalogEntries() const
+{
+    QVariantList out;
+    const auto backends = m_engine.backendRegistry().allBackends();
+    LinuxHardwareProbe hwProbe;
+    const HardwareProfile hw = hwProbe.detect();
+
+    for (const ModelCatalogEntry &e : m_modelManager.catalog()) {
+        const bool filesInstalled = (e.installationStatus != ModelInstallationStatus::NotInstalled
+                                     && e.installationStatus != ModelInstallationStatus::Incomplete);
+        const bool integrityVerified = (e.installationStatus == ModelInstallationStatus::Ready
+                                        || e.installationStatus == ModelInstallationStatus::LicenseUnverified);
+        const bool licenseVerified = (e.licenseVerificationStatus == LicenseVerificationStatus::Verified
+                                      && !e.licenseFile.trimmed().isEmpty());
+
+        QString backendStatus = QStringLiteral("unknown");
+        QString resourceStatus = QStringLiteral("unknown");
+        QString executionPath = QStringLiteral("unknown");
+        int bestPathRank = 0; // 3 = gpu_only, 2 = hybrid_cpu_offload, 1 = cpu_only
+        if (!backends.isEmpty()) {
+            bool anyBackendCompatible = false;
+            bool anyBackendIncompatible = false;
+            bool anyResourceFit = false;
+            bool anyResourceInsufficient = false;
+            GenerationRequest probeReq;
+            probeReq.prompt = QStringLiteral("probe");
+            probeReq.modelId = e.modelId;
+
+            for (const auto &b : backends) {
+                if (!b) continue;
+                if (!e.backendRequirements.isEmpty()
+                    && !e.backendRequirements.contains(b->backendId(), Qt::CaseInsensitive)) {
+                    anyBackendIncompatible = true;
+                    continue;
+                }
+                const auto pr = b->probe();
+                if (pr.state == CapabilityState::Unknown) {
+                    continue;
+                }
+                if (pr.state != CapabilityState::Available) {
+                    anyBackendIncompatible = true;
+                    continue;
+                }
+                const auto caps = b->capabilities();
+                bool thisBackendMatchedDevice = false;
+                for (const auto &dev : b->discoverDevices()) {
+                    if (dev.capabilityState != CapabilityState::Available) continue;
+                    QString compatErr;
+                    if (!b->validateModelCompatibility(e, probeReq, dev, &compatErr)) {
+                        anyBackendIncompatible = true;
+                        continue;
+                    }
+                    thisBackendMatchedDevice = true;
+                    anyBackendCompatible = true;
+                    const auto est = b->estimatedResourceUsage(e, probeReq, dev);
+                    const auto eval = ZepicaResourcePlanner::evaluateResourceFit(
+                        hw, dev, est, caps.supportsOffload, 0);
+                    if (eval.outcome == ResourceCheckOutcome::Compatible) {
+                        anyResourceFit = true;
+                        if (eval.offloadPolicy == OffloadPolicy::GpuOnly && bestPathRank < 3) {
+                            bestPathRank = 3;
+                            executionPath = QStringLiteral("gpu_only");
+                        } else if (eval.offloadPolicy == OffloadPolicy::HybridCpuOffload && bestPathRank < 2) {
+                            bestPathRank = 2;
+                            executionPath = QStringLiteral("hybrid_cpu_offload");
+                        } else if (eval.offloadPolicy == OffloadPolicy::CpuOnly && bestPathRank < 1) {
+                            bestPathRank = 1;
+                            executionPath = QStringLiteral("cpu_only");
+                        }
+                    } else if (eval.outcome == ResourceCheckOutcome::InsufficientResources) {
+                        anyResourceInsufficient = true;
+                    }
+                }
+                if (!thisBackendMatchedDevice) {
+                    anyBackendIncompatible = true;
+                }
+            }
+            if (anyBackendCompatible) {
+                backendStatus = QStringLiteral("compatible");
+            } else if (anyBackendIncompatible) {
+                backendStatus = QStringLiteral("incompatible");
+            }
+            if (anyResourceFit) {
+                resourceStatus = QStringLiteral("sufficient");
+            } else if (anyResourceInsufficient) {
+                resourceStatus = QStringLiteral("insufficient");
+            }
+        }
+
+        const bool isReady = (e.installationStatus == ModelInstallationStatus::Ready)
+                             && licenseVerified
+                             && (backendStatus == QStringLiteral("compatible"))
+                             && (resourceStatus == QStringLiteral("sufficient"));
+
+        QVariantMap row;
+        row.insert(QStringLiteral("modelId"), e.modelId);
+        row.insert(QStringLiteral("displayName"), e.displayName);
+        row.insert(QStringLiteral("modelFamily"), e.modelFamily);
+        row.insert(QStringLiteral("modelVersion"), e.modelVersion);
+        row.insert(QStringLiteral("source"), e.source);
+        row.insert(QStringLiteral("licenseId"), e.licenseId);
+        row.insert(QStringLiteral("licenseUrl"), e.licenseUrl);
+        row.insert(QStringLiteral("installationStatus"), installationStatusToString(e.installationStatus));
+        row.insert(QStringLiteral("filesInstalled"), filesInstalled);
+        row.insert(QStringLiteral("integrityVerified"), integrityVerified);
+        row.insert(QStringLiteral("licenseVerificationStatus"), licenseVerificationToString(e.licenseVerificationStatus));
+        row.insert(QStringLiteral("licenseVerified"), licenseVerified);
+        row.insert(QStringLiteral("commercialUseStatus"),
+                   commercialUseToString(ZepicaModelManager::effectiveCommercialUseStatus(e)));
+        row.insert(QStringLiteral("declaredCommercialUseStatus"),
+                   commercialUseToString(e.commercialUseStatus));
+        row.insert(QStringLiteral("expectedSizeBytes"), e.expectedSizeBytes);
+        row.insert(QStringLiteral("backendStatus"), backendStatus);
+        row.insert(QStringLiteral("resourceStatus"), resourceStatus);
+        row.insert(QStringLiteral("executionPath"), executionPath);
+        row.insert(QStringLiteral("ready"), isReady);
+        row.insert(QStringLiteral("minimumRamMb"), e.minimumRamMb);
+        row.insert(QStringLiteral("minimumVramMb"), e.minimumVramMb);
+        out.push_back(row);
+    }
+    return out;
+}
+
+QVariantList ZepicaModel::libraryRecords(const QString &searchText,
+                                         const QString &modeFilter,
+                                         const QString &modelFilter,
+                                         const QString &backendFilter,
+                                         const QString &evidenceFilter,
+                                         const QString &dateFilter) const
+{
+    QVariantList out;
+    const QString q = searchText.trimmed();
+    const QString mFilt = modeFilter.trimmed().toLower();
+    const QString modFilt = modelFilter.trimmed().toLower();
+    const QString bFilt = backendFilter.trimmed().toLower();
+    const QString eFilt = evidenceFilter.trimmed().toLower();
+    const QString dFilt = dateFilter.trimmed();
+
+    for (const GenerationRecord &r : m_records) {
+        // Only completed records belong in the image library (never failed/cancelled/temporary)
+        if (r.status != QStringLiteral("completed")) {
+            continue;
+        }
+        const QString modeStr = styleModeToString(r.mode);
+        if (!mFilt.isEmpty() && mFilt != QStringLiteral("all") && modeStr.compare(mFilt, Qt::CaseInsensitive) != 0) {
+            continue;
+        }
+        if (!modFilt.isEmpty() && modFilt != QStringLiteral("all")
+            && r.modelId.trimmed().compare(modFilt, Qt::CaseInsensitive) != 0) {
+            continue;
+        }
+        if (!bFilt.isEmpty() && bFilt != QStringLiteral("all")
+            && r.backendMode.trimmed().compare(bFilt, Qt::CaseInsensitive) != 0) {
+            continue;
+        }
+        const QString effEvidence = r.evidenceSource.trimmed().isEmpty()
+            ? (r.outputKind == QStringLiteral("local-preview") ? QStringLiteral("local-preview") : QStringLiteral("unknown"))
+            : r.evidenceSource.trimmed();
+        if (!eFilt.isEmpty() && eFilt != QStringLiteral("all")
+            && effEvidence.compare(eFilt, Qt::CaseInsensitive) != 0) {
+            continue;
+        }
+        if (!dFilt.isEmpty() && !r.createdAt.startsWith(dFilt)) {
+            continue;
+        }
+        if (!q.isEmpty() && !r.prompt.contains(q, Qt::CaseInsensitive)
+            && !r.negativePrompt.contains(q, Qt::CaseInsensitive)
+            && !r.modelId.contains(q, Qt::CaseInsensitive)) {
+            continue;
+        }
+
+        QVariantMap row;
+        row.insert(QStringLiteral("recordId"), r.id);
+        row.insert(QStringLiteral("createdAt"), r.createdAt);
+        row.insert(QStringLiteral("prompt"), r.prompt);
+        row.insert(QStringLiteral("negativePrompt"), r.negativePrompt);
+        row.insert(QStringLiteral("mode"), modeStr);
+        row.insert(QStringLiteral("modeLabel"), styleModeLabelTr(r.mode));
+        row.insert(QStringLiteral("profileId"), r.profileId);
+        row.insert(QStringLiteral("profileName"), r.profileName);
+        row.insert(QStringLiteral("imgWidth"), r.width);
+        row.insert(QStringLiteral("imgHeight"), r.height);
+        row.insert(QStringLiteral("steps"), r.steps);
+        row.insert(QStringLiteral("cfgScale"), r.cfgScale);
+        row.insert(QStringLiteral("seed"), r.seed);
+        row.insert(QStringLiteral("backendMode"), r.backendMode.isEmpty() ? QStringLiteral("unknown") : r.backendMode);
+        row.insert(QStringLiteral("outputKind"), r.outputKind.isEmpty() ? QStringLiteral("unknown") : r.outputKind);
+        row.insert(QStringLiteral("evidenceSource"), r.evidenceSource.isEmpty() ? QStringLiteral("unknown") : r.evidenceSource);
+        row.insert(QStringLiteral("modelId"), r.modelId.isEmpty() ? QStringLiteral("Unknown") : r.modelId);
+        row.insert(QStringLiteral("modelVersion"), r.modelVersion.isEmpty() ? QStringLiteral("Unknown") : r.modelVersion);
+        row.insert(QStringLiteral("imagePath"), r.imagePath);
+        row.insert(QStringLiteral("metadataPath"), r.metadataPath);
+        row.insert(QStringLiteral("diagnosticsPath"), r.diagnosticsPath);
+        row.insert(QStringLiteral("diagnosticsPersisted"), r.diagnosticsPersisted);
+        row.insert(QStringLiteral("diagnosticsError"), r.diagnosticsError);
+        row.insert(QStringLiteral("sha256"), r.sha256);
+        row.insert(QStringLiteral("isLocalPreview"), r.isLocalPreview);
+        row.insert(QStringLiteral("imageExists"), !r.imagePath.isEmpty() && QFile::exists(r.imagePath));
+        out.push_back(row);
+    }
+    return out;
+}
+
+QVariantMap ZepicaModel::verifyRecordIntegrity(const QString &recordId) const
+{
+    QVariantMap res;
+    res.insert(QStringLiteral("status"), QStringLiteral("unknown"));
+    res.insert(QStringLiteral("detail"), QStringLiteral("Kayıt bulunamadı."));
+    res.insert(QStringLiteral("actualSha256"), QString());
+
+    const GenerationRecord *rec = nullptr;
+    for (const GenerationRecord &r : m_records) {
+        if (r.id == recordId) {
+            rec = &r;
+            break;
+        }
+    }
+    if (!rec) {
+        return res;
+    }
+
+    if (rec->imagePath.trimmed().isEmpty() || !QFile::exists(rec->imagePath)) {
+        res.insert(QStringLiteral("status"), QStringLiteral("missing"));
+        res.insert(QStringLiteral("detail"), QStringLiteral("Görsel dosyası diskte bulunamadı."));
+        return res;
+    }
+
+    QFile f(rec->imagePath);
+    if (!f.open(QIODevice::ReadOnly)) {
+        res.insert(QStringLiteral("status"), QStringLiteral("invalid"));
+        res.insert(QStringLiteral("detail"), QStringLiteral("Görsel dosyası okunamadı."));
+        return res;
+    }
+    const QByteArray rawBytes = f.readAll();
+    if (rawBytes.isEmpty() || !rawBytes.startsWith("\x89PNG")) {
+        res.insert(QStringLiteral("status"), QStringLiteral("invalid"));
+        res.insert(QStringLiteral("detail"), QStringLiteral("Dosya geçerli bir PNG başlığı içermiyor."));
+        return res;
+    }
+    QImage decoded;
+    if (!decoded.loadFromData(rawBytes, "PNG") || decoded.isNull()) {
+        res.insert(QStringLiteral("status"), QStringLiteral("invalid"));
+        res.insert(QStringLiteral("detail"), QStringLiteral("PNG dosyası çözümlenemedi (bozuk)."));
+        return res;
+    }
+
+    const QString actualSha = QString::fromLatin1(
+        QCryptographicHash::hash(rawBytes, QCryptographicHash::Sha256).toHex());
+    res.insert(QStringLiteral("actualSha256"), actualSha);
+
+    const QString expectedSha = rec->sha256.trimmed().toLower();
+    if (expectedSha.size() != 64) {
+        res.insert(QStringLiteral("status"), QStringLiteral("unknown"));
+        res.insert(QStringLiteral("detail"), QStringLiteral("Kayıtta doğrulanabilir SHA-256 bulunmuyor."));
+        return res;
+    }
+
+    if (actualSha.compare(expectedSha, Qt::CaseInsensitive) != 0) {
+        res.insert(QStringLiteral("status"), QStringLiteral("mismatch"));
+        res.insert(QStringLiteral("detail"), QStringLiteral("Diskteki dosya SHA-256 değeri kayıtlı değerle uyuşmuyor."));
+        return res;
+    }
+
+    res.insert(QStringLiteral("status"), QStringLiteral("verified"));
+    res.insert(QStringLiteral("detail"), QStringLiteral("PNG geçerli ve SHA-256 doğrulandı."));
+    return res;
+}
+
+ZepicaEngine &ZepicaModel::engine()
+{
+    return m_engine;
+}
+
+ZepicaModelManager &ZepicaModel::modelManager()
+{
+    return m_modelManager;
+}
+
+void ZepicaModel::connectAsyncRunnerSignals()
+{
+    auto &runner = m_engine.asyncRunner();
+
+    connect(&runner, &ZepicaAsyncRunner::taskStateChanged, this,
+            [this](const QString &taskId, ZepicaTaskState state) {
+        if (m_activeTaskId.isEmpty() || m_activeTaskId == taskId) {
+            m_activeTaskId = taskId;
+            m_activeTaskState = zepicaTaskStateToString(state);
+            m_busy = !isTerminalTaskState(state) || !m_pendingAsync.empty();
+            emit asyncTaskChanged();
+        }
+    });
+
+    connect(&runner, &ZepicaAsyncRunner::taskProgressChanged, this,
+            [this](const QString &taskId, int percent) {
+        if (m_activeTaskId == taskId) {
+            m_activeTaskProgress = percent;
+            emit asyncTaskChanged();
+        }
+    });
+
+    connect(&runner, &ZepicaAsyncRunner::taskFinished, this,
+            [this](const ZepicaTaskResult &result) {
+        DiagnosticRecord diagnostics = result.diagnostics;
+        diagnostics.taskId = result.taskId;
+        QString diagnosticsError;
+        const bool diagnosticsOk = m_engine.store().saveDiagnosticAtomic(diagnostics, &diagnosticsError);
+        m_engine.asyncRunner().setDiagnosticsPersistence(result.taskId, diagnosticsOk, diagnosticsError);
+        if (!diagnosticsOk) {
+            setLastError(QStringLiteral("Diagnostics kaydedilemedi: %1").arg(diagnosticsError));
+        }
+        auto it = m_pendingAsync.find(result.taskId);
+        PendingAsyncTask ctx;
+        const bool hadCtx = (it != m_pendingAsync.end());
+        if (hadCtx) {
+            ctx = std::move(it->second);
+            m_pendingAsync.erase(it);
+        }
+
+        if (result.finalState == ZepicaTaskState::Succeeded && hadCtx) {
+            GenerationRecord rec;
+            QString storeErr;
+            ZepicaTaskResult persistedResult = result;
+            persistedResult.diagnosticsPersisted = diagnosticsOk;
+            persistedResult.diagnosticsError = diagnosticsError;
+            if (m_engine.persistCompletedTaskResult(ctx.request, ctx.plan, persistedResult, rec, &storeErr)) {
+                m_lastGeneratedImagePath = rec.imagePath;
+                m_lastGeneratedSummary = QStringLiteral("%1 • %2x%3 • %4")
+                                             .arg(rec.profileName)
+                                             .arg(rec.width)
+                                             .arg(rec.height)
+                                             .arg(rec.outputKind);
+                setLastError(QString());
+                emit lastGeneratedChanged();
+                reload();
+            } else {
+                setLastError(storeErr);
+            }
+        } else if (result.finalState != ZepicaTaskState::Succeeded) {
+            setLastError(result.errorMessage.isEmpty()
+                             ? QStringLiteral("Görev sonlandı: %1").arg(zepicaTaskStateToString(result.finalState))
+                             : result.errorMessage);
+        }
+
+        if (m_activeTaskId == result.taskId) {
+            m_activeTaskState = zepicaTaskStateToString(result.finalState);
+            if (result.finalState == ZepicaTaskState::Succeeded) {
+                m_activeTaskProgress = 100;
+            }
+        }
+        m_busy = !m_pendingAsync.empty();
+        emit asyncTaskChanged();
+    });
+}
+
+
+QString ZepicaModel::submitPreparedAsync(const PendingProbeRequest &pending)
+{
+    LinuxHardwareProbe hwProbe;
+    const HardwareProfile hw = hwProbe.detect();
+    const GenerationExecutionPlan plan = ZepicaResourcePlanner::buildExecutionPlan(
+        pending.request, pending.model, m_engine.backendRegistry(), hw,
+        pending.preferredBackendId, {}, pending.allowCpuFallback);
+    if (!plan.isValid()) {
+        setLastError(plan.errorMessage());
+        return {};
+    }
+
+    QString err;
+    const int effTimeout = (pending.timeoutMs > 0)
+        ? pending.timeoutMs : m_engine.effectiveInferenceTimeoutMs();
+    const QString taskId = m_engine.asyncRunner().submitTask(
+        plan, pending.request, effTimeout, &err);
+    if (taskId.isEmpty()) {
+        setLastError(err);
+        return {};
+    }
+
+    m_pendingAsync[taskId] = PendingAsyncTask{pending.request, plan};
+    m_activeTaskId = taskId;
+    m_activeTaskState = QStringLiteral("queued");
+    m_activeTaskProgress = 0;
+    m_busy = true;
+    setLastError(QString());
+    emit asyncTaskChanged();
+    return taskId;
+}
+
+void ZepicaModel::drainSdCppProbeQueue(const SdCppProbeSnapshot &snapshot)
+{
+    m_sdCppProbeWaitActive = false;
+    if (snapshot.state != CapabilityState::Available) {
+        m_pendingProbeRequests.clear();
+        m_busy = false;
+        setLastError(snapshot.detail.isEmpty()
+                         ? QStringLiteral("stable-diffusion.cpp probe başarısız oldu.")
+                         : snapshot.detail);
+        emit asyncTaskChanged();
+        return;
+    }
+
+    while (!m_pendingProbeRequests.empty()) {
+        PendingProbeRequest pending = std::move(m_pendingProbeRequests.front());
+        m_pendingProbeRequests.pop_front();
+        if (submitPreparedAsync(pending).isEmpty()) {
+            break;
+        }
+    }
+    m_busy = !m_pendingProbeRequests.empty() || !m_pendingAsync.empty();
+    emit asyncTaskChanged();
+}
+
+QString ZepicaModel::submitAsyncGeneration(const QString &prompt,
+                                           const QString &negativePrompt,
+                                           const QString &mode,
+                                           const QString &profileId,
+                                           int width,
+                                           int height,
+                                           int steps,
+                                           double cfgScale,
+                                           qint64 seed,
+                                           const QString &modelId,
+                                           const QString &preferredBackendId,
+                                           bool allowCpuFallback,
+                                           int timeoutMs)
+{
+    GenerationRequest req;
+    req.prompt = prompt;
+    req.negativePrompt = negativePrompt;
+    bool modeOk = false;
+    req.mode = styleModeFromString(mode, &modeOk);
+    if (!modeOk) req.mode = StyleMode::Anime;
+    req.profileId = profileId;
+    req.width = width;
+    req.height = height;
+    req.steps = steps;
+    req.cfgScale = cfgScale;
+    req.seed = seed;
+    req.modelId = modelId;
+
+    const QString wantedModelId = modelId.trimmed();
+    if (wantedModelId.isEmpty()) {
+        setLastError(QStringLiteral("Asenkron üretim için geçerli bir model kimliği (modelId) zorunludur."));
+        return {};
+    }
+    const ModelCatalogEntry *found = m_modelManager.findModel(wantedModelId);
+    if (!found) {
+        setLastError(QStringLiteral("Model katalogda bulunamadı: %1").arg(wantedModelId));
+        return {};
+    }
+    const ModelCatalogEntry modelEntry = *found;
+
+    const QString requestedBackend = preferredBackendId.trimmed().toLower();
+    if (requestedBackend == QStringLiteral("sdcpp")
+        || requestedBackend == QStringLiteral("sdcpp-vulkan")) {
+        const auto backend = m_engine.backendRegistry().findBackend(QStringLiteral("sdcpp"));
+        const auto sdBackend = std::dynamic_pointer_cast<SdCppBackend>(backend);
+        if (!sdBackend) {
+            setLastError(QStringLiteral("stable-diffusion.cpp backend kayıtlı değil."));
+            return {};
+        }
+        const BackendProbeResult probe = sdBackend->probe();
+        if (probe.state != CapabilityState::Available) {
+            m_pendingProbeRequests.push_back(PendingProbeRequest{
+                req, modelEntry, preferredBackendId, allowCpuFallback, timeoutMs});
+            m_busy = true;
+            m_activeTaskId.clear();
+            m_activeTaskState = QStringLiteral("preparing");
+            m_activeTaskProgress = 0;
+            setLastError(QStringLiteral("stable-diffusion.cpp probe tamamlanıyor; üretim bekletiliyor."));
+            emit asyncTaskChanged();
+            if (!m_sdCppProbeWaitActive) {
+                m_sdCppProbeWaitActive = true;
+                sdBackend->refreshProbeAsync(
+                    [this](const SdCppProbeSnapshot &snapshot) {
+                        drainSdCppProbeQueue(snapshot);
+                    }, this);
+            }
+            return {};
+        }
+    }
+
+    return submitPreparedAsync(PendingProbeRequest{
+        req, modelEntry, preferredBackendId, allowCpuFallback, timeoutMs});
+}
+
+bool ZepicaModel::cancelActiveTask()
+{
+    if (!m_pendingProbeRequests.empty()) {
+        m_pendingProbeRequests.clear();
+        m_busy = !m_pendingAsync.empty();
+        m_activeTaskId.clear();
+        m_activeTaskState = QStringLiteral("cancelled");
+        setLastError(QStringLiteral("Bekleyen üretim iptal edildi."));
+        emit asyncTaskChanged();
+        return true;
+    }
+    if (m_activeTaskId.isEmpty()) {
+        return false;
+    }
+    QString reason;
+    const bool ok = m_engine.asyncRunner().cancelTask(m_activeTaskId, &reason);
+    if (!ok && !reason.isEmpty()) {
+        setLastError(reason);
+    }
+    return ok;
 }
 
 } // namespace zethropol::zepica

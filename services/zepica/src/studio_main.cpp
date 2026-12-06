@@ -1,4 +1,5 @@
 #include "ZepicaModel.h"
+#include "ZepicaConfig.h"
 
 #include <QGuiApplication>
 #include <QIcon>
@@ -20,6 +21,13 @@ int main(int argc, char *argv[])
     }
 
     zethropol::zepica::ZepicaModel zepicaModel;
+    const auto config = zethropol::zepica::loadZepicaConfig(
+        zethropol::zepica::defaultZepicaConfigPath());
+    if (config.ok && config.fileFound) {
+        zepicaModel.applyConfig(config.config);
+    } else {
+        zepicaModel.refreshModelCatalog();
+    }
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("ZepicaBridge"), &zepicaModel);

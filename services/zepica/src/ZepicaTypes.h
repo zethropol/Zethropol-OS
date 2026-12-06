@@ -13,7 +13,8 @@ enum class StyleMode {
 
 enum class BackendKind {
     LocalDev = 0,
-    AnchaRemote = 1
+    AnchaRemote = 1,
+    SdCppVulkan = 2
 };
 
 struct StyleProfile {
@@ -41,6 +42,9 @@ struct GenerationRequest {
     qint64 seed = -1; // -1 => auto-generated
     BackendKind backend = BackendKind::LocalDev;
     QString anchaEndpoint;
+    QString modelId;
+    bool strictMode = false;
+    QString diagnosticLevel = QStringLiteral("normal");
 };
 
 struct GenerationRecord {
@@ -59,9 +63,17 @@ struct GenerationRecord {
     qint64 seed = 0;
     BackendKind backend = BackendKind::LocalDev;
     QString backendMode = QStringLiteral("local-dev");
+    QString outputKind = QStringLiteral("local-preview"); // "real-model", "remote-self-attested", "test-fixture", "local-preview", "queued-remote", "unknown"
+    bool isLocalPreview = true;
+    QString modelId;
+    QString modelVersion;
+    QString evidenceSource; // "local-verified", "remote-self-attested", "test-fixture", "unknown"
     QString fallbackReason;
     QString imagePath;
     QString metadataPath;
+    QString diagnosticsPath;
+    bool diagnosticsPersisted = false;
+    QString diagnosticsError;
     QString sha256;
     QString status; // "completed", "queued_ancha", "failed"
 };

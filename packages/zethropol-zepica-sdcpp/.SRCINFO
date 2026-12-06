@@ -1,0 +1,20 @@
+pkgbase = zethropol-zepica-sdcpp
+	pkgdesc = Zethropol OS ZEPICA local inference runtime (stable-diffusion.cpp with Vulkan/CPU support)
+	pkgver = 0.1.0.r825c96f0
+	pkgrel = 1
+	url = https://github.com/leejet/stable-diffusion.cpp
+	arch = x86_64
+	license = MIT
+	makedepends = cmake
+	makedepends = ninja
+	makedepends = vulkan-headers
+	makedepends = shaderc
+	makedepends = glslang
+	depends = glibc
+	depends = gcc-libs
+	depends = vulkan-icd-loader
+	provides = sd-cli
+	source = zethropol-zepica-sdcpp-0.1.0.r825c96f0-1-src.tar.gz
+	sha256sums = 38215140dd6016531d4992b3ec731f71f83acae1e9555313e988e905df337863
+
+pkgname = zethropol-zepica-sdcpp

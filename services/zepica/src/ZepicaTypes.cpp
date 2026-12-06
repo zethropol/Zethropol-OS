@@ -38,9 +38,9 @@ QString styleModeLabelTr(StyleMode mode)
 
 QString backendKindToString(BackendKind kind)
 {
-    return kind == BackendKind::AnchaRemote
-        ? QStringLiteral("ancha-remote")
-        : QStringLiteral("local-dev");
+    if (kind == BackendKind::AnchaRemote) return QStringLiteral("ancha-remote");
+    if (kind == BackendKind::SdCppVulkan) return QStringLiteral("sdcpp-vulkan");
+    return QStringLiteral("local-dev");
 }
 
 BackendKind backendKindFromString(const QString &value, bool *ok)
@@ -53,6 +53,10 @@ BackendKind backendKindFromString(const QString &value, bool *ok)
     if (v == QStringLiteral("ancha-remote") || v == QStringLiteral("ancha") || v == QStringLiteral("remote")) {
         if (ok) *ok = true;
         return BackendKind::AnchaRemote;
+    }
+    if (v == QStringLiteral("sdcpp-vulkan") || v == QStringLiteral("sdcpp") || v == QStringLiteral("vulkan")) {
+        if (ok) *ok = true;
+        return BackendKind::SdCppVulkan;
     }
     if (ok) *ok = false;
     return BackendKind::LocalDev;
