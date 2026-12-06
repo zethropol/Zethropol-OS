@@ -1,6 +1,6 @@
 pkgname=zethropol-tv
 pkgver=0.1.0
-pkgrel=7
+pkgrel=11
 pkgdesc="Zethropol OS standalone live TV player powered by Qt6 and libmpv"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"
@@ -22,7 +22,7 @@ optdepends=(
     'plasma-integration: KDE Plasma platform theme integration'
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=('f0bf7abff182b306bac82cb057687b7dac8eccfd93e35496583dc68e9b3c6183')
+sha256sums=('ed27a653c2f587275c0588a4d32b3c2ab9cf1d893106212bca681f61cc51aac1')
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"
