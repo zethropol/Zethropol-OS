@@ -1,0 +1,237 @@
+syntax = "proto3";
+
+package zethropol.agent.pairing.v1;
+
+import "zethropol_agent_transfer_v1.proto";
+import "zethropol_agent_events_v1.proto";
+
+option java_package = "org.zethropol.agent.proto.pairing.v1";
+option java_multiple_files = true;
+
+// NOTE: Protobuf serialization bytes MUST NEVER be used as cryptographic
+// transcript or signature input. All hashes, HMACs, HKDF derivations, and
+// P-256 ECDSA signatures MUST use the canonical byte encoding defined in
+// Stages 1.4.1-1.4.14 (u32_be, u64_be, lv(), lowercase ASCII UUID v4).
+
+enum PairErrorCode {
+  PAIR_ERROR_UNSPECIFIED = 0;
+  PAIR_ERROR_UNSUPPORTED_VERSION = 1;
+  PAIR_ERROR_INVALID_SESSION = 2;
+  PAIR_ERROR_SESSION_EXPIRED = 3;
+  PAIR_ERROR_SESSION_BUSY = 4;
+  PAIR_ERROR_INVALID_STATE = 5;
+  PAIR_ERROR_INVALID_FORMAT = 6;
+  PAIR_ERROR_INVALID_HMAC = 7;
+  PAIR_ERROR_INVALID_SIGNATURE = 8;
+  PAIR_ERROR_USER_REJECTED = 9;
+  PAIR_ERROR_RATE_LIMITED = 10;
+  PAIR_ERROR_CERT_ROTATION_INVALID = 11;
+  PAIR_ERROR_PENDING_TRUST_EXPIRED = 12;
+  PAIR_ERROR_FINALIZE_ACK_REQUIRED = 13;
+  PAIR_ERROR_PERMISSION_DENIED = 14;
+  reserved 15 to 19;
+}
+
+enum AuthDirection {
+  AUTH_DIRECTION_UNSPECIFIED = 0;
+  AUTH_DIRECTION_DESKTOP_TO_ANDROID = 1;
+  AUTH_DIRECTION_ANDROID_TO_DESKTOP = 2;
+  reserved 3 to 5;
+}
+
+message PairingEnvelope {
+  uint32 protocol_version = 1; // Must be 1; unsupported versions MUST be rejected.
+  bytes session_id = 2;        // 16 bytes (0 bytes allowed only for pre-session abort / CertRotation*).
+  uint32 client_msg_id = 3;    // Client->Server monotonic counter (1..N), 0 if Server->Client.
+  uint32 server_msg_id = 4;    // Server->Client monotonic counter (1..N), 0 if Client->Server.
+  reserved 5 to 9;
+
+  oneof payload {
+    PairHello pair_hello = 10;
+    PairHelloAck pair_hello_ack = 11;
+    PairProof pair_proof = 12;
+    PairProofAck pair_proof_ack = 13;
+    PairAuth pair_auth = 14;
+    PairAuthAck pair_auth_ack = 15;
+    PairSas pair_sas = 16;
+    PairUserConfirmation pair_user_confirmation = 17;
+    PairComplete pair_complete = 18;
+    PairCompleteAck pair_complete_ack = 19;
+    PairFinalizeSync pair_finalize_sync = 20;
+    PairAbort pair_abort = 21;
+    CertRotationNotice cert_rotation_notice = 22;
+    CertRotationChain cert_rotation_chain = 23;
+    PairFinalized pair_finalized = 24;
+    PairFinalizedAck pair_finalized_ack = 25;
+    SessionHello session_hello = 26;
+    SessionHelloAck session_hello_ack = 27;
+    SessionAuth session_auth = 28;
+    SessionAuthAck session_auth_ack = 29;
+    AuthReadyRequest auth_ready_request = 30;
+    AuthReadyAck auth_ready_ack = 31;
+    CapabilityRevokedNotice capability_revoked_notice = 32;
+    zethropol.agent.transfer.v1.TransferEnvelope transfer_envelope = 35;
+    zethropol.agent.events.v1.DeviceInfoEnvelope device_info_envelope = 36;
+    zethropol.agent.events.v1.NotificationEnvelope notification_envelope = 37;
+  }
+}
+
+message PairHello {
+  string client_device_id = 1;   // Lowercase ASCII UUID v4 (36 bytes)
+  bytes client_nonce = 2;        // 32 bytes CSPRNG
+  bytes client_pub_key_spki = 3; // 91 bytes P-256 uncompressed SPKI DER
+  uint64 capabilities = 4;       // Capability bitmask (unknown upper bits ignored)
+  reserved 5 to 9;
+  string client_device_name = 10; // Optional user-friendly device display name (non-authoritative)
+}
+
+message PairHelloAck {
+  string server_device_id = 1;   // Lowercase ASCII UUID v4 (36 bytes)
+  bytes server_nonce = 2;        // 32 bytes CSPRNG
+  bytes server_pub_key_spki = 3; // 91 bytes P-256 uncompressed SPKI DER
+  uint64 capabilities = 4;
+  reserved 5 to 9;
+}
+
+message PairProof {
+  bytes client_qr_hmac = 1;      // 32 bytes HMAC-SHA256
+  reserved 2 to 5;
+}
+
+message PairProofAck {
+  bytes server_qr_hmac = 1;      // 32 bytes HMAC-SHA256
+  reserved 2 to 5;
+}
+
+message PairAuth {
+  bytes client_signature_der = 1; // ASN.1 DER P-256 ECDSA (<= 72 bytes, 0 trailing bytes)
+  reserved 2 to 5;
+}
+
+message PairAuthAck {
+  bytes server_signature_der = 1; // ASN.1 DER P-256 ECDSA (<= 72 bytes, 0 trailing bytes)
+  reserved 2 to 5;
+}
+
+message PairSas {
+  bytes sas_confirmation_tag = 1; // 32 bytes HMAC-SHA256
+  reserved 2 to 5;
+}
+
+message PairUserConfirmation {
+  string approver_device_id = 1;  // Lowercase ASCII UUID v4 (36 bytes)
+  string peer_device_id = 2;      // Lowercase ASCII UUID v4 (36 bytes)
+  bytes transcript_hash = 3;      // 32 bytes T2_hash
+  bytes sas_confirmation_tag = 4; // 32 bytes
+  bool approved = 5;
+  reserved 6 to 9;
+}
+
+message PairComplete {
+  bytes transcript_hash = 1;      // 32 bytes T2_hash
+  bool trust_established = 2;
+  reserved 3 to 5;
+}
+
+message PairCompleteAck {
+  bytes transcript_hash = 1;      // 32 bytes T2_hash
+  bool ack = 2;
+  reserved 3 to 5;
+}
+
+message PairFinalized {
+  bytes transcript_hash = 1;      // 32 bytes T2_hash
+  bool trust_established = 2;
+  reserved 3 to 5;
+}
+
+message PairFinalizedAck {
+  bytes transcript_hash = 1;      // 32 bytes T2_hash
+  bool ack = 2;
+  reserved 3 to 5;
+}
+
+message PairFinalizeSync {
+  string client_device_id = 1;    // Lowercase ASCII UUID v4 (36 bytes)
+  bytes transcript_hash = 2;      // 32 bytes T2_hash
+  bytes client_signature_der = 3; // P-256 ECDSA over canonical 157-byte finalize_input
+  reserved 4 to 9;
+}
+
+message PairAbort {
+  PairErrorCode error_code = 1;
+  string detail_code = 2;         // Machine-readable ASCII token; MUST NOT contain secrets
+  reserved 3 to 5;
+}
+
+message CertRotationNotice {
+  string server_device_id = 1;    // Lowercase ASCII UUID v4 (36 bytes)
+  uint64 rotation_seq = 2;        // Strictly monotonic > last_rotation_seq
+  bytes old_cert_sha256_pin = 3;  // 32 bytes
+  bytes new_cert_sha256_pin = 4;  // 32 bytes
+  uint64 valid_from_epoch = 5;    // Unix seconds
+  uint64 valid_until_epoch = 6;   // Unix seconds
+  bytes server_signature_der = 7; // P-256 ECDSA over canonical 153-byte cert_rot_input
+  reserved 8 to 9;
+}
+
+message CertRotationChain {
+  repeated CertRotationNotice notices = 1; // Max 5 notices, ascending by rotation_seq
+  reserved 2 to 5;
+}
+
+message SessionHello {
+  string server_device_id = 1;    // Lowercase ASCII UUID v4 (36 bytes)
+  bytes server_conn_nonce = 2;    // 32 bytes CSPRNG
+  reserved 3 to 5;
+}
+
+message SessionHelloAck {
+  string client_device_id = 1;    // Lowercase ASCII UUID v4 (36 bytes)
+  bytes client_conn_nonce = 2;    // 32 bytes CSPRNG
+  reserved 3 to 5;
+  string client_device_name = 6;  // Optional user-friendly device display name (non-authoritative)
+}
+
+message SessionAuth {
+  bytes conn_session_id = 1;      // 16 bytes SHA-256(conn_context)[0..15]
+  bytes client_signature_der = 2; // P-256 ECDSA over "ZETHROPOL-CONN-AUTH-CLIENT-V1" || conn_hash
+  reserved 3 to 5;
+}
+
+message SessionAuthAck {
+  bytes conn_session_id = 1;      // 16 bytes
+  bytes server_signature_der = 2; // P-256 ECDSA over "ZETHROPOL-CONN-AUTH-SERVER-V1" || conn_hash
+  reserved 3 to 5;
+}
+
+message AuthReadyRequest {
+  AuthDirection direction = 1;
+  bytes conn_session_id = 2;       // 16 bytes active TLS+P-256 session
+  uint64 request_id = 3;           // Strictly monotonic per session (1..N)
+  string sender_device_id = 4;     // Lowercase ASCII UUID v4 (36 bytes)
+  string receiver_device_id = 5;   // Lowercase ASCII UUID v4 (36 bytes)
+  uint64 requested_capabilities = 6;
+  reserved 7 to 9;
+}
+
+message AuthReadyAck {
+  AuthDirection direction = 1;
+  bytes conn_session_id = 2;       // 16 bytes
+  uint64 request_id = 3;           // Must match AuthReadyRequest.request_id
+  bytes request_digest = 4;        // 32 bytes SHA-256 canonical auth_req digest
+  string responder_device_id = 5;  // Lowercase ASCII UUID v4 (36 bytes)
+  string peer_device_id = 6;       // Lowercase ASCII UUID v4 (36 bytes)
+  uint64 granted_capabilities = 7; // Subset of requested_capabilities; MUST be 0 if ready==false
+  bool ready = 8;                  // True only if Trusted && permissions_active
+  reserved 9 to 12;
+}
+
+message CapabilityRevokedNotice {
+  AuthDirection affected_direction = 1; // Affected operation direction
+  bytes conn_session_id = 2;            // 16 bytes
+  string revoker_device_id = 3;         // Lowercase ASCII UUID v4 (36 bytes)
+  uint64 revocation_seq = 4;            // Strictly monotonic per session
+  uint64 revoked_capabilities = 5;      // Bitmask of revoked capabilities
+  reserved 6 to 9;
+}

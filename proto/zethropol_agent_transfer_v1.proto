@@ -1,0 +1,134 @@
+syntax = "proto3";
+
+package zethropol.agent.transfer.v1;
+
+option java_package = "org.zethropol.agent.proto.transfer.v1";
+option java_multiple_files = true;
+
+// Stage 2.5.1 — Bidirectional chunked file transfer protocol contract (v1).
+//
+// Wire & flow-control contract constants:
+// - Default chunk size: 65536 bytes (64 KiB)
+// - Max chunk payload: 65536 bytes (64 KiB)
+// - Max WebSocket binary frame size: 131072 bytes (128 KiB)
+// - Max concurrent active transfers per device: 1
+// - Default window credits: 4..8 chunks in flight
+// - ACK timeout: 15000 ms (control & heartbeat messages must never be blocked by chunk floods)
+
+enum TransferDirection {
+  TRANSFER_DIRECTION_UNSPECIFIED = 0;
+  TRANSFER_DIRECTION_ANDROID_TO_DESKTOP = 1;
+  TRANSFER_DIRECTION_DESKTOP_TO_ANDROID = 2;
+}
+
+enum TransferRejectReason {
+  TRANSFER_REJECT_UNSPECIFIED = 0;
+  TRANSFER_REJECT_PERMISSION_DENIED = 1;
+  TRANSFER_REJECT_SIZE_LIMIT_EXCEEDED = 2;
+  TRANSFER_REJECT_OVERWRITE_REQUIRED = 3;
+  TRANSFER_REJECT_USER_REJECTED = 4;
+  TRANSFER_REJECT_STORAGE_FULL = 5;
+  TRANSFER_REJECT_INVALID_FILENAME = 6;
+  TRANSFER_REJECT_CONCURRENT_LIMIT_REACHED = 7;
+  TRANSFER_REJECT_RESUME_METADATA_MISMATCH = 8;
+  TRANSFER_REJECT_INVALID_SESSION = 9;
+}
+
+enum TransferControlAction {
+  TRANSFER_CONTROL_UNSPECIFIED = 0;
+  TRANSFER_CONTROL_PAUSE = 1;
+  TRANSFER_CONTROL_RESUME = 2;
+  TRANSFER_CONTROL_CANCEL = 3;
+}
+
+enum TransferVerifyError {
+  TRANSFER_VERIFY_NONE = 0;
+  TRANSFER_VERIFY_SHA256_MISMATCH = 1;
+  TRANSFER_VERIFY_SIZE_MISMATCH = 2;
+  TRANSFER_VERIFY_IO_ERROR = 3;
+  TRANSFER_VERIFY_INVALID_STATE = 4;
+}
+
+message TransferEnvelope {
+  uint32 protocol_version = 1;    // Must be 1
+  bytes conn_session_id = 2;      // 16 bytes active TLS 1.3 + P-256 session ID
+  bytes transfer_id = 3;          // 16 bytes CSPRNG transfer ID
+  uint64 msg_seq = 4;             // Monotonic per-transfer sequence number (1..N)
+  reserved 5 to 9;
+
+  oneof payload {
+    TransferOffer transfer_offer = 10;
+    TransferAccept transfer_accept = 11;
+    TransferReject transfer_reject = 12;
+    TransferChunk transfer_chunk = 13;
+    TransferChunkAck transfer_chunk_ack = 14;
+    TransferControl transfer_control = 15;
+    TransferComplete transfer_complete = 16;
+    TransferVerifyAck transfer_verify_ack = 17;
+  }
+  reserved 18 to 30;
+}
+
+message TransferOffer {
+  bytes transfer_id = 1;          // 16 bytes
+  bytes conn_session_id = 2;      // 16 bytes
+  TransferDirection direction = 3;
+  string file_name = 4;           // Plain basename only (no '/', '\', '..', NUL, <= 255 bytes)
+  uint64 total_bytes = 5;         // Total file size in bytes
+  string mime_type = 6;           // Optional sanitized MIME type (e.g. "application/pdf")
+  uint32 chunk_size = 7;          // Requested chunk size (default 65536, max 65536)
+  bytes expected_sha256 = 8;      // 32 bytes full-file SHA-256 digest
+  bool overwrite_requested = 9;   // Explicit user overwrite confirmation
+  reserved 10 to 15;
+}
+
+message TransferAccept {
+  bytes transfer_id = 1;          // 16 bytes
+  bool accepted = 2;              // Must be true
+  uint64 resume_offset = 3;       // Verified byte offset to resume from (0 <= resume_offset <= total_bytes)
+  uint32 initial_window_credits = 4; // Initial flow-control credits (e.g. 4..8)
+  reserved 5 to 10;
+}
+
+message TransferReject {
+  bytes transfer_id = 1;          // 16 bytes
+  TransferRejectReason reason = 2;
+  string detail_code = 3;         // Non-secret machine-readable diagnostic code
+  reserved 4 to 10;
+}
+
+message TransferChunk {
+  bytes transfer_id = 1;          // 16 bytes
+  uint64 chunk_index = 2;         // 0-based sequential chunk index
+  uint64 offset = 3;              // Exact byte offset in file
+  bytes data = 4;                 // Chunk payload (1..65536 bytes; final chunk may be < chunk_size)
+  reserved 5 to 10;
+}
+
+message TransferChunkAck {
+  bytes transfer_id = 1;          // 16 bytes
+  uint64 acked_offset = 2;        // Contiguous verified bytes received so far
+  uint32 window_credits = 3;      // Additional chunk credits granted to sender
+  reserved 4 to 10;
+}
+
+message TransferControl {
+  bytes transfer_id = 1;          // 16 bytes
+  TransferControlAction action = 2;
+  reserved 3 to 8;
+}
+
+message TransferComplete {
+  bytes transfer_id = 1;          // 16 bytes
+  bytes final_sha256 = 2;         // 32 bytes full-file SHA-256 computed by sender
+  uint64 total_bytes_sent = 3;    // Total bytes transmitted
+  reserved 4 to 8;
+}
+
+message TransferVerifyAck {
+  bytes transfer_id = 1;          // 16 bytes
+  bool verified = 2;              // true iff receiver SHA-256 == expected_sha256 && size matches
+  TransferVerifyError error_code = 3;
+  bytes computed_sha256 = 4;      // Optional 32 bytes receiver SHA-256 on verification
+  reserved 5 to 8;
+}
