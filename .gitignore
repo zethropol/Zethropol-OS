@@ -47,3 +47,15 @@ packages/stage-04.6/
 packages/repo/x86_64/
 build/recovery/work/
 build/recovery/out/
+
+# Device Center & Android Agent build/runtime artifacts
+desktop/device-center/build/
+packages/zethropol-device-center/src/
+packages/zethropol-device-center/pkg/
+android/zethropol-agent/.gradle/
+android/zethropol-agent/build/
+android/zethropol-agent/*/build/
+android/zethropol-agent/local.properties
+*.apk
+*.jks
+*.keystore
