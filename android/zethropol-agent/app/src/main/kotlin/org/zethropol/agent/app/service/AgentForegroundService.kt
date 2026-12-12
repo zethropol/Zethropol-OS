@@ -1,0 +1,580 @@
+package org.zethropol.agent.app.service
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.os.Build
+import android.os.IBinder
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.room.Room
+import org.zethropol.agent.app.notifications.AgentNotificationListenerService
+import org.zethropol.agent.app.notifications.NotificationForwardingManager
+import org.zethropol.agent.app.notifications.RawAndroidNotification
+import org.zethropol.agent.app.persistence.AgentRoomDatabase
+import org.zethropol.agent.app.persistence.RoomPairedDesktopRepository
+import org.zethropol.agent.core.AgentCapabilities
+import org.zethropol.agent.app.security.AndroidKeystoreIdentityStore
+import org.zethropol.agent.app.security.ClientDeviceIdentityStore
+import org.zethropol.agent.app.security.DeviceNameProvider
+import org.zethropol.agent.app.telemetry.AndroidDeviceInfoProvider
+import org.zethropol.agent.app.telemetry.DeviceInfoSyncManager
+import org.zethropol.agent.app.transfer.AndroidSafTransferStorageProvider
+import org.zethropol.agent.app.transfer.AndroidTransferEngine
+import org.zethropol.agent.app.transfer.AndroidTransferState
+import org.zethropol.agent.app.transfer.TransferSnapshot
+import org.zethropol.agent.app.transfer.TransferStateHolder
+import org.zethropol.agent.authorization.Direction
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Foreground service owning the persistent TLS 1.3 + P-256 WebSocket connection to
+ * Zethropol Device Center. Decoupled from MainActivity/Compose lifecycle.
+ */
+class AgentForegroundService : Service() {
+    private var db: AgentRoomDatabase? = null
+    private var connectionManager: PersistentConnectionManager? = null
+    private var transferEngine: AndroidTransferEngine? = null
+    private var deviceInfoSyncManager: DeviceInfoSyncManager? = null
+    private var notificationForwardingManager: NotificationForwardingManager? = null
+    private var batteryReceiver: BroadcastReceiver? = null
+    private var connectivityManager: ConnectivityManager? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private val serviceExecutor = Executors.newSingleThreadExecutor()
+    private val initialized = AtomicBoolean(false)
+
+    override fun onCreate() {
+        super.onCreate()
+        ensureNotificationChannel()
+        initializeOnce()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        initializeOnce()
+        val notif = buildNotification(AgentConnectionStateHolder.snapshot.value.detail)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIFICATION_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } else {
+            startForeground(NOTIFICATION_ID, notif)
+        }
+
+        val action = intent?.action ?: ACTION_START_OR_SYNC
+        serviceExecutor.execute {
+            when (action) {
+                ACTION_DISCONNECT_USER -> connectionManager?.disconnectByUser()
+                ACTION_REVOKE_TRUST -> {
+                    val targetDeviceId = intent?.getStringExtra(EXTRA_DEVICE_ID)
+                    val activeServerId = connectionManager?.sessionManager?.activeSession()?.serverDeviceId?.value
+                    if (targetDeviceId.isNullOrBlank() || activeServerId == null || activeServerId == targetDeviceId) {
+                        connectionManager?.disconnectByUser()
+                        transferEngine?.syncIncomingPermissionFromRepository()
+                        deviceInfoSyncManager?.onSessionDisconnected()
+                        notificationForwardingManager?.onSessionDisconnected()
+                        notificationForwardingManager?.shutdown()
+                    }
+                }
+                ACTION_RESUME_CONNECT -> connectionManager?.resumeAutoReconnect()
+                ACTION_REFRESH_CAPABILITIES -> {
+                    transferEngine?.syncIncomingPermissionFromRepository()
+                    connectionManager?.refreshCapabilitiesForActiveSession()
+                    deviceInfoSyncManager?.onCapabilityUpdated()
+                    notificationForwardingManager?.onCapabilityUpdated()
+                }
+                ACTION_REVOKE_CAPABILITY -> {
+                    val dirValue = intent?.getIntExtra(EXTRA_DIRECTION, Direction.ANDROID_TO_DESKTOP.protoValue)
+                        ?: Direction.ANDROID_TO_DESKTOP.protoValue
+                    val revokedMask = intent?.getLongExtra(EXTRA_REVOKED_MASK, 0L) ?: 0L
+                    val dir = if (dirValue == Direction.DESKTOP_TO_ANDROID.protoValue) {
+                        Direction.DESKTOP_TO_ANDROID
+                    } else {
+                        Direction.ANDROID_TO_DESKTOP
+                    }
+                    if (revokedMask != 0L) {
+                        connectionManager?.sendCapabilityRevokedNotice(dir, revokedMask)
+                    }
+                    transferEngine?.syncIncomingPermissionFromRepository()
+                    connectionManager?.refreshCapabilitiesForActiveSession()
+                    deviceInfoSyncManager?.onCapabilityUpdated()
+                    notificationForwardingManager?.onCapabilityUpdated()
+                }
+                ACTION_SEND_FILE -> {
+                    val uri = intent?.getStringExtra(EXTRA_SOURCE_URI)
+                    val overwrite = intent?.getBooleanExtra(EXTRA_OVERWRITE, false) ?: false
+                    if (!uri.isNullOrBlank()) {
+                        transferEngine?.startSendTransfer(uri, overwriteRequested = overwrite)
+                    }
+                }
+                ACTION_CONFIRM_OUTBOUND_OVERWRITE -> {
+                    val uri = intent?.getStringExtra(EXTRA_SOURCE_URI)
+                    if (!uri.isNullOrBlank()) {
+                        transferEngine?.confirmPendingOutboundOverwrite(uri)
+                    }
+                }
+                ACTION_DISMISS_OUTBOUND_OVERWRITE -> {
+                    transferEngine?.dismissPendingOutboundOverwrite()
+                }
+                ACTION_ACCEPT_INCOMING_TRANSFER -> {
+                    val tidHex = intent?.getStringExtra(EXTRA_TRANSFER_ID_HEX)
+                    val targetUri = intent?.getStringExtra(EXTRA_TARGET_URI)
+                    val overwrite = intent?.getBooleanExtra(EXTRA_OVERWRITE, false) ?: false
+                    if (!tidHex.isNullOrBlank() && !targetUri.isNullOrBlank()) {
+                        transferEngine?.acceptPendingIncomingOffer(tidHex, targetUri, overwrite)
+                    }
+                }
+                ACTION_REJECT_INCOMING_TRANSFER -> {
+                    val tidHex = intent?.getStringExtra(EXTRA_TRANSFER_ID_HEX)
+                    if (!tidHex.isNullOrBlank()) {
+                        transferEngine?.rejectPendingIncomingOffer(tidHex)
+                    }
+                }
+                ACTION_PAUSE_TRANSFER -> transferEngine?.pauseActiveTransfer()
+                ACTION_RESUME_TRANSFER -> transferEngine?.resumeActiveTransfer()
+                ACTION_CANCEL_TRANSFER -> transferEngine?.cancelActiveTransfer()
+                else -> connectionManager?.startOrReconnectIfTrusted()
+            }
+        }
+        return START_STICKY
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        AgentNotificationListenerService.setBridge(null)
+        unregisterBatteryReceiverSafely()
+        unregisterNetworkCallbackSafely()
+        notificationForwardingManager?.shutdown()
+        notificationForwardingManager = null
+        deviceInfoSyncManager?.shutdown()
+        deviceInfoSyncManager = null
+        transferEngine?.shutdown()
+        transferEngine = null
+        connectionManager?.shutdown()
+        connectionManager = null
+        serviceExecutor.shutdownNow()
+        try {
+            db?.close()
+        } catch (_: Exception) {
+        }
+        db = null
+        initialized.set(false)
+        super.onDestroy()
+    }
+
+    private fun initializeOnce() {
+        if (!initialized.compareAndSet(false, true)) return
+
+        val database = Room.databaseBuilder(
+            applicationContext,
+            AgentRoomDatabase::class.java,
+            "zethropol_agent.db"
+        ).build()
+        db = database
+
+        val repository = RoomPairedDesktopRepository(database.pairedDesktopDao())
+        val keyStore = AndroidKeystoreIdentityStore()
+        val clientId = ClientDeviceIdentityStore.getOrCreate(applicationContext)
+
+        val manager = PersistentConnectionManager(
+            repository = repository,
+            keyStore = keyStore,
+            clientDeviceIdProvider = { clientId },
+            endpointProvider = { serverId ->
+                getSharedPreferences("zethropol_agent_endpoints", Context.MODE_PRIVATE)
+                    .getString(serverId.value, null)
+            },
+            deviceNameProvider = { DeviceNameProvider.resolve(applicationContext) },
+            onStateChanged = { snap ->
+                AgentConnectionStateHolder.update(snap)
+                updateNotification(snap.detail, TransferStateHolder.snapshot.value)
+                if (snap.state == AgentConnectionState.CONNECTED) {
+                    serviceExecutor.execute {
+                        deviceInfoSyncManager?.onSessionConnected()
+                        notificationForwardingManager?.onSessionConnected()
+                    }
+                } else if (snap.state == AgentConnectionState.DISCONNECTED || snap.state == AgentConnectionState.RECONNECTING) {
+                    serviceExecutor.execute {
+                        deviceInfoSyncManager?.onSessionDisconnected()
+                        notificationForwardingManager?.onSessionDisconnected()
+                    }
+                }
+            }
+        )
+        val infoSync = DeviceInfoSyncManager(
+            repository = repository,
+            sessionManager = manager.sessionManager,
+            provider = AndroidDeviceInfoProvider(applicationContext),
+            sendPairingEnvelopeBytes = { bytes -> manager.sendPairingEnvelopeBytes(bytes) },
+            clientMsgIdProvider = { manager.nextClientMsgId() }
+        )
+        deviceInfoSyncManager = infoSync
+        manager.onDeviceInfoEnvelopeReceived = { env ->
+            if (env.hasRequest()) {
+                serviceExecutor.execute { infoSync.sendSnapshotIfAllowed(force = true) }
+            }
+        }
+        val notifForwarder = NotificationForwardingManager(
+            repository = repository,
+            sessionManager = manager.sessionManager,
+            isSystemListenerEnabled = {
+                AgentNotificationListenerService.isNotificationListenerEnabled(applicationContext)
+            },
+            activeNotificationsProvider = {
+                AgentNotificationListenerService.getActiveNotificationsSnapshot()
+            },
+            sendPairingEnvelopeBytes = { bytes -> manager.sendPairingEnvelopeBytes(bytes) },
+            clientMsgIdProvider = { manager.nextClientMsgId() }
+        )
+        notificationForwardingManager = notifForwarder
+        notifForwarder.refreshState()
+        manager.onAuthReadyGranted = { dir, grantedMask ->
+            if (dir == Direction.ANDROID_TO_DESKTOP
+                && (grantedMask and AgentCapabilities.CAP_NOTIFICATIONS_BIT) != 0L
+            ) {
+                serviceExecutor.execute { notifForwarder.onRemotePermissionGranted() }
+            }
+        }
+        manager.onCapabilityRevokedByPeer = { dir, revokedMask ->
+            if (dir == Direction.ANDROID_TO_DESKTOP
+                && AgentCapabilities.hasCapability(revokedMask, AgentCapabilities.CAP_NOTIFICATIONS_BIT)
+            ) {
+                serviceExecutor.execute { notifForwarder.onRemotePermissionDenied() }
+            }
+        }
+        AgentNotificationListenerService.setBridge(object : AgentNotificationListenerService.ListenerBridge {
+            override fun onListenerStateChanged(connected: Boolean) {
+                serviceExecutor.execute { notifForwarder.onSystemAccessChanged() }
+            }
+
+            override fun onPosted(raw: RawAndroidNotification) {
+                serviceExecutor.execute { notifForwarder.onNotificationPosted(raw) }
+            }
+
+            override fun onRemoved(notificationKey: String, packageName: String) {
+                serviceExecutor.execute { notifForwarder.onNotificationRemoved(notificationKey, packageName) }
+            }
+        })
+        val engine = AndroidTransferEngine(
+            repository = repository,
+            sessionManager = manager.sessionManager,
+            authorizationManager = manager.authorizationManager,
+            storageProvider = AndroidSafTransferStorageProvider(applicationContext),
+            sendPairingEnvelopeBytes = { bytes -> manager.sendPairingEnvelopeBytes(bytes) },
+            onSnapshotChanged = { tSnap ->
+                TransferStateHolder.update(tSnap)
+                updateNotification(AgentConnectionStateHolder.snapshot.value.detail, tSnap)
+            },
+            onPendingOfferChanged = { offer ->
+                TransferStateHolder.updatePendingOffer(offer)
+            },
+            onPendingOutboundOverwriteChanged = { prompt ->
+                TransferStateHolder.updatePendingOutboundOverwrite(prompt)
+            },
+            onCapabilityRefreshRequested = {
+                manager.refreshCapabilitiesForActiveSession()
+            },
+            requireUserAcceptForIncoming = true,
+            clientMsgIdProvider = { manager.nextClientMsgId() }
+        )
+        manager.onTransferEnvelopeReceived = { env -> engine.handleIncomingTransferEnvelope(env) }
+        manager.onConnectionLostCallback = { engine.onConnectionLost() }
+        transferEngine = engine
+        connectionManager = manager
+        registerNetworkCallback(manager)
+        registerBatteryReceiver()
+    }
+
+    private fun registerBatteryReceiver() {
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_BATTERY_CHANGED)
+            addAction(Intent.ACTION_POWER_CONNECTED)
+            addAction(Intent.ACTION_POWER_DISCONNECTED)
+        }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                serviceExecutor.execute { deviceInfoSyncManager?.sendSnapshotIfAllowed(force = false) }
+            }
+        }
+        batteryReceiver = receiver
+        try {
+            ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        } catch (_: Exception) {
+            batteryReceiver = null
+        }
+    }
+
+    private fun unregisterBatteryReceiverSafely() {
+        val r = batteryReceiver ?: return
+        batteryReceiver = null
+        try {
+            unregisterReceiver(r)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun registerNetworkCallback(manager: PersistentConnectionManager) {
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return
+        connectivityManager = cm
+        val request = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .build()
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                serviceExecutor.execute {
+                    manager.onNetworkAvailable()
+                    deviceInfoSyncManager?.sendSnapshotIfAllowed(force = false)
+                }
+            }
+
+            override fun onLost(network: Network) {
+                serviceExecutor.execute { manager.onNetworkLost() }
+            }
+        }
+        networkCallback = callback
+        try {
+            cm.registerNetworkCallback(request, callback)
+        } catch (_: Exception) {
+            networkCallback = null
+        }
+    }
+
+    private fun unregisterNetworkCallbackSafely() {
+        val cb = networkCallback ?: return
+        networkCallback = null
+        try {
+            connectivityManager?.unregisterNetworkCallback(cb)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun ensureNotificationChannel() {
+        val mgr = getSystemService(NotificationManager::class.java) ?: return
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            "Zethropol Agent Bağlantısı",
+            NotificationManager.IMPORTANCE_LOW
+        )
+        mgr.createNotificationChannel(channel)
+    }
+
+    private fun updateNotification(
+        statusText: String,
+        transfer: TransferSnapshot = TransferStateHolder.snapshot.value
+    ) {
+        try {
+            val mgr = getSystemService(NotificationManager::class.java) ?: return
+            mgr.notify(NOTIFICATION_ID, buildNotification(statusText, transfer))
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun buildNotification(
+        statusText: String,
+        transfer: TransferSnapshot = TransferStateHolder.snapshot.value
+    ): Notification {
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setOngoing(true)
+
+        when (transfer.state) {
+            AndroidTransferState.OFFERING,
+            AndroidTransferState.IN_PROGRESS,
+            AndroidTransferState.VERIFYING -> {
+                builder.setContentTitle("Dosya aktarımı: ${transfer.fileName}")
+                builder.setContentText("%${transfer.progressPercent} tamamlandı")
+                builder.setProgress(100, transfer.progressPercent, transfer.state == AndroidTransferState.VERIFYING)
+                builder.addAction(0, "İptal", buildCancelTransferPendingIntent())
+            }
+            AndroidTransferState.PAUSED,
+            AndroidTransferState.PAUSED_DISCONNECTED -> {
+                builder.setContentTitle("Aktarım duraklatıldı: ${transfer.fileName}")
+                builder.setContentText("%${transfer.progressPercent} — bekleniyor")
+                builder.setProgress(100, transfer.progressPercent, false)
+                builder.addAction(0, "İptal", buildCancelTransferPendingIntent())
+            }
+            AndroidTransferState.COMPLETED -> {
+                builder.setContentTitle("Zethropol Agent")
+                builder.setContentText("Aktarım tamamlandı: ${transfer.fileName}")
+            }
+            AndroidTransferState.FAILED -> {
+                builder.setContentTitle("Zethropol Agent")
+                builder.setContentText("Aktarım başarısız: ${transfer.fileName}")
+            }
+            else -> {
+                builder.setContentTitle("Zethropol Agent")
+                builder.setContentText(statusText)
+            }
+        }
+        return builder.build()
+    }
+
+    private fun buildCancelTransferPendingIntent(): PendingIntent {
+        val cancelIntent = Intent(this, AgentForegroundService::class.java).apply {
+            action = ACTION_CANCEL_TRANSFER
+        }
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        return PendingIntent.getService(this, 1002, cancelIntent, flags)
+    }
+
+    companion object {
+        const val CHANNEL_ID = "zethropol_agent_connection"
+        const val NOTIFICATION_ID = 1001
+        const val ACTION_START_OR_SYNC = "org.zethropol.agent.action.START_OR_SYNC"
+        const val ACTION_DISCONNECT_USER = "org.zethropol.agent.action.DISCONNECT_USER"
+        const val ACTION_REVOKE_TRUST = "org.zethropol.agent.action.REVOKE_TRUST"
+        const val ACTION_RESUME_CONNECT = "org.zethropol.agent.action.RESUME_CONNECT"
+        const val ACTION_REFRESH_CAPABILITIES = "org.zethropol.agent.action.REFRESH_CAPABILITIES"
+        const val ACTION_REVOKE_CAPABILITY = "org.zethropol.agent.action.REVOKE_CAPABILITY"
+        const val ACTION_SEND_FILE = "org.zethropol.agent.action.SEND_FILE"
+        const val ACTION_CONFIRM_OUTBOUND_OVERWRITE = "org.zethropol.agent.action.CONFIRM_OUTBOUND_OVERWRITE"
+        const val ACTION_DISMISS_OUTBOUND_OVERWRITE = "org.zethropol.agent.action.DISMISS_OUTBOUND_OVERWRITE"
+        const val ACTION_ACCEPT_INCOMING_TRANSFER = "org.zethropol.agent.action.ACCEPT_INCOMING_TRANSFER"
+        const val ACTION_REJECT_INCOMING_TRANSFER = "org.zethropol.agent.action.REJECT_INCOMING_TRANSFER"
+        const val ACTION_PAUSE_TRANSFER = "org.zethropol.agent.action.PAUSE_TRANSFER"
+        const val ACTION_RESUME_TRANSFER = "org.zethropol.agent.action.RESUME_TRANSFER"
+        const val ACTION_CANCEL_TRANSFER = "org.zethropol.agent.action.CANCEL_TRANSFER"
+
+        const val EXTRA_SOURCE_URI = "extra_source_uri"
+        const val EXTRA_TARGET_URI = "extra_target_uri"
+        const val EXTRA_TRANSFER_ID_HEX = "extra_transfer_id_hex"
+        const val EXTRA_OVERWRITE = "extra_overwrite"
+        const val EXTRA_DIRECTION = "extra_direction"
+        const val EXTRA_REVOKED_MASK = "extra_revoked_mask"
+        const val EXTRA_DEVICE_ID = "extra_device_id"
+
+        fun sendFile(context: Context, sourceUri: String, overwrite: Boolean = false) {
+            val intent = Intent(context, AgentForegroundService::class.java).apply {
+                action = ACTION_SEND_FILE
+                putExtra(EXTRA_SOURCE_URI, sourceUri)
+                putExtra(EXTRA_OVERWRITE, overwrite)
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun confirmOutboundOverwrite(context: Context, sourceUri: String) {
+            val intent = Intent(context, AgentForegroundService::class.java).apply {
+                action = ACTION_CONFIRM_OUTBOUND_OVERWRITE
+                putExtra(EXTRA_SOURCE_URI, sourceUri)
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun dismissOutboundOverwrite(context: Context) {
+            val intent = Intent(context, AgentForegroundService::class.java).apply {
+                action = ACTION_DISMISS_OUTBOUND_OVERWRITE
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun acceptIncomingTransfer(
+            context: Context,
+            transferIdHex: String,
+            targetUri: String,
+            overwriteApproved: Boolean
+        ) {
+            val intent = Intent(context, AgentForegroundService::class.java).apply {
+                action = ACTION_ACCEPT_INCOMING_TRANSFER
+                putExtra(EXTRA_TRANSFER_ID_HEX, transferIdHex)
+                putExtra(EXTRA_TARGET_URI, targetUri)
+                putExtra(EXTRA_OVERWRITE, overwriteApproved)
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun rejectIncomingTransfer(context: Context, transferIdHex: String) {
+            val intent = Intent(context, AgentForegroundService::class.java).apply {
+                action = ACTION_REJECT_INCOMING_TRANSFER
+                putExtra(EXTRA_TRANSFER_ID_HEX, transferIdHex)
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun pauseTransfer(context: Context) {
+            val intent = Intent(context, AgentForegroundService::class.java).apply {
+                action = ACTION_PAUSE_TRANSFER
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun resumeTransfer(context: Context) {
+            val intent = Intent(context, AgentForegroundService::class.java).apply {
+                action = ACTION_RESUME_TRANSFER
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun cancelTransfer(context: Context) {
+            val intent = Intent(context, AgentForegroundService::class.java).apply {
+                action = ACTION_CANCEL_TRANSFER
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun saveEndpointForDesktop(context: Context, serverDeviceId: String, endpoint: String) {
+            context.getSharedPreferences("zethropol_agent_endpoints", Context.MODE_PRIVATE)
+                .edit()
+                .putString(serverDeviceId, endpoint)
+                .apply()
+        }
+
+        fun startOrSync(context: Context) {
+            val intent = Intent(context, AgentForegroundService::class.java).apply {
+                action = ACTION_START_OR_SYNC
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun disconnectByUser(context: Context) {
+            val intent = Intent(context, AgentForegroundService::class.java).apply {
+                action = ACTION_DISCONNECT_USER
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun revokeTrustForDesktop(context: Context, serverDeviceId: String) {
+            context.getSharedPreferences("zethropol_agent_endpoints", Context.MODE_PRIVATE)
+                .edit()
+                .remove(serverDeviceId)
+                .apply()
+            val intent = Intent(context, AgentForegroundService::class.java).apply {
+                action = ACTION_REVOKE_TRUST
+                putExtra(EXTRA_DEVICE_ID, serverDeviceId)
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun resumeConnect(context: Context) {
+            val intent = Intent(context, AgentForegroundService::class.java).apply {
+                action = ACTION_RESUME_CONNECT
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun refreshCapabilities(context: Context) {
+            val intent = Intent(context, AgentForegroundService::class.java).apply {
+                action = ACTION_REFRESH_CAPABILITIES
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun revokeCapability(context: Context, direction: Direction, revokedMask: Long) {
+            val intent = Intent(context, AgentForegroundService::class.java).apply {
+                action = ACTION_REVOKE_CAPABILITY
+                putExtra(EXTRA_DIRECTION, direction.protoValue)
+                putExtra(EXTRA_REVOKED_MASK, revokedMask)
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+    }
+}
