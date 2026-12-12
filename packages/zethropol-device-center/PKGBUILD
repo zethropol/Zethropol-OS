@@ -1,0 +1,51 @@
+pkgname=zethropol-device-center
+pkgver=0.1.0
+pkgrel=2
+pkgdesc="Zethropol OS standalone Qt6/QML multi-transport device center (KDE Connect, Tailscale, ADB)"
+url="https://github.com/zethropol/Zethropol-OS"
+arch=("x86_64")
+license=("MIT")
+depends=(
+    "glibc"
+    "gcc-libs"
+    "openssl"
+    "qt6-base"
+    "qt6-declarative"
+)
+makedepends=(
+    "cmake"
+    "ninja"
+)
+optdepends=(
+    "kdeconnect: optional KDE Connect device discovery"
+    "tailscale: optional Tailscale mesh device discovery"
+    "android-tools: optional USB/Wi-Fi ADB device discovery"
+)
+source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
+sha256sums=("45a192208e9a50750e802935f591f1e3ff89eed83bcc2a423af3b963694c8c4f")
+
+build() {
+    export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"
+    cmake -S "$srcdir/${pkgname}-${pkgver}/desktop/device-center" \
+          -B "$srcdir/build" \
+          -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_INSTALL_PREFIX=/usr \
+          -DCMAKE_SKIP_RPATH=ON \
+          -DBUILD_TESTING=ON
+    cmake --build "$srcdir/build" --parallel
+}
+
+check() {
+    QT_QPA_PLATFORM=offscreen \
+    QT_QUICK_BACKEND=software \
+    QT_QUICK_CONTROLS_STYLE=Basic \
+    QT_QPA_PLATFORMTHEME= \
+        ctest --test-dir "$srcdir/build" --output-on-failure
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+    install -Dm644 "$srcdir/${pkgname}-${pkgver}/LICENSE" \
+        "$pkgdir/usr/share/licenses/${pkgname}/LICENSE"
+}
