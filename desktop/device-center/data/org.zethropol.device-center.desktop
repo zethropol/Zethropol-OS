@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Zethropol Device Center
+GenericName=Device Manager
+Comment=Zethropol OS standalone multi-transport device management application (KDE Connect, Tailscale, ADB)
+Exec=/usr/bin/zethropol-device-center
+Icon=zethropol-device-center
+Terminal=false
+Categories=Utility;System;Qt;
+StartupWMClass=zethropol-device-center
