@@ -1,0 +1,2419 @@
+{
+  "schemaVersion": 1,
+  "locations": [
+    {
+      "id": "nat-salar-de-uyuni",
+      "name": "Salar de Uyuni",
+      "latitude": -20.1338,
+      "longitude": -67.4891,
+      "country": "Bolivya",
+      "category": "natural",
+      "wikidataId": "Q76122",
+      "wikipediaTitleTr": "Salar_de_Uyuni_Gölü",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Salar_de_Uyuni_G%C3%B6l%C3%BC",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 7,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4a/Salar_Uyuni_au01.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 856,
+        "photoHeight": 642
+      },
+      "fallbackSummaryTr": [
+        "Salar de Uyuni, Bolivya'nın güneybatısında yaklaşık 10.582 kilometrekarelik alanıyla dünyanın en büyük tuz düzlüğüdür.",
+        "Yağışlı mevsimde yüzeyde biriken ince su tabakası, gökyüzünü kusursuz biçimde yansıtan dev bir doğal ayna oluşturur."
+      ]
+    },
+    {
+      "id": "nat-lencois-maranhenses",
+      "name": "Lençóis Maranhenses",
+      "latitude": -2.4859,
+      "longitude": -43.1284,
+      "country": "Brezilya",
+      "category": "natural",
+      "wikidataId": "Q647777",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Len%C3%A7%C3%B3is_Maranhenses_National_Park",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 8,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Len%C3%A7%C3%B3is_Maranhenses_2018.jpg/1280px-Len%C3%A7%C3%B3is_Maranhenses_2018.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 1700
+      },
+      "fallbackSummaryTr": [
+        "Brezilya'nın kuzeydoğusundaki Lençóis Maranhenses, kilometrelerce uzanan beyaz kumullarıyla bilinen bir kıyı ekosistemidir.",
+        "Yağmur mevsiminde kumullar arasındaki çukurlar tatlı suyla dolarak turkuaz renkli mevsimlik lagünler meydana getirir."
+      ],
+      "wikipediaTitleEn": "Lençóis_Maranhenses_National_Park"
+    },
+    {
+      "id": "nat-pamukkale",
+      "name": "Pamukkale Travertenleri",
+      "latitude": 37.9204,
+      "longitude": 29.1208,
+      "country": "Türkiye",
+      "category": "natural",
+      "wikidataId": "Q105893254",
+      "wikipediaTitleTr": "Pamukkale",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Pamukkale",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Pamukkale_30.jpg/1280px-Pamukkale_30.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 701
+      },
+      "fallbackSummaryTr": [
+        "Denizli'de yer alan Pamukkale, kalsiyum bikarbonatça zengin termal suların binlerce yılda oluşturduğu beyaz traverten teraslarıyla tanınır.",
+        "Sıcak suların yüzeye çıkıp karbondioksit kaybetmesiyle çöken karbonat mineralleri basamaklı havuzlar meydana getirmiştir."
+      ]
+    },
+    {
+      "id": "nat-great-barrier-reef",
+      "name": "Büyük Set Resifi",
+      "latitude": -18.2871,
+      "longitude": 147.6992,
+      "country": "Avustralya",
+      "category": "natural",
+      "wikidataId": "Q7343",
+      "wikipediaTitleTr": "Büyük_Set_Resifi",
+      "infoUrl": "https://tr.wikipedia.org/wiki/B%C3%BCy%C3%BCk_Set_Resifi",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 6,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/7/76/Blue_Linckia_Starfish.JPG?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1200,
+        "photoHeight": 1600
+      },
+      "fallbackSummaryTr": [
+        "Avustralya'nın kuzeydoğu kıyısı boyunca 2.300 kilometreden fazla uzanan Büyük Set Resifi, dünyanın en geniş mercan resifi sistemidir.",
+        "Uzaydan çıplak gözle seçilebilen bu canlı yapı, binlerce ayrı resif ve yüzlerce mercan adacığından oluşur."
+      ]
+    },
+    {
+      "id": "nat-amazon-delta",
+      "name": "Amazon Deltası ve Marajó",
+      "latitude": -0.9733,
+      "longitude": -49.5844,
+      "country": "Brezilya",
+      "category": "natural",
+      "wikidataId": "Q193264",
+      "wikipediaTitleTr": "Marajó",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Maraj%C3%B3",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 6,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Mouths_of_amazon_geocover_1990.png?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 992,
+        "photoHeight": 653
+      },
+      "fallbackSummaryTr": [
+        "Amazon Nehri'nin Atlas Okyanusu'na döküldüğü ağızda yer alan Marajó, dünyanın en büyük akarsu adalarından biridir.",
+        "Bölgedeki yoğun tortul taşınımı ve gelgit etkileşimi, uydu görüntülerinde kıyı boyunca belirgin renk geçişleri yaratır."
+      ]
+    },
+    {
+      "id": "nat-okavango-delta",
+      "name": "Okavango Deltası",
+      "latitude": -19.2833,
+      "longitude": 22.8833,
+      "country": "Botsvana",
+      "category": "natural",
+      "wikidataId": "Q650872",
+      "wikipediaTitleTr": "Okavango_Deltası",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Okavango_Deltas%C4%B1",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 7,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/A_View_of_the_Delta.jpg/1280px-A_View_of_the_Delta.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 857
+      },
+      "fallbackSummaryTr": [
+        "Botsvana'nın Kalahari Çölü içinde yer alan Okavango Deltası, okyanusa ulaşmadan çöl kumlarında sonlanan dev bir iç deltadır.",
+        "Mevsimsel taşkınlarla genişleyen kanallar ve bataklıklar, kurak bölgenin ortasında zengin bir yaban hayatı vahası oluşturur."
+      ]
+    },
+    {
+      "id": "nat-namib-sand-sea",
+      "name": "Namib Kum Denizi",
+      "latitude": -24.7274,
+      "longitude": 15.2939,
+      "country": "Namibya",
+      "category": "natural",
+      "wikidataId": "Q131377",
+      "wikipediaTitleTr": "Namib_Çölü",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Namib_%C3%87%C3%B6l%C3%BC",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 7,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Namib_desert_MODIS.jpg/1280px-Namib_desert_MODIS.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 1792
+      },
+      "fallbackSummaryTr": [
+        "Atlas Okyanusu kıyısı boyunca uzanan Namib Kum Denizi, dünyanın en yaşlı çöllerinden biri olarak kabul edilir.",
+        "Demir oksit bakımından zengin kumullar, özellikle Sossusvlei çevresinde 300 metreyi aşan kızıl sırtlar oluşturur."
+      ],
+      "wikipediaTitleEn": "Namib"
+    },
+    {
+      "id": "nat-iguazu-falls",
+      "name": "Iguazú Şelaleleri",
+      "latitude": -25.6953,
+      "longitude": -54.4367,
+      "country": "Arjantin / Brezilya",
+      "category": "natural",
+      "wikidataId": "Q36332",
+      "wikipediaTitleTr": "Iguazú_Şelaleleri",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Iguaz%C3%BA_%C5%9Eelaleleri",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/8/83/Iguacu-004.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1388,
+        "photoHeight": 2126
+      },
+      "fallbackSummaryTr": [
+        "Arjantin ve Brezilya sınırındaki Iguazú Şelaleleri, yarım daire biçimli bir bazalt kanyonu boyunca dökülen 275'ten fazla çağlayandan oluşur.",
+        "Çevresini saran subtropikal yağmur ormanları ve yoğun su buharı, bölgeye kendine özgü bir mikroklima kazandırır."
+      ]
+    },
+    {
+      "id": "nat-victoria-falls",
+      "name": "Victoria Şelaleleri",
+      "latitude": -17.9243,
+      "longitude": 25.8572,
+      "country": "Zambiya / Zimbabve",
+      "category": "natural",
+      "wikidataId": "Q43278",
+      "wikipediaTitleTr": "Victoria_Şelalesi",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Victoria_%C5%9Eelalesi",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Victoriaf%C3%A4lle.jpg/1280px-Victoriaf%C3%A4lle.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 960
+      },
+      "fallbackSummaryTr": [
+        "Zambezi Nehri'nin dar bir bazalt yarığına döküldüğü Victoria Şelaleleri, yaklaşık 1,7 kilometre genişliğinde kesintisiz bir su perdesi oluşturur.",
+        "Yerel dilde 'Gürleyen Duman' anlamına gelen Mosi-oa-Tunya, yükselen su bulutuyla kilometrelerce öteden fark edilebilir."
+      ]
+    },
+    {
+      "id": "nat-ha-long-bay",
+      "name": "Hạ Long Körfezi",
+      "latitude": 20.9101,
+      "longitude": 107.1839,
+      "country": "Vietnam",
+      "category": "natural",
+      "wikidataId": "Q190128",
+      "wikipediaTitleTr": "Hạ_Long_Körfezi",
+      "infoUrl": "https://tr.wikipedia.org/wiki/H%E1%BA%A1_Long_K%C3%B6rfezi",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 9,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e4/Halong_ensemble_%28colour_corrected%29.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1024,
+        "photoHeight": 768
+      },
+      "fallbackSummaryTr": [
+        "Vietnam'ın kuzeydoğusundaki Hạ Long Körfezi, zümrüt yeşili sulardan dik biçimde yükselen 1.600'den fazla kireçtaşı adacığı barındırır.",
+        "Milyonlarca yıllık karstik aşınma sonucu şekillenen bu kuleler, mağaralar ve gizli koylarla çevrilidir."
+      ]
+    },
+    {
+      "id": "nat-plitvice-lakes",
+      "name": "Plitvice Gölleri",
+      "latitude": 44.8654,
+      "longitude": 15.582,
+      "country": "Hırvatistan",
+      "category": "natural",
+      "wikidataId": "Q189849",
+      "wikipediaTitleTr": "Plitvice_Gölleri",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Plitvice_G%C3%B6lleri",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f7/Plitvice-2003.JPG?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1600,
+        "photoHeight": 1200
+      },
+      "fallbackSummaryTr": [
+        "Hırvatistan'daki Plitvice Gölleri, doğal traverten setleriyle birbirinden ayrılan 16 teraslı gölden oluşan bir karstik sistemdir.",
+        "Sudaki mineral bileşimi ve mikroorganizmalar nedeniyle göllerin rengi turkuazdan koyu zümrüt yeşiline kadar değişir."
+      ]
+    },
+    {
+      "id": "nat-banff-peyto",
+      "name": "Peyto Gölü",
+      "latitude": 51.7253,
+      "longitude": -116.5228,
+      "country": "Kanada",
+      "category": "natural",
+      "wikidataId": "Q1362681",
+      "wikipediaTitleTr": "Peyto_Gölü",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Peyto_G%C3%B6l%C3%BC",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Panorama_of_Peyto_Lake%2C_Banff_National_Park%2C_Alberta%2C_Canada.jpg/1280px-Panorama_of_Peyto_Lake%2C_Banff_National_Park%2C_Alberta%2C_Canada.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 430
+      },
+      "fallbackSummaryTr": [
+        "Kanada Kayalık Dağları'ndaki Banff Ulusal Parkı'nda yer alan Peyto Gölü, buzul sularıyla beslenen yüksek rakımlı bir göldür.",
+        "Buzulların aşındırarak suya taşıdığı ince kaya unu, güneş ışığını yansıtarak göle parlak turkuaz bir ton verir."
+      ]
+    },
+    {
+      "id": "nat-wadden-sea",
+      "name": "Wadden Denizi",
+      "latitude": 53.5,
+      "longitude": 6.5,
+      "country": "Hollanda / Almanya / Danimarka",
+      "category": "natural",
+      "wikidataId": "Q26080",
+      "wikipediaTitleTr": "Wadden_Denizi",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Wadden_Denizi",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 7,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/13-09-29-nordfriesisches-wattenmeer-RalfR-19.jpg/1280px-13-09-29-nordfriesisches-wattenmeer-RalfR-19.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 823
+      },
+      "fallbackSummaryTr": [
+        "Kuzey Denizi kıyısında uzanan Wadden Denizi, dünyanın en büyük kesintisiz gelgit çamur düzlüğü ve kumul sistemidir.",
+        "Günde iki kez çekilen sular, milyonlarca göçmen kuş için hayati öneme sahip beslenme alanlarını ortaya çıkarır."
+      ],
+      "wikipediaTitleEn": "Wadden_Sea"
+    },
+    {
+      "id": "nat-sundarbans",
+      "name": "Sundarbans Mangrov Ormanı",
+      "latitude": 21.9497,
+      "longitude": 89.1833,
+      "country": "Bangladeş / Hindistan",
+      "category": "natural",
+      "wikidataId": "Q4526",
+      "wikipediaTitleTr": "Sundarban",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Sundarban",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 7,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/5/58/Boat%2C_trees_and_water_in_Sundarbans.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 800,
+        "photoHeight": 532
+      },
+      "fallbackSummaryTr": [
+        "Ganj, Brahmaputra ve Meghna nehirlerinin deltasında yer alan Sundarbans, dünyanın en büyük kesintisiz mangrov ormanıdır.",
+        "Karmaşık gelgit kanalları ve alüvyon adacıklarıyla örülü bu bölge, kıyı şeridini tropikal siklonlara karşı doğal olarak korur."
+      ]
+    },
+    {
+      "id": "nat-lake-baikal",
+      "name": "Baykal Gölü",
+      "latitude": 53.5587,
+      "longitude": 108.165,
+      "country": "Rusya",
+      "category": "natural",
+      "wikidataId": "Q5513",
+      "wikipediaTitleTr": "Baykal_Gölü",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Baykal_G%C3%B6l%C3%BC",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 6,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Olkhon_Island_and_Lake_Baikal.jpg/1280px-Olkhon_Island_and_Lake_Baikal.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 1925
+      },
+      "fallbackSummaryTr": [
+        "Sibirya'nın güneyindeki Baykal Gölü, 1.642 metreyi aşan derinliğiyle dünyanın en derin ve en yaşlı tatlı su gölüdür.",
+        "Yeryüzündeki donmamış yüzey tatlı suyunun yaklaşık beşte birini barındıran göl, çok sayıda endemik türe ev sahipliği yapar."
+      ]
+    },
+    {
+      "id": "nat-atacama-salars",
+      "name": "Atacama Çölü",
+      "latitude": -23.8634,
+      "longitude": -69.1328,
+      "country": "Şili",
+      "category": "natural",
+      "wikidataId": "Q47141",
+      "wikipediaTitleTr": "Atacama_Çölü",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Atacama_%C3%87%C3%B6l%C3%BC",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "nasa_gibs",
+        "zoomLevel": 6,
+        "attribution": "NASA GIBS / Blue Marble Next Generation"
+      },
+      "fallbackSummaryTr": [
+        "Şili'nin kuzeyinde And Dağları ile Büyük Okyanus arasında sıkışan Atacama, kutup bölgeleri dışındaki en kurak çöldür.",
+        "Yüksek rakımı, düşük nemi ve berrak gökyüzü sayesinde dünyanın en büyük astronomik gözlemevlerine ev sahipliği yapar."
+      ],
+      "wikipediaTitleEn": "Atacama_Desert"
+    },
+    {
+      "id": "nat-milford-sound",
+      "name": "Milford Sound Fiyordu",
+      "latitude": -44.6414,
+      "longitude": 167.8974,
+      "country": "Yeni Zelanda",
+      "category": "natural",
+      "wikidataId": "Q187197",
+      "wikipediaTitleTr": "Milford_Sound",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Milford_Sound",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 9,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/00_1371_New_Zealand_-_Milford_Sound.jpg/1280px-00_1371_New_Zealand_-_Milford_Sound.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 853
+      },
+      "fallbackSummaryTr": [
+        "Yeni Zelanda'nın Güney Adası'ndaki Milford Sound, buzul çağlarında oyulmuş dik granit yamaçlarla çevrili bir fiyorttur.",
+        "Bölge yıl boyunca yoğun yağış aldığı için sarp kayalıklardan denize dökülen çok sayıda geçici ve kalıcı şelale oluşur."
+      ]
+    },
+    {
+      "id": "his-gobeklitepe",
+      "name": "Göbeklitepe",
+      "latitude": 37.2232,
+      "longitude": 38.9224,
+      "country": "Türkiye",
+      "category": "historic",
+      "wikidataId": "Q214944",
+      "wikipediaTitleTr": "Göbeklitepe",
+      "infoUrl": "https://tr.wikipedia.org/wiki/G%C3%B6beklitepe",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/G%C3%B6bekli_Tepe%2C_Urfa.jpg/1280px-G%C3%B6bekli_Tepe%2C_Urfa.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 850
+      },
+      "fallbackSummaryTr": [
+        "Şanlıurfa yakınlarındaki Göbeklitepe, yaklaşık 11.600 yıl öncesine tarihlenen T biçimli dikilitaşlarıyla bilinen anıtsal bir arkeolojik alandır.",
+        "Taşların üzerine işlenmiş yaban hayvanı kabartmaları, Neolitik Çağ'ın erken dönemindeki toplumsal örgütlenmeye ışık tutar."
+      ]
+    },
+    {
+      "id": "his-petra",
+      "name": "Petra Antik Kenti",
+      "latitude": 30.3285,
+      "longitude": 35.4444,
+      "country": "Ürdün",
+      "category": "historic",
+      "wikidataId": "Q5788",
+      "wikipediaTitleTr": "Petra",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Petra",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Petra_Jordan_BW_21.JPG/1280px-Petra_Jordan_BW_21.JPG?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 2036
+      },
+      "fallbackSummaryTr": [
+        "Ürdün'ün güneyindeki çöl kanyonlarına oyulmuş Petra, Nebatî Krallığı'nın kervan yollarını kontrol eden tarihî başkentidir.",
+        "Gül rengi kumtaşı kayalıklara işlenen anıtsal cepheler ve gelişmiş su kanalları, kurak coğrafyada gelişmiş bir kent mühendisliği sergiler."
+      ]
+    },
+    {
+      "id": "his-machu-picchu",
+      "name": "Machu Picchu",
+      "latitude": -13.1631,
+      "longitude": -72.545,
+      "country": "Peru",
+      "category": "historic",
+      "wikidataId": "Q676203",
+      "wikipediaTitleTr": "Machu_Picchu",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Machu_Picchu",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Machu_Picchu%2C_Peru_%282018%29.jpg/1280px-Machu_Picchu%2C_Peru_%282018%29.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 960
+      },
+      "fallbackSummaryTr": [
+        "Peru Andları'nda 2.430 metre yükseklikteki bir dağ sırtına kurulan Machu Picchu, 15. yüzyıldan kalma bir İnka yerleşimidir.",
+        "Harç kullanılmadan birbirine kenetlenen taş duvarları ve tarım terasları, sarp dağ topoğrafyasına ustalıkla uyarlanmıştır."
+      ]
+    },
+    {
+      "id": "his-angkor-wat",
+      "name": "Angkor Wat",
+      "latitude": 13.4125,
+      "longitude": 103.867,
+      "country": "Kamboçya",
+      "category": "historic",
+      "wikidataId": "Q43473",
+      "wikipediaTitleTr": "Angkor_Vat",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Angkor_Vat",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Angkor_Wat.jpg/1280px-Angkor_Wat.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 870
+      },
+      "fallbackSummaryTr": [
+        "Kamboçya'daki Angkor Wat, 12. yüzyılda Khmer İmparatorluğu tarafından inşa edilen dünyanın en geniş tarihî tapınak kompleksidir.",
+        "Geniş bir hendek ve geometrik su havuzlarıyla çevrili yapı, uydu görüntülerinde dahi belirgin dikdörtgen planıyla seçilir."
+      ]
+    },
+    {
+      "id": "his-giza-pyramids",
+      "name": "Gize Piramitleri",
+      "latitude": 29.9792,
+      "longitude": 31.1342,
+      "country": "Mısır",
+      "category": "historic",
+      "wikidataId": "Q13217298",
+      "wikipediaTitleTr": "Gize_Nekropolü",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Gize_Nekropol%C3%BC",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/All_Gizah_Pyramids.jpg/1280px-All_Gizah_Pyramids.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 851
+      },
+      "fallbackSummaryTr": [
+        "Kahire'nin güneybatısındaki Gize Platosu'nda yükselen üç büyük piramit, Eski Krallık döneminin en anıtsal mezar yapılarıdır.",
+        "Büyük Keops Piramidi, yaklaşık 4.500 yıl önce inşa edilmesine karşın Antik Dünyanın Yedi Harikası arasında ayakta kalan tek eserdir."
+      ]
+    },
+    {
+      "id": "his-teotihuacan",
+      "name": "Teotihuacan",
+      "latitude": 19.6925,
+      "longitude": -98.8438,
+      "country": "Meksika",
+      "category": "historic",
+      "wikidataId": "Q172613",
+      "wikipediaTitleTr": "Teotihuacan",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Teotihuacan",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2f/SSA41434.JPG?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1024,
+        "photoHeight": 768
+      },
+      "fallbackSummaryTr": [
+        "Meksiko'nun kuzeydoğusundaki Teotihuacan, Güneş ve Ay Piramitleri ile geniş Ölüler Yolu ekseni üzerine kurulu antik bir Mezoamerika kentidir.",
+        "MS 1. binyılın ilk yarısında 100 binden fazla nüfusa ulaşarak dönemin en büyük şehirlerinden biri hâline gelmiştir."
+      ]
+    },
+    {
+      "id": "his-chichen-itza",
+      "name": "Chichén Itzá",
+      "latitude": 20.6843,
+      "longitude": -88.5678,
+      "country": "Meksika",
+      "category": "historic",
+      "wikidataId": "Q5859",
+      "wikipediaTitleTr": "Chichén_Itzá",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Chich%C3%A9n_Itz%C3%A1",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Chichen_Itza_3.jpg/1280px-Chichen_Itza_3.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 681
+      },
+      "fallbackSummaryTr": [
+        "Yucatán Yarımadası'ndaki Chichén Itzá, Maya ve Toltek mimari geleneklerini birleştiren önemli bir politik ve törensel merkezdir.",
+        "Merkezdeki basamaklı Kukulkan Piramidi, ekinoks günlerinde merdiven kenarında kıvrılan bir gölge oluşturacak biçimde hizalanmıştır."
+      ]
+    },
+    {
+      "id": "his-stonehenge",
+      "name": "Stonehenge",
+      "latitude": 51.1789,
+      "longitude": -1.8262,
+      "country": "Birleşik Krallık",
+      "category": "historic",
+      "wikidataId": "Q39671",
+      "wikipediaTitleTr": "Stonehenge",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Stonehenge",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Stonehenge2007_07_30.jpg/1280px-Stonehenge2007_07_30.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 960
+      },
+      "fallbackSummaryTr": [
+        "İngiltere'nin Salisbury Ovası'nda yer alan Stonehenge, MÖ 3000 ile 2000 yılları arasında aşamalı olarak dikilmiş dairesel bir megalitik anıttır.",
+        "Ana ekseni yaz gündönümü gün doğumu ve kış gündönümü gün batımı doğrultusuyla hizalanacak şekilde konumlandırılmıştır."
+      ]
+    },
+    {
+      "id": "his-pompeii",
+      "name": "Pompeii Antik Kenti",
+      "latitude": 40.7462,
+      "longitude": 14.4989,
+      "country": "İtalya",
+      "category": "historic",
+      "wikidataId": "Q43332",
+      "wikipediaTitleTr": "Pompeii",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Pompeii",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Karl_Briullov%2C_The_Last_Day_of_Pompeii_%281827%E2%80%931833%29.jpg/1280px-Karl_Briullov%2C_The_Last_Day_of_Pompeii_%281827%E2%80%931833%29.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 898
+      },
+      "fallbackSummaryTr": [
+        "Vezüv Yanardağı'nın eteklerindeki Pompeii, MS 79 yılındaki büyük patlama sonucu metrelerce kalınlıkta volkanik kül altında kalmıştır.",
+        "Hızlı gömülme sayesinde Roma dönemine ait sokaklar, evler, freskler ve günlük yaşam izleri olağanüstü düzeyde korunmuştur."
+      ]
+    },
+    {
+      "id": "his-ephesus",
+      "name": "Efes Antik Kenti",
+      "latitude": 37.9411,
+      "longitude": 27.3419,
+      "country": "Türkiye",
+      "category": "historic",
+      "wikidataId": "Q47611",
+      "wikipediaTitleTr": "Efes",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Efes",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Ephesus_Celsus_Library_Fa%C3%A7ade.jpg/1280px-Ephesus_Celsus_Library_Fa%C3%A7ade.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 992
+      },
+      "fallbackSummaryTr": [
+        "İzmir'in Selçuk ilçesindeki Efes, Antik Çağ'da Doğu Akdeniz'in en önemli liman ve ticaret kentlerinden biri olmuştur.",
+        "Celsus Kütüphanesi, büyük tiyatrosu ve mermer caddeleriyle Hellenistik ve Roma kent mimarisinin seçkin örneklerini barındırır."
+      ]
+    },
+    {
+      "id": "his-palmyra",
+      "name": "Palmira Antik Kenti",
+      "latitude": 34.5506,
+      "longitude": 38.2686,
+      "country": "Suriye",
+      "category": "historic",
+      "wikidataId": "Q5747",
+      "wikipediaTitleTr": "Palmira",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Palmira",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Palmyra_03.jpg/1280px-Palmyra_03.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 864
+      },
+      "fallbackSummaryTr": [
+        "Suriye Çölü'nün ortasındaki bir vahada kurulan Palmira, Antik Çağ'da İpek Yolu kervanlarını Akdeniz'e bağlayan stratejik bir kavşaktı.",
+        "Sütunlu caddeleri ve tapınak kalıntıları, Greko-Romen mimari ile Pers ve yerel Mezopotamya üsluplarının sentezini yansıtır."
+      ]
+    },
+    {
+      "id": "his-nan-madol",
+      "name": "Nan Madol",
+      "latitude": 6.8444,
+      "longitude": 158.335,
+      "country": "Mikronezya",
+      "category": "historic",
+      "wikidataId": "Q846967",
+      "wikipediaTitleTr": "Nan_Madol",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Nan_Madol",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c3/Nan_madol.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1800,
+        "photoHeight": 1180
+      },
+      "fallbackSummaryTr": [
+        "Pohnpei Adası'nın doğu kıyısındaki sığ mercan lagünü üzerine kurulan Nan Madol, bazalt sütunlardan inşa edilmiş 90'dan fazla yapay adacıktan oluşur.",
+        "MS 1200–1500 yılları arasında Saudeleur Hanedanı'nın törensel merkezi olan alan, su kanallarıyla birbirine bağlanır."
+      ]
+    },
+    {
+      "id": "his-great-zimbabwe",
+      "name": "Büyük Zimbabve",
+      "latitude": -20.2674,
+      "longitude": 30.9338,
+      "country": "Zimbabve",
+      "category": "historic",
+      "wikidataId": "Q209217",
+      "wikipediaTitleTr": "Büyük_Zimbabve",
+      "infoUrl": "https://tr.wikipedia.org/wiki/B%C3%BCy%C3%BCk_Zimbabve",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d9/Great-Zimbabwe-2.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 800,
+        "photoHeight": 516
+      },
+      "fallbackSummaryTr": [
+        "Güney Afrika'nın iç kesimlerinde 11. ile 15. yüzyıllar arasında gelişen Büyük Zimbabve, harçsız granit bloklarla örülmüş anıtsal duvarlarıyla tanınır.",
+        "Kentin geniş taş çevre duvarları ve konik kulesi, bölgenin Hint Okyanusu altın ticaretindeki merkezi rolünü gösterir."
+      ]
+    },
+    {
+      "id": "his-mesa-verde",
+      "name": "Mesa Verde Kaya Yerleşimleri",
+      "latitude": 37.1838,
+      "longitude": -108.4887,
+      "country": "ABD",
+      "category": "historic",
+      "wikidataId": "Q237128",
+      "wikipediaTitleTr": "Mesa_Verde_Millî_Parkı",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Mesa_Verde_Mill%C3%AE_Park%C4%B1",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Square_Tower_House-Mesa_Verde.jpg/1280px-Square_Tower_House-Mesa_Verde.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 960
+      },
+      "fallbackSummaryTr": [
+        "Colorado'nun güneybatısındaki kanyon oyuklarına inşa edilen Mesa Verde, Atasal Pueblo halkının taş ve kerpiçten yaptığı çok katlı yerleşimleri barındırır.",
+        "Özellikle Cliff Palace yapısı, 150'den fazla odası ve törensel kiva mekânlarıyla korunaklı bir topluluk mimarisi sergiler."
+      ]
+    },
+    {
+      "id": "his-persepolis",
+      "name": "Persepolis",
+      "latitude": 29.9352,
+      "longitude": 52.8914,
+      "country": "İran",
+      "category": "historic",
+      "wikidataId": "Q129072",
+      "wikipediaTitleTr": "Persepolis",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Persepolis",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/3/39/Gate_of_All_Nations%2C_Persepolis.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 918,
+        "photoHeight": 600
+      },
+      "fallbackSummaryTr": [
+        "İran'ın Fars eyaletindeki Persepolis, MÖ 6. yüzyılda Ahameniş İmparatorluğu tarafından törensel başkent olarak kurulmuştur.",
+        "Yüksek bir taş teras üzerine inşa edilen Apadana Sarayı ve kabartmalı merdivenler, imparatorluğun çok uluslu yapısını betimler."
+      ]
+    },
+    {
+      "id": "his-hattusa",
+      "name": "Hattuşa",
+      "latitude": 40.0197,
+      "longitude": 34.6153,
+      "country": "Türkiye",
+      "category": "historic",
+      "wikidataId": "Q181007",
+      "wikipediaTitleTr": "Hattuşa",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Hattu%C5%9Fa",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Lion_Gate%2C_Hattusa_13_%28cropped%29.jpg/1280px-Lion_Gate%2C_Hattusa_13_%28cropped%29.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 864
+      },
+      "fallbackSummaryTr": [
+        "Çorum'un Boğazkale ilçesindeki Hattuşa, Geç Tunç Çağı'nda Hitit İmparatorluğu'nun başkenti olarak hizmet vermiştir.",
+        "Aslanlı Kapı, Yerkapı surları ve çivi yazılı tablet arşivleri, Anadolu'nun en eski imparatorluk merkezlerinden birini belgeler."
+      ]
+    },
+    {
+      "id": "his-tikal",
+      "name": "Tikal Antik Kenti",
+      "latitude": 17.222,
+      "longitude": -89.6237,
+      "country": "Guatemala",
+      "category": "historic",
+      "wikidataId": "Q181172",
+      "wikipediaTitleTr": "Tikal",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Tikal",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/06/Tikal_Temple1_2006_08_11.JPG/1280px-Tikal_Temple1_2006_08_11.JPG?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 1707
+      },
+      "fallbackSummaryTr": [
+        "Guatemala'nın Petén yağmur ormanları içinde yükselen Tikal, Klasik Maya uygarlığının en güçlü şehir devletlerinden biriydi.",
+        "Orman örtüsünün üzerine uzanan dik kireçtaşı tapınak piramitleri, geniş meydanlar ve geçitlerle birbirine bağlanır."
+      ]
+    },
+    {
+      "id": "unu-point-nemo",
+      "name": "Nemo Noktası (Erişilemezlik Kutbu)",
+      "latitude": -48.8767,
+      "longitude": -123.3933,
+      "country": "Güney Pasifik (Uluslararası Sular)",
+      "category": "unusual",
+      "wikidataId": "Q752003",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Pole_of_inaccessibility",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 4,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Distancia_a_la_costa.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1278,
+        "photoHeight": 619
+      },
+      "fallbackSummaryTr": [
+        "Güney Pasifik'te yer alan Nemo Noktası, herhangi bir kara parçasına yaklaşık 2.688 kilometre mesafeyle Dünya'nın karadan en uzak okyanus noktasıdır.",
+        "Gemi trafiğinin son derece az olduğu bu ıssız bölge, görev ömrünü tamamlayan uzay araçlarının kontrollü düşüş alanı olarak kullanılır."
+      ],
+      "wikipediaTitleEn": "Pole_of_inaccessibility"
+    },
+    {
+      "id": "unu-dead-sea",
+      "name": "Lut Gölü (Ölü Deniz)",
+      "latitude": 31.559,
+      "longitude": 35.4732,
+      "country": "Ürdün / İsrail / Filistin",
+      "category": "unusual",
+      "wikidataId": "Q23883",
+      "wikipediaTitleTr": "Lut_Gölü",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Lut_G%C3%B6l%C3%BC",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 8,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/3/30/STS028-96-65.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1286,
+        "photoHeight": 1316
+      },
+      "fallbackSummaryTr": [
+        "Deniz seviyesinin yaklaşık 430 metre altında yer alan Lut Gölü kıyıları, yeryüzünün karadaki en alçak noktasıdır.",
+        "Yüksek buharlaşma nedeniyle %30'un üzerinde tuzluluğa ulaşan göl, yoğunluğu sayesinde insanların yüzeyde batmadan kalmasını sağlar."
+      ]
+    },
+    {
+      "id": "unu-darvaza-crater",
+      "name": "Derveze Gaz Krateri",
+      "latitude": 40.2526,
+      "longitude": 58.4397,
+      "country": "Türkmenistan",
+      "category": "unusual",
+      "wikidataId": "Q70458",
+      "wikipediaTitleTr": "Cehennem_Kapısı",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Cehennem_Kap%C4%B1s%C4%B1",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Darvasa_gas_crater_panorama.jpg/1280px-Darvasa_gas_crater_panorama.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 544
+      },
+      "fallbackSummaryTr": [
+        "Karakum Çölü'ndeki Derveze Gaz Krateri, 1971'de doğal gaz sondajı sırasında zeminin çökmesiyle oluşan yaklaşık 69 metre genişliğinde bir çukurdur.",
+        "Metan salımını sınırlamak amacıyla tutuşturulan gaz, on yıllardır kesintisiz yanarak çöl ortasında sıra dışı bir görüntü oluşturur."
+      ]
+    },
+    {
+      "id": "unu-danakil-depression",
+      "name": "Danakil Çöküntüsü",
+      "latitude": 14.2417,
+      "longitude": 40.3,
+      "country": "Etiyopya",
+      "category": "unusual",
+      "wikidataId": "Q14213070",
+      "wikipediaTitleTr": "Danakil_Çöküntüsü",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Danakil_%C3%87%C3%B6k%C3%BCnt%C3%BCs%C3%BC",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 8,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Map_Danakil.jpg/1280px-Map_Danakil.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 819
+      },
+      "fallbackSummaryTr": [
+        "Etiyopya'nın kuzeydoğusundaki Danakil Çöküntüsü, üç tektonik levhanın birbirinden ayrıldığı deniz seviyesinin altında sıcak bir çöl havzasıdır.",
+        "Dallol çevresindeki hidrotermal kaynaklar, kükürt ve demir tuzlarıyla parlak sarı, yeşil ve turuncu mineral havuzları oluşturur."
+      ],
+      "wikipediaTitleEn": "Danakil_Depression"
+    },
+    {
+      "id": "unu-mcmurdo-dry-valleys",
+      "name": "McMurdo Kuru Vadileri",
+      "latitude": -77.4667,
+      "longitude": 162.5167,
+      "country": "Antarktika",
+      "category": "unusual",
+      "wikidataId": "Q571433",
+      "wikipediaTitleTr": "McMurdo_Kuru_Vadileri",
+      "infoUrl": "https://tr.wikipedia.org/wiki/McMurdo_Kuru_Vadileri",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 7,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Landsat7_dry_valley_lrg.jpg/1280px-Landsat7_dry_valley_lrg.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 746
+      },
+      "fallbackSummaryTr": [
+        "Antarktika'nın buzsuz en geniş bölgesi olan McMurdo Kuru Vadileri, şiddetli katabatik rüzgârların nemi buharlaştırması nedeniyle aşırı kuraktır.",
+        "Soğuk, kurak ve rüzgârlı koşulları nedeniyle Mars yüzeyine en çok benzeyen karasal ortamlardan biri olarak incelenir."
+      ]
+    },
+    {
+      "id": "unu-great-blue-hole",
+      "name": "Büyük Mavi Çukur",
+      "latitude": 17.316,
+      "longitude": -87.5351,
+      "country": "Belize",
+      "category": "unusual",
+      "wikidataId": "Q86486",
+      "wikipediaTitleTr": "Büyük_Mavi_Çukur",
+      "infoUrl": "https://tr.wikipedia.org/wiki/B%C3%BCy%C3%BCk_Mavi_%C3%87ukur",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/6/61/Great_Blue_Hole.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 662,
+        "photoHeight": 515
+      },
+      "fallbackSummaryTr": [
+        "Belize kıyısındaki Lighthouse Resifi'nin ortasında yer alan Büyük Mavi Çukur, 318 metre çapında ve 124 metre derinliğinde dairesel bir deniz obruğudur.",
+        "Son buzul çağında deniz seviyesi alçakken oluşan kireçtaşı mağarasının tavanının çökmesi ve ardından sular altında kalmasıyla meydana gelmiştir."
+      ]
+    },
+    {
+      "id": "unu-lake-natron",
+      "name": "Natron Gölü",
+      "latitude": -2.4167,
+      "longitude": 36.0,
+      "country": "Tanzanya",
+      "category": "unusual",
+      "wikidataId": "Q838080",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Lake_Natron",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 8,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Lake_Natron_%28Tanzania%29_%E2%80%93_2017-03-06_%28very_early_in_rainy_season%29_%E2%80%93_satellite_image_%28cropped%29.jpg/1280px-Lake_Natron_%28Tanzania%29_%E2%80%93_2017-03-06_%28very_early_in_rainy_season%29_%E2%80%93_satellite_image_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 2256
+      },
+      "fallbackSummaryTr": [
+        "Tanzanya'nın kuzeyindeki Natron Gölü, çevredeki volkanik küllerden beslenen son derece alkali ve tuzlu bir sığ göldür.",
+        "Yüksek pH değerine uyum sağlayan tuzcul mikroorganizmalar, göl suyuna uydu görüntülerinde belirgin kızıl ve pembe tonlar kazandırır."
+      ],
+      "wikipediaTitleEn": "Lake_Natron"
+    },
+    {
+      "id": "unu-lake-hillier",
+      "name": "Hillier Gölü",
+      "latitude": -34.095,
+      "longitude": 123.2028,
+      "country": "Avustralya",
+      "category": "unusual",
+      "wikidataId": "Q498671",
+      "wikipediaTitleTr": "Hillier_Gölü",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Hillier_G%C3%B6l%C3%BC",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Lake_Hillier_2_Middle_Island_Recherche_Archipelago_NR_IV-2011.JPG/1280px-Lake_Hillier_2_Middle_Island_Recherche_Archipelago_NR_IV-2011.JPG?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 960
+      },
+      "fallbackSummaryTr": [
+        "Batı Avustralya'daki Middle Adası'nda bulunan Hillier Gölü, yıl boyunca koruduğu canlı pembe rengiyle dikkat çeken bir tuz gölüdür.",
+        "Gölün renginin, yüksek tuzlulukta yaşayan Dunaliella salina algleri ve halofilik bakterilerin ürettiği pigmentlerden kaynaklandığı belirlenmiştir."
+      ]
+    },
+    {
+      "id": "unu-spotted-lake",
+      "name": "Benekli Göl (Kliluk)",
+      "latitude": 49.0778,
+      "longitude": -119.5667,
+      "country": "Kanada",
+      "category": "unusual",
+      "wikidataId": "Q3850429",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Spotted_Lake",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Spotted_Lake.jpg/1280px-Spotted_Lake.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 960
+      },
+      "fallbackSummaryTr": [
+        "Kanada'nın Britanya Kolumbiyası eyaletindeki Benekli Göl, magnezyum sülfat, kalsiyum ve sodyum tuzları bakımından son derece zengindir.",
+        "Yaz aylarında suyun büyük bölümü buharlaştığında geriye farklı renklerde mineral halkalarıyla çevrili yüzlerce küçük havuzcuk kalır."
+      ],
+      "wikipediaTitleEn": "Spotted_Lake"
+    },
+    {
+      "id": "unu-aral-sea-basin",
+      "name": "Aral Gölü Havzası",
+      "latitude": 45.0,
+      "longitude": 59.5,
+      "country": "Kazakistan / Özbekistan",
+      "category": "unusual",
+      "wikidataId": "Q35883",
+      "wikipediaTitleTr": "Aral_Gölü",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Aral_G%C3%B6l%C3%BC",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 6,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/9/95/Aral_Sea_1989-2008.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1471,
+        "photoHeight": 1250
+      },
+      "fallbackSummaryTr": [
+        "Bir zamanlar dünyanın en büyük dördüncü gölü olan Aral, 20. yüzyıldaki yoğun sulama projeleri nedeniyle yüzey alanının büyük kısmını kaybetmiştir.",
+        "Kuruyan göl tabanında oluşan Aralkum Çölü, uydu görüntülerinde insan kaynaklı çevresel değişimin en çarpıcı örneklerinden biri olarak izlenir."
+      ]
+    },
+    {
+      "id": "unu-pamir-wakhan",
+      "name": "Vahan Koridoru",
+      "latitude": 37.0,
+      "longitude": 73.0,
+      "country": "Afganistan",
+      "category": "unusual",
+      "wikidataId": "Q8285348",
+      "wikipediaTitleTr": "Vahan_Koridoru",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Vahan_Koridoru",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 7,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2f/Wakhan.png?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 782,
+        "photoHeight": 571
+      },
+      "fallbackSummaryTr": [
+        "Afganistan'ın kuzeydoğusundan Çin sınırına uzanan Vahan Koridoru, Pamir ve Hindukuş dağları arasında sıkışmış dar ve yüksek bir vadidir.",
+        "19. yüzyılda Rus ve Britanya imparatorlukları arasında tampon bölge olarak çizilen sınırlar, bu sıra dışı coğrafi uzantıyı oluşturmuştur."
+      ]
+    },
+    {
+      "id": "unu-diomede-islands",
+      "name": "Diomede Adaları",
+      "latitude": 65.7583,
+      "longitude": -168.9583,
+      "country": "ABD / Rusya",
+      "category": "unusual",
+      "wikidataId": "Q204403",
+      "wikipediaTitleTr": "Diomede_Adaları",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Diomede_Adalar%C4%B1",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 9,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0e/BeringSt-close-VE.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1043,
+        "photoHeight": 653
+      },
+      "fallbackSummaryTr": [
+        "Bering Boğazı'nın ortasındaki Büyük ve Küçük Diomede adaları birbirinden yalnızca yaklaşık 4 kilometre uzaklıktadır.",
+        "Aralarından hem ABD–Rusya sınırı hem de Uluslararası Tarih Değiştirme Çizgisi geçtiği için iki ada arasında 21 saatlik takvim farkı bulunur."
+      ],
+      "wikipediaTitleEn": "Diomede_Islands"
+    },
+    {
+      "id": "unu-lake-titicaca",
+      "name": "Titicaca Gölü",
+      "latitude": -15.9254,
+      "longitude": -69.3354,
+      "country": "Peru / Bolivya",
+      "category": "unusual",
+      "wikidataId": "Q35342",
+      "wikipediaTitleTr": "Titikaka_Gölü",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Titikaka_G%C3%B6l%C3%BC",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 7,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Isla_Taquile%2C_2023_%28038%29.jpg/1280px-Isla_Taquile%2C_2023_%28038%29.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 853
+      },
+      "fallbackSummaryTr": [
+        "And Dağları'nda 3.812 metre rakımda yer alan Titicaca Gölü, büyük teknelerin seyrüseferine elverişli dünyanın en yüksek gölüdür.",
+        "Göldeki Uros toplulukları, kıyıda yetişen totora sazlarını örerek oluşturdukları yüzen adalar üzerinde yüzyıllardır yaşam sürdürmektedir."
+      ]
+    },
+    {
+      "id": "unu-turpan-depression",
+      "name": "Turfan Çöküntüsü",
+      "latitude": 42.7833,
+      "longitude": 89.2667,
+      "country": "Çin",
+      "category": "unusual",
+      "wikidataId": "Q284780",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Turpan_Depression",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 7,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Turpan_Depression%2C_nestled_at_the_foot_of_China%E2%80%99s_Bogda_Mountains.jpg/1280px-Turpan_Depression%2C_nestled_at_the_foot_of_China%E2%80%99s_Bogda_Mountains.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 1280
+      },
+      "fallbackSummaryTr": [
+        "Çin'in Sincan bölgesindeki Turfan Çöküntüsü, deniz seviyesinin 154 metre altına inen Ayding Gölü ile Asya'nın en alçak noktalarından biridir.",
+        "Bölgedeki aşırı yaz sıcaklarına karşın yer altından kazılan tarihî karez su kanalları, vahada tarım yapılmasını mümkün kılmıştır."
+      ],
+      "wikipediaTitleEn": "Turpan_Depression"
+    },
+    {
+      "id": "unu-catatumbo-delta",
+      "name": "Catatumbo Nehri Ağzı",
+      "latitude": 9.3333,
+      "longitude": -71.7167,
+      "country": "Venezuela",
+      "category": "unusual",
+      "wikidataId": "Q1512672",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Catatumbo_lightning",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 8,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Catatumbo_Lightning_%28141677107%29.jpeg/1280px-Catatumbo_Lightning_%28141677107%29.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 853
+      },
+      "fallbackSummaryTr": [
+        "Catatumbo Nehri'nin Maracaibo Gölü'ne döküldüğü bataklık alan, yılın büyük bölümünde tekrarlayan yoğun şimşek fırtınalarıyla bilinir.",
+        "And Dağları'ndan inen serin hava ile sıcak göl yüzeyinin karşılaşması, bölgede yeryüzündeki en yüksek yıldırım yoğunluklarından birini üretir."
+      ],
+      "wikipediaTitleEn": "Catatumbo_lightning"
+    },
+    {
+      "id": "unu-bisti-badlands",
+      "name": "Bisti / De-Na-Zin Kırgıbayırları",
+      "latitude": 36.26,
+      "longitude": -108.25,
+      "country": "ABD",
+      "category": "unusual",
+      "wikidataId": "Q4918506",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Bisti%2FDe-Na-Zin_Wilderness",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/-conservationlands15_Social_Media_Takeover%2C_Sept_15th%2C_Top_15_Facts-_Bisti_Di-Na-Zin_%2821458688041%29.jpg/1280px--conservationlands15_Social_Media_Takeover%2C_Sept_15th%2C_Top_15_Facts-_Bisti_Di-Na-Zin_%2821458688041%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 853
+      },
+      "fallbackSummaryTr": [
+        "New Mexico'daki Bisti Kırgıbayırları, milyonlarca yıl önce eski bir nehir deltasında biriken kumtaşı ve şeyl tabakalarının aşınmasıyla oluşmuştur.",
+        "Rüzgâr ve su erozyonu, bölgede mantar biçimli kaya sütunları ve katmanlı çorak tepelerle dolu sıra dışı bir yeryüzü şekli ortaya çıkarmıştır."
+      ],
+      "wikipediaTitleEn": "Bisti/De-Na-Zin_Wilderness"
+    },
+    {
+      "id": "unu-qattara-depression",
+      "name": "Kattara Çöküntüsü",
+      "latitude": 29.5,
+      "longitude": 27.5,
+      "country": "Mısır",
+      "category": "unusual",
+      "wikidataId": "Q841050",
+      "wikipediaTitleTr": "Kattara_Çöküntüsü",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Kattara_%C3%87%C3%B6k%C3%BCnt%C3%BCs%C3%BC",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 6,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Qattara_Depression_%28March_2007%29.jpg/1280px-Qattara_Depression_%28March_2007%29.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 853
+      },
+      "fallbackSummaryTr": [
+        "Mısır'ın Batı Çölü'nde yer alan Kattara Çöküntüsü, deniz seviyesinin 133 metre altına inen geniş bir tuz bataklığı ve kumul havzasıdır.",
+        "Yaklaşık 19.600 kilometrekarelik tabanı, sert tuz kabukları ve alçak çöl düzlükleriyle Sahra'nın en erişilmez alanlarından birini oluşturur."
+      ]
+    },
+    {
+      "id": "isl-tristan-da-cunha",
+      "name": "Tristan da Cunha",
+      "latitude": -37.1052,
+      "longitude": -12.2777,
+      "country": "Birleşik Krallık (Denizaşırı)",
+      "category": "island",
+      "wikidataId": "Q220982",
+      "wikipediaTitleTr": "Tristan_da_Cunha",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Tristan_da_Cunha",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "nasa_gibs",
+        "zoomLevel": 9,
+        "attribution": "NASA GIBS / Blue Marble Next Generation"
+      },
+      "fallbackSummaryTr": [
+        "Güney Atlas Okyanusu'ndaki Tristan da Cunha, en yakın yerleşim yerine 2.400 kilometreden fazla mesafeyle dünyanın en uzak meskûn takımadasıdır.",
+        "Havaalanı bulunmayan volkanik adaya ulaşım yalnızca Güney Afrika'dan günler süren deniz yolculuğuyla sağlanır."
+      ],
+      "wikipediaTitleEn": "Tristan_da_Cunha"
+    },
+    {
+      "id": "isl-socotra",
+      "name": "Sokotra Adası",
+      "latitude": 12.4634,
+      "longitude": 53.8237,
+      "country": "Yemen",
+      "category": "island",
+      "wikidataId": "Q82859",
+      "wikipediaTitleTr": "Sokotra",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Sokotra",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 8,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/9/93/Socotra_satview.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1280,
+        "photoHeight": 948
+      },
+      "fallbackSummaryTr": [
+        "Hint Okyanusu'nda Afrika Boynuzu açıklarında yer alan Sokotra, uzun süreli coğrafi yalıtımı nedeniyle benzersiz bir biyolojik çeşitliliğe sahiptir.",
+        "Adadaki bitki türlerinin üçte birinden fazlası, şemsiye biçimli Ejderha Kanı ağacı dâhil olmak üzere, yalnızca burada yetişir."
+      ],
+      "wikipediaTitleEn": "Socotra"
+    },
+    {
+      "id": "isl-surtsey",
+      "name": "Surtsey Adası",
+      "latitude": 63.3033,
+      "longitude": -20.6047,
+      "country": "İzlanda",
+      "category": "island",
+      "wikidataId": "Q178124",
+      "wikipediaTitleTr": "Surtsey",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Surtsey",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Surstey_Island2.jpg/1280px-Surstey_Island2.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 953
+      },
+      "fallbackSummaryTr": [
+        "İzlanda'nın güney kıyısı açıklarındaki Surtsey, 1963 ile 1967 yılları arasındaki denizaltı volkanik patlamalarıyla oluşan genç bir adadır.",
+        "Doğal yaşamın çıplak volkanik kaya üzerinde nasıl yerleştiğini incelemek amacıyla ada yalnızca bilim insanlarının kontrollü erişimine açıktır."
+      ]
+    },
+    {
+      "id": "isl-easter-island",
+      "name": "Paskalya Adası (Rapa Nui)",
+      "latitude": -27.1127,
+      "longitude": -109.3497,
+      "country": "Şili",
+      "category": "island",
+      "wikidataId": "Q14452",
+      "wikipediaTitleTr": "Paskalya_Adası",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Paskalya_Adas%C4%B1",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 9,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Moai_Rano_raraku.jpg/1280px-Moai_Rano_raraku.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 1707
+      },
+      "fallbackSummaryTr": [
+        "Güneydoğu Pasifik'teki Paskalya Adası, en yakın anakaraya 3.500 kilometreden fazla mesafede bulunan volkanik bir Polinezya adasıdır.",
+        "Rapa Nui halkının volkanik tüften yonttuğu yüzlerce anıtsal moai heykeli, adanın kıyı platformları boyunca sıralanır."
+      ]
+    },
+    {
+      "id": "isl-kerguelen",
+      "name": "Kerguelen Adaları",
+      "latitude": -49.35,
+      "longitude": 69.35,
+      "country": "Fransa (Güney Toprakları)",
+      "category": "island",
+      "wikidataId": "Q46772",
+      "wikipediaTitleTr": "Kerguelen_Adaları",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Kerguelen_Adalar%C4%B1",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 7,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/2/23/Kerguelen-pos.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1485,
+        "photoHeight": 1530
+      },
+      "fallbackSummaryTr": [
+        "Güney Hint Okyanusu'ndaki Kerguelen Takımadaları, sert batı rüzgârları ve soğuk iklimi nedeniyle 'Issızlık Adaları' olarak da anılır.",
+        "Kalıcı yerli nüfusu bulunmayan adalarda yalnızca Fransa'nın bilimsel araştırma ve meteoroloji istasyonlarında görevli personel yaşar."
+      ]
+    },
+    {
+      "id": "isl-svalbard-longyearbyen",
+      "name": "Svalbard ve Longyearbyen",
+      "latitude": 78.2232,
+      "longitude": 15.6267,
+      "country": "Norveç",
+      "category": "island",
+      "wikidataId": "Q25923",
+      "wikipediaTitleTr": "Longyearbyen",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Longyearbyen",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 8,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/06/Longyearbyen-spisshus-2022.jpg/1280px-Longyearbyen-spisshus-2022.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 871
+      },
+      "fallbackSummaryTr": [
+        "Kuzey Kutbu'na yaklaşık 1.300 kilometre mesafedeki Svalbard Takımadaları'nda yer alan Longyearbyen, dünyanın en kuzeydeki düzenli yerleşimlerinden biridir.",
+        "Bölgedeki donmuş toprak tabakası, dünya tarım çeşitliliğini korumak amacıyla inşa edilen Küresel Tohum Deposu'na ev sahipliği yapar."
+      ]
+    },
+    {
+      "id": "isl-pitcairn",
+      "name": "Pitcairn Adası",
+      "latitude": -25.0667,
+      "longitude": -130.1,
+      "country": "Birleşik Krallık (Denizaşırı)",
+      "category": "island",
+      "wikidataId": "Q35672",
+      "wikipediaTitleTr": "Pitcairn_Adaları",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Pitcairn_Adalar%C4%B1",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "nasa_gibs",
+        "zoomLevel": 10,
+        "attribution": "NASA GIBS / Blue Marble Next Generation"
+      },
+      "fallbackSummaryTr": [
+        "Güney Pasifik'in ortasında yalnızca 4,6 kilometrekarelik bir volkanik kaya olan Pitcairn, dünyanın en az nüfuslu yerleşik topraklarından biridir.",
+        "Ada nüfusunun büyük bölümü, 1790 yılında HMS Bounty gemisinden ayrılan denizciler ve Tahitili yol arkadaşlarının soyundan gelir."
+      ],
+      "wikipediaTitleEn": "Pitcairn_Islands"
+    },
+    {
+      "id": "isl-faroe-islands",
+      "name": "Faroe Adaları",
+      "latitude": 62.0107,
+      "longitude": -6.7741,
+      "country": "Danimarka (Özerk)",
+      "category": "island",
+      "wikidataId": "Q4628",
+      "wikipediaTitleTr": "Faroe_Adaları",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Faroe_Adalar%C4%B1",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "nasa_gibs",
+        "zoomLevel": 8,
+        "attribution": "NASA GIBS / Blue Marble Next Generation"
+      },
+      "fallbackSummaryTr": [
+        "İzlanda ile Norveç arasında Kuzey Atlas Okyanusu'nda yer alan Faroe Adaları, dik bazalt uçurumları ve derin fiyortlarıyla 18 volkanik adadan oluşur.",
+        "Sert okyanus iklimi nedeniyle ağaçsız yeşil yamaçlara sahip adalar, deniz altı tünelleri ve köprülerle birbirine bağlanır."
+      ],
+      "wikipediaTitleEn": "Faroe_Islands"
+    },
+    {
+      "id": "isl-galapagos",
+      "name": "Galápagos Adaları",
+      "latitude": -0.9538,
+      "longitude": -90.9656,
+      "country": "Ekvador",
+      "category": "island",
+      "wikidataId": "Q38095",
+      "wikipediaTitleTr": "Galápagos_Adaları",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Gal%C3%A1pagos_Adalar%C4%B1",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 7,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Galapagos_Islands_topographic_map-en.svg/langtr-3840px-Galapagos_Islands_topographic_map-en.svg.png?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 2160,
+        "photoHeight": 2160
+      },
+      "fallbackSummaryTr": [
+        "Ekvador kıyısının yaklaşık 1.000 kilometre batısındaki Galápagos, ekvator çizgisi üzerinde yer alan volkanik bir takımadadır.",
+        "Farklı okyanus akıntılarının kesişimi ve ada izolasyonu, Charles Darwin'in doğal seçilim kuramına ilham veren özgün türler oluşturmuştur."
+      ]
+    },
+    {
+      "id": "isl-st-helena",
+      "name": "Saint Helena Adası",
+      "latitude": -15.965,
+      "longitude": -5.7089,
+      "country": "Birleşik Krallık (Denizaşırı)",
+      "category": "island",
+      "wikidataId": "Q34497",
+      "wikipediaTitleTr": "Saint_Helena",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Saint_Helena",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "nasa_gibs",
+        "zoomLevel": 9,
+        "attribution": "NASA GIBS / Blue Marble Next Generation"
+      },
+      "fallbackSummaryTr": [
+        "Güney Atlas Okyanusu'nda Afrika ile Güney Amerika arasında izole biçimde yükselen Saint Helena, sarp volkanik kıyılara sahip bir adadır.",
+        "Tarihte Napolyon Bonapart'ın 1815 ile 1821 yılları arasındaki son sürgün yeri olarak bilinmektedir."
+      ],
+      "wikipediaTitleEn": "Saint_Helena"
+    },
+    {
+      "id": "isl-jan-mayen",
+      "name": "Jan Mayen Adası",
+      "latitude": 71.0333,
+      "longitude": -8.2833,
+      "country": "Norveç",
+      "category": "island",
+      "wikidataId": "Q14056",
+      "wikipediaTitleTr": "Jan_Mayen",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Jan_Mayen",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "nasa_gibs",
+        "zoomLevel": 9,
+        "attribution": "NASA GIBS / Blue Marble Next Generation"
+      },
+      "fallbackSummaryTr": [
+        "Kuzey Atlas Okyanusu ile Grönland Denizi arasında yer alan Jan Mayen, buzullarla kaplı aktif Beerenberg Yanardağı'nın hâkim olduğu ıssız bir adadır.",
+        "Kalıcı sivil yerleşimi bulunmayan adada yalnızca Norveç'in meteoroloji ve navigasyon istasyonunda çalışan küçük bir ekip görev yapar."
+      ],
+      "wikipediaTitleEn": "Jan_Mayen"
+    },
+    {
+      "id": "isl-south-georgia",
+      "name": "Güney Georgia Adası",
+      "latitude": -54.25,
+      "longitude": -36.75,
+      "country": "Birleşik Krallık (Denizaşırı)",
+      "category": "island",
+      "wikidataId": "Q35086",
+      "wikipediaTitleTr": "Güney_Georgia_ve_Güney_Sandwich_Adaları",
+      "infoUrl": "https://tr.wikipedia.org/wiki/G%C3%BCney_Georgia_ve_G%C3%BCney_Sandwich_Adalar%C4%B1",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "nasa_gibs",
+        "zoomLevel": 7,
+        "attribution": "NASA GIBS / Blue Marble Next Generation"
+      },
+      "fallbackSummaryTr": [
+        "Güney Atlas Okyanusu'nda Antarktika'ya yakın konumlanan Güney Georgia, buzullarla kaplı yüksek dağ sırtlarına sahip hilal biçimli bir adadır.",
+        "Kıyılarındaki geniş koylar, yüz binlerce kral pengueni ve deniz fili kolonisine ev sahipliği yapar."
+      ],
+      "wikipediaTitleEn": "South_Georgia_and_the_South_Sandwich_Islands"
+    },
+    {
+      "id": "isl-bouvet",
+      "name": "Bouvet Adası",
+      "latitude": -54.4208,
+      "longitude": 3.3464,
+      "country": "Norveç",
+      "category": "island",
+      "wikidataId": "Q23408",
+      "wikipediaTitleTr": "Bouvet_Adası",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Bouvet_Adas%C4%B1",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Bouvet_Island_on_the_globe_%28Antarctica_centered%29.svg/960px-Bouvet_Island_on_the_globe_%28Antarctica_centered%29.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 798,
+        "photoHeight": 798
+      },
+      "fallbackSummaryTr": [
+        "Güney Atlas Okyanusu'ndaki Bouvet Adası, herhangi bir kara parçasına 1.600 kilometreden fazla mesafesiyle dünyanın en yalıtılmış ıssız adalarından biridir.",
+        "Yüzeyinin neredeyse tamamı kalın buzullarla ve dik deniz uçurumlarıyla kaplı olduğu için adaya çıkmak son derece güçtür."
+      ],
+      "wikipediaTitleEn": "Bouvet_Island"
+    },
+    {
+      "id": "isl-itilleq-greenland",
+      "name": "Ilulissat Buz Fiyordu",
+      "latitude": 69.1333,
+      "longitude": -49.5,
+      "country": "Grönland (Danimarka)",
+      "category": "island",
+      "wikidataId": "Q828071",
+      "wikipediaTitleTr": "Ilulissat_Buz_Fiyordu",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Ilulissat_Buz_Fiyordu",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 8,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/0/07/Greenland_Ilulissat-25.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1280,
+        "photoHeight": 830
+      },
+      "fallbackSummaryTr": [
+        "Grönland'ın batı kıyısındaki Ilulissat Buz Fiyordu, Kuzey Yarımküre'nin en hızlı hareket eden buzullarından Sermeq Kujalleq'in denize ulaştığı ağızdır.",
+        "Buzuldan kopan dev buzdağları, fiyort boyunca sığ eşiklerde birikerek Disko Körfezi'ne doğru ağır biçimde sürüklenir."
+      ]
+    },
+    {
+      "id": "isl-oymyakon",
+      "name": "Oymyakon",
+      "latitude": 63.4641,
+      "longitude": 142.7737,
+      "country": "Rusya",
+      "category": "island",
+      "wikidataId": "Q192098",
+      "wikipediaTitleTr": "Oymyakon",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Oymyakon",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 9,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a6/Oymyakon_forests.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1500,
+        "photoHeight": 1000
+      },
+      "fallbackSummaryTr": [
+        "Sibirya'nın Yakutistan bölgesinde Indigirka Nehri vadisinde yer alan Oymyakon, dünyanın kalıcı olarak yerleşilen en soğuk noktalarından biridir.",
+        "Kış aylarında sıcaklığın eksi 50 santigrat derecenin altına indiği köyde, donmuş toprak koşullarına göre özel altyapı kullanılır."
+      ]
+    },
+    {
+      "id": "isl-la-rinconada",
+      "name": "La Rinconada",
+      "latitude": -14.6314,
+      "longitude": -69.4464,
+      "country": "Peru",
+      "category": "island",
+      "wikidataId": "Q440740",
+      "wikipediaTitleTr": "La_Rinconada",
+      "infoUrl": "https://tr.wikipedia.org/wiki/La_Rinconada",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "nasa_gibs",
+        "zoomLevel": 10,
+        "attribution": "NASA GIBS / Blue Marble Next Generation"
+      },
+      "fallbackSummaryTr": [
+        "Peru Andları'nda yaklaşık 5.100 metre rakımda kurulan La Rinconada, dünyanın en yüksek kalıcı insan yerleşimi olarak bilinir.",
+        "Buzul eteklerindeki altın madenciliği etrafında gelişen kasabada, düşük oksijen basıncı ve sert dağ iklimi günlük yaşamı doğrudan belirler."
+      ],
+      "wikipediaTitleEn": "La_Rinconada"
+    },
+    {
+      "id": "isl-lord-howe",
+      "name": "Lord Howe Adası",
+      "latitude": -31.5553,
+      "longitude": 159.0821,
+      "country": "Avustralya",
+      "category": "island",
+      "wikidataId": "Q104784",
+      "wikipediaTitleTr": "Lord_Howe_Adası",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Lord_Howe_Adas%C4%B1",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Lord_Howe_ISS006-E-5731.png/1280px-Lord_Howe_ISS006-E-5731.png?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 1280
+      },
+      "fallbackSummaryTr": [
+        "Tasman Denizi'nde yükselen hilal biçimli Lord Howe Adası, yaklaşık yedi milyon yıl önce sönmüş bir denizaltı kalkan yanardağının kalıntısıdır.",
+        "Bozulmamış ekosistemini korumak için adaya aynı anda kabul edilen ziyaretçi sayısı sıkı biçimde sınırlandırılmıştır."
+      ]
+    },
+    {
+      "id": "geo-richat-structure",
+      "name": "Richat Yapısı (Sahra'nın Gözü)",
+      "latitude": 21.124,
+      "longitude": -11.402,
+      "country": "Moritanya",
+      "category": "geology",
+      "wikidataId": "Q744591",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Richat_Structure",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 9,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Richat_Structure_ISS030-E-12516.jpg/1280px-Richat_Structure_ISS030-E-12516.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 850
+      },
+      "fallbackSummaryTr": [
+        "Richat Yapısı, Moritanya'nın Sahra Çölü'nde yaklaşık 40 kilometre çapında dairesel bir jeolojik kubbedir.",
+        "Uzaydan belirgin eşmerkezli halkalar hâlinde görülen bu oluşum, farklı dirençteki tortul kayaçların aşınmasıyla ortaya çıkmıştır."
+      ],
+      "wikipediaTitleEn": "Richat_Structure"
+    },
+    {
+      "id": "geo-grand-canyon",
+      "name": "Büyük Kanyon",
+      "latitude": 36.1069,
+      "longitude": -112.1129,
+      "country": "ABD",
+      "category": "geology",
+      "wikidataId": "Q118841",
+      "wikipediaTitleTr": "Büyük_Kanyon",
+      "infoUrl": "https://tr.wikipedia.org/wiki/B%C3%BCy%C3%BCk_Kanyon",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 7,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Canyon_River_Tree_%28165872763%29.jpeg/1280px-Canyon_River_Tree_%28165872763%29.jpeg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 822
+      },
+      "fallbackSummaryTr": [
+        "Arizona'daki Büyük Kanyon, Kolorado Nehri'nin milyonlarca yılda Kolorado Platosu'nu oymasıyla oluşan 446 kilometre uzunluğunda bir vadidir.",
+        "Kanyon duvarları, yaklaşık iki milyar yıllık Dünya jeoloji tarihini kesintisiz kayaç katmanları hâlinde gözler önüne serer."
+      ]
+    },
+    {
+      "id": "geo-cappadocia",
+      "name": "Kapadokya Volkanik Platosu",
+      "latitude": 38.6431,
+      "longitude": 34.8289,
+      "country": "Türkiye",
+      "category": "geology",
+      "wikidataId": "Q217265",
+      "wikipediaTitleTr": "Kapadokya",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Kapadokya",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 9,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Map_Anatolia_ancient_regions-tr.svg/langtr-960px-Map_Anatolia_ancient_regions-tr.svg.png?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 921,
+        "photoHeight": 596
+      },
+      "fallbackSummaryTr": [
+        "Orta Anadolu'daki Kapadokya, Erciyes ve Hasan Dağı'nın püskürttüğü volkanik tüf tabakalarının rüzgâr ve suyla aşınmasıyla şekillenmiştir.",
+        "Sert bazalt şapkaların altındaki yumuşak tüflerin oyulması, peri bacaları olarak bilinen konik kaya sütunlarını oluşturmuştur."
+      ]
+    },
+    {
+      "id": "geo-giants-causeway",
+      "name": "Devler Kaldırımı",
+      "latitude": 55.2408,
+      "longitude": -6.5116,
+      "country": "Birleşik Krallık",
+      "category": "geology",
+      "wikidataId": "Q106187",
+      "wikipediaTitleTr": "Devler_Kaldırımı",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Devler_Kald%C4%B1r%C4%B1m%C4%B1",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/5/51/Causeway-code_poet-3.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1536,
+        "photoHeight": 2048
+      },
+      "fallbackSummaryTr": [
+        "Kuzey İrlanda kıyısındaki Devler Kaldırımı, yaklaşık 60 milyon yıl önceki volkanik faaliyet sonucu oluşan 40 bine yakın bazalt sütunundan meydana gelir.",
+        "Lav akıntılarının hızla soğuyup büzüşmesi, çoğu altıgen kesitli düzenli kaya sütunlarının birbirine kenetlenmesini sağlamıştır."
+      ]
+    },
+    {
+      "id": "geo-uluru",
+      "name": "Uluru (Ayers Kayası)",
+      "latitude": -25.3444,
+      "longitude": 131.0369,
+      "country": "Avustralya",
+      "category": "geology",
+      "wikidataId": "Q33910",
+      "wikipediaTitleTr": "Uluru",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Uluru",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/3/30/Sunset_at_Uluru_on_July_30%2C_2005.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1561,
+        "photoHeight": 1171
+      },
+      "fallbackSummaryTr": [
+        "Avustralya'nın kurak iç kesiminde düz bir ovadan 348 metre yükselen Uluru, demir oksitçe zengin devasa bir kumtaşı monolitidir.",
+        "Güneş ışığının geliş açısına göre gün boyunca turuncudan koyu kızıla dönen kaya, yerli Anangu halkı için kutsal kabul edilir."
+      ]
+    },
+    {
+      "id": "geo-zhangye-danxia",
+      "name": "Zhangye Danxia Yerşekilleri",
+      "latitude": 38.9167,
+      "longitude": 100.1333,
+      "country": "Çin",
+      "category": "geology",
+      "wikidataId": "Q17638329",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Zhangye_National_Geopark",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 9,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Zhangye_National_Geopark_5.jpg/1280px-Zhangye_National_Geopark_5.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 960
+      },
+      "fallbackSummaryTr": [
+        "Çin'in Gansu eyaletindeki Zhangye Danxia tepeleri, milyonlarca yılda biriken farklı mineral içerikli kırmızı kumtaşı katmanlarından oluşur.",
+        "Tektonik yükselme ve erozyon sonucunda eğilen tabakalar, yamaçlarda kırmızı, turuncu ve sarı şeritler hâlinde görünür."
+      ],
+      "wikipediaTitleEn": "Zhangye_National_Geopark"
+    },
+    {
+      "id": "geo-tsingy-bemaraha",
+      "name": "Tsingy de Bemaraha",
+      "latitude": -18.6667,
+      "longitude": 44.75,
+      "country": "Madagaskar",
+      "category": "geology",
+      "wikidataId": "Q1969107",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Tsingy_de_Bemaraha_National_Park",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 9,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Tsingy_de_Bemaraha.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 694,
+        "photoHeight": 948
+      },
+      "fallbackSummaryTr": [
+        "Madagaskar'ın batısındaki Tsingy de Bemaraha, asidik yağmurların kireçtaşı platosunu derinlemesine aşındırmasıyla oluşan keskin kaya iğneleri ormanıdır.",
+        "Dar kanyonlar ve yüksek kireçtaşı kuleleri, tabanda nemli, zirvede ise kurak olan birbirinden farklı mikro habitatlar yaratır."
+      ],
+      "wikipediaTitleEn": "Tsingy_de_Bemaraha_National_Park"
+    },
+    {
+      "id": "geo-wave-rock",
+      "name": "Dalga Kayası (Wave Rock)",
+      "latitude": -32.4436,
+      "longitude": 118.8975,
+      "country": "Avustralya",
+      "category": "geology",
+      "wikidataId": "Q1754627",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Wave_Rock",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Wave_rock_%282005%29.jpg/1280px-Wave_rock_%282005%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 960
+      },
+      "fallbackSummaryTr": [
+        "Batı Avustralya'daki Hyden yakınlarında yer alan Dalga Kayası, kırılmak üzere olan bir okyanus dalgasını andıran 15 metre yüksekliğinde bir granit yüzeydir.",
+        "Milyarlarca yıllık granit kütlesinin tabanındaki kimyasal ayrışma ve yağmur sularının mineral izleri bu kavisli biçimi oluşturmuştur."
+      ],
+      "wikipediaTitleEn": "Wave_Rock"
+    },
+    {
+      "id": "geo-meteor-crater",
+      "name": "Barringer Meteor Krateri",
+      "latitude": 35.0272,
+      "longitude": -111.0225,
+      "country": "ABD",
+      "category": "geology",
+      "wikidataId": "Q431381",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Meteor_Crater",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Meteor_Crater_-_Arizona.jpg/1280px-Meteor_Crater_-_Arizona.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 853
+      },
+      "fallbackSummaryTr": [
+        "Arizona çölündeki Barringer Krateri, yaklaşık 50 bin yıl önce demir-nikel bir göktaşının çarpmasıyla oluşan 1,2 kilometre çapında bir çarpma krateridir.",
+        "Kurak iklim sayesinde aşınmanın yavaş ilerlemesi, kraterin keskin kenarlarının günümüze kadar son derece iyi korunmasını sağlamıştır."
+      ],
+      "wikipediaTitleEn": "Meteor_Crater"
+    },
+    {
+      "id": "geo-manicouagan",
+      "name": "Manicouagan Krateri",
+      "latitude": 51.3833,
+      "longitude": -68.7,
+      "country": "Kanada",
+      "category": "geology",
+      "wikidataId": "Q756106",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Manicouagan_Reservoir",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 7,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Manicouagan_Reservoir_by_Sentinel-2.jpg/1280px-Manicouagan_Reservoir_by_Sentinel-2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 1305
+      },
+      "fallbackSummaryTr": [
+        "Kanada'nın Quebec eyaletindeki Manicouagan, yaklaşık 214 milyon yıl önce gerçekleşen büyük bir göktaşı çarpmasının oluşturduğu 70 kilometre çaplı halkalı bir göldür.",
+        "Uydu görüntülerinde 'Quebec'in Gözü' olarak anılan bu yapı, Dünya üzerinde korunmuş en büyük eski çarpma kraterlerinden biridir."
+      ],
+      "wikipediaTitleEn": "Manicouagan_Reservoir"
+    },
+    {
+      "id": "geo-ngorongoro",
+      "name": "Ngorongoro Krateri",
+      "latitude": -3.1618,
+      "longitude": 35.5877,
+      "country": "Tanzanya",
+      "category": "geology",
+      "wikidataId": "Q1217726",
+      "wikipediaTitleTr": "Ngorongoro_Koruma_Alanı",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Ngorongoro_Koruma_Alan%C4%B1",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 9,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Elelphant_in_Ngorongoro.png/1280px-Elelphant_in_Ngorongoro.png?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 859
+      },
+      "fallbackSummaryTr": [
+        "Tanzanya'nın kuzeyindeki Ngorongoro, iki ila üç milyon yıl önce çöken dev bir yanardağın oluşturduğu yaklaşık 20 kilometre genişliğinde bir kalderadır.",
+        "600 metre yüksekliğindeki krater duvarları, tabanda yıl boyunca yaban hayatına barınak sağlayan kapalı bir savan ekosistemi oluşturur."
+      ]
+    },
+    {
+      "id": "geo-mount-roraima",
+      "name": "Roraima Dağı (Tepui)",
+      "latitude": 5.1433,
+      "longitude": -60.7625,
+      "country": "Venezuela / Brezilya / Guyana",
+      "category": "geology",
+      "wikidataId": "Q4777",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Mount_Roraima",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 9,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Roraima3_%2879%29.JPG/1280px-Roraima3_%2879%29.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 676
+      },
+      "fallbackSummaryTr": [
+        "Güney Amerika'da üç ülkenin sınırında yükselen Roraima Dağı, 2.810 metre yüksekliğinde düz tepeli bir kuvarsit masa dağıdır.",
+        "Sarp 400 metrelik uçurumlarla çevrili zirve platosu, milyonlarca yıllık yalıtım nedeniyle çevredeki yağmur ormanlarından farklı türler barındırır."
+      ],
+      "wikipediaTitleEn": "Mount_Roraima"
+    },
+    {
+      "id": "geo-kamchatka-klyuchevskaya",
+      "name": "Klyuçevskaya Sopka",
+      "latitude": 56.0569,
+      "longitude": 160.6422,
+      "country": "Rusya",
+      "category": "geology",
+      "wikidataId": "Q210252",
+      "wikipediaTitleTr": "Klyuçevskaya_Sopka",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Klyu%C3%A7evskaya_Sopka",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 8,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Klju%C4%8Devskaja_za_v%C3%BDchodu_slunce.jpg/1280px-Klju%C4%8Devskaja_za_v%C3%BDchodu_slunce.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 960
+      },
+      "fallbackSummaryTr": [
+        "Kamçatka Yarımadası'ndaki Klyuçevskaya Sopka, 4.750 metreyi aşan yüksekliğiyle Avrasya'nın en yüksek aktif stratovolkanıdır.",
+        "Pasifik Ateş Çemberi üzerindeki bu simetrik koni, sık tekrarlanan patlamaları ve karlı yamaçlarındaki lav akıntılarıyla izlenir."
+      ]
+    },
+    {
+      "id": "geo-salda-lake",
+      "name": "Salda Gölü",
+      "latitude": 37.55,
+      "longitude": 29.6833,
+      "country": "Türkiye",
+      "category": "geology",
+      "wikidataId": "Q3234128",
+      "wikipediaTitleTr": "Salda_Gölü",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Salda_G%C3%B6l%C3%BC",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/d/de/Lake_Salda_in_June_2020.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 846,
+        "photoHeight": 846
+      },
+      "fallbackSummaryTr": [
+        "Burdur'un Yeşilova ilçesindeki Salda Gölü, magnezyumca zengin beyaz hidromanyezit kıyıları ve 184 metreye ulaşan derinliğiyle bilinen tektonik bir göldür.",
+        "Göldeki mineral çökelimleri ve mikrobiyal yapılar, Mars'taki Jezero Krateri ile gösterdiği jeolojik benzerlik nedeniyle bilimsel araştırmalara konu olur."
+      ]
+    },
+    {
+      "id": "geo-brandberg",
+      "name": "Brandberg Masifi",
+      "latitude": -21.1492,
+      "longitude": 14.5775,
+      "country": "Namibya",
+      "category": "geology",
+      "wikidataId": "Q897834",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Brandberg_Mountain",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 9,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Brandberg_%28Namibia%29.jpg/1280px-Brandberg_%28Namibia%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 805
+      },
+      "fallbackSummaryTr": [
+        "Namibya'nın kuzeybatısındaki Brandberg, çevresindeki kurak ovadan ani biçimde yükselen dairesel bir granit sokulum kütlesidir.",
+        "Yaklaşık 2.573 metre yüksekliğindeki masif, hem uydu görüntülerinde belirgin yuvarlak yapısıyla hem de tarih öncesi kaya resimleriyle tanınır."
+      ],
+      "wikipediaTitleEn": "Brandberg_Mountain"
+    },
+    {
+      "id": "geo-kilauea-caldera",
+      "name": "Kīlauea Kalderası",
+      "latitude": 19.4069,
+      "longitude": -155.2834,
+      "country": "ABD (Hawaii)",
+      "category": "geology",
+      "wikidataId": "Q188698",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/K%C4%ABlauea",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 9,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/Episode_4_of_Kilauea%27s_December_2024_eruption_2025-01-16.jpg/1280px-Episode_4_of_Kilauea%27s_December_2024_eruption_2025-01-16.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 960
+      },
+      "fallbackSummaryTr": [
+        "Hawaii Büyük Adası'ndaki Kīlauea, yeryüzünün en aktif kalkan yanardağlarından biri olup sık lav akıntılarıyla ada kıyılarını sürekli yeniden şekillendirir.",
+        "Zirvedeki Halemaʻumaʻu krateri ve yarık zonları, bazaltik volkanizmanın dinamiklerini gözlemlemek için dünyanın en yakından izlenen alanları arasındadır."
+      ],
+      "wikipediaTitleEn": "Kīlauea"
+    },
+    {
+      "id": "cul-nazca-lines",
+      "name": "Nazca Çizgileri",
+      "latitude": -14.739,
+      "longitude": -75.13,
+      "country": "Peru",
+      "category": "culture",
+      "wikidataId": "Q2620036",
+      "wikipediaTitleTr": "Nazca_çizgileri",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Nazca_%C3%A7izgileri",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 9,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/L%C3%ADneas_de_Nazca%2C_Nazca%2C_Per%C3%BA%2C_2015-07-29%2C_DD_49.JPG/1280px-L%C3%ADneas_de_Nazca%2C_Nazca%2C_Per%C3%BA%2C_2015-07-29%2C_DD_49.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 852
+      },
+      "fallbackSummaryTr": [
+        "Peru'nun kurak kıyı çölündeki Nazca Çizgileri, koyu yüzey çakıllarının temizlenip alttaki açık renkli toprağın açığa çıkarılmasıyla yapılmış dev jeogliflerdir.",
+        "MÖ 500 ile MS 500 yılları arasına tarihlenen geometrik hatlar ve hayvan figürleri, aşırı kurak iklim sayesinde günümüze dek korunmuştur."
+      ],
+      "wikipediaTitleEn": "Nazca_lines"
+    },
+    {
+      "id": "cul-great-wall-jiayuguan",
+      "name": "Çin Seddi — Jiayuguan Geçidi",
+      "latitude": 39.8017,
+      "longitude": 98.2156,
+      "country": "Çin",
+      "category": "culture",
+      "wikidataId": "Q1193122",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Jiayu_Pass",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/Jiayu_Guan_2014.01.01_11-03-14.jpg/1280px-Jiayu_Guan_2014.01.01_11-03-14.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 853
+      },
+      "fallbackSummaryTr": [
+        "Gansu eyaletindeki Jiayuguan Geçidi, Ming Hanedanı dönemindeki Çin Seddi'nin batı ucunu oluşturan stratejik bir çöl kalesidir.",
+        "Qilian Dağları ile Gobi Çölü arasındaki dar geçidi tutan yapı, İpek Yolu boyunca ticaret ve sınır kontrolünün ana kapısı olmuştur."
+      ],
+      "wikipediaTitleEn": "Jiayu_Pass"
+    },
+    {
+      "id": "cul-venice-lagoon",
+      "name": "Venedik ve Lagünü",
+      "latitude": 45.4408,
+      "longitude": 12.3155,
+      "country": "İtalya",
+      "category": "culture",
+      "wikidataId": "Q641",
+      "wikipediaTitleTr": "Venedik",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Venedik",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Venezia_aerial_view.jpg/1280px-Venezia_aerial_view.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 716
+      },
+      "fallbackSummaryTr": [
+        "Adriyatik kıyısındaki sığ bir lagün içinde 118 küçük ada üzerine kurulan Venedik, 400'den fazla köprü ve su kanallarıyla örülü tarihî bir kenttir.",
+        "Yüzyıllar boyunca ahşap kazıklar üzerine inşa edilen mimarisi, denizcilik mirası ve lagün ekosistemiyle benzersiz bir kentsel doku oluşturur."
+      ]
+    },
+    {
+      "id": "cul-timbuktu",
+      "name": "Timbuktu",
+      "latitude": 16.7666,
+      "longitude": -3.0026,
+      "country": "Mali",
+      "category": "culture",
+      "wikidataId": "Q9427",
+      "wikipediaTitleTr": "Timbuktu",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Timbuktu",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/6/67/Donkeys%2C_Timbuktu.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1519,
+        "photoHeight": 1044
+      },
+      "fallbackSummaryTr": [
+        "Sahra Çölü'nün güney kenarında Nijer Nehri yakınında kurulan Timbuktu, 15. ve 16. yüzyıllarda Batı Afrika'nın en önemli bilim ve el yazması merkezlerinden biriydi.",
+        "Sankore ve Djinguereber gibi kerpiç camileri, Sahra ötesi tuz ve altın ticaretinin kültürel mirasını yansıtır."
+      ],
+      "wikipediaTitleEn": "Timbuktu"
+    },
+    {
+      "id": "cul-banaue-terraces",
+      "name": "Banaue Pirinç Terasları",
+      "latitude": 16.924,
+      "longitude": 121.0558,
+      "country": "Filipinler",
+      "category": "culture",
+      "wikidataId": "Q826551",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Banaue_Rice_Terraces",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Banaue-terrace.JPG/1280px-Banaue-terrace.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 853
+      },
+      "fallbackSummaryTr": [
+        "Luzon Adası'nın dik dağ yamaçlarına Ifugao halkı tarafından oyulan Banaue Pirinç Terasları, taş ve çamur duvarlarla desteklenmiş tarım basamaklarıdır.",
+        "Dağ ormanlarından gelen suyu yerçekimiyle tüm katlara dağıtan sulama düzeni, nesiller boyu sürdürülen geleneksel mühendisliği gösterir."
+      ],
+      "wikipediaTitleEn": "Banaue_Rice_Terraces"
+    },
+    {
+      "id": "cul-mont-saint-michel",
+      "name": "Mont-Saint-Michel",
+      "latitude": 48.6361,
+      "longitude": -1.5115,
+      "country": "Fransa",
+      "category": "culture",
+      "wikidataId": "Q20892",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Mont-Saint-Michel",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Mont-Saint-Michel_vu_du_ciel.jpg/1280px-Mont-Saint-Michel_vu_du_ciel.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 720
+      },
+      "fallbackSummaryTr": [
+        "Normandiya kıyısındaki gelgit adacığı üzerine kurulan Mont-Saint-Michel, tepesindeki Orta Çağ manastırıyla Avrupa'nın en yüksek gelgit genliklerinden birine sahne olur.",
+        "Suların çekilip yükselmesiyle gün içinde çevresi kum düzlüğünden denize dönüşen bu yerleşim, tarih boyunca doğal bir savunma avantajı sağlamıştır."
+      ],
+      "wikipediaTitleEn": "Mont-Saint-Michel"
+    },
+    {
+      "id": "cul-alhambra",
+      "name": "El Hamra Sarayı",
+      "latitude": 37.1761,
+      "longitude": -3.5881,
+      "country": "İspanya",
+      "category": "culture",
+      "wikidataId": "Q47476",
+      "wikipediaTitleTr": "Elhamra_Sarayı",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Elhamra_Saray%C4%B1",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Dawn_Charles_V_Palace_Alhambra_Granada_Andalusia_Spain.jpg/1280px-Dawn_Charles_V_Palace_Alhambra_Granada_Andalusia_Spain.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 852
+      },
+      "fallbackSummaryTr": [
+        "Granada'ya hâkim bir tepe üzerinde yükselen El Hamra, Nasrî Hanedanı döneminden kalma saray, kale ve bahçe kompleksidir.",
+        "Geometrik alçı bezemeleri, avlularındaki su kanalları ve ışık oyunlarıyla Endülüs İslam mimarisinin doruk noktalarından biri sayılır."
+      ]
+    },
+    {
+      "id": "cul-samarkand",
+      "name": "Semerkant — Registan",
+      "latitude": 39.6542,
+      "longitude": 66.9597,
+      "country": "Özbekistan",
+      "category": "culture",
+      "wikidataId": "Q5753",
+      "wikipediaTitleTr": "Semerkant",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Semerkant",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Registan_square_Samarkand.jpg/1280px-Registan_square_Samarkand.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 863
+      },
+      "fallbackSummaryTr": [
+        "Orta Asya'daki İpek Yolu'nun en köklü duraklarından Semerkant, çini kaplı medreseleriyle çevrili Registan Meydanı ile tanınır.",
+        "Timurlu döneminin astronomi, matematik ve mimari birikimini yansıtan kent, Doğu ile Batı arasındaki kültürel etkileşimin merkezinde yer almıştır."
+      ]
+    },
+    {
+      "id": "cul-shibam",
+      "name": "Şibam Antik Kenti",
+      "latitude": 15.9267,
+      "longitude": 48.6267,
+      "country": "Yemen",
+      "category": "culture",
+      "wikidataId": "Q192518",
+      "wikipediaTitleTr": "Şibam",
+      "infoUrl": "https://tr.wikipedia.org/wiki/%C5%9Eibam",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Shibam_Wadi_Hadhramaut_Yemen.jpg/1280px-Shibam_Wadi_Hadhramaut_Yemen.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 845
+      },
+      "fallbackSummaryTr": [
+        "Yemen'in Hadramut Vadisi'nde 16. yüzyıldan kalma Şibam, kerpiç tuğlalarla inşa edilmiş 5 ila 11 katlı yüzlerce kule evden oluşur.",
+        "Dikey kent planlamasının en erken örneklerinden biri sayılan yerleşim, çöl sıcağına karşı kalın toprak duvarlarıyla doğal yalıtım sağlar."
+      ]
+    },
+    {
+      "id": "cul-lalibela",
+      "name": "Lalibela Kaya Kiliseleri",
+      "latitude": 12.0319,
+      "longitude": 39.0411,
+      "country": "Etiyopya",
+      "category": "culture",
+      "wikidataId": "Q207590",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Lalibela",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Lalibela%2C_san_giorgio%2C_esterno_24.jpg/1280px-Lalibela%2C_san_giorgio%2C_esterno_24.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 1109
+      },
+      "fallbackSummaryTr": [
+        "Etiyopya'nın kuzey dağlık bölgesindeki Lalibela, 12. ve 13. yüzyıllarda tek parça kırmızı volkanik tüf kayasının aşağı doğru oyulmasıyla yapılmış 11 kilise barındırır.",
+        "Özellikle haç biçimli Bete Giyorgis yapısı, yer seviyesinin altında oyulmuş avlusu ve drenaj kanallarıyla dikkat çeker."
+      ],
+      "wikipediaTitleEn": "Lalibela"
+    },
+    {
+      "id": "cul-kyoto-historic",
+      "name": "Kyoto Tarihî Tapınakları",
+      "latitude": 35.0116,
+      "longitude": 135.7681,
+      "country": "Japonya",
+      "category": "culture",
+      "wikidataId": "Q34600",
+      "wikipediaTitleTr": "Kyoto",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Kyoto",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Kiyomizu.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1452,
+        "photoHeight": 969
+      },
+      "fallbackSummaryTr": [
+        "Bin yılı aşkın süre Japonya'nın imparatorluk başkenti olan Kyoto, ahşap tapınakları, zen bahçeleri ve geleneksel mahalleleriyle ülkenin kültürel belleğini taşır.",
+        "Kinkaku-ji ve Kiyomizu-dera gibi yapılar, doğal peyzajla bütünleşen geleneksel Japon mimarisinin seçkin örneklerini sunar."
+      ]
+    },
+    {
+      "id": "cul-istanbul-bosphorus",
+      "name": "İstanbul Boğazı ve Tarihî Yarımada",
+      "latitude": 41.0086,
+      "longitude": 28.9802,
+      "country": "Türkiye",
+      "category": "culture",
+      "wikidataId": "Q406",
+      "wikipediaTitleTr": "İstanbul",
+      "infoUrl": "https://tr.wikipedia.org/wiki/%C4%B0stanbul",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 9,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Bosphorus_Bridge_%28235499411%29.jpeg/1280px-Bosphorus_Bridge_%28235499411%29.jpeg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 658
+      },
+      "fallbackSummaryTr": [
+        "Asya ile Avrupa kıtalarını ayıran İstanbul Boğazı'nın güney girişindeki Tarihî Yarımada, Roma, Bizans ve Osmanlı imparatorluklarına başkentlik yapmıştır.",
+        "Ayasofya, Topkapı Sarayı ve tarihî surlar, iki kıta ve iki deniz arasındaki bu stratejik geçidin çok katmanlı mirasını yansıtır."
+      ]
+    },
+    {
+      "id": "cul-suez-canal",
+      "name": "Süveyş Kanalı",
+      "latitude": 30.5852,
+      "longitude": 32.2654,
+      "country": "Mısır",
+      "category": "culture",
+      "wikidataId": "Q899",
+      "wikipediaTitleTr": "Süveyş_Kanalı",
+      "infoUrl": "https://tr.wikipedia.org/wiki/S%C3%BCvey%C5%9F_Kanal%C4%B1",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 8,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b6/Canal_de_Suez.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 836,
+        "photoHeight": 794
+      },
+      "fallbackSummaryTr": [
+        "1869'da açılan 193 kilometrelik Süveyş Kanalı, Akdeniz ile Kızıldeniz'i doğrudan bağlayarak Avrupa ve Asya arasındaki deniz yolunu binlerce kilometre kısaltmıştır.",
+        "Çöl düzlüğünü düz bir su hattıyla yaran kanal, uydu görüntülerinde küresel deniz ticaretinin en belirgin insan yapımı yapılarından biri olarak görünür."
+      ]
+    },
+    {
+      "id": "cul-panama-canal",
+      "name": "Panama Kanalı — Gatún Gölü",
+      "latitude": 9.1667,
+      "longitude": -79.9167,
+      "country": "Panama",
+      "category": "culture",
+      "wikidataId": "Q7350",
+      "wikipediaTitleTr": "Panama_Kanalı",
+      "infoUrl": "https://tr.wikipedia.org/wiki/Panama_Kanal%C4%B1",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 9,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Panama_Canal_Map_EN.png/1280px-Panama_Canal_Map_EN.png?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+        "photoWidth": 1280,
+        "photoHeight": 1321
+      },
+      "fallbackSummaryTr": [
+        "1914'te hizmete giren Panama Kanalı, Orta Amerika kıstağını geçerek Atlas Okyanusu ile Büyük Okyanus'u havuzlu kilit sistemleriyle birbirine bağlar.",
+        "Güzergâhın merkezindeki yapay Gatún Gölü, gemileri deniz seviyesinden 26 metre yukarı taşıyan mühendislik sisteminin ana su kaynağını sağlar."
+      ]
+    },
+    {
+      "id": "cul-palm-jumeirah",
+      "name": "Palm Jumeirah",
+      "latitude": 25.1124,
+      "longitude": 55.139,
+      "country": "Birleşik Arap Emirlikleri",
+      "category": "culture",
+      "wikidataId": "Q277294",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Palm_Jumeirah",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/3/30/Artificial_Archipelagos%2C_Dubai%2C_United_Arab_Emirates_ISS022-E-024940_lrg_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1265,
+        "photoHeight": 1233
+      },
+      "fallbackSummaryTr": [
+        "Dubai kıyısında deniz dolgusuyla inşa edilen Palm Jumeirah, palmiye ağacı biçiminde tasarlanmış ve hilal şeklinde bir dalgakıranla çevrelenmiş yapay bir takımadadır.",
+        "Milyonlarca metreküp kum ve kaya kullanılarak oluşturulan bu kıyı mühendisliği projesi, uydu görüntülerinde geometrik desenleriyle öne çıkar."
+      ],
+      "wikipediaTitleEn": "Palm_Jumeirah"
+    },
+    {
+      "id": "cul-chaco-canyon",
+      "name": "Chaco Kanyonu",
+      "latitude": 36.0606,
+      "longitude": -107.9609,
+      "country": "ABD",
+      "category": "culture",
+      "wikidataId": "Q732463",
+      "wikipediaTitleTr": "",
+      "infoUrl": "https://en.wikipedia.org/wiki/Chaco_Culture_National_Historical_Park",
+      "imagery": {
+        "suitable": true,
+        "preferredProvider": "wikimedia_commons",
+        "zoomLevel": 10,
+        "attribution": "Wikimedia Commons / Wikipedia",
+        "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/4/48/Chaco_Culture_NHP_%288023723138%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+        "photoWidth": 1600,
+        "photoHeight": 927
+      },
+      "fallbackSummaryTr": [
+        "New Mexico'nun kuzeybatısındaki Chaco Kanyonu, MS 850 ile 1250 yılları arasında Atasal Pueblo kültürünün bölgesel tören ve ticaret merkezi olmuştur.",
+        "Pueblo Bonito gibi çok katlı taş yapılar, güneş ve ay döngülerine göre hizalanmış planları ve kanyona uzanan düz antik yollarıyla bilinir."
+      ],
+      "wikipediaTitleEn": "Chaco_Culture_National_Historical_Park"
+    }
+  ]
+}

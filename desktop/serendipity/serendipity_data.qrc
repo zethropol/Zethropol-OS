@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/serendipity/data">
+        <file alias="locations.json">data/locations.json</file>
+    </qresource>
+</RCC>

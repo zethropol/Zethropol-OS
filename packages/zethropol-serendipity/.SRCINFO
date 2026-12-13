@@ -1,0 +1,18 @@
+pkgbase = zethropol-serendipity
+	pkgdesc = Zethropol OS Plasma 6 Serendipity Map (Kör Uçuş) desktop widget with high-res Wikimedia photography, 100-location catalog, and 19:00 Europe/Istanbul daily cycle
+	pkgver = 0.2.0
+	pkgrel = 1
+	url = https://github.com/zethropol/Zethropol-OS
+	arch = x86_64
+	license = MIT
+	makedepends = cmake
+	makedepends = ninja
+	depends = glibc
+	depends = gcc-libs
+	depends = qt6-base
+	depends = qt6-declarative
+	depends = libplasma
+	source = zethropol-serendipity-0.2.0-1-src.tar.gz
+	sha256sums = 2dfbe129ff49414392c4ce10fd631164fcfd63a6a8ab1bd459670675f97782fe
+
+pkgname = zethropol-serendipity

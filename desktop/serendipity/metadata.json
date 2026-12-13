@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zethropol"
+            }
+        ],
+        "Category": "Online Services",
+        "Description": "Tek tuşla dünyanın ilginç, uzak veya tarihî bir noktasını uydu görüntüsü ve iki cümlelik açıklamasıyla keşfedin",
+        "Icon": "globe",
+        "Id": "org.zethropol.plasma.serendipity",
+        "License": "MIT",
+        "Name": "Zethropol Kör Uçuş",
+        "Version": "0.2.0",
+        "Website": "https://github.com/zethropol/Zethropol-OS"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
