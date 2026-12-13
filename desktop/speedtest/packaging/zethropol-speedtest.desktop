@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Zethropol Hız Testi
+GenericName=İnternet Hız Testi
+Comment=Yüksek hızlı bağlantılara ölçeklenebilen Zethropol OS internet hız testi uygulaması
+Exec=zethropol-speedtest
+Icon=network-wired
+Terminal=false
+Categories=Network;Utility;Qt;
+Keywords=speedtest;hız;internet;ping;jitter;bandwidth;

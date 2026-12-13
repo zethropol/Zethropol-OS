@@ -1,0 +1,9 @@
+<RCC>
+    <qresource prefix="/speedtest/qml">
+        <file alias="MainWindow.qml">qml/MainWindow.qml</file>
+        <file alias="SpeedGauge.qml">qml/SpeedGauge.qml</file>
+        <file alias="LiveGraph.qml">qml/LiveGraph.qml</file>
+        <file alias="ServerListView.qml">qml/ServerListView.qml</file>
+        <file alias="HistoryView.qml">qml/HistoryView.qml</file>
+    </qresource>
+</RCC>
