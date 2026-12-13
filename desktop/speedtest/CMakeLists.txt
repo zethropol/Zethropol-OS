@@ -47,6 +47,10 @@ target_link_libraries(zethropol-speedtest PRIVATE
 
 install(TARGETS zethropol-speedtest RUNTIME DESTINATION bin)
 install(FILES packaging/zethropol-speedtest.desktop DESTINATION share/applications)
+foreach(ICON_SIZE 16 24 32 48 64 128 256 512)
+    install(FILES "packaging/icons/${ICON_SIZE}x${ICON_SIZE}/apps/zethropol-speedtest.png"
+        DESTINATION "share/icons/hicolor/${ICON_SIZE}x${ICON_SIZE}/apps")
+endforeach()
 
 if(BUILD_TESTING)
     find_package(Qt6 REQUIRED COMPONENTS Test)

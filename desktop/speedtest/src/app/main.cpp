@@ -1,6 +1,7 @@
 #include "SpeedTestController.h"
 
 #include <QGuiApplication>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 
@@ -10,6 +11,10 @@ int main(int argc, char *argv[])
     app.setApplicationName(QStringLiteral("zethropol-speedtest"));
     app.setApplicationDisplayName(QStringLiteral("Zethropol Hız Testi"));
     app.setOrganizationName(QStringLiteral("Zethropol"));
+    app.setDesktopFileName(QStringLiteral("zethropol-speedtest"));
+    app.setWindowIcon(QIcon::fromTheme(
+        QStringLiteral("zethropol-speedtest"),
+        QIcon(QStringLiteral(":/speedtest/icons/zethropol-speedtest.png"))));
 
     zethropol::speedtest::SpeedTestController controller;
 

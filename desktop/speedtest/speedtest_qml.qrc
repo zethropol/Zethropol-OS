@@ -6,4 +6,7 @@
         <file alias="ServerListView.qml">qml/ServerListView.qml</file>
         <file alias="HistoryView.qml">qml/HistoryView.qml</file>
     </qresource>
+    <qresource prefix="/speedtest/icons">
+        <file alias="zethropol-speedtest.png">packaging/icons/256x256/apps/zethropol-speedtest.png</file>
+    </qresource>
 </RCC>
