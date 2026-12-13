@@ -1,0 +1,82 @@
+[
+  {
+    "id": "ast-venus-gun",
+    "categoryId": "astronomy",
+    "title": "Venüs'te Bir Gün Bir Yıldan Uzundur",
+    "body": "Venüs kendi ekseni etrafında ters yönde 243 Dünya gününde dönerken, Güneş çevresindeki turunu 225 Dünya gününde tamamlar.",
+    "sourceName": "NASA Planetary Fact Sheet",
+    "sourceUrl": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/venusfact.html"
+  },
+  {
+    "id": "ast-gunes-isigi",
+    "categoryId": "astronomy",
+    "title": "Güneş Işığının Yolculuğu",
+    "body": "Güneş yüzeyinden çıkan bir fotonun Dünya'ya ulaşması ortalama 8 dakika 20 saniye sürer.",
+    "sourceName": "NASA Science",
+    "sourceUrl": "https://science.nasa.gov/sun/facts/"
+  },
+  {
+    "id": "ast-notron-yildizi",
+    "categoryId": "astronomy",
+    "title": "Nötron Yıldızlarının Yoğunluğu",
+    "body": "Bir nötron yıldızından alınan yalnızca bir çay kaşığı madde, Dünya'da yaklaşık birkaç yüz milyon ton ağırlığında olurdu.",
+    "sourceName": "NASA Goddard",
+    "sourceUrl": "https://imagine.gsfc.nasa.gov/science/objects/neutron_stars1.html"
+  },
+  {
+    "id": "ast-saturn-yogunluk",
+    "categoryId": "astronomy",
+    "title": "Satürn'ün Ortalama Yoğunluğu",
+    "body": "Satürn'ün ortalama yoğunluğu 0,687 g/cm³ ile sudan düşüktür; Güneş Sistemi'ndeki en az yoğun gezegendir.",
+    "sourceName": "NASA Planetary Fact Sheet",
+    "sourceUrl": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturnfact.html"
+  },
+  {
+    "id": "ast-ay-uzaklasma",
+    "categoryId": "astronomy",
+    "title": "Ay'ın Dünya'dan Uzaklaşması",
+    "body": "Gelgit etkileşimi nedeniyle Ay, Dünya'dan her yıl yaklaşık 3,8 santimetre uzaklaşmaktadır.",
+    "sourceName": "NASA Lunar Science",
+    "sourceUrl": "https://science.nasa.gov/moon/facts/"
+  },
+  {
+    "id": "ast-jupiter-leke",
+    "categoryId": "astronomy",
+    "title": "Jüpiter'in Büyük Kırmızı Lekesi",
+    "body": "Jüpiter'deki dev fırtınanın ilk doğrulanmış gözlemi 1831'e, düzenli yıllık gözlem kayıtları ise 1878'e uzanır; çapı Dünya'dan büyüktür.",
+    "sourceName": "NASA Juno",
+    "sourceUrl": "https://science.nasa.gov/jupiter/jupiter-facts/"
+  },
+  {
+    "id": "ast-olympus-mons",
+    "categoryId": "astronomy",
+    "title": "Güneş Sistemi'nin En Yüksek Dağı",
+    "body": "Mars'taki Olympus Mons yanardağı yaklaşık 21,9 km yüksekliğiyle Everest Dağı'nın neredeyse iki buçuk katıdır.",
+    "sourceName": "NASA Mars Exploration",
+    "sourceUrl": "https://science.nasa.gov/mars/facts/"
+  },
+  {
+    "id": "ast-merkür-sicaklik",
+    "categoryId": "astronomy",
+    "title": "Merkür'ün Aşırı Sıcaklık Farkı",
+    "body": "İnce atmosferi nedeniyle Merkür'de gündüz sıcaklığı 430°C'ye çıkarken gece -180°C'ye kadar düşebilir.",
+    "sourceName": "NASA Planetary Fact Sheet",
+    "sourceUrl": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/mercuryfact.html"
+  },
+  {
+    "id": "ast-titan-goller",
+    "categoryId": "astronomy",
+    "title": "Titan'ın Sıvı Metan Gölleri",
+    "body": "Satürn'ün en büyük uydusu Titan, Dünya dışında yüzeyinde kararlı sıvı göller ve denizler barındıran bilinen tek gök cismidir.",
+    "sourceName": "NASA Cassini",
+    "sourceUrl": "https://science.nasa.gov/saturn/moons/titan/"
+  },
+  {
+    "id": "ast-kutup-yildizi",
+    "categoryId": "astronomy",
+    "title": "Kutup Yıldızı Aslında Üçlü Sistemdir",
+    "body": "Polaris çıplak gözle tek bir yıldız gibi görünse de gerçekte birbirinin etrafında dönen üç yıldızlı bir sistemdir.",
+    "sourceName": "NASA Hubble",
+    "sourceUrl": "https://science.nasa.gov/asset/hubble/hubble-images-polariss-companion/"
+  }
+]

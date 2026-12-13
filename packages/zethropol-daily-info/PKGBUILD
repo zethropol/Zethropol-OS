@@ -1,0 +1,45 @@
+pkgname=zethropol-daily-info
+pkgver=0.2.1
+pkgrel=1
+pkgdesc="Zethropol OS Plasma 6 daily knowledge desktop widget (19:00 Europe/Istanbul cycle, JSON catalogs, safe state recovery)"
+url="https://github.com/zethropol/Zethropol-OS"
+arch=("x86_64")
+license=("MIT")
+depends=(
+    "glibc"
+    "gcc-libs"
+    "qt6-base"
+    "qt6-declarative"
+    "libplasma"
+)
+makedepends=(
+    "cmake"
+    "ninja"
+)
+source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
+sha256sums=("f3ed336125addc126fe298a3e0ac3ac7400b2900f338034934885c18c91f4429")
+
+build() {
+    cmake -S "$srcdir/${pkgname}-${pkgver}/desktop/daily-info" \
+          -B "$srcdir/build" \
+          -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_INSTALL_PREFIX=/usr \
+          -DCMAKE_SKIP_RPATH=ON \
+          -DBUILD_TESTING=ON
+    cmake --build "$srcdir/build" --parallel
+}
+
+check() {
+    QT_QPA_PLATFORM=offscreen \
+    QT_QUICK_BACKEND=software \
+    QT_QUICK_CONTROLS_STYLE=Basic \
+    QT_QPA_PLATFORMTHEME= \
+        ctest --test-dir "$srcdir/build" --output-on-failure
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+    install -Dm644 "$srcdir/${pkgname}-${pkgver}/LICENSE" \
+        "$pkgdir/usr/share/licenses/${pkgname}/LICENSE"
+}

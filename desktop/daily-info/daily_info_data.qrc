@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/zethropol/daily-info">
+        <file>data/etymology.json</file>
+        <file>data/history.json</file>
+        <file>data/astronomy.json</file>
+    </qresource>
+</RCC>

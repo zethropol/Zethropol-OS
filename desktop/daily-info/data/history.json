@@ -1,0 +1,112 @@
+[
+  {
+    "id": "his-1850-telgraf",
+    "categoryId": "history",
+    "month": 8,
+    "day": 28,
+    "year": 1850,
+    "title": "İlk Denizaltı Telgraf Kablosu",
+    "body": "28 Ağustos 1850'de İngiltere ile Fransa arasına döşenen ilk denizaltı telgraf kablosu, kıtalararası anlık iletişimin önünü açtı.",
+    "sourceName": "Britannica",
+    "sourceUrl": "https://www.britannica.com/technology/submarine-cable"
+  },
+  {
+    "id": "his-1901-antikythera",
+    "categoryId": "history",
+    "month": 5,
+    "day": 17,
+    "year": 1902,
+    "title": "Antikythera Düzeneği",
+    "body": "Ege Denizi'ndeki bir batıktan çıkarılan MÖ 2. yüzyıl bronz dişli mekanizması, 17 Mayıs 1902'de bilinen en eski analog astronomi hesaplayıcısı olarak tanımlandı.",
+    "sourceName": "Britannica",
+    "sourceUrl": "https://www.britannica.com/topic/Antikythera-mechanism"
+  },
+  {
+    "id": "his-1849-smithsonian",
+    "categoryId": "history",
+    "month": 0,
+    "day": 0,
+    "year": 1849,
+    "title": "İlk Telgraf Hava Haritası Ağı",
+    "body": "1849'da Smithsonian Enstitüsü, telgraf ağını kullanarak eşzamanlı gözlemlerle ilk günlük hava durumu haritalarını başlattı.",
+    "sourceName": "Smithsonian Institution Archives",
+    "sourceUrl": "https://siarchives.si.edu/history/exhibits/stories/meteorology-smithsonian"
+  },
+  {
+    "id": "his-1799-metrik",
+    "categoryId": "history",
+    "month": 12,
+    "day": 10,
+    "year": 1799,
+    "title": "Metrik Sistemin Resmîleşmesi",
+    "body": "10 Aralık 1799'da Fransa'da platin metre ve kilogram standartları yasalaşarak modern uluslararası ölçü sisteminin temeli atıldı.",
+    "sourceName": "BIPM",
+    "sourceUrl": "https://www.bipm.org/en/history-si"
+  },
+  {
+    "id": "his-1840-ay-fotografi",
+    "categoryId": "history",
+    "month": 0,
+    "day": 0,
+    "year": 1840,
+    "title": "İlk Fotoğrafik Ay Görüntüsü",
+    "body": "John William Draper, 1839–1840 döneminde dagerreyotipi tekniğiyle Ay'ın bilinen ilk net astronomik fotoğrafını çekti.",
+    "sourceName": "Smithsonian Archives",
+    "sourceUrl": "https://www.si.edu/object/archives/sova-nmah-ac-0121"
+  },
+  {
+    "id": "his-1904-jeotermal",
+    "categoryId": "history",
+    "month": 7,
+    "day": 4,
+    "year": 1904,
+    "title": "İlk Jeotermal Elektrik Üretimi",
+    "body": "4 Temmuz 1904'te İtalya'nın Larderello kentinde yer altı buharıyla çalıştırılan dinamo, tarihte ilk kez jeotermal enerjiyle ampul yaktı.",
+    "sourceName": "Britannica",
+    "sourceUrl": "https://www.britannica.com/science/geothermal-energy"
+  },
+  {
+    "id": "his-1972-apollo17",
+    "categoryId": "history",
+    "month": 12,
+    "day": 13,
+    "year": 1972,
+    "title": "Apollo 17 Son Ay Yürüyüşü",
+    "body": "Eugene Cernan ve Harrison Schmitt, 13 Aralık 1972'de başlayıp 14 Aralık'ta tamamlanan üçüncü yürüyüşle son insanlı Ay görevi yüzey çalışmasını bitirdi.",
+    "sourceName": "NASA",
+    "sourceUrl": "https://www.nasa.gov/mission/apollo-17/"
+  },
+  {
+    "id": "his-1962-mariner2",
+    "categoryId": "history",
+    "month": 12,
+    "day": 14,
+    "year": 1962,
+    "title": "Mariner 2'nin Venüs Yakın Geçişi",
+    "body": "14 Aralık 1962'de Mariner 2, başka bir gezegenin yakınından başarıyla geçip bilimsel veri gönderen ilk uzay aracı oldu.",
+    "sourceName": "NASA JPL",
+    "sourceUrl": "https://science.nasa.gov/mission/mariner-2/"
+  },
+  {
+    "id": "his-1610-galileo",
+    "categoryId": "history",
+    "month": 1,
+    "day": 7,
+    "year": 1610,
+    "title": "Jüpiter'in Dört Büyük Uydusu",
+    "body": "Galileo Galilei, 7 Ocak 1610'da teleskobuyla Jüpiter çevresinde dönen uyduları gözlemleyerek yer merkezli evren anlayışını sarstı.",
+    "sourceName": "NASA Science",
+    "sourceUrl": "https://science.nasa.gov/jupiter/jupiter-moons/"
+  },
+  {
+    "id": "his-1990-pale-blue-dot",
+    "categoryId": "history",
+    "month": 2,
+    "day": 14,
+    "year": 1990,
+    "title": "Soluk Mavi Nokta Fotoğrafı",
+    "body": "Voyager 1, 14 Şubat 1990'da yaklaşık 6 milyar kilometre uzaklıktan Dünya'nın 'Soluk Mavi Nokta' fotoğrafını çekti.",
+    "sourceName": "NASA JPL",
+    "sourceUrl": "https://science.nasa.gov/mission/voyager/voyager-1s-pale-blue-dot/"
+  }
+]

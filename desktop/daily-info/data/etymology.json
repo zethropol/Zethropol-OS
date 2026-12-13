@@ -1,0 +1,82 @@
+[
+  {
+    "id": "ety-algoritma",
+    "categoryId": "etymology",
+    "title": "Algoritma",
+    "body": "9. yüzyıl matematikçisi Harezmî'nin (el-Hârizmî) Latinceye 'Algoritmi' olarak çevrilen adından türemiştir.",
+    "sourceName": "TDV İslam Ansiklopedisi",
+    "sourceUrl": "https://islamansiklopedisi.org.tr/harizmi-muhammed-b-musa"
+  },
+  {
+    "id": "ety-fosfor",
+    "categoryId": "etymology",
+    "title": "Karanlıkta Parlayan: Fosfor",
+    "body": "Eski Yunanca 'ışık taşıyan' anlamındaki 'phosphoros' (phos: ışık + phoros: taşıyan) bileşiminden gelir.",
+    "sourceName": "Online Etymology Dictionary",
+    "sourceUrl": "https://www.etymonline.com/word/phosphorus"
+  },
+  {
+    "id": "ety-sifir",
+    "categoryId": "etymology",
+    "title": "Sıfır (Zero)",
+    "body": "Arapça 'boş' anlamındaki 'sifr' sözcüğü İtalyancaya 'zefiro' ve 'zero', Türkçeye 'sıfır' olarak geçmiştir.",
+    "sourceName": "Nişanyan Sözlük",
+    "sourceUrl": "https://www.nisanyansozluk.com/kelime/s%C4%B1f%C4%B1r"
+  },
+  {
+    "id": "ety-ufuk",
+    "categoryId": "etymology",
+    "title": "Ufuk",
+    "body": "Arapça 'ufk' kökünden gelir; gökyüzü ile yeryüzünün birleşiyor gibi göründüğü sınırı ve mecazen bakış açısını anlatır.",
+    "sourceName": "Nişanyan Sözlük",
+    "sourceUrl": "https://www.nisanyansozluk.com/kelime/ufuk"
+  },
+  {
+    "id": "ety-kozmos",
+    "categoryId": "etymology",
+    "title": "Kozmos",
+    "body": "Eski Yunanca 'kosmos' yalnızca evreni değil, aynı zamanda 'düzen' ve 'uyum' kavramlarını ifade ederdi.",
+    "sourceName": "Online Etymology Dictionary",
+    "sourceUrl": "https://www.etymonline.com/word/cosmos"
+  },
+  {
+    "id": "ety-pusula",
+    "categoryId": "etymology",
+    "title": "Pusula",
+    "body": "İtalyanca 'küçük kutu' anlamındaki 'bussola' sözcüğünden Türkçeye denizcilik yoluyla geçmiştir.",
+    "sourceName": "Nişanyan Sözlük",
+    "sourceUrl": "https://www.nisanyansozluk.com/kelime/pusula"
+  },
+  {
+    "id": "ety-galaksi",
+    "categoryId": "etymology",
+    "title": "Galaksi",
+    "body": "Eski Yunanca 'süt' anlamındaki 'gala' kökünden türeyen 'galaxias', Samanyolu'nun süt beyazı görünümünü anlatır.",
+    "sourceName": "Online Etymology Dictionary",
+    "sourceUrl": "https://www.etymonline.com/word/galaxy"
+  },
+  {
+    "id": "ety-teleskop",
+    "categoryId": "etymology",
+    "title": "Teleskop",
+    "body": "Yunanca 'uzak' (tele) ve 'bakmak' (skopein) köklerinden 1611'de İtalyan matematikçi Giovanni Demisiani tarafından türetildi.",
+    "sourceName": "Online Etymology Dictionary",
+    "sourceUrl": "https://www.etymonline.com/word/telescope"
+  },
+  {
+    "id": "ety-atmosfer",
+    "categoryId": "etymology",
+    "title": "Atmosfer",
+    "body": "Eski Yunanca 'buhar' (atmos) ve 'küre' (sphaira) sözcüklerinin birleşiminden 17. yüzyılda bilim diline girdi.",
+    "sourceName": "Online Etymology Dictionary",
+    "sourceUrl": "https://www.etymonline.com/word/atmosphere"
+  },
+  {
+    "id": "ety-kutup",
+    "categoryId": "etymology",
+    "title": "Kutup",
+    "body": "Arapça 'eksen, değirmen taşının mili' anlamındaki 'kutb' sözcüğünden gelir; gök ve yer ekseninin uç noktalarını adlandırır.",
+    "sourceName": "Nişanyan Sözlük",
+    "sourceUrl": "https://www.nisanyansozluk.com/kelime/kutup"
+  }
+]

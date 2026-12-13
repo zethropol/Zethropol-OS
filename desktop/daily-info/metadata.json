@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zethropol"
+            }
+        ],
+        "Category": "Utilities",
+        "Description": "Her gün İstanbul saatiyle 19.00'da kelime kökeni, tarihte bugün veya astronomi alanında tek bir bilgi kartı sunar",
+        "Icon": "help-about",
+        "Id": "org.zethropol.plasma.dailyinfo",
+        "License": "MIT",
+        "Name": "Zethropol Günlük Bilgi",
+        "Version": "0.1.0",
+        "Website": "https://github.com/zethropol/Zethropol-OS"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,18 @@
+pkgbase = zethropol-daily-info
+	pkgdesc = Zethropol OS Plasma 6 daily knowledge desktop widget (19:00 Europe/Istanbul cycle, JSON catalogs, safe state recovery)
+	pkgver = 0.2.1
+	pkgrel = 1
+	url = https://github.com/zethropol/Zethropol-OS
+	arch = x86_64
+	license = MIT
+	makedepends = cmake
+	makedepends = ninja
+	depends = glibc
+	depends = gcc-libs
+	depends = qt6-base
+	depends = qt6-declarative
+	depends = libplasma
+	source = zethropol-daily-info-0.2.1-1-src.tar.gz
+	sha256sums = f3ed336125addc126fe298a3e0ac3ac7400b2900f338034934885c18c91f4429
+
+pkgname = zethropol-daily-info
