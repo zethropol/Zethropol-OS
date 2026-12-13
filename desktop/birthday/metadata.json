@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zethropol"
+            }
+        ],
+        "Category": "Date and Time",
+        "Description": "Orbit Chrome – Neon Navy temalı aylık doğum günü takvimi ve kategori tabanlı kayıt yöneticisi",
+        "Icon": "view-calendar-birthday",
+        "Id": "org.zethropol.plasma.birthday",
+        "License": "MIT",
+        "Name": "Zethropol Doğum Günü",
+        "Version": "0.1.0",
+        "Website": "https://github.com/zethropol/Zethropol-OS"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

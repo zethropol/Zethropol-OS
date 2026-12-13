@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+    <kcfgfile name=""/>
+    <group name="General">
+        <entry name="fontSizeMode" type="String">
+            <default>medium</default>
+        </entry>
+        <entry name="cellScalePercent" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="weekStartsMonday" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="showYearInHeader" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="familyColor" type="String">
+            <default>#00E5FF</default>
+        </entry>
+        <entry name="friendColor" type="String">
+            <default>#8055D9</default>
+        </entry>
+        <entry name="otherColor" type="String">
+            <default>#2ED573</default>
+        </entry>
+    </group>
+</kcfg>
