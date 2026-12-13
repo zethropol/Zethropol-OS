@@ -4,8 +4,9 @@ project(zethropol_weather LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Network Qml)
+find_package(Qt6 REQUIRED COMPONENTS Core DBus Gui Network Qml Quick)
 
 qt_standard_project_setup(REQUIRES 6.5)
 
@@ -15,8 +16,33 @@ include(CTest)
 add_library(zethropol_weather_core STATIC
     plugin/src/WeatherModels.h
     plugin/src/WeatherModels.cpp
+    plugin/src/WeatherInsights.h
+    plugin/src/WeatherInsights.cpp
+    plugin/src/AirQualityModel.h
+    plugin/src/AirQualityModel.cpp
+    plugin/src/OutdoorActivityModel.h
+    plugin/src/OutdoorActivityModel.cpp
+    plugin/src/WeatherTransitionModel.h
+    plugin/src/WeatherTransitionModel.cpp
+    plugin/src/LocationProfileStore.h
+    plugin/src/LocationProfileStore.cpp
+    plugin/src/WeatherNotificationManager.h
+    plugin/src/WeatherNotificationManager.cpp
+    plugin/src/KdeNotificationBridge.h
+    plugin/src/KdeNotificationBridge.cpp
     plugin/src/WeatherClient.h
     plugin/src/WeatherClient.cpp
+    plugin/src/AstronomyEngine.h
+    plugin/src/AstronomyEngine.cpp
+    plugin/src/StarCatalog.h
+    plugin/src/StarCatalog.cpp
+    plugin/src/AtmosphereModel.h
+    plugin/src/AtmosphereModel.cpp
+    plugin/src/AuroraModel.h
+    plugin/src/AuroraModel.cpp
+    plugin/src/SkyCanvasItem.h
+    plugin/src/SkyCanvasItem.cpp
+    sky_data.qrc
 )
 set_target_properties(zethropol_weather_core PROPERTIES
     POSITION_INDEPENDENT_CODE ON
@@ -27,8 +53,11 @@ target_include_directories(zethropol_weather_core PUBLIC
 target_compile_options(zethropol_weather_core PRIVATE -Wall -Wextra)
 target_link_libraries(zethropol_weather_core PUBLIC
     Qt6::Core
+    Qt6::DBus
+    Qt6::Gui
     Qt6::Network
     Qt6::Qml
+    Qt6::Quick
 )
 
 # Standalone Qt6/QML module plugin (`import org.zethropol.weather 1.0`)
@@ -41,8 +70,33 @@ qt_add_qml_module(zethropol_weather_qml
     SOURCES
         plugin/src/WeatherModels.h
         plugin/src/WeatherModels.cpp
+        plugin/src/WeatherInsights.h
+        plugin/src/WeatherInsights.cpp
+        plugin/src/AirQualityModel.h
+        plugin/src/AirQualityModel.cpp
+        plugin/src/OutdoorActivityModel.h
+        plugin/src/OutdoorActivityModel.cpp
+        plugin/src/WeatherTransitionModel.h
+        plugin/src/WeatherTransitionModel.cpp
+        plugin/src/LocationProfileStore.h
+        plugin/src/LocationProfileStore.cpp
+        plugin/src/WeatherNotificationManager.h
+        plugin/src/WeatherNotificationManager.cpp
+        plugin/src/KdeNotificationBridge.h
+        plugin/src/KdeNotificationBridge.cpp
         plugin/src/WeatherClient.h
         plugin/src/WeatherClient.cpp
+        plugin/src/AstronomyEngine.h
+        plugin/src/AstronomyEngine.cpp
+        plugin/src/StarCatalog.h
+        plugin/src/StarCatalog.cpp
+        plugin/src/AtmosphereModel.h
+        plugin/src/AtmosphereModel.cpp
+        plugin/src/AuroraModel.h
+        plugin/src/AuroraModel.cpp
+        plugin/src/SkyCanvasItem.h
+        plugin/src/SkyCanvasItem.cpp
+        sky_data.qrc
 )
 target_include_directories(zethropol_weather_qml PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/plugin/src
@@ -50,8 +104,11 @@ target_include_directories(zethropol_weather_qml PRIVATE
 target_compile_options(zethropol_weather_qml PRIVATE -Wall -Wextra)
 target_link_libraries(zethropol_weather_qml PRIVATE
     Qt6::Core
+    Qt6::DBus
+    Qt6::Gui
     Qt6::Network
     Qt6::Qml
+    Qt6::Quick
 )
 set_target_properties(zethropol_weather_qml PROPERTIES
     INSTALL_RPATH ""
@@ -76,6 +133,8 @@ install(FILES
     contents/ui/main.qml
     contents/ui/CompactRepresentation.qml
     contents/ui/FullRepresentation.qml
+    contents/ui/SkySimulationView.qml
+    contents/ui/SkyFullscreenWindow.qml
     contents/ui/configGeneral.qml
     DESTINATION "${ZETHROPOL_PLASMOID_INSTALL_DIR}/contents/ui"
 )
@@ -94,6 +153,9 @@ if(BUILD_TESTING)
     add_executable(weather_core_test
         tests/WeatherCoreTest.cpp
     )
+    target_compile_definitions(weather_core_test PRIVATE
+        ZETHROPOL_SKY_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../shared/sky-data"
+    )
     target_compile_options(weather_core_test PRIVATE -Wall -Wextra)
     target_link_libraries(weather_core_test PRIVATE
         zethropol_weather_core
@@ -102,7 +164,10 @@ if(BUILD_TESTING)
         Qt6::Test
     )
     add_test(NAME weather_core_test COMMAND weather_core_test)
-    set_tests_properties(weather_core_test PROPERTIES TIMEOUT 60)
+    set_tests_properties(weather_core_test PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software"
+        TIMEOUT 60
+    )
 
     add_executable(weather_qml_test
         tests/WeatherQmlTest.cpp

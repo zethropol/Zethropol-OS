@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "source": "International Meteor Organization (IMO) Working List of Visual Meteor Showers",
+  "note": "Static annual calendar for radiant position and active window only; does not predict individual meteor events.",
+  "showers": [
+    {"id": "qua", "nameTr": "Quadrantid (Dörtlük)", "startMonth": 12, "startDay": 28, "peakMonth": 1, "peakDay": 3, "endMonth": 1, "endDay": 12, "radiantRa": 230.0, "radiantDec": 49.0, "zhr": 110},
+    {"id": "lyr", "nameTr": "Lyrid (Çalgı)", "startMonth": 4, "startDay": 14, "peakMonth": 4, "peakDay": 22, "endMonth": 4, "endDay": 30, "radiantRa": 271.0, "radiantDec": 34.0, "zhr": 18},
+    {"id": "eta", "nameTr": "Eta Aquariid (Kova)", "startMonth": 4, "startDay": 19, "peakMonth": 5, "peakDay": 6, "endMonth": 5, "endDay": 28, "radiantRa": 338.0, "radiantDec": -1.0, "zhr": 50},
+    {"id": "sda", "nameTr": "Güney Delta Aquariid", "startMonth": 7, "startDay": 12, "peakMonth": 7, "peakDay": 30, "endMonth": 8, "endDay": 23, "radiantRa": 340.0, "radiantDec": -16.0, "zhr": 25},
+    {"id": "per", "nameTr": "Perseid (Kahraman)", "startMonth": 7, "startDay": 17, "peakMonth": 8, "peakDay": 12, "endMonth": 8, "endDay": 24, "radiantRa": 48.0, "radiantDec": 58.0, "zhr": 100},
+    {"id": "ori", "nameTr": "Orionid (Avcı)", "startMonth": 10, "startDay": 2, "peakMonth": 10, "peakDay": 21, "endMonth": 11, "endDay": 7, "radiantRa": 95.0, "radiantDec": 16.0, "zhr": 20},
+    {"id": "leo", "nameTr": "Leonid (Aslan)", "startMonth": 11, "startDay": 6, "peakMonth": 11, "peakDay": 17, "endMonth": 11, "endDay": 30, "radiantRa": 152.0, "radiantDec": 22.0, "zhr": 15},
+    {"id": "gem", "nameTr": "Geminid (İkizler)", "startMonth": 12, "startDay": 4, "peakMonth": 12, "peakDay": 14, "endMonth": 12, "endDay": 20, "radiantRa": 112.0, "radiantDec": 33.0, "zhr": 120},
+    {"id": "urs", "nameTr": "Ursid (Küçük Ayı)", "startMonth": 12, "startDay": 17, "peakMonth": 12, "peakDay": 26, "endMonth": 12, "endDay": 26, "radiantRa": 217.0, "radiantDec": 76.0, "zhr": 10}
+  ]
+}

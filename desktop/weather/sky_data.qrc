@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/zethropol/sky-data">
+        <file alias="stars_bsc5.json">../../shared/sky-data/stars_bsc5.json</file>
+        <file alias="constellations_iau88.json">../../shared/sky-data/constellations_iau88.json</file>
+        <file alias="meteor_showers_imo.json">../../shared/sky-data/meteor_showers_imo.json</file>
+    </qresource>
+</RCC>
