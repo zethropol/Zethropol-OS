@@ -245,7 +245,7 @@ private slots:
         QCOMPARE(epg.currentTitle(), QStringLiteral("FB TV Haber"));
 
         // Channels without verified EPG sources must NOT receive fake EPG data
-        for (const QString &id : {QStringLiteral("GSTV.tr"), QStringLiteral("BJKTV.tr"), QStringLiteral("TJKTV.tr")}) {
+        for (const QString &id : {QStringLiteral("GSTV.tr"), QStringLiteral("BJKTV.tr"), QStringLiteral("TayTV.tr"), QStringLiteral("TV100.tr")}) {
             epg.setActiveChannel(id, id);
             QVERIFY(!epg.hasEpgData());
             QVERIFY(!epg.hasCurrentProgram());

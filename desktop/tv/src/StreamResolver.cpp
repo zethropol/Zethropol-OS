@@ -1170,7 +1170,7 @@ void StreamResolver::startPageFetch(const QString &pageUrl,
                                    requestId);
             return;
         }
-        if (isYoutubeTabUrl(requestUrl)) {
+        if (deps.allAvailable()) {
             startYtDlpResolve(pageUrl, cacheKey, channelName, requestId);
             return;
         }
@@ -1488,10 +1488,11 @@ void StreamResolver::startYtDlpResolve(const QString &youtubeUrl,
                     const QString stderrLower = QString::fromUtf8(m_ytDlpStderr).toLower();
                     const bool channelNotLive = stderrLower.contains(QStringLiteral("not currently live"))
                                                 || stderrLower.contains(QStringLiteral("live event will begin"));
-                    if (channelNotLive && !m_pendingFallbacks.isEmpty()) {
-                        handleCandidateFailure(
-                            QStringLiteral("Yayıncı canlı akışı şu anda kapalı; yedek kaynak deneniyor..."),
-                            channelName, false, requestId);
+                    if (channelNotLive) {
+                        const QString msg = !m_pendingFallbacks.isEmpty()
+                            ? QStringLiteral("Yayıncı canlı akışı şu anda kapalı; yedek kaynak deneniyor...")
+                            : QStringLiteral("Bu kanalda şu an aktif canlı yayın bulunmuyor.");
+                        handleCandidateFailure(msg, channelName, false, requestId);
                         return;
                     }
                     m_sawYoutubeResolverFailure = true;

@@ -147,6 +147,12 @@ private slots:
         QVERIFY(fallbackLbl != nullptr);
         QCOMPARE(fallbackLbl->property("text").toString(), QStringLiteral("Yayın akışı bilgisi bekleniyor"));
 
+        // Verify channelListView exposes all >40 channels without any hardcoded 40-item cap
+        QObject *channelListView = sidebar->findChild<QObject *>(QStringLiteral("channelListView"));
+        QVERIFY(channelListView != nullptr);
+        QVERIFY(channelListView->property("count").toInt() > 40);
+        QCOMPARE(channelListView->property("count").toInt(), channels.filteredChannelCount());
+
         // Verify channel remove button opens confirmation dialog instead of deleting immediately
         const int beforeRemoveCount = channels.totalChannelCount();
         QQuickItem *removeBtn0 = nullptr;

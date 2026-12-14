@@ -45,7 +45,7 @@ QString extractM3uAttribute(const QString &extinfHeader, const QString &attrName
     return match.hasMatch() ? match.captured(1) : QString();
 }
 
-constexpr int kStateSchemaVersion = 10;
+constexpr int kStateSchemaVersion = 13;
 
 QString inferMediaType(const QString &explicitType, const QString &group, const QString &streamUrl)
 {
@@ -482,6 +482,16 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "https://www.youtube.com/channel/UCN7VYCsI4Lx1-J4_BtjoWUA/live",
             "",
         },
+        {
+            "TV100.tr",
+            "TV100",
+            "Haber",
+            "",
+            "https://www.youtube.com/@tv100/live",
+            "https://www.tv100.com/canli-yayin",
+            "",
+            "",
+        },
         // --- Spor (21-25) ---
         {
             "TRTSpor.tr",
@@ -524,16 +534,6 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "",
         },
         {
-            "beINSPORTSTurkiye.tr",
-            "beIN SPORTS Türkiye",
-            "Spor",
-            "",
-            "https://www.youtube.com/@beINSPORTSTurkiye/live",
-            "https://www.youtube.com/@beINSPORTSTurkiye/videos",
-            "",
-            "",
-        },
-        {
             "GSTV.tr",
             "GS TV",
             "Spor",
@@ -564,26 +564,16 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "",
         },
         {
-            "TJKTV.tr",
-            "TJK TV",
+            "TayTV.tr",
+            "Tay TV",
             "Spor",
-            "https://tjktv-live.tjk.org/tjktv_1080p.m3u8",
-            "https://www.tjk.org/TR/YarisSever/Static/page/canli",
-            "https://www.youtube.com/@TJKTVCANLIYAYIN/live",
+            "",
+            "https://www.youtube.com/@TayTvOfficial/live",
+            "https://www.taytv.com/canli-yayin",
             "",
             "",
         },
-        // --- Bilim ve Teknoloji (26-30) ---
-        {
-            "NASATV.us",
-            "NASA TV",
-            "Bilim ve Teknoloji",
-            "https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8",
-            "https://www.youtube.com/@NASA/live",
-            "https://ntv2.akamaized.net/hls/live/2013923/NASA-NTV2-HLS/master.m3u8",
-            "https://plus.nasa.gov/",
-            "",
-        },
+        // --- Bilim ve Teknoloji ---
         {
             "DWPlanetA.de",
             "DW Planet A",
@@ -1863,11 +1853,30 @@ void ChannelManager::loadPersistedState()
             lastSelectedTvgId = ch.tvgId;
         }
 
+        const bool matchesBuiltInTvgId = !ch.tvgId.isEmpty() && std::any_of(
+            builtInDefaults.cbegin(), builtInDefaults.cend(),
+            [&ch](const ChannelEntry &b) {
+                return !b.tvgId.isEmpty()
+                       && b.tvgId.compare(ch.tvgId, Qt::CaseInsensitive) == 0;
+            });
+        const bool isDuplicateA2Custom = ch.tvgId.isEmpty()
+                                         && ch.name.trimmed().compare(QStringLiteral("a2 TV"), Qt::CaseInsensitive) == 0
+                                         && ch.sourcePageUrl.contains(QStringLiteral("atv.com.tr"), Qt::CaseInsensitive);
+        if (isDuplicateA2Custom && wasFavorited) {
+            favoriteTvgIds.insert(QStringLiteral("A2.tr"));
+        }
+        const bool isRemovedBuiltIn = ch.tvgId == QLatin1String("beINSPORTSTurkiye.tr")
+                                      || ch.tvgId == QLatin1String("NASATV.us")
+                                      || ch.tvgId == QLatin1String("TJKTV.tr")
+                                      || ch.tvgId.compare(QStringLiteral("A2.HD.tr"), Qt::CaseInsensitive) == 0
+                                      || isDuplicateA2Custom;
         const bool isLegacy = isLegacyPhase1Default(ch)
                               || isLegacyPhase2Default(ch)
                               || isLegacyPhase3Default(ch)
                               || isLegacyPhase4Default(ch)
                               || isLegacyPhase5Default(ch)
+                              || isRemovedBuiltIn
+                              || matchesBuiltInTvgId
                               || isBuiltInDefaultChannel(ch, builtInDefaults);
         if (isLegacy) {
             hasLegacyDefaults = true;
@@ -1901,7 +1910,8 @@ void ChannelManager::loadPersistedState()
                     upgradedKeys.insert(QStringLiteral("page:") + ch.sourcePageUrl);
                 }
                 const bool favMatch = m_favoriteIds.contains(ch.id)
-                                      || (!ch.tvgId.isEmpty() && favoriteTvgIds.contains(ch.tvgId));
+                                      || (!ch.tvgId.isEmpty() && favoriteTvgIds.contains(ch.tvgId))
+                                      || (ch.tvgId == QLatin1String("A2.tr") && favoriteTvgIds.contains(QStringLiteral("A2.HD.tr")));
                 if (favMatch) {
                     ch.favorite = true;
                     m_favoriteIds.insert(ch.id);
@@ -1927,7 +1937,10 @@ void ChannelManager::loadPersistedState()
                 const QString pageKey = custom.sourcePageUrl.isEmpty()
                     ? QString()
                     : (QStringLiteral("page:") + custom.sourcePageUrl);
-                if ((!streamKey.isEmpty() && upgradedKeys.contains(streamKey))
+                const bool duplicateA2 = custom.tvgId.compare(QStringLiteral("A2.tr"), Qt::CaseInsensitive) == 0
+                                         || custom.tvgId.compare(QStringLiteral("A2.HD.tr"), Qt::CaseInsensitive) == 0;
+                if (duplicateA2
+                    || (!streamKey.isEmpty() && upgradedKeys.contains(streamKey))
                     || (!pageKey.isEmpty() && upgradedKeys.contains(pageKey))) {
                     continue;
                 }
@@ -1954,7 +1967,7 @@ void ChannelManager::loadPersistedState()
                     }
                 }
             }
-            setStatusMessage(QStringLiteral("57 kanallı (46 TV + 11 Radyo) varsayılan listeye yükseltildi."));
+            setStatusMessage(QStringLiteral("56 kanallı (45 TV + 11 Radyo) varsayılan listeye yükseltildi."));
             savePersistedState();
             return;
         }
