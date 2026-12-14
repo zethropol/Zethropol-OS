@@ -161,7 +161,7 @@ private:
     QString m_snapperSummary;
     QString m_activeProfile = QStringLiteral("zekans-code");
     QString m_workspaceDir;
-    QString m_statusMessage = QStringLiteral("ZCI Komut Ajanı & ZEKANS bağlantısı bekleniyor...");
+    QString m_statusMessage = QStringLiteral("ZEKANS bağlantısı bekleniyor...");
     QString m_errorBanner;
     QVariantList m_plans;
     QVariantList m_steps;

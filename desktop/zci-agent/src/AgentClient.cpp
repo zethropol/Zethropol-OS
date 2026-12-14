@@ -225,7 +225,7 @@ void AgentClient::setTestState(const QVariantList &steps,
     m_auditPermissionsStrict = true;
     m_auditEntryCount = static_cast<qulonglong>(auditEntries.size());
     m_auditHeadShort = QStringLiteral("a1b2c3d4e5f6");
-    m_statusMessage = QStringLiteral("ZCI Komut Ajanı hazır.");
+    m_statusMessage = QStringLiteral("ZEKANS hazır.");
     m_activePlanId = planId;
     m_activePlanStatus = planStatus;
     m_activePlanSummary = QStringLiteral("Çok adımlı doğrulama ve onaylı çalışma alanı planı");

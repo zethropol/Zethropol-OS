@@ -22,7 +22,7 @@ void printJson(const QVariantMap &map)
 void printHelp()
 {
     QTextStream out(stdout);
-    out << "Zethropol ZCI Komut Ajanı & ZEKANS (v0.1.0)\n"
+    out << "ZEKANS (v0.1.0)\n"
         << "Kullanım:\n"
         << "  zci-agent                                          Masaüstü Qt6/QML onay arayüzünü aç\n"
         << "  zci-agent --status [--bus-address <addr>]          Servis, kilit ve denetim zinciri durumu\n"
@@ -162,9 +162,9 @@ int main(int argc, char *argv[])
     QQuickStyle::setStyle(QStringLiteral("Basic"));
     QGuiApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("zci-agent"));
-    app.setApplicationDisplayName(QStringLiteral("Zethropol ZCI Komut Ajanı & ZEKANS"));
+    app.setApplicationDisplayName(QStringLiteral("ZEKANS"));
     app.setOrganizationName(QStringLiteral("Zethropol"));
-    app.setWindowIcon(QIcon(QStringLiteral(":/zci-agent/data/zethropol-zci-agent.svg")));
+    app.setWindowIcon(QIcon(QStringLiteral(":/zci-agent/data/zekans.png")));
 
     QString busAddress;
     for (int i = 1; i + 1 < rawArgs.size(); ++i) {

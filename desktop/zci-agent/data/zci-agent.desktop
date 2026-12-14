@@ -1,12 +1,12 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=Zethropol ZCI Komut Ajanı
-GenericName=Yerel AI Komut ve Planlama Ajanı
-Comment=Politika ve kullanıcı onay kapılı yerel ZCI Komut Ajanı ve ZEKANS arayüzü
+Name=ZEKANS
+GenericName=Kodlama ve Yazılım Geliştirme Ajanı
+Comment=Zethropol OS politika ve kullanıcı onay kapılı kodlama ve yazılım geliştirme ajanı
 Exec=/usr/bin/zci-agent
-Icon=zethropol-zci-agent
+Icon=zekans
 Terminal=false
-Categories=Utility;Qt;
-Keywords=zci;agent;zekans;zci-code;command;ai;zethropol;
+Categories=Development;Utility;Qt;
+Keywords=zekans;zci-code;code;coding;development;agent;ai;zethropol;
 StartupNotify=true

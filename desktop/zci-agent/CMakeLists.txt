@@ -45,13 +45,14 @@ qt_add_qml_module(zci-agent
 qt_add_resources(zci-agent "zci_agent_icons"
     PREFIX "/zci-agent"
     FILES
-        data/zethropol-zci-agent.svg
+        data/zekans.png
 )
 
 include(GNUInstallDirs)
 install(TARGETS zci-agent RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES data/zci-agent.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
-install(FILES data/zethropol-zci-agent.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+install(FILES data/zekans-256.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps RENAME zekans.png)
+install(FILES data/zekans.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps RENAME zekans.png)
 
 option(BUILD_TESTING "Build ZCI Agent QTest suite" ON)
 if(BUILD_TESTING)
@@ -64,6 +65,11 @@ if(BUILD_TESTING)
         PREFIX "/test-qml"
         FILES
             qml/Main.qml
+    )
+    qt_add_resources(zci_agent_qml_test "zci_agent_test_icons"
+        PREFIX "/zci-agent"
+        FILES
+            data/zekans.png
     )
     target_compile_definitions(zci_agent_qml_test PRIVATE
         ZCI_AGENT_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"

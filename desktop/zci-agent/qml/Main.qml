@@ -10,7 +10,7 @@ ApplicationWindow {
     minimumWidth: 900
     minimumHeight: 620
     visible: true
-    title: "Zethropol ZCI Komut Ajanı & ZEKANS"
+    title: "ZEKANS"
     color: "#0b111d"
 
     readonly property color bgSurface: "#0b111d"
@@ -50,10 +50,20 @@ ApplicationWindow {
             anchors.rightMargin: 18
             spacing: 12
 
+            Image {
+                objectName: "zekansHeaderLogo"
+                source: "qrc:/zci-agent/data/zekans.png"
+                Layout.preferredWidth: 32
+                Layout.preferredHeight: 32
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
+            }
+
             ColumnLayout {
                 spacing: 2
                 Text {
-                    text: "ZCI Komut Ajanı & ZEKANS"
+                    text: "ZEKANS"
                     color: textPrimary
                     font.pixelSize: 18
                     font.bold: true

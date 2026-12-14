@@ -174,8 +174,9 @@ private slots:
         QFile f(desktopPath);
         QVERIFY(f.open(QIODevice::ReadOnly | QIODevice::Text));
         const QString body = QString::fromUtf8(f.readAll());
+        QVERIFY(body.contains(QStringLiteral("Name=ZEKANS")));
         QVERIFY(body.contains(QStringLiteral("Exec=/usr/bin/zci-agent")));
-        QVERIFY(body.contains(QStringLiteral("Icon=zethropol-zci-agent")));
+        QVERIFY(body.contains(QStringLiteral("Icon=zekans")));
         QVERIFY(body.contains(QStringLiteral("zci-code")));
     }
 };
