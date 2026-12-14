@@ -21,12 +21,12 @@ makedepends=(
 optdepends=(
     'plasma-integration: KDE Plasma platform theme integration'
 )
-source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=('ed27a653c2f587275c0588a4d32b3c2ab9cf1d893106212bca681f61cc51aac1')
+source=()
+sha256sums=()
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"
-    cmake -S "$srcdir/${pkgname}-${pkgver}/desktop/tv" \
+    cmake -S "${startdir}/../../desktop/tv" \
           -B "$srcdir/build" \
           -G Ninja \
           -DCMAKE_BUILD_TYPE=Release \
@@ -46,6 +46,6 @@ check() {
 
 package() {
     DESTDIR="$pkgdir" cmake --install "$srcdir/build"
-    install -Dm644 "$srcdir/${pkgname}-${pkgver}/LICENSE" \
+    install -Dm644 "${startdir}/../../LICENSE" \
         "$pkgdir/usr/share/licenses/${pkgname}/LICENSE"
 }
