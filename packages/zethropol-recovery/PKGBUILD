@@ -1,6 +1,6 @@
 pkgname=zethropol-recovery
 pkgver=0.1.0
-pkgrel=3
+pkgrel=9
 pkgdesc="Zethropol Recovery D-Bus service"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -9,7 +9,7 @@ depends=("glibc" "dbus" "systemd" "polkit")
 optdepends=("snapper: Btrfs recovery point backend")
 makedepends=("cargo")
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("b1869914e21f650cb08abada234c1ab1c579411699190bba5f7ec734a8679ba0")
+sha256sums=("f2e99913ce0f2b4ef2888fba241ae35a0e6f257371a36e1154bd370764ff9252")
 
 build() {
     cd "$srcdir/${pkgname}-${pkgver}/services/recovery"

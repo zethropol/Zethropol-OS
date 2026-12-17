@@ -1,7 +1,7 @@
 pkgbase = zethropol-control-center
 	pkgdesc = Zethropol OS desktop control center
 	pkgver = 0.1.0
-	pkgrel = 12
+	pkgrel = 18
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -20,7 +20,7 @@ pkgbase = zethropol-control-center
 	depends = zethropol-hardware>=0.1.0-3
 	depends = zethropol-monitoring>=0.1.0-2
 	depends = zethropol-power>=0.1.0-2
-	depends = zethropol-recovery>=0.1.0-2
+	depends = zethropol-recovery>=0.1.0-9
 	depends = zethropol-services>=0.1.0-2
 	optdepends = plasma-integration: KDE Plasma platform theme integration
 	optdepends = polkit-kde-agent: KDE Plasma Polkit authentication agent
@@ -35,7 +35,7 @@ pkgbase = zethropol-control-center
 	optdepends = zethropol-performance>=0.1.0-4: Performance profiles, thermal guard, and Vulkan/DXVK/VKD3D readiness
 	optdepends = zethropol-diagnostics: Zethropol Diagnostics D-Bus service
 	optdepends = zethropol-security: Zethropol Security D-Bus service
-	source = zethropol-control-center-0.1.0-12-src.tar.gz
-	sha256sums = 4a29cb1d203dcc4e0d4adbf3f7e0c7a994fe4f92f2ca93b2f84b69fa5a8fb513
+	source = zethropol-control-center-0.1.0-18-src.tar.gz
+	sha256sums = b1d09abfbfa0a417a24e9a3634dda225a7f0e0032d68364d4fd344dafde5be62
 
 pkgname = zethropol-control-center

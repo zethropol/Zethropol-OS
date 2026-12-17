@@ -1,7 +1,7 @@
 pkgbase = zethropol-recovery
 	pkgdesc = Zethropol Recovery D-Bus service
 	pkgver = 0.1.0
-	pkgrel = 3
+	pkgrel = 9
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -11,7 +11,7 @@ pkgbase = zethropol-recovery
 	depends = systemd
 	depends = polkit
 	optdepends = snapper: Btrfs recovery point backend
-	source = zethropol-recovery-0.1.0-3-src.tar.gz
-	sha256sums = b1869914e21f650cb08abada234c1ab1c579411699190bba5f7ec734a8679ba0
+	source = zethropol-recovery-0.1.0-9-src.tar.gz
+	sha256sums = f2e99913ce0f2b4ef2888fba241ae35a0e6f257371a36e1154bd370764ff9252
 
 pkgname = zethropol-recovery

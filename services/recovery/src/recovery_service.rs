@@ -1566,7 +1566,8 @@ pub fn execute_verified_snapshot_creation(
         config,
         config_name,
         full_description,
-        "zethropol=manual",
+        "zethropol=manual,important=yes",
+        None,
         false,
         cancel_set,
         op_id,
@@ -1578,6 +1579,7 @@ pub fn execute_verified_snapshot_creation_with_options(
     config_name: &str,
     full_description: &str,
     userdata: &str,
+    cleanup_algorithm: Option<&str>,
     verify_btrfs_subvolume: bool,
     cancel_set: Option<&Arc<Mutex<HashSet<String>>>>,
     op_id: Option<&str>,
@@ -1592,21 +1594,32 @@ pub fn execute_verified_snapshot_creation_with_options(
     };
 
     let desc_arg = format!("--description={}", full_description);
+    let snap_type = if userdata.contains("zethropol=pre-update") {
+        "pre"
+    } else {
+        "single"
+    };
+    let mut create_args: Vec<&str> = vec![
+        "-c",
+        config_name,
+        "create",
+        "--type",
+        snap_type,
+        "--print-number",
+    ];
+    if let Some(algo) = cleanup_algorithm {
+        if !algo.trim().is_empty() {
+            create_args.push("--cleanup-algorithm");
+            create_args.push(algo);
+        }
+    }
+    create_args.push("--userdata");
+    create_args.push(userdata);
+    create_args.push(&desc_arg);
+
     let create_res = run_cancellable_command_with_timeout(
         &snapper_bin,
-        &[
-            "-c",
-            config_name,
-            "create",
-            "--type",
-            "single",
-            "--print-number",
-            "--cleanup-algorithm",
-            "number",
-            "--userdata",
-            userdata,
-            &desc_arg,
-        ],
+        &create_args,
         config.command_timeout,
         cancel_set,
         op_id,
@@ -3351,9 +3364,207 @@ fn query_fs_free_percent(path: &Path, timeout: Duration) -> Option<u32> {
     Some(100u32.saturating_sub(used_pct))
 }
 
-fn verify_storage_and_retention_headroom(
+pub const REQUIRED_UPDATE_SNAPSHOT_SLOTS: usize = 2;
+
+pub fn count_important_snapshots(snapshots: &[SnapshotRecord]) -> (usize, usize) {
+    let managed_important = snapshots
+        .iter()
+        .filter(|s| s.important && s.cleanup.trim().eq_ignore_ascii_case("number"))
+        .count();
+    let pinned_important = snapshots
+        .iter()
+        .filter(|s| s.important && !s.cleanup.trim().eq_ignore_ascii_case("number"))
+        .count();
+    (managed_important, pinned_important)
+}
+
+fn has_failure_or_uncertain_marker(desc: &str) -> bool {
+    let lower = desc.to_ascii_lowercase();
+    lower.contains("failed")
+        || lower.contains("error")
+        || lower.contains("aborted")
+        || lower.contains("uncertain")
+        || lower.contains("orphan")
+}
+
+fn is_successful_post_update_description(desc: &str) -> bool {
+    if has_failure_or_uncertain_marker(desc) {
+        return false;
+    }
+    let lower = desc.to_ascii_lowercase();
+    lower.contains("(ok)") || lower.contains("completed") || lower.contains("success")
+}
+
+/// Select oldest-first, completed, successful Recovery-managed pre/post snapshot pairs
+/// that are safe to delete when reclaiming `cleanup=number` quota.
+///
+/// Strictly preserves:
+/// - manual / pinned snapshots (`cleanup` != `number` or `zethropol=manual`)
+/// - unpaired `pre` snapshots
+/// - failed or aborted update pairs
+/// - current (`is_current`) or active/reserved (`protected_ids`) snapshots
+pub fn select_safe_cleanup_pairs(
+    snapshots: &[SnapshotRecord],
+    protected_ids: &HashSet<u32>,
+) -> Vec<(u32, u32)> {
+    let mut by_id: HashMap<i32, &SnapshotRecord> = HashMap::new();
+    for s in snapshots {
+        if s.id > 0 {
+            by_id.insert(s.id, s);
+        }
+    }
+
+    let mut pairs: Vec<(u32, u32)> = Vec::new();
+    let mut seen_pre: HashSet<i32> = HashSet::new();
+
+    for post in snapshots {
+        if !post.is_post || post.id <= 0 || post.pre_number <= 0 || post.pre_number == post.id {
+            continue;
+        }
+        let Some(pre) = by_id.get(&post.pre_number).copied() else {
+            continue;
+        };
+        if !pre.is_pre || pre.id <= 0 {
+            continue;
+        }
+        // Verify reciprocal pairing when paired_snapshot_id is populated.
+        if pre.paired_snapshot_id > 0 && pre.paired_snapshot_id != post.id {
+            continue;
+        }
+        if pre.is_current || post.is_current {
+            continue;
+        }
+        let pre_u32 = pre.id as u32;
+        let post_u32 = post.id as u32;
+        if protected_ids.contains(&pre_u32) || protected_ids.contains(&post_u32) {
+            continue;
+        }
+        // Only Recovery-managed, cleanup=number, important snapshots.
+        if !pre.important
+            || !post.important
+            || !pre.cleanup.trim().eq_ignore_ascii_case("number")
+            || !post.cleanup.trim().eq_ignore_ascii_case("number")
+        {
+            continue;
+        }
+        if pre.zethropol_tag.eq_ignore_ascii_case("manual")
+            || post.zethropol_tag.eq_ignore_ascii_case("manual")
+        {
+            continue;
+        }
+        let pre_managed = pre.zethropol_tag.eq_ignore_ascii_case("pre-update")
+            || pre.description.to_ascii_lowercase().contains("pre-update");
+        let post_managed = post.zethropol_tag.eq_ignore_ascii_case("post-update")
+            || post.description.to_ascii_lowercase().contains("post-update");
+        if !pre_managed || !post_managed {
+            continue;
+        }
+        // Never delete failed, aborted, or uncertain update pairs.
+        if has_failure_or_uncertain_marker(&pre.description)
+            || !is_successful_post_update_description(&post.description)
+        {
+            continue;
+        }
+        if seen_pre.insert(pre.id) {
+            pairs.push((pre_u32, post_u32));
+        }
+    }
+
+    pairs.sort_by_key(|(pre_id, _)| *pre_id);
+    pairs
+}
+
+fn reclaim_important_snapshot_quota(
     cfg: &DetectionConfig,
     report: &DetectionReport,
+    required_slots: usize,
+    protected_ids: &HashSet<u32>,
+) -> Result<(DetectionReport, Vec<(u32, u32)>), (String, String)> {
+    let (managed_important, pinned_important) = count_important_snapshots(&report.snapshots);
+    if managed_important + required_slots <= cfg.max_important_snapshots {
+        return Ok((report.clone(), Vec::new()));
+    }
+
+    let candidates = select_safe_cleanup_pairs(&report.snapshots, protected_ids);
+    if candidates.is_empty() {
+        return Err((
+            "storage-limit".to_string(),
+            format!(
+                "Important snapshot count ({}, pinned_important_count={}) has insufficient headroom for {} required update snapshots (limit={}); no safe completed pre/post pairs are eligible for automatic cleanup.",
+                managed_important, pinned_important, required_slots, cfg.max_important_snapshots
+            ),
+        ));
+    }
+
+    let Some(snapper_bin) = resolve_snapper_binary(&cfg.snapper_bin) else {
+        return Err((
+            "storage-limit".to_string(),
+            "Snapper executable not found while attempting automatic snapshot quota cleanup."
+                .to_string(),
+        ));
+    };
+
+    let mut remaining_managed = managed_important;
+    let mut deleted_pairs: Vec<(u32, u32)> = Vec::new();
+    for (pre_id, post_id) in candidates {
+        if remaining_managed + required_slots <= cfg.max_important_snapshots {
+            break;
+        }
+        let pre_str = pre_id.to_string();
+        let post_str = post_id.to_string();
+        let del_res = run_command_with_timeout(
+            &snapper_bin,
+            &[
+                "-c",
+                &report.config_name,
+                "delete",
+                "--sync",
+                &pre_str,
+                &post_str,
+            ],
+            cfg.command_timeout,
+        );
+        match del_res {
+            Ok((0, _, _)) => {
+                deleted_pairs.push((pre_id, post_id));
+                remaining_managed = remaining_managed.saturating_sub(2);
+            }
+            _ => {
+                return Err((
+                    "storage-limit".to_string(),
+                    format!(
+                        "Automatic cleanup failed while deleting verified snapshot pair #{}/#{}; aborting update before modifying system.",
+                        pre_id, post_id
+                    ),
+                ));
+            }
+        }
+    }
+
+    // Re-count snapshots from Snapper after cleanup before allowing update to proceed.
+    let refreshed = detect_recovery_state(cfg);
+    if refreshed.status != DetectionStatus::InstalledAndConfigured {
+        return Err((
+            refreshed.status.result_code().to_string(),
+            "Recovery state could not be re-verified after automatic snapshot cleanup.".to_string(),
+        ));
+    }
+    let (new_managed, new_pinned) = count_important_snapshots(&refreshed.snapshots);
+    if new_managed + required_slots > cfg.max_important_snapshots {
+        return Err((
+            "storage-limit".to_string(),
+            format!(
+                "Important snapshot count after automatic cleanup ({}, pinned_important_count={}) still lacks {} required update slots (limit={}).",
+                new_managed, new_pinned, required_slots, cfg.max_important_snapshots
+            ),
+        ));
+    }
+
+    Ok((refreshed, deleted_pairs))
+}
+
+fn verify_non_quota_storage_headroom(
+    cfg: &DetectionConfig,
 ) -> Result<(), (String, String)> {
     if cfg.pacman_lock_file.exists() {
         return Err((
@@ -3361,17 +3572,6 @@ fn verify_storage_and_retention_headroom(
             format!(
                 "Another package manager transaction is active ('{}' exists).",
                 cfg.pacman_lock_file.display()
-            ),
-        ));
-    }
-
-    let important_count = report.snapshots.iter().filter(|s| s.important).count();
-    if important_count >= cfg.max_important_snapshots {
-        return Err((
-            "storage-limit".to_string(),
-            format!(
-                "Important snapshot count ({}) reached Snapper NUMBER_LIMIT_IMPORTANT ({}); cleanup assessment required before update.",
-                important_count, cfg.max_important_snapshots
             ),
         ));
     }
@@ -3408,6 +3608,31 @@ fn verify_storage_and_retention_headroom(
                 ),
             ));
         }
+    }
+
+    Ok(())
+}
+
+fn verify_storage_and_retention_headroom(
+    cfg: &DetectionConfig,
+    report: &DetectionReport,
+    required_slots: usize,
+) -> Result<(), (String, String)> {
+    verify_non_quota_storage_headroom(cfg)?;
+
+    let (important_count, pinned_important_count) =
+        count_important_snapshots(&report.snapshots);
+    if important_count + required_slots > cfg.max_important_snapshots {
+        return Err((
+            "storage-limit".to_string(),
+            format!(
+                "Important snapshot count ({}, pinned_important_count={}) lacks {} required slots within Snapper NUMBER_LIMIT_IMPORTANT ({}); cleanup required before update.",
+                important_count,
+                pinned_important_count,
+                required_slots,
+                cfg.max_important_snapshots
+            ),
+        ));
     }
 
     Ok(())
@@ -3975,41 +4200,175 @@ impl RecoveryManager {
         }
     }
 
-    pub(crate) fn create_pre_update_recovery_point_with_caller(
-        &self,
-        cfg: &DetectionConfig,
-        caller: Option<&str>,
-        update_op_id: String,
-        description: String,
-        emitter: Option<zbus::object_server::SignalEmitter<'static>>,
-    ) -> OperationResult {
-        let trimmed_update_id = update_op_id.trim().to_string();
-        if trimmed_update_id.is_empty()
-            || trimmed_update_id.len() > 128
-            || trimmed_update_id.chars().any(|c| c.is_control() || c.is_whitespace())
+    pub(crate) fn check_pre_update_readiness_with_config(&self, cfg: &DetectionConfig) -> OperationResult {
+        let mut data = HashMap::new();
+        data.insert(
+            "max_important_snapshots".to_string(),
+            OwnedValue::from(cfg.max_important_snapshots as u64),
+        );
+
         {
+            let active = self.active_operation.lock().unwrap();
+            if active.is_some() {
+                data.insert("ready".to_string(), OwnedValue::from(false));
+                return OperationResult {
+                    success: false,
+                    code: "busy".to_string(),
+                    message: "Another recovery operation is already in progress.".to_string(),
+                    operation_id: String::new(),
+                    data,
+                };
+            }
+        }
+
+        {
+            let res_guard = self.pre_update_reservation.lock().unwrap();
+            if let Some(ref res) = *res_guard {
+                match res.state {
+                    PreUpdateReservationState::Creating
+                    | PreUpdateReservationState::VerifiedReady
+                    | PreUpdateReservationState::ActiveUpdate => {
+                        data.insert("ready".to_string(), OwnedValue::from(false));
+                        if let Some(sid) = res.snapshot_id {
+                            data.insert("active_snapshot_id".to_string(), OwnedValue::from(sid as u64));
+                        }
+                        return OperationResult {
+                            success: false,
+                            code: "busy".to_string(),
+                            message: format!(
+                                "Another pre-update reservation '{}' is already active ({}).",
+                                res.update_op_id,
+                                res.state.as_str()
+                            ),
+                            operation_id: String::new(),
+                            data,
+                        };
+                    }
+                    PreUpdateReservationState::AbortedOrOrphaned => {
+                        data.insert("ready".to_string(), OwnedValue::from(false));
+                        return OperationResult {
+                            success: false,
+                            code: "uncertain-state".to_string(),
+                            message: format!(
+                                "Previous pre-update session '{}' ended in an uncertain/orphaned state; resolve recovery state before starting another update.",
+                                res.update_op_id
+                            ),
+                            operation_id: String::new(),
+                            data,
+                        };
+                    }
+                    PreUpdateReservationState::CompletedOk
+                    | PreUpdateReservationState::CompletedFailed => {}
+                }
+            }
+        }
+
+        let report = detect_recovery_state(cfg);
+        if report.status != DetectionStatus::InstalledAndConfigured {
+            data.insert("ready".to_string(), OwnedValue::from(false));
             return OperationResult {
                 success: false,
-                code: "invalid-argument".to_string(),
-                message: "Valid update operation ID is required.".to_string(),
+                code: report.status.as_str().to_string(),
+                message: "Recovery backend is not available.".to_string(),
                 operation_id: String::new(),
-                data: HashMap::new(),
+                data,
             };
         }
 
-        let full_description = match validate_snapshot_description("Pre-Update", &description) {
-            Ok(desc) => desc,
-            Err(msg) => {
-                return OperationResult {
-                    success: false,
-                    code: "invalid-argument".to_string(),
-                    message: msg,
-                    operation_id: String::new(),
-                    data: HashMap::new(),
-                };
-            }
-        };
+        let (managed_important, pinned_important) = count_important_snapshots(&report.snapshots);
+        let reclaimable_pairs = select_safe_cleanup_pairs(&report.snapshots, &HashSet::new());
+        let reclaimable_slots = reclaimable_pairs.len().saturating_mul(2);
+        let immediate_slots_ok =
+            managed_important + REQUIRED_UPDATE_SNAPSHOT_SLOTS <= cfg.max_important_snapshots;
+        let effective_managed_after_cleanup = managed_important.saturating_sub(reclaimable_slots);
+        let reclaimable_slots_ok = effective_managed_after_cleanup
+            + REQUIRED_UPDATE_SNAPSHOT_SLOTS
+            <= cfg.max_important_snapshots;
+        let auto_cleanup_needed = !immediate_slots_ok && reclaimable_slots_ok;
 
+        data.insert(
+            "managed_important_count".to_string(),
+            OwnedValue::from(managed_important as u64),
+        );
+        data.insert(
+            "pinned_important_count".to_string(),
+            OwnedValue::from(pinned_important as u64),
+        );
+        data.insert(
+            "required_snapshot_slots".to_string(),
+            OwnedValue::from(REQUIRED_UPDATE_SNAPSHOT_SLOTS as u64),
+        );
+        data.insert(
+            "reclaimable_pair_count".to_string(),
+            OwnedValue::from(reclaimable_pairs.len() as u64),
+        );
+        data.insert(
+            "auto_cleanup_needed".to_string(),
+            OwnedValue::from(auto_cleanup_needed),
+        );
+
+        if let Err((code, message)) = verify_non_quota_storage_headroom(cfg) {
+            data.insert("ready".to_string(), OwnedValue::from(false));
+            return OperationResult {
+                success: false,
+                code,
+                message,
+                operation_id: String::new(),
+                data,
+            };
+        }
+
+        if !immediate_slots_ok && !reclaimable_slots_ok {
+            data.insert("ready".to_string(), OwnedValue::from(false));
+            return OperationResult {
+                success: false,
+                code: "storage-limit".to_string(),
+                message: format!(
+                    "Important snapshot count ({}, pinned_important_count={}, reclaimable_pairs={}) lacks {} required slots within Snapper NUMBER_LIMIT_IMPORTANT ({}); no sufficient safe pairs available for automatic cleanup.",
+                    managed_important,
+                    pinned_important,
+                    reclaimable_pairs.len(),
+                    REQUIRED_UPDATE_SNAPSHOT_SLOTS,
+                    cfg.max_important_snapshots
+                ),
+                operation_id: String::new(),
+                data,
+            };
+        }
+
+        data.insert("ready".to_string(), OwnedValue::from(true));
+        let ready_message = if auto_cleanup_needed {
+            format!(
+                "Recovery preflight ready with automatic cleanup (managed_important={}/{}, pinned_important={}, reclaimable_pairs={}).",
+                managed_important,
+                cfg.max_important_snapshots,
+                pinned_important,
+                reclaimable_pairs.len()
+            )
+        } else {
+            format!(
+                "Recovery preflight ready (managed_important={}/{}, pinned_important={}).",
+                managed_important, cfg.max_important_snapshots, pinned_important
+            )
+        };
+        OperationResult {
+            success: true,
+            code: "ok".to_string(),
+            message: ready_message,
+            operation_id: String::new(),
+            data,
+        }
+    }
+
+    /// Ensure 2-snapshot quota headroom (with safe automatic cleanup of completed pairs if needed)
+    /// without creating a pre-snapshot. Used by the `official` update path before invoking
+    /// `zethropol-update-helper apply-official`, so official and AUR updates share the exact same
+    /// quota and auto-cleanup policy without creating duplicate pre-snapshots.
+    pub(crate) fn ensure_update_quota_headroom_with_caller(
+        &self,
+        cfg: &DetectionConfig,
+        caller: Option<&str>,
+    ) -> OperationResult {
         {
             let active = self.active_operation.lock().unwrap();
             if active.is_some() {
@@ -4023,9 +4382,13 @@ impl RecoveryManager {
             }
         }
 
+        let mut protected_ids: HashSet<u32> = HashSet::new();
         {
             let res_guard = self.pre_update_reservation.lock().unwrap();
             if let Some(ref res) = *res_guard {
+                if let Some(sid) = res.snapshot_id {
+                    protected_ids.insert(sid);
+                }
                 match res.state {
                     PreUpdateReservationState::Creating
                     | PreUpdateReservationState::VerifiedReady
@@ -4097,7 +4460,250 @@ impl RecoveryManager {
             };
         }
 
-        if let Err((code, msg)) = verify_storage_and_retention_headroom(cfg, &report) {
+        let (report, cleaned_pairs) = match reclaim_important_snapshot_quota(
+            cfg,
+            &report,
+            REQUIRED_UPDATE_SNAPSHOT_SLOTS,
+            &protected_ids,
+        ) {
+            Ok(res) => res,
+            Err((code, msg)) => {
+                return OperationResult {
+                    success: false,
+                    code,
+                    message: msg,
+                    operation_id: String::new(),
+                    data: HashMap::new(),
+                };
+            }
+        };
+
+        if let Err((code, msg)) = verify_storage_and_retention_headroom(
+            cfg,
+            &report,
+            REQUIRED_UPDATE_SNAPSHOT_SLOTS,
+        ) {
+            return OperationResult {
+                success: false,
+                code,
+                message: msg,
+                operation_id: String::new(),
+                data: HashMap::new(),
+            };
+        }
+
+        let (managed_important, pinned_important) = count_important_snapshots(&report.snapshots);
+        let mut data = HashMap::new();
+        data.insert(
+            "managed_important_count".to_string(),
+            OwnedValue::from(managed_important as u64),
+        );
+        data.insert(
+            "pinned_important_count".to_string(),
+            OwnedValue::from(pinned_important as u64),
+        );
+        data.insert(
+            "max_important_snapshots".to_string(),
+            OwnedValue::from(cfg.max_important_snapshots as u64),
+        );
+        data.insert(
+            "required_snapshot_slots".to_string(),
+            OwnedValue::from(REQUIRED_UPDATE_SNAPSHOT_SLOTS as u64),
+        );
+        data.insert(
+            "cleaned_pairs_count".to_string(),
+            OwnedValue::from(cleaned_pairs.len() as u64),
+        );
+
+        OperationResult {
+            success: true,
+            code: "ok".to_string(),
+            message: format!(
+                "Update quota headroom verified (managed_important={}/{}, cleaned_pairs={}).",
+                managed_important,
+                cfg.max_important_snapshots,
+                cleaned_pairs.len()
+            ),
+            operation_id: String::new(),
+            data,
+        }
+    }
+
+    pub(crate) fn create_pre_update_recovery_point_with_caller(
+        &self,
+        cfg: &DetectionConfig,
+        caller: Option<&str>,
+        update_op_id: String,
+        description: String,
+        emitter: Option<zbus::object_server::SignalEmitter<'static>>,
+    ) -> OperationResult {
+        let trimmed_update_id = update_op_id.trim().to_string();
+        if trimmed_update_id.is_empty()
+            || trimmed_update_id.len() > 128
+            || trimmed_update_id.chars().any(|c| c.is_control() || c.is_whitespace())
+        {
+            return OperationResult {
+                success: false,
+                code: "invalid-argument".to_string(),
+                message: "Valid update operation ID is required.".to_string(),
+                operation_id: String::new(),
+                data: HashMap::new(),
+            };
+        }
+
+        let full_description = match validate_snapshot_description("Pre-Update", &description) {
+            Ok(desc) => desc,
+            Err(msg) => {
+                return OperationResult {
+                    success: false,
+                    code: "invalid-argument".to_string(),
+                    message: msg,
+                    operation_id: String::new(),
+                    data: HashMap::new(),
+                };
+            }
+        };
+
+        {
+            let active = self.active_operation.lock().unwrap();
+            if active.is_some() {
+                return OperationResult {
+                    success: false,
+                    code: "busy".to_string(),
+                    message: "Another recovery operation is already in progress.".to_string(),
+                    operation_id: String::new(),
+                    data: HashMap::new(),
+                };
+            }
+        }
+
+        {
+            let res_guard = self.pre_update_reservation.lock().unwrap();
+            if let Some(ref res) = *res_guard {
+                match res.state {
+                    PreUpdateReservationState::VerifiedReady
+                        if res.update_op_id == trimmed_update_id
+                            && caller.map(|c| c == res.owner_sender).unwrap_or(res.owner_sender.is_empty())
+                            && res.snapshot_id.unwrap_or(0) > 0 =>
+                    {
+                        let sid = res.snapshot_id.unwrap_or(0);
+                        let mut data = HashMap::new();
+                        data.insert("snapshot_id".to_string(), OwnedValue::from(sid as u64));
+                        data.insert("reused".to_string(), OwnedValue::from(true));
+                        return OperationResult {
+                            success: true,
+                            code: "ok".to_string(),
+                            message: format!(
+                                "Reusing existing verified pre-update snapshot #{} for operation '{}'.",
+                                sid, res.update_op_id
+                            ),
+                            operation_id: res.recovery_op_id.clone(),
+                            data,
+                        };
+                    }
+                    PreUpdateReservationState::Creating
+                    | PreUpdateReservationState::VerifiedReady
+                    | PreUpdateReservationState::ActiveUpdate => {
+                        return OperationResult {
+                            success: false,
+                            code: "busy".to_string(),
+                            message: format!(
+                                "Another pre-update reservation '{}' is already active ({}).",
+                                res.update_op_id,
+                                res.state.as_str()
+                            ),
+                            operation_id: String::new(),
+                            data: HashMap::new(),
+                        };
+                    }
+                    PreUpdateReservationState::AbortedOrOrphaned => {
+                        return OperationResult {
+                            success: false,
+                            code: "uncertain-state".to_string(),
+                            message: format!(
+                                "Previous pre-update session '{}' ended in an uncertain/orphaned state; resolve recovery state before starting another update.",
+                                res.update_op_id
+                            ),
+                            operation_id: String::new(),
+                            data: HashMap::new(),
+                        };
+                    }
+                    PreUpdateReservationState::CompletedOk
+                    | PreUpdateReservationState::CompletedFailed => {}
+                }
+            }
+        }
+
+        let sender_name = match validate_dbus_sender(caller) {
+            Ok(sender) => sender.to_string(),
+            Err((code, message)) => {
+                return OperationResult {
+                    success: false,
+                    code,
+                    message,
+                    operation_id: String::new(),
+                    data: HashMap::new(),
+                };
+            }
+        };
+
+        if let Err((code, msg)) = check_polkit_authorization(cfg, &sender_name) {
+            return OperationResult {
+                success: false,
+                code,
+                message: msg,
+                operation_id: String::new(),
+                data: HashMap::new(),
+            };
+        }
+
+        let report = detect_recovery_state(cfg);
+        if report.status != DetectionStatus::InstalledAndConfigured
+            || !report.filesystem.eq_ignore_ascii_case("Btrfs")
+            || report.config_name != "root"
+        {
+            return OperationResult {
+                success: false,
+                code: report.status.result_code().to_string(),
+                message: report.status_message,
+                operation_id: String::new(),
+                data: HashMap::new(),
+            };
+        }
+
+        let mut protected_ids: HashSet<u32> = HashSet::new();
+        {
+            let res_guard = self.pre_update_reservation.lock().unwrap();
+            if let Some(ref res) = *res_guard {
+                if let Some(sid) = res.snapshot_id {
+                    protected_ids.insert(sid);
+                }
+            }
+        }
+
+        let (report, cleaned_pairs) = match reclaim_important_snapshot_quota(
+            cfg,
+            &report,
+            REQUIRED_UPDATE_SNAPSHOT_SLOTS,
+            &protected_ids,
+        ) {
+            Ok(res) => res,
+            Err((code, msg)) => {
+                return OperationResult {
+                    success: false,
+                    code,
+                    message: msg,
+                    operation_id: String::new(),
+                    data: HashMap::new(),
+                };
+            }
+        };
+
+        if let Err((code, msg)) = verify_storage_and_retention_headroom(
+            cfg,
+            &report,
+            REQUIRED_UPDATE_SNAPSHOT_SLOTS,
+        ) {
             return OperationResult {
                 success: false,
                 code,
@@ -4172,6 +4778,7 @@ impl RecoveryManager {
                     &config_name_for_blocking,
                     &desc_for_blocking,
                     "zethropol=pre-update,important=yes",
+                    Some("number"),
                     true,
                     Some(&cancel_for_blocking),
                     Some(&op_for_blocking),
@@ -4259,6 +4866,16 @@ impl RecoveryManager {
             }
         });
 
+        let mut result_data = HashMap::new();
+        result_data.insert(
+            "required_snapshot_slots".to_string(),
+            OwnedValue::from(REQUIRED_UPDATE_SNAPSHOT_SLOTS as u64),
+        );
+        result_data.insert(
+            "cleaned_pairs_count".to_string(),
+            OwnedValue::from(cleaned_pairs.len() as u64),
+        );
+
         OperationResult {
             success: true,
             code: "ok".to_string(),
@@ -4267,7 +4884,7 @@ impl RecoveryManager {
                 full_description
             ),
             operation_id,
-            data: HashMap::new(),
+            data: result_data,
         }
     }
 
@@ -4372,7 +4989,8 @@ impl RecoveryManager {
             };
         }
 
-        if let Err((code, msg)) = verify_storage_and_retention_headroom(cfg, &report) {
+        // Pre-snapshot is already created; only 1 remaining slot is required for the paired post-snapshot.
+        if let Err((code, msg)) = verify_storage_and_retention_headroom(cfg, &report, 1) {
             return OperationResult {
                 success: false,
                 code,
@@ -4603,6 +5221,16 @@ impl RecoveryManager {
         update_op_id: String,
         outcome: String,
     ) -> OperationResult {
+        self.complete_pre_update_execution_with_config_and_caller(None, caller, update_op_id, outcome)
+    }
+
+    pub(crate) fn complete_pre_update_execution_with_config_and_caller(
+        &self,
+        cfg: Option<&DetectionConfig>,
+        caller: Option<&str>,
+        update_op_id: String,
+        outcome: String,
+    ) -> OperationResult {
         let sender_name = match validate_dbus_sender(caller) {
             Ok(sender) => sender,
             Err((code, message)) => {
@@ -4663,7 +5291,80 @@ impl RecoveryManager {
             };
         }
 
-        res.state = match outcome.trim().to_ascii_lowercase().as_str() {
+        let norm_outcome = outcome.trim().to_ascii_lowercase();
+        let mut data = HashMap::new();
+
+        if let (Some(c), PreUpdateReservationState::ActiveUpdate, Some(pre_id)) =
+            (cfg, res.state, res.snapshot_id)
+        {
+            if norm_outcome == "ok" || norm_outcome == "failed" {
+                let Some(snapper_bin) = resolve_snapper_binary(&c.snapper_bin) else {
+                    res.state = PreUpdateReservationState::CompletedFailed;
+                    return OperationResult {
+                        success: false,
+                        code: "post-snapshot-failed".to_string(),
+                        message: "Snapper executable not found for post-update snapshot.".to_string(),
+                        operation_id: res.recovery_op_id.clone(),
+                        data,
+                    };
+                };
+                let pre_id_str = pre_id.to_string();
+                let post_desc = if norm_outcome == "ok" {
+                    "--description=Zethropol post-update (ok)"
+                } else {
+                    "--description=Zethropol post-update (failed)"
+                };
+                let post_res = run_command_with_timeout(
+                    &snapper_bin,
+                    &[
+                        "-c",
+                        "root",
+                        "create",
+                        "--type",
+                        "post",
+                        "--pre-number",
+                        &pre_id_str,
+                        "--print-number",
+                        "--cleanup-algorithm",
+                        "number",
+                        "--userdata",
+                        "zethropol=post-update,important=yes",
+                        post_desc,
+                    ],
+                    c.command_timeout,
+                );
+                let post_id = post_res
+                    .ok()
+                    .filter(|(code, _, _)| *code == 0)
+                    .and_then(|(_, stdout, _)| stdout.trim().parse::<u32>().ok());
+                let Some(post_snapshot_id) = post_id else {
+                    res.state = PreUpdateReservationState::CompletedFailed;
+                    return OperationResult {
+                        success: false,
+                        code: "post-snapshot-failed".to_string(),
+                        message: format!(
+                            "Failed to create paired post-update snapshot for pre-snapshot #{}.",
+                            pre_id
+                        ),
+                        operation_id: res.recovery_op_id.clone(),
+                        data,
+                    };
+                };
+                data.insert("pre_snapshot_id".to_string(), OwnedValue::from(pre_id as u64));
+                data.insert("post_snapshot_id".to_string(), OwnedValue::from(post_snapshot_id as u64));
+
+                // Sync Limine bootloader snapshot entries when limine-snapper-sync is installed.
+                let limine_bin = c.limine_sync_bin.as_path();
+                if limine_bin.exists() {
+                    let sync_ok = run_command_with_timeout(limine_bin, &[], c.command_timeout)
+                        .map(|(code, _, _)| code == 0)
+                        .unwrap_or(false);
+                    data.insert("limine_sync_warning".to_string(), OwnedValue::from(!sync_ok));
+                }
+            }
+        }
+
+        res.state = match norm_outcome.as_str() {
             "ok" => PreUpdateReservationState::CompletedOk,
             "failed" => PreUpdateReservationState::CompletedFailed,
             _ => PreUpdateReservationState::AbortedOrOrphaned,
@@ -4678,7 +5379,7 @@ impl RecoveryManager {
                 res.state.as_str()
             ),
             operation_id: res.recovery_op_id.clone(),
-            data: HashMap::new(),
+            data,
         }
     }
 
@@ -5639,6 +6340,20 @@ impl RecoveryManager {
         Ok(res)
     }
 
+    async fn check_pre_update_readiness(&self) -> Result<OperationResult, zbus::fdo::Error> {
+        let cfg = DetectionConfig::from_env();
+        Ok(self.check_pre_update_readiness_with_config(&cfg))
+    }
+
+    async fn ensure_update_quota_headroom(
+        &self,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+    ) -> Result<OperationResult, zbus::fdo::Error> {
+        let cfg = DetectionConfig::from_env();
+        let caller = header.sender().map(|s| s.as_str());
+        Ok(self.ensure_update_quota_headroom_with_caller(&cfg, caller))
+    }
+
     async fn create_pre_update_recovery_point(
         &self,
         #[zbus(header)] header: zbus::message::Header<'_>,
@@ -5697,8 +6412,10 @@ impl RecoveryManager {
         update_op_id: String,
         outcome: String,
     ) -> Result<OperationResult, zbus::fdo::Error> {
+        let cfg = DetectionConfig::from_env();
         let caller = header.sender().map(|s| s.to_string());
-        Ok(self.complete_pre_update_execution_with_caller(
+        Ok(self.complete_pre_update_execution_with_config_and_caller(
+            Some(&cfg),
             caller.as_deref(),
             update_op_id,
             outcome,
@@ -7049,6 +7766,195 @@ echo '{"root":[{"number":0,"type":"single","description":"current"},{"number":15
         assert_eq!(limit_hit.code, "storage-limit");
     }
 
+    #[test]
+    fn count_important_snapshots_separates_number_managed_from_pinned() {
+        let make_snap = |id: i32, cleanup: &str, important: bool| SnapshotRecord {
+            id,
+            snapshot_type: "single".to_string(),
+            is_current: false,
+            is_pre: false,
+            is_post: false,
+            paired_snapshot_id: -1,
+            pre_number: 0,
+            date: "2026-12-15".to_string(),
+            user: "root".to_string(),
+            cleanup: cleanup.to_string(),
+            description: "test".to_string(),
+            important,
+            zethropol_tag: String::new(),
+        };
+        let snaps = vec![
+            make_snap(1, "number", true),
+            make_snap(2, "number", true),
+            make_snap(3, "", true),
+            make_snap(4, "", true),
+            make_snap(5, "", true),
+            make_snap(6, "number", false),
+        ];
+        let (managed, pinned) = count_important_snapshots(&snaps);
+        assert_eq!(managed, 2);
+        assert_eq!(pinned, 3);
+    }
+
+    #[tokio::test]
+    async fn stage_3_4_readiness_is_readonly_and_same_op_id_reuses_verified_snapshot() {
+        let fx = TestFixture::new();
+        let create_count_file = fx.root.join("create_count.txt");
+        let snapper = fx.write_exec(
+            "snapper-s34",
+            &format!(
+                r#"if [ "$1" = "--jsonout" ]; then
+    printf '{{"root":[{{"number":0,"type":"single","description":"current","date":"","user":"root","cleanup":"","userdata":{{}}}},{{"number":10,"type":"single","description":"Pre-Update: prev","date":"2026-12-15","user":"root","cleanup":"number","userdata":{{"important":"yes","zethropol":"pre-update"}}}}]}}\n'
+    exit 0
+fi
+if [ "$3" = "create" ]; then
+    echo "1" >> "{}"
+    echo "10"
+    exit 0
+fi
+exit 0
+"#,
+                create_count_file.display()
+            ),
+        );
+        let pkcheck = fx.write_exec("pkcheck-s34", "exit 0\n");
+
+        let mut cfg = fx.base_config();
+        cfg.snapper_bin = snapper;
+        cfg.pkcheck_bin = pkcheck;
+        cfg.max_important_snapshots = 5;
+        cfg.simulated_free_percent = Some(40);
+        cfg.simulated_boot_usage_percent = Some(30);
+
+        let mgr = RecoveryManager::new();
+
+        // 1. Readiness check must succeed and NEVER invoke snapper create
+        let ready = mgr.check_pre_update_readiness_with_config(&cfg);
+        assert!(ready.success);
+        assert_eq!(ready.code, "ok");
+        assert_eq!(u64::try_from(ready.data.get("managed_important_count").unwrap()).ok(), Some(1));
+        assert_eq!(u64::try_from(ready.data.get("pinned_important_count").unwrap()).ok(), Some(0));
+        assert!(!create_count_file.exists());
+
+        // 2. When quota is reached, readiness returns storage-limit without creating snapshot
+        cfg.max_important_snapshots = 1;
+        let full = mgr.check_pre_update_readiness_with_config(&cfg);
+        assert!(!full.success);
+        assert_eq!(full.code, "storage-limit");
+        assert!(!create_count_file.exists());
+
+        // 3. Seed a VerifiedReady reservation for op-A and verify same op-A reuses it without creating a 2nd snapshot
+        cfg.max_important_snapshots = 5;
+        {
+            let mut guard = mgr.pre_update_reservation.lock().unwrap();
+            *guard = Some(PreUpdateReservation {
+                update_op_id: "op-A".to_string(),
+                recovery_op_id: "rec-op-A".to_string(),
+                owner_sender: ":1.77".to_string(),
+                snapshot_id: Some(10),
+                subvolume_id: "256".to_string(),
+                state: PreUpdateReservationState::VerifiedReady,
+            });
+        }
+        let reused = mgr.create_pre_update_recovery_point_with_caller(
+            &cfg,
+            Some(":1.77"),
+            "op-A".to_string(),
+            "Pre-update safety snapshot".to_string(),
+            None,
+        );
+        assert!(reused.success);
+        assert_eq!(bool::try_from(reused.data.get("reused").unwrap()).ok(), Some(true));
+        assert_eq!(u64::try_from(reused.data.get("snapshot_id").unwrap()).ok(), Some(10));
+        assert!(!create_count_file.exists());
+
+        // 4. Different op-B while op-A is active must still be rejected as busy
+        let diff_op = mgr.create_pre_update_recovery_point_with_caller(
+            &cfg,
+            Some(":1.77"),
+            "op-B".to_string(),
+            "Pre-update safety snapshot".to_string(),
+            None,
+        );
+        assert!(!diff_op.success);
+        assert_eq!(diff_op.code, "busy");
+    }
+
+    #[test]
+    fn stage_3_10_2_complete_creates_paired_post_snapshot_and_fails_closed_on_error() {
+        let fx = TestFixture::new();
+        let args_log = fx.path("post-snap-args.log");
+        let snapper_ok = fx.write_exec(
+            "snapper-post-ok",
+            &format!(
+                "printf '%s\\n' \"$*\" >> \"{}\"\necho \"691\"\nexit 0\n",
+                args_log.display()
+            ),
+        );
+        let snapper_fail = fx.write_exec("snapper-post-fail", "echo 'ERR' >&2\nexit 1\n");
+
+        let mut cfg = fx.base_config();
+        cfg.snapper_bin = snapper_ok;
+
+        let mgr = RecoveryManager::new();
+        {
+            let mut guard = mgr.pre_update_reservation.lock().unwrap();
+            *guard = Some(PreUpdateReservation {
+                update_op_id: "aur-op-1".to_string(),
+                recovery_op_id: "rec-aur-1".to_string(),
+                owner_sender: ":1.88".to_string(),
+                snapshot_id: Some(690),
+                subvolume_id: "256".to_string(),
+                state: PreUpdateReservationState::ActiveUpdate,
+            });
+        }
+
+        // 1. Successful completion creates paired post-snapshot (#691) linked to --pre-number 690
+        let ok_res = mgr.complete_pre_update_execution_with_config_and_caller(
+            Some(&cfg),
+            Some(":1.88"),
+            "aur-op-1".to_string(),
+            "ok".to_string(),
+        );
+        assert!(ok_res.success);
+        assert_eq!(u64::try_from(ok_res.data.get("post_snapshot_id").unwrap()).ok(), Some(691));
+        let logged = fs::read_to_string(&args_log).unwrap();
+        assert!(logged.contains("--type post --pre-number 690"));
+        assert!(logged.contains("--description=Zethropol post-update (ok)"));
+
+        // 2. Duplicate Complete call must be rejected without creating a second post-snapshot
+        let dup_res = mgr.complete_pre_update_execution_with_config_and_caller(
+            Some(&cfg),
+            Some(":1.88"),
+            "aur-op-1".to_string(),
+            "ok".to_string(),
+        );
+        assert!(!dup_res.success);
+        assert_eq!(dup_res.code, "invalid-state");
+
+        // 3. Post-snapshot failure must NOT report success (fail-closed)
+        cfg.snapper_bin = snapper_fail;
+        {
+            let mut guard = mgr.pre_update_reservation.lock().unwrap();
+            *guard = Some(PreUpdateReservation {
+                update_op_id: "aur-op-2".to_string(),
+                recovery_op_id: "rec-aur-2".to_string(),
+                owner_sender: ":1.88".to_string(),
+                snapshot_id: Some(700),
+                subvolume_id: "256".to_string(),
+                state: PreUpdateReservationState::ActiveUpdate,
+            });
+        }
+        let fail_res = mgr.complete_pre_update_execution_with_config_and_caller(
+            Some(&cfg),
+            Some(":1.88"),
+            "aur-op-2".to_string(),
+            "ok".to_string(),
+        );
+        assert!(!fail_res.success);
+        assert_eq!(fail_res.code, "post-snapshot-failed");
+    }
+
     #[tokio::test]
     async fn pre_update_4_critical_boot_update_blocks_on_boot_mismatch() {
         let fx = TestFixture::new();
@@ -8111,6 +9017,476 @@ echo '{{"root":[
         assert!(
             unit.contains("SystemCallFilter=~@module"),
             "Unit must explicitly block @module syscalls"
+        );
+    }
+
+    fn make_quota_snap(
+        id: i32,
+        snap_type: &str,
+        pre_number: i32,
+        paired_id: i32,
+        cleanup: &str,
+        important: bool,
+        zethropol_tag: &str,
+        description: &str,
+    ) -> SnapshotRecord {
+        SnapshotRecord {
+            id,
+            snapshot_type: snap_type.to_string(),
+            is_current: false,
+            is_pre: snap_type == "pre",
+            is_post: snap_type == "post",
+            paired_snapshot_id: paired_id,
+            pre_number,
+            date: "2026-12-17 12:00:00".to_string(),
+            user: "root".to_string(),
+            cleanup: cleanup.to_string(),
+            description: description.to_string(),
+            important,
+            zethropol_tag: zethropol_tag.to_string(),
+        }
+    }
+
+    #[tokio::test]
+    async fn quota_1_and_2_14_of_15_blocks_without_reclaimable_and_auto_cleans_for_normal_and_aur() {
+        // Scenario 1 (normal update) & Scenario 2 (AUR update) at 14/15 quota:
+        // Needs 2 slots (pre + post), so 14/15 must NOT pass blindly.
+        let fx = TestFixture::new();
+        let state_file = fx.path("snapper-state.txt");
+        let delete_log = fx.path("snapper-deletes.log");
+        fs::write(&state_file, "before").unwrap();
+
+        // Build 14 managed important snapshots: 7 completed successful pre/post pairs (10/11 .. 22/23)
+        let mut before_entries = vec![
+            r#"{"number":0,"type":"single","date":"","user":"root","cleanup":"","description":"current","userdata":{}}"#.to_string(),
+        ];
+        for i in 0..7 {
+            let pre = 10 + i * 2;
+            let post = pre + 1;
+            before_entries.push(format!(
+                r#"{{"number":{},"type":"pre","date":"2026-12-10 10:00:00","user":"root","cleanup":"number","description":"Pre-Update: old-{}","userdata":{{"important":"yes","zethropol":"pre-update"}}}}"#,
+                pre, i
+            ));
+            before_entries.push(format!(
+                r#"{{"number":{},"type":"post","pre-number":{},"date":"2026-12-10 10:05:00","user":"root","cleanup":"number","description":"Zethropol post-update (ok)","userdata":{{"important":"yes","zethropol":"post-update"}}}}"#,
+                post, pre
+            ));
+        }
+        let before_json = format!(r#"{{"root":[{}]}}"#, before_entries.join(","));
+
+        // After deleting oldest pair (10, 11), 12 managed important snapshots remain -> 12 + 2 <= 15
+        let after_entries: Vec<String> = before_entries
+            .iter()
+            .filter(|e| !e.contains(r#""number":10,"#) && !e.contains(r#""number":11,"#))
+            .cloned()
+            .collect();
+        let after_json = format!(r#"{{"root":[{}]}}"#, after_entries.join(","));
+
+        let before_file = fx.path("before.json");
+        let after_file = fx.path("after.json");
+        fs::write(&before_file, &before_json).unwrap();
+        fs::write(&after_file, &after_json).unwrap();
+
+        let snapper_script = format!(
+            concat!(
+                "if [ \"$3\" = \"delete\" ]; then\n",
+                "  printf '%s\\n' \"$*\" >> \"{}\"\n",
+                "  echo after > \"{}\"\n",
+                "  exit 0\n",
+                "fi\n",
+                "if [ \"$3\" = \"create\" ]; then\n",
+                "  echo 100\n",
+                "  exit 0\n",
+                "fi\n",
+                "if [ \"$(cat \"{}\")\" = \"after\" ]; then\n",
+                "  cat \"{}\"\n",
+                "else\n",
+                "  cat \"{}\"\n",
+                "fi\n",
+            ),
+            delete_log.display(),
+            state_file.display(),
+            state_file.display(),
+            after_file.display(),
+            before_file.display(),
+        );
+
+        let mut cfg = fx.base_config();
+        cfg.max_important_snapshots = 15;
+        cfg.snapper_bin = fx.write_exec("snapper-14-15", &snapper_script);
+
+        let mgr = RecoveryManager::new();
+
+        // Read-only readiness check at 14/15 WITH 7 reclaimable pairs MUST report ready=true with auto_cleanup_needed=true and NOT delete anything
+        let readiness = mgr.check_pre_update_readiness_with_config(&cfg);
+        assert!(readiness.success, "expected ready with auto-cleanup at 14/15: {}", readiness.message);
+        assert_eq!(readiness.code, "ok");
+        assert_eq!(
+            bool::try_from(readiness.data.get("auto_cleanup_needed").unwrap()).ok(),
+            Some(true)
+        );
+        assert!(!delete_log.exists());
+
+        // Scenario 1: Normal update at 14/15 triggers atomic pair cleanup (10 11), re-counts to 12/15, and succeeds
+        let normal_res = mgr.create_pre_update_recovery_point_with_caller(
+            &cfg,
+            Some(":1.50"),
+            "normal-op-14-15".to_string(),
+            "Normal system update".to_string(),
+            None,
+        );
+        assert!(normal_res.success, "normal update failed: {}", normal_res.message);
+        assert_eq!(
+            u64::try_from(normal_res.data.get("cleaned_pairs_count").unwrap()).ok(),
+            Some(1)
+        );
+        let deletes = fs::read_to_string(&delete_log).unwrap();
+        assert!(deletes.contains("delete --sync 10 11"), "expected atomic pair delete: {}", deletes);
+
+        // Scenario 2: AUR update at 14/15 uses the exact same quota check and auto-cleanup
+        fs::write(&state_file, "before").unwrap();
+        let _ = fs::remove_file(&delete_log);
+        let mgr_aur = RecoveryManager::new();
+        let aur_res = mgr_aur.create_pre_update_recovery_point_with_caller(
+            &cfg,
+            Some(":1.51"),
+            "aur-op-14-15".to_string(),
+            "AUR package update".to_string(),
+            None,
+        );
+        assert!(aur_res.success, "AUR update failed: {}", aur_res.message);
+        assert_eq!(
+            u64::try_from(aur_res.data.get("cleaned_pairs_count").unwrap()).ok(),
+            Some(1)
+        );
+        let aur_deletes = fs::read_to_string(&delete_log).unwrap();
+        assert!(aur_deletes.contains("delete --sync 10 11"));
+    }
+
+    #[tokio::test]
+    async fn quota_3_full_15_of_15_auto_cleans_oldest_pairs_and_recounts() {
+        let fx = TestFixture::new();
+        let state_file = fx.path("snapper-full-state.txt");
+        let delete_log = fx.path("snapper-full-deletes.log");
+        fs::write(&state_file, "before").unwrap();
+
+        // 15 managed important snapshots: 7 pairs (14) + 1 unpaired pre (90) = 15/15
+        let mut before_entries = vec![
+            r#"{"number":0,"type":"single","date":"","user":"root","cleanup":"","description":"current","userdata":{}}"#.to_string(),
+        ];
+        for i in 0..7 {
+            let pre = 20 + i * 2;
+            let post = pre + 1;
+            before_entries.push(format!(
+                r#"{{"number":{},"type":"pre","date":"2026-12-10 10:00:00","user":"root","cleanup":"number","description":"Pre-Update: batch-{}","userdata":{{"important":"yes","zethropol":"pre-update"}}}}"#,
+                pre, i
+            ));
+            before_entries.push(format!(
+                r#"{{"number":{},"type":"post","pre-number":{},"date":"2026-12-10 10:05:00","user":"root","cleanup":"number","description":"Zethropol post-update (ok)","userdata":{{"important":"yes","zethropol":"post-update"}}}}"#,
+                post, pre
+            ));
+        }
+        before_entries.push(
+            r#"{"number":90,"type":"pre","date":"2026-12-15 10:00:00","user":"root","cleanup":"number","description":"Pre-Update: orphan","userdata":{"important":"yes","zethropol":"pre-update"}}"#.to_string(),
+        );
+        let before_json = format!(r#"{{"root":[{}]}}"#, before_entries.join(","));
+
+        // Deleting oldest pair (20, 21) brings 15 -> 13; 13 + 2 <= 15!
+        let after_entries: Vec<String> = before_entries
+            .iter()
+            .filter(|e| !e.contains(r#""number":20,"#) && !e.contains(r#""number":21,"#))
+            .cloned()
+            .collect();
+        let after_json = format!(r#"{{"root":[{}]}}"#, after_entries.join(","));
+
+        let before_file = fx.path("full-before.json");
+        let after_file = fx.path("full-after.json");
+        fs::write(&before_file, &before_json).unwrap();
+        fs::write(&after_file, &after_json).unwrap();
+
+        let snapper_script = format!(
+            concat!(
+                "if [ \"$3\" = \"delete\" ]; then\n",
+                "  printf '%s\\n' \"$*\" >> \"{}\"\n",
+                "  echo after > \"{}\"\n",
+                "  exit 0\n",
+                "fi\n",
+                "if [ \"$3\" = \"create\" ]; then\n",
+                "  echo 101\n",
+                "  exit 0\n",
+                "fi\n",
+                "if [ \"$(cat \"{}\")\" = \"after\" ]; then\n",
+                "  cat \"{}\"\n",
+                "else\n",
+                "  cat \"{}\"\n",
+                "fi\n",
+            ),
+            delete_log.display(),
+            state_file.display(),
+            state_file.display(),
+            after_file.display(),
+            before_file.display(),
+        );
+
+        let mut cfg = fx.base_config();
+        cfg.max_important_snapshots = 15;
+        cfg.snapper_bin = fx.write_exec("snapper-15-15", &snapper_script);
+
+        let mgr = RecoveryManager::new();
+        let res = mgr.create_pre_update_recovery_point_with_caller(
+            &cfg,
+            Some(":1.52"),
+            "full-quota-op".to_string(),
+            "Full quota update".to_string(),
+            None,
+        );
+        assert!(res.success, "expected auto-cleanup to succeed: {}", res.message);
+        let deletes = fs::read_to_string(&delete_log).unwrap();
+        assert!(deletes.contains("delete --sync 20 21"));
+        assert!(!deletes.contains("90"), "unpaired pre snapshot #90 must never be deleted");
+    }
+
+    #[test]
+    fn quota_4_5_6_protects_pinned_failed_pairs_and_unpaired_pre_snapshots() {
+        let snapshots = vec![
+            // Scenario 4: Pinned / manual snapshots (cleanup="")
+            make_quota_snap(10, "pre", 0, 11, "", true, "pre-update", "Pre-Update: pinned"),
+            make_quota_snap(11, "post", 10, 10, "", true, "post-update", "Zethropol post-update (ok)"),
+            make_quota_snap(12, "single", 0, 0, "", true, "manual", "Manual pinned snapshot"),
+            // Scenario 5: Failed update pair (cleanup="number", important=true, but post is failed)
+            make_quota_snap(20, "pre", 0, 21, "number", true, "pre-update", "Pre-Update: failed-tx"),
+            make_quota_snap(21, "post", 20, 20, "number", true, "post-update", "Zethropol post-update (failed)"),
+            // Scenario 6: Unpaired pre snapshot (cleanup="number", important=true, no post)
+            make_quota_snap(30, "pre", 0, 0, "number", true, "pre-update", "Pre-Update: unpaired"),
+            // Active/reserved pair (must be protected via protected_ids)
+            make_quota_snap(40, "pre", 0, 41, "number", true, "pre-update", "Pre-Update: active"),
+            make_quota_snap(41, "post", 40, 40, "number", true, "post-update", "Zethropol post-update (ok)"),
+            // Safe eligible completed pair
+            make_quota_snap(50, "pre", 0, 51, "number", true, "pre-update", "Pre-Update: safe-old"),
+            make_quota_snap(51, "post", 50, 50, "number", true, "post-update", "Zethropol post-update (ok)"),
+        ];
+
+        let mut protected = HashSet::new();
+        protected.insert(40);
+
+        let candidates = select_safe_cleanup_pairs(&snapshots, &protected);
+        assert_eq!(candidates, vec![(50, 51)]);
+
+        // When ONLY pinned, failed, and unpaired snapshots exist, candidates must be empty
+        let only_protected: Vec<SnapshotRecord> = snapshots
+            .into_iter()
+            .filter(|s| s.id < 50)
+            .collect();
+        assert!(select_safe_cleanup_pairs(&only_protected, &protected).is_empty());
+    }
+
+    #[test]
+    fn quota_7_8_9_post_failure_duplicate_complete_and_concurrent_updates() {
+        let fx = TestFixture::new();
+        let snapper_fail = fx.write_exec("snapper-post-fail-q", "echo 'ERR' >&2\nexit 1\n");
+        let snapper_ok = fx.write_exec("snapper-post-ok-q", "echo 777\nexit 0\n");
+
+        let mut cfg = fx.base_config();
+        let mgr = RecoveryManager::new();
+
+        // Scenario 9: Concurrent update attempts while a reservation is active -> busy
+        {
+            let mut guard = mgr.pre_update_reservation.lock().unwrap();
+            *guard = Some(PreUpdateReservation {
+                update_op_id: "op-active".to_string(),
+                recovery_op_id: "rec-active".to_string(),
+                owner_sender: ":1.90".to_string(),
+                snapshot_id: Some(700),
+                subvolume_id: "256".to_string(),
+                state: PreUpdateReservationState::ActiveUpdate,
+            });
+        }
+        let concurrent = mgr.create_pre_update_recovery_point_with_caller(
+            &cfg,
+            Some(":1.91"),
+            "op-concurrent".to_string(),
+            "Concurrent update".to_string(),
+            None,
+        );
+        assert!(!concurrent.success);
+        assert_eq!(concurrent.code, "busy");
+
+        // Scenario 7: Post-snapshot failure fails closed with post-snapshot-failed
+        cfg.snapper_bin = snapper_fail;
+        let fail_complete = mgr.complete_pre_update_execution_with_config_and_caller(
+            Some(&cfg),
+            Some(":1.90"),
+            "op-active".to_string(),
+            "ok".to_string(),
+        );
+        assert!(!fail_complete.success);
+        assert_eq!(fail_complete.code, "post-snapshot-failed");
+
+        // Scenario 8: Duplicate completion attempt on already completed reservation -> invalid-state
+        cfg.snapper_bin = snapper_ok;
+        {
+            let mut guard = mgr.pre_update_reservation.lock().unwrap();
+            *guard = Some(PreUpdateReservation {
+                update_op_id: "op-dup".to_string(),
+                recovery_op_id: "rec-dup".to_string(),
+                owner_sender: ":1.90".to_string(),
+                snapshot_id: Some(710),
+                subvolume_id: "256".to_string(),
+                state: PreUpdateReservationState::ActiveUpdate,
+            });
+        }
+        let first_complete = mgr.complete_pre_update_execution_with_config_and_caller(
+            Some(&cfg),
+            Some(":1.90"),
+            "op-dup".to_string(),
+            "ok".to_string(),
+        );
+        assert!(first_complete.success);
+        assert_eq!(
+            u64::try_from(first_complete.data.get("post_snapshot_id").unwrap()).ok(),
+            Some(777)
+        );
+
+        let second_complete = mgr.complete_pre_update_execution_with_config_and_caller(
+            Some(&cfg),
+            Some(":1.90"),
+            "op-dup".to_string(),
+            "ok".to_string(),
+        );
+        assert!(!second_complete.success);
+        assert_eq!(second_complete.code, "invalid-state");
+    }
+
+    #[test]
+    fn stage_3_10_7_13_of_15_creates_pre_then_14_of_15_passes_verify_and_15_of_15_blocks_verify() {
+        // Stage 3.10.7 regression test:
+        // 13/15 -> CreatePreUpdateRecoveryPoint needs 2 slots (13+2 <= 15) -> creates pre (#100) -> 14/15
+        // 14/15 -> VerifyPreUpdateSnapshot needs only 1 remaining slot (14+1 <= 15) -> MUST SUCCEED
+        // 15/15 -> VerifyPreUpdateSnapshot needs 1 remaining slot (15+1 > 15) -> MUST BLOCK (storage-limit)
+        let fx = TestFixture::new();
+        let mut entries_14 = vec![
+            r#"{"number":0,"type":"single","date":"","user":"root","cleanup":"","description":"current","userdata":{}}"#.to_string(),
+        ];
+        // 13 existing managed important snapshots (6 pairs + 1) + 1 newly created pre (#100) = 14/15
+        for i in 0..6 {
+            let pre = 10 + i * 2;
+            let post = pre + 1;
+            entries_14.push(format!(
+                r#"{{"number":{},"type":"pre","date":"2026-12-10 10:00:00","user":"root","cleanup":"number","description":"Pre-Update: p{}","userdata":{{"important":"yes","zethropol":"pre-update"}}}}"#,
+                pre, i
+            ));
+            entries_14.push(format!(
+                r#"{{"number":{},"type":"post","pre-number":{},"date":"2026-12-10 10:05:00","user":"root","cleanup":"number","description":"Zethropol post-update (ok)","userdata":{{"important":"yes","zethropol":"post-update"}}}}"#,
+                post, pre
+            ));
+        }
+        entries_14.push(
+            r#"{"number":90,"type":"single","date":"2026-12-11 10:00:00","user":"root","cleanup":"number","description":"Pre-Update: extra","userdata":{"important":"yes","zethropol":"pre-update"}}"#.to_string(),
+        );
+        entries_14.push(
+            r#"{"number":100,"type":"pre","date":"2026-12-17 12:00:00","user":"root","cleanup":"number","description":"Pre-Update: current [update-op:op-13-15]","userdata":{"important":"yes","zethropol":"pre-update"}}"#.to_string(),
+        );
+
+        let json_14 = format!(r#"{{"root":[{}]}}"#, entries_14.join(","));
+        let file_14 = fx.path("list-14.json");
+        fs::write(&file_14, &json_14).unwrap();
+
+        let mut entries_15 = entries_14.clone();
+        entries_15.push(
+            r#"{"number":91,"type":"single","date":"2026-12-12 10:00:00","user":"root","cleanup":"number","description":"Pre-Update: extra2","userdata":{"important":"yes","zethropol":"pre-update"}}"#.to_string(),
+        );
+        let json_15 = format!(r#"{{"root":[{}]}}"#, entries_15.join(","));
+        let file_15 = fx.path("list-15.json");
+        fs::write(&file_15, &json_15).unwrap();
+
+        // Create /.snapshots/100/snapshot dir for btrfs verification
+        fs::create_dir_all(fx.path(".snapshots/100/snapshot")).unwrap();
+
+        let mut cfg = fx.base_config();
+        cfg.max_important_snapshots = 15;
+        cfg.snapper_bin = fx.write_exec("snapper-list-14", &format!("cat \"{}\"\n", file_14.display()));
+
+        let (_, _, actual_subvol_id, _) = verify_snapshot_btrfs_subvolume(&cfg, 100);
+        let mgr = RecoveryManager::new();
+        {
+            let mut guard = mgr.pre_update_reservation.lock().unwrap();
+            *guard = Some(PreUpdateReservation {
+                update_op_id: "op-13-15".to_string(),
+                recovery_op_id: "rec-13-15".to_string(),
+                owner_sender: ":1.95".to_string(),
+                snapshot_id: Some(100),
+                subvolume_id: actual_subvol_id,
+                state: PreUpdateReservationState::VerifiedReady,
+            });
+        }
+
+        // At 14/15 after pre-snapshot creation, 1 slot remains for post-snapshot -> Verify MUST succeed!
+        let verify_ok = mgr.verify_pre_update_snapshot_with_caller(
+            &cfg,
+            Some(":1.95"),
+            "op-13-15".to_string(),
+            100,
+            false,
+        );
+        assert!(verify_ok.success, "VerifyPreUpdateSnapshot failed at 14/15: {}", verify_ok.message);
+
+        // At 15/15 after pre-snapshot creation, 0 slots remain for post-snapshot -> Verify MUST fail-closed!
+        cfg.snapper_bin = fx.write_exec("snapper-list-15", &format!("cat \"{}\"\n", file_15.display()));
+        let verify_blocked = mgr.verify_pre_update_snapshot_with_caller(
+            &cfg,
+            Some(":1.95"),
+            "op-13-15".to_string(),
+            100,
+            false,
+        );
+        assert!(!verify_blocked.success);
+        assert_eq!(verify_blocked.code, "storage-limit");
+    }
+
+    #[test]
+    fn stage_3_10_9_readiness_distinguishes_reclaimable_14_of_15_from_unreclaimable_14_of_15() {
+        let fx = TestFixture::new();
+        // 14/15 with ONLY unreclaimable snapshots (failed pairs + unpaired pre) -> MUST fail with storage-limit!
+        let mut unreclaimable = vec![
+            r#"{"number":0,"type":"single","date":"","user":"root","cleanup":"","description":"current","userdata":{}}"#.to_string(),
+        ];
+        for i in 0..7 {
+            let pre = 10 + i * 2;
+            let post = pre + 1;
+            unreclaimable.push(format!(
+                r#"{{"number":{},"type":"pre","date":"2026-12-10 10:00:00","user":"root","cleanup":"number","description":"Pre-Update: fail-{}","userdata":{{"important":"yes","zethropol":"pre-update"}}}}"#,
+                pre, i
+            ));
+            unreclaimable.push(format!(
+                r#"{{"number":{},"type":"post","pre-number":{},"date":"2026-12-10 10:05:00","user":"root","cleanup":"number","description":"Zethropol post-update (failed)","userdata":{{"important":"yes","zethropol":"post-update"}}}}"#,
+                post, pre
+            ));
+        }
+        let unreclaimable_file = fx.path("unreclaimable-14.json");
+        fs::write(&unreclaimable_file, format!(r#"{{"root":[{}]}}"#, unreclaimable.join(","))).unwrap();
+
+        let mut cfg = fx.base_config();
+        cfg.max_important_snapshots = 15;
+        cfg.snapper_bin = fx.write_exec(
+            "snapper-unreclaimable-14",
+            &format!("cat \"{}\"\n", unreclaimable_file.display()),
+        );
+
+        let mgr = RecoveryManager::new();
+        let blocked = mgr.check_pre_update_readiness_with_config(&cfg);
+        assert!(!blocked.success);
+        assert_eq!(blocked.code, "storage-limit");
+        assert_eq!(
+            u64::try_from(blocked.data.get("managed_important_count").unwrap()).ok(),
+            Some(14)
+        );
+        assert_eq!(
+            u64::try_from(blocked.data.get("reclaimable_pair_count").unwrap()).ok(),
+            Some(0)
+        );
+        assert_eq!(
+            bool::try_from(blocked.data.get("auto_cleanup_needed").unwrap()).ok(),
+            Some(false)
         );
     }
 }
