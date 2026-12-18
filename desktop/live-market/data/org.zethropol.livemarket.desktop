@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Zethropol Canlı Piyasa Değerleri
+Name[en]=Zethropol Live Market
+Comment=Canlı piyasa verileri, finansal grafikler ve teknik analiz terminali
+Exec=zethropol-live-market
+Icon=zethropol-live-market
+Terminal=false
+Categories=Office;Finance;Qt;
+StartupWMClass=zethropol-live-market
