@@ -84,6 +84,36 @@ pub(crate) fn bytes_to_decimal_gb(bytes: u64) -> f64 {
     bytes as f64 / 1_000_000_000.0
 }
 
+/// Reads cumulative `(sectors_read, sectors_written)` from `/sys/block/<disk>/stat`.
+/// Linux block stats report 512-byte sectors at field indices 2 and 6.
+pub(crate) fn read_disk_io_sectors(disk_name: &str) -> Option<(u64, u64)> {
+    if disk_name.is_empty() || disk_name.contains('/') {
+        return None;
+    }
+    let path = Path::new("/sys/block").join(disk_name).join("stat");
+    let content = fs::read_to_string(path).ok()?;
+    let fields: Vec<&str> = content.split_whitespace().collect();
+    if fields.len() < 7 {
+        return None;
+    }
+    let read_sectors = fields[2].parse::<u64>().ok()?;
+    let write_sectors = fields[6].parse::<u64>().ok()?;
+    Some((read_sectors, write_sectors))
+}
+
+/// Computes decimal MB/s (`10^6` bytes/s) from a 512-byte sector delta.
+pub(crate) fn compute_io_mbps(prev_sectors: u64, curr_sectors: u64, elapsed_secs: f64) -> Option<f64> {
+    if !elapsed_secs.is_finite() || elapsed_secs <= 0.0 || curr_sectors < prev_sectors {
+        return None;
+    }
+    let delta_bytes = (curr_sectors - prev_sectors) as f64 * 512.0;
+    let mbps = delta_bytes / elapsed_secs / 1_000_000.0;
+    if !mbps.is_finite() || mbps < 0.0 {
+        return None;
+    }
+    Some(if mbps == 0.0 { 0.0 } else { mbps })
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RootMountInfo {
     pub mount_root: String,

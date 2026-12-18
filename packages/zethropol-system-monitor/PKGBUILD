@@ -1,6 +1,6 @@
 pkgname=zethropol-system-monitor
 pkgver=0.1.0
-pkgrel=3
+pkgrel=5
 pkgdesc="Zethropol OS five-pod Plasma 6 system telemetry monitor (CPU, RAM, GPU, Network, Storage)"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -18,7 +18,7 @@ depends=(
 makedepends=("cmake")
 checkdepends=("dbus")
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("de2680f611639b44f890c51ac54afd51f19b4020fdafaa277b55859cfcfed418")
+sha256sums=("1abb433398cedf05923b55a0a524efe2fed0c569195878e50d718eae3d2b89fe")
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"
@@ -50,6 +50,7 @@ package() {
     # Standard Plasma 6 KPackage Plasmoid files (production only)
     install -Dm644 "$_smroot/metadata.json" "$_plasmoid/metadata.json"
     install -Dm644 "$_smroot/contents/ui/main.qml" "$_plasmoid/contents/ui/main.qml"
+    install -Dm644 "$_smroot/contents/ui/HardwareTopologyPanel.qml" "$_plasmoid/contents/ui/HardwareTopologyPanel.qml"
     install -Dm644 "$_smroot/contents/ui/config/Appearance.qml" "$_plasmoid/contents/ui/config/Appearance.qml"
     install -Dm644 "$_smroot/contents/config/main.xml" "$_plasmoid/contents/config/main.xml"
     install -Dm644 "$_smroot/contents/config/config.qml" "$_plasmoid/contents/config/config.qml"

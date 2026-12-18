@@ -85,6 +85,10 @@ pub struct StorageTelemetry {
     /// Active Btrfs subvolume when applicable (e.g. `/@`).
     pub filesystem_subvolume: Option<String>,
     pub temperature_c: Option<f64>,
+    /// Real disk read throughput in decimal MB/s from `/sys/block/<disk>/stat`.
+    pub read_mbps: Option<f64>,
+    /// Real disk write throughput in decimal MB/s from `/sys/block/<disk>/stat`.
+    pub write_mbps: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -257,10 +261,69 @@ struct DiscoveredTopology {
     discovered_at: Instant,
 }
 
+#[derive(Debug)]
+struct PrevStorageIo {
+    disk_name: String,
+    read_sectors: u64,
+    write_sectors: u64,
+    captured_at: Instant,
+}
+
+#[derive(Debug, Default)]
+pub struct StorageIoTracker {
+    previous: Option<PrevStorageIo>,
+}
+
+impl StorageIoTracker {
+    pub fn update(
+        &mut self,
+        disk_name: Option<&str>,
+        sectors: Option<(u64, u64)>,
+        now: Instant,
+        min_delta: Duration,
+        max_delta_age: Duration,
+    ) -> (Option<f64>, Option<f64>) {
+        let Some(disk_name) = disk_name else {
+            self.previous = None;
+            return (None, None);
+        };
+        let Some((read_now, write_now)) = sectors else {
+            self.previous = None;
+            return (None, None);
+        };
+
+        let rates = match &self.previous {
+            Some(prev) if prev.disk_name == disk_name => {
+                match now.checked_duration_since(prev.captured_at) {
+                    Some(dt) if dt >= min_delta && dt <= max_delta_age => {
+                        let secs = dt.as_secs_f64();
+                        (
+                            storage::compute_io_mbps(prev.read_sectors, read_now, secs),
+                            storage::compute_io_mbps(prev.write_sectors, write_now, secs),
+                        )
+                    }
+                    _ => (None, None),
+                }
+            }
+            _ => (None, None),
+        };
+
+        self.previous = Some(PrevStorageIo {
+            disk_name: disk_name.to_string(),
+            read_sectors: read_now,
+            write_sectors: write_now,
+            captured_at: now,
+        });
+
+        rates
+    }
+}
+
 #[derive(Debug, Default)]
 struct EngineState {
     cpu_tracker: CpuCounterTracker,
     network_tracker: NetworkCounterTracker,
+    storage_io_tracker: StorageIoTracker,
     cpu_temp_cache: TemperatureCache,
     gpu_temp_cache: TemperatureCache,
     storage_temp_cache: TemperatureCache,
@@ -407,6 +470,15 @@ impl EngineState {
             .root_disk
             .as_ref()
             .and_then(|disk| disk.physical_capacity_gb);
+        let root_disk_name = topo.root_disk.as_ref().map(|disk| disk.disk_name.as_str());
+        let io_sectors = root_disk_name.and_then(storage::read_disk_io_sectors);
+        let (storage_read_mbps, storage_write_mbps) = self.storage_io_tracker.update(
+            root_disk_name,
+            io_sectors,
+            now,
+            config.min_delta,
+            config.max_delta_age,
+        );
         let storage_detected = topo.root_disk.is_some() || fs_usage.is_some();
 
         let storage_telemetry = StorageTelemetry {
@@ -423,6 +495,8 @@ impl EngineState {
             filesystem_type: topo.root_mount.as_ref().map(|m| m.fs_type.clone()),
             filesystem_subvolume: topo.root_mount.as_ref().and_then(|m| m.subvolume.clone()),
             temperature_c: storage_temp,
+            read_mbps: storage_read_mbps,
+            write_mbps: storage_write_mbps,
         };
 
         // Network (zero sleep, zero external processes, zero outbound ping)

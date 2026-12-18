@@ -18,7 +18,9 @@ set(ZETHROPOL_PLASMOID_INSTALL_DIR "share/plasma/plasmoids/org.zethropol.systemm
 install(FILES metadata.json
     DESTINATION "${ZETHROPOL_PLASMOID_INSTALL_DIR}"
 )
-install(FILES contents/ui/main.qml
+install(FILES
+    contents/ui/main.qml
+    contents/ui/HardwareTopologyPanel.qml
     DESTINATION "${ZETHROPOL_PLASMOID_INSTALL_DIR}/contents/ui"
 )
 install(FILES contents/ui/config/Appearance.qml

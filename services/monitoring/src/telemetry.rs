@@ -34,7 +34,7 @@ pub struct MetricSpec {
 /// - Network throughput: decimal `Mbps`
 /// - Percentages: `0.0..=100.0` `%`
 /// - Temperatures: `-100.0..=250.0` `°C`
-pub const METRIC_SPECS: [MetricSpec; 25] = [
+pub const METRIC_SPECS: [MetricSpec; 27] = [
     // CPU (3)
     MetricSpec {
         section: "cpu",
@@ -170,6 +170,18 @@ pub const METRIC_SPECS: [MetricSpec; 25] = [
         source_key: "physical_capacity_gb",
         output_key: "storage_physical_capacity_gb",
         kind: MetricKind::Positive,
+    },
+    MetricSpec {
+        section: "normalized_storage",
+        source_key: "read_mbps",
+        output_key: "storage_read_mbps",
+        kind: MetricKind::NonNegative,
+    },
+    MetricSpec {
+        section: "normalized_storage",
+        source_key: "write_mbps",
+        output_key: "storage_write_mbps",
+        kind: MetricKind::NonNegative,
     },
     // Network (3) — decimal Mbps & ms
     MetricSpec {
