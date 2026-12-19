@@ -103,6 +103,36 @@ PlasmoidItem {
         return Math.max(minPx, Math.round(basePx * root.uiScale))
     }
 
+    function blendRgbHex(r1, g1, b1, r2, g2, b2, t) {
+        var k = Math.max(0, Math.min(1, t))
+        var r = Math.round(r1 + (r2 - r1) * k)
+        var g = Math.round(g1 + (g2 - g1) * k)
+        var b = Math.round(b1 + (b2 - b1) * k)
+        var hr = (r < 16 ? "0" : "") + r.toString(16)
+        var hg = (g < 16 ? "0" : "") + g.toString(16)
+        var hb = (b < 16 ? "0" : "") + b.toString(16)
+        return "#" + hr + hg + hb
+    }
+
+    // Dynamic load color ramp matching HardwareTopologyPanel:
+    // Cyan (#00E5FF) -> Neon Blue (#2979FF) -> Cyber Violet (#7C4DFF) -> Amber (#FFB300) -> Crimson (#FF1744)
+    function loadColorHex(percent) {
+        var p = Math.max(0, Math.min(100, Number(percent))) / 100
+        if (p < 0.35)
+            return root.blendRgbHex(0, 229, 255, 41, 121, 255, (p / 0.35) * 0.45)
+        if (p < 0.62)
+            return root.blendRgbHex(41, 121, 255, 124, 77, 255, (p - 0.35) / 0.27)
+        if (p < 0.82)
+            return root.blendRgbHex(124, 77, 255, 255, 179, 0, (p - 0.62) / 0.20)
+        return root.blendRgbHex(255, 179, 0, 255, 23, 68, (p - 0.82) / 0.18)
+    }
+
+    function podBorderColor(hasValue, percent) {
+        if (!root.telemetryAvailable || !hasValue || percent === null || percent === undefined)
+            return "#2979FF"
+        return root.loadColorHex(percent)
+    }
+
     function drawGaugeArc(ctx, canvasWidth, canvasHeight, scaleFactor, hasValue, valuePercent) {
         if (!ctx || canvasWidth <= 0 || canvasHeight <= 0)
             return
@@ -136,14 +166,15 @@ PlasmoidItem {
 
         if (hasValue && typeof valuePercent === "number" && Number.isFinite(valuePercent)) {
             var clamped = Math.max(0, Math.min(100, valuePercent))
+            var dynamicColor = root.loadColorHex(clamped)
             ctx.lineWidth = Math.max(1, 7 * s)
-            ctx.strokeStyle = "#00E5FF"
+            ctx.strokeStyle = dynamicColor
             ctx.beginPath()
             ctx.arc(cx, cy, radius, start, start + sweep * (clamped / 100))
             ctx.stroke()
 
             ctx.lineWidth = Math.max(1, 2 * s)
-            ctx.strokeStyle = "#7C4DFF"
+            ctx.strokeStyle = clamped >= 62 ? dynamicColor : "#7C4DFF"
             ctx.beginPath()
             ctx.arc(cx, cy, radius + 6 * s, start, start + sweep * (clamped / 100))
             ctx.stroke()
@@ -188,6 +219,11 @@ PlasmoidItem {
     readonly property var networkDownloadMbps: root.validNonNegative(root.activeMetrics, "network_download_mbps")
     readonly property var networkUploadMbps: root.validNonNegative(root.activeMetrics, "network_upload_mbps")
     readonly property var networkPingMs: root.validNonNegative(root.activeMetrics, "network_ping_ms")
+    readonly property real networkActivityPercent: Math.min(
+        100,
+        ((root.networkDownloadMbps !== null ? Number(root.networkDownloadMbps) : 0)
+            + (root.networkUploadMbps !== null ? Number(root.networkUploadMbps) : 0))
+    )
 
     // Pod 5 — STORAGE (direct filesystem usage % and decimal GB; never falls back to physical capacity)
     readonly property var storageUsage: root.validPercent(root.activeMetrics, "storage_filesystem_usage_percent")
@@ -247,7 +283,7 @@ PlasmoidItem {
             radius: root.cardRadius
             color: root.cardBackgroundColor
             border.width: root.cardBorderWidth
-            border.color: "#2979FF"
+            border.color: root.podBorderColor(root.hasCpuUsage, root.cpuUsage)
 
             Canvas {
                 id: gauge
@@ -367,7 +403,7 @@ PlasmoidItem {
             radius: root.cardRadius
             color: root.cardBackgroundColor
             border.width: root.cardBorderWidth
-            border.color: "#2979FF"
+            border.color: root.podBorderColor(root.hasRamUsage, root.ramUsage)
 
             Canvas {
                 id: ramGauge
@@ -475,7 +511,7 @@ PlasmoidItem {
             radius: root.cardRadius
             color: root.cardBackgroundColor
             border.width: root.cardBorderWidth
-            border.color: "#2979FF"
+            border.color: root.podBorderColor(root.hasGpuUsage, root.gpuUsage)
 
             Canvas {
                 id: gpuGauge
@@ -598,7 +634,7 @@ PlasmoidItem {
             height: root.cardSize
             radius: root.cardRadius
             color: root.cardBackgroundColor
-            border.color: "#2979FF"
+            border.color: root.podBorderColor(root.hasStorageUsage, root.storageUsage)
             border.width: root.cardBorderWidth
 
             Canvas {
@@ -722,7 +758,7 @@ PlasmoidItem {
             height: root.cardSize
             radius: root.cardRadius
             color: root.cardBackgroundColor
-            border.color: "#2979FF"
+            border.color: root.podBorderColor(root.networkActivityPercent > 0, root.networkActivityPercent)
             border.width: root.cardBorderWidth
 
             Label {
