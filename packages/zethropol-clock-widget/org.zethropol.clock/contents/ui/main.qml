@@ -176,6 +176,62 @@ PlasmoidItem {
         viewYear = d.getFullYear()
         viewMonth = d.getMonth()
     }
+    function dayProgressPercent() {
+        var secs = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()
+        return Math.round((secs / 86400) * 100)
+    }
+
+    compactRepresentation: Item {
+        id: compactView
+        Layout.minimumWidth: compactLabel.implicitWidth + 18
+        Layout.preferredWidth: compactLabel.implicitWidth + 22
+        Layout.minimumHeight: 24
+        Layout.fillHeight: true
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 2
+            radius: 10
+            border.width: 1
+            border.color: compactMouse.containsMouse ? "#00E5FF" : "#2979FF"
+            gradient: Gradient {
+                orientation: Gradient.Vertical
+                GradientStop { position: 0.0; color: compactMouse.containsMouse ? "#1B2D6B" : "#101B46" }
+                GradientStop { position: 1.0; color: compactMouse.containsMouse ? "#0E1944" : "#080E29" }
+            }
+
+            Text {
+                id: compactLabel
+                anchors.centerIn: parent
+                text: root.clockText()
+                color: "#E6F4FF"
+                font.family: "monospace"
+                font.bold: true
+                font.pixelSize: 13
+            }
+
+            Rectangle {
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
+                anchors.bottomMargin: 1
+                height: 2
+                radius: 1
+                color: "#00E5FF"
+                opacity: compactMouse.containsMouse ? 0.95 : 0.72
+            }
+        }
+
+        MouseArea {
+            id: compactMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.expanded = !root.expanded
+        }
+    }
 
     fullRepresentation: Item {
         id: view
@@ -187,6 +243,7 @@ PlasmoidItem {
         readonly property real unit: Math.max(7, Math.min(width / 22, height / 32)) * root.scaleFactor
 
         Rectangle {
+            id: mainCard
             anchors.fill: parent
             radius: view.unit
             clip: true
@@ -198,24 +255,185 @@ PlasmoidItem {
                 GradientStop { position: 1.0; color: "#050818" }
             }
             border.width: 1
-            border.color: "#2A448A"
+            border.color: root.alerts.length > 0 ? "#FF1744" : "#2979FF"
 
+            // Cyberpunk PCB Grid + Circuit Traces + Orbit Chrome Corner Brackets
+            Canvas {
+                id: clockHudBackdrop
+                anchors.fill: parent
+                opacity: 0.82
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.clearRect(0, 0, width, height)
+
+                    // Fine neon navy grid
+                    var step = 20
+                    ctx.strokeStyle = "rgba(41, 121, 255, 0.10)"
+                    ctx.lineWidth = 1
+                    ctx.beginPath()
+                    for (var gx = step; gx < width; gx += step) {
+                        ctx.moveTo(gx, 0); ctx.lineTo(gx, height)
+                    }
+                    for (var gy = step; gy < height; gy += step) {
+                        ctx.moveTo(0, gy); ctx.lineTo(width, gy)
+                    }
+                    ctx.stroke()
+
+                    // Subtle 45-degree PCB traces
+                    ctx.strokeStyle = "rgba(0, 229, 255, 0.14)"
+                    ctx.lineWidth = 1.1
+                    ctx.beginPath()
+                    ctx.moveTo(12, 54); ctx.lineTo(44, 54); ctx.lineTo(54, 64); ctx.lineTo(86, 64)
+                    ctx.moveTo(width - 12, 54); ctx.lineTo(width - 44, 54); ctx.lineTo(width - 54, 64); ctx.lineTo(width - 86, 64)
+                    ctx.moveTo(14, height - 16); ctx.lineTo(52, height - 16); ctx.lineTo(64, height - 28)
+                    ctx.moveTo(width - 14, height - 16); ctx.lineTo(width - 52, height - 16); ctx.lineTo(width - 64, height - 28)
+                    ctx.stroke()
+
+                    // PCB via pads
+                    ctx.fillStyle = "rgba(184, 216, 255, 0.35)"
+                    var vias = [[86, 64], [width - 86, 64], [64, height - 28], [width - 64, height - 28]]
+                    for (var i = 0; i < vias.length; i++) {
+                        ctx.beginPath()
+                        ctx.arc(vias[i][0], vias[i][1], 1.8, 0, Math.PI * 2)
+                        ctx.fill()
+                    }
+
+                    // Orbit Chrome corner HUD brackets
+                    var pad = 8
+                    var arm = 14
+                    ctx.strokeStyle = "rgba(0, 229, 255, 0.78)"
+                    ctx.lineWidth = 1.5
+                    ctx.beginPath()
+                    ctx.moveTo(pad, pad + arm); ctx.lineTo(pad, pad); ctx.lineTo(pad + arm, pad)
+                    ctx.moveTo(width - pad - arm, pad); ctx.lineTo(width - pad, pad); ctx.lineTo(width - pad, pad + arm)
+                    ctx.moveTo(pad, height - pad - arm); ctx.lineTo(pad, height - pad); ctx.lineTo(pad + arm, height - pad)
+                    ctx.moveTo(width - pad - arm, height - pad); ctx.lineTo(width - pad, height - pad); ctx.lineTo(width - pad, height - pad - arm)
+                    ctx.stroke()
+                }
+            }
+
+            // Sweeping cyber scanline
+            Rectangle {
+                id: clockScanline
+                width: 46
+                height: parent.height
+                y: 0
+                opacity: 0.08
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.5; color: "#00E5FF" }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+                NumberAnimation on x {
+                    from: -clockScanline.width
+                    to: mainCard.width
+                    duration: 4800
+                    loops: Animation.Infinite
+                    running: view.visible
+                }
+            }
+
+            // Top Orbit Chrome specular bar
+            Rectangle {
+                width: parent.width * 0.62
+                height: 2
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: parent.top
+                anchors.topMargin: 1
+                radius: 1
+                opacity: 0.8
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 0.25; color: "#2979FF" }
+                    GradientStop { position: 0.5; color: "#E6F4FF" }
+                    GradientStop { position: 0.75; color: "#00E5FF" }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
         }
 
         ColumnLayout {
-            anchors { fill: parent; margins: view.unit * 0.8 }
-            spacing: view.unit * 0.4
+            anchors { fill: parent; margins: view.unit * 0.85 }
+            spacing: view.unit * 0.38
 
-            // Saat ve tarih
+            // Micro Chrono-HUD Telemetry Header
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                Rectangle {
+                    width: 6
+                    height: 6
+                    radius: 3
+                    color: root.alerts.length > 0 ? "#FF1744" : "#00E5FF"
+                    SequentialAnimation on opacity {
+                        running: view.visible
+                        loops: Animation.Infinite
+                        NumberAnimation { from: 0.35; to: 1.0; duration: 750; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: 1.0; to: 0.35; duration: 750; easing.type: Easing.InOutSine }
+                    }
+                }
+                Text {
+                    text: "CHRONO // SYNC"
+                    color: "#B8D8FF"
+                    font.pixelSize: Math.max(8, view.unit * 0.62)
+                    font.bold: true
+                    font.letterSpacing: 1.2
+                }
+                Item { Layout.fillWidth: true }
+                Text {
+                    text: "GÜN %" + root.dayProgressPercent()
+                    color: "#00E5FF"
+                    font.family: "monospace"
+                    font.pixelSize: Math.max(8, view.unit * 0.62)
+                    font.bold: true
+                }
+            }
+
+            // Saat ve tarih (Chrono-Core)
             Text {
                 Layout.alignment: Qt.AlignHCenter
                 text: root.clockText()
-                color: "#00E5FF"; font.bold: true; font.pixelSize: view.unit * 3.2
+                color: "#00E5FF"
+                font.family: "monospace"
+                font.bold: true
+                font.pixelSize: view.unit * 3.1
+                style: Text.Outline
+                styleColor: Qt.rgba(5 / 255, 8 / 255, 24 / 255, 0.85)
             }
+
+            // 0-60 saniye canlı neon ilerleme çubuğu
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.leftMargin: view.unit * 1.2
+                Layout.rightMargin: view.unit * 1.2
+                height: 3
+                radius: 1.5
+                color: Qt.rgba(27 / 255, 39 / 255, 102 / 255, 0.75)
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: Math.max(6, parent.width * ((root.now.getSeconds() + 1) / 60))
+                    radius: 1.5
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: "#2979FF" }
+                        GradientStop { position: 0.7; color: "#00E5FF" }
+                        GradientStop { position: 1.0; color: "#E6F4FF" }
+                    }
+                }
+            }
+
             Text {
                 Layout.alignment: Qt.AlignHCenter
                 text: root.now.toLocaleDateString(root.trLocale, "dddd, d MMMM yyyy")
-                color: "#B8D8FF"; font.pixelSize: view.unit * 0.95
+                color: "#B8D8FF"; font.pixelSize: view.unit * 0.92; font.letterSpacing: 0.4
             }
 
             // Ay gezinme
@@ -268,29 +486,93 @@ PlasmoidItem {
                         readonly property bool isToday: key === root.dateKey(root.now)
                         readonly property bool isSelected: key === root.selectedDate
 
+                        // Breathing energy halo for Today
                         Rectangle {
+                            id: todayBreathHalo
+                            visible: cell.isToday
                             anchors.centerIn: parent
-                            width: Math.min(parent.width, parent.height) * 0.9; height: width
-                            radius: width / 2
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: cell.isToday ? "#EAF2FF" : (cell.isSelected ? "#1B2D6B" : "transparent") }
-                                GradientStop { position: 1.0; color: cell.isToday ? "#C6D8F0" : (cell.isSelected ? "#0E173D" : "transparent") }
+                            width: Math.min(parent.width, parent.height) * 0.96
+                            height: width
+                            radius: 6
+                            color: "transparent"
+                            border.width: 1.6
+                            border.color: "#00E5FF"
+                            SequentialAnimation {
+                                running: todayBreathHalo.visible && view.visible
+                                loops: Animation.Infinite
+                                ParallelAnimation {
+                                    NumberAnimation { target: todayBreathHalo; property: "scale"; from: 0.95; to: 1.07; duration: 1300; easing.type: Easing.InOutSine }
+                                    NumberAnimation { target: todayBreathHalo; property: "opacity"; from: 0.65; to: 0.15; duration: 1300; easing.type: Easing.InOutSine }
+                                }
+                                ParallelAnimation {
+                                    NumberAnimation { target: todayBreathHalo; property: "scale"; from: 1.07; to: 0.95; duration: 1300; easing.type: Easing.InOutSine }
+                                    NumberAnimation { target: todayBreathHalo; property: "opacity"; from: 0.15; to: 0.65; duration: 1300; easing.type: Easing.InOutSine }
+                                }
                             }
-                            border.width: (cell.isToday || cell.isSelected || root.hasReminder(cell.key)) ? 1.5 : 0
-                            border.color: cell.isToday ? "#00E5FF" : (cell.isSelected ? "#2979FF" : "#8055D9")
                         }
+
+                        // 45-degree chamfered HUD calendar cell
+                        Canvas {
+                            id: cellFrame
+                            anchors.centerIn: parent
+                            width: Math.min(parent.width, parent.height) * 0.88
+                            height: width
+                            visible: cell.isToday || cell.isSelected || root.hasReminder(cell.key)
+                            onWidthChanged: requestPaint()
+                            onVisibleChanged: if (visible) requestPaint()
+                            Connections {
+                                target: root
+                                function onSelectedDateChanged() { if (cellFrame.visible) cellFrame.requestPaint() }
+                                function onItemsChanged() { if (cellFrame.visible) cellFrame.requestPaint() }
+                            }
+                            onPaint: {
+                                var ctx = getContext("2d")
+                                ctx.clearRect(0, 0, width, height)
+                                var cut = Math.max(4, Math.round(width * 0.2))
+                                var p = 1
+                                var w = width - p * 2
+                                var h = height - p * 2
+                                ctx.beginPath()
+                                ctx.moveTo(p + cut, p)
+                                ctx.lineTo(p + w - cut, p)
+                                ctx.lineTo(p + w, p + cut)
+                                ctx.lineTo(p + w, p + h - cut)
+                                ctx.lineTo(p + w - cut, p + h)
+                                ctx.lineTo(p + cut, p + h)
+                                ctx.lineTo(p, p + h - cut)
+                                ctx.lineTo(p, p + cut)
+                                ctx.closePath()
+                                if (cell.isToday) {
+                                    ctx.fillStyle = "rgba(0, 229, 255, 0.22)"
+                                    ctx.strokeStyle = "#00E5FF"
+                                    ctx.lineWidth = 1.6
+                                } else if (cell.isSelected) {
+                                    ctx.fillStyle = "rgba(27, 45, 107, 0.88)"
+                                    ctx.strokeStyle = "#E6F4FF"
+                                    ctx.lineWidth = 1.4
+                                } else {
+                                    ctx.fillStyle = "rgba(124, 77, 255, 0.14)"
+                                    ctx.strokeStyle = "#7C4DFF"
+                                    ctx.lineWidth = 1.1
+                                }
+                                ctx.fill()
+                                ctx.stroke()
+                            }
+                        }
+
                         Text {
                             anchors.centerIn: parent
                             text: cell.d.getDate()
-                            font.pixelSize: view.unit * 0.95
-                            font.bold: cell.isToday
-                            color: cell.isToday ? "#050818" : (cell.inMonth ? "#FFFFFF" : "#5C6BC0")
+                            font.family: "monospace"
+                            font.pixelSize: view.unit * 0.92
+                            font.bold: cell.isToday || cell.isSelected
+                            color: cell.isToday ? "#00E5FF" : (cell.isSelected ? "#E6F4FF" : (cell.inMonth ? "#FFFFFF" : "#5C6BC0"))
                         }
                         Rectangle {
                             visible: root.hasReminder(cell.key)
-                            width: view.unit * 0.4; height: width; radius: width / 2
-                            color: cell.isToday ? "#050818" : "#FF4081"
-                            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
+                            width: Math.max(4, view.unit * 0.45); height: 2.5; radius: 1
+                            color: cell.isToday ? "#E6F4FF" : "#FFB300"
+                            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 2 }
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -335,13 +617,25 @@ PlasmoidItem {
                     required property var modelData
                     width: ListView.view.width
                     height: view.unit * 2.4
-                    radius: view.unit * 0.4
-                    color: "#14FFFFFF"
+                    radius: view.unit * 0.35
+                    color: Qt.rgba(10 / 255, 17 / 255, 44 / 255, 0.82)
                     border.width: 1
-                    border.color: modelData.kind === "alarm" ? "#2979FF" : "#8055D9"
+                    border.color: modelData.enabled ? (modelData.kind === "alarm" ? "#00E5FF" : "#7C4DFF") : "#1B2766"
                     opacity: modelData.enabled ? 1.0 : 0.55
+
+                    // Left vertical neon status bar
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        anchors.margins: 2
+                        width: 3
+                        radius: 1.5
+                        color: modelData.enabled ? (modelData.kind === "alarm" ? "#00E5FF" : "#7C4DFF") : "#1B2766"
+                    }
+
                     RowLayout {
-                        anchors { fill: parent; leftMargin: view.unit * 0.6; rightMargin: view.unit * 0.4 }
+                        anchors { fill: parent; leftMargin: view.unit * 0.8; rightMargin: view.unit * 0.4 }
                         Text {
                             text: root.timeText(modelData.hour, modelData.minute)
                             color: "#00E5FF"; font.bold: true; font.pixelSize: view.unit * 1.1
@@ -398,8 +692,14 @@ PlasmoidItem {
                     height: view.unit * 5.2
                     radius: view.unit * 0.6
                     color: "#F0101A4A"
-                    border.width: 3
-                    border.color: "#00E5FF"
+                    border.width: 2.5
+                    border.color: "#FF1744"
+                    SequentialAnimation on border.color {
+                        running: view.visible
+                        loops: Animation.Infinite
+                        ColorAnimation { from: "#FF1744"; to: "#FFB300"; duration: 550 }
+                        ColorAnimation { from: "#FFB300"; to: "#FF1744"; duration: 550 }
+                    }
                     ColumnLayout {
                         anchors { fill: parent; margins: view.unit * 0.5 }
                         Text {
