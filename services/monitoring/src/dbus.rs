@@ -582,6 +582,8 @@ mod tests {
                 ("detected", OwnedValue::from(true)),
                 ("capacity_gb", OwnedValue::from(500.11_f64)),
                 ("physical_capacity_gb", OwnedValue::from(500.11_f64)),
+                ("read_mbps", OwnedValue::from(12.5_f64)),
+                ("write_mbps", OwnedValue::from(4.25_f64)),
                 ("used_gb", OwnedValue::from(255.84_f64)),
                 ("available_gb", OwnedValue::from(237.79_f64)),
                 ("filesystem_total_gb", OwnedValue::from(495.81_f64)),
@@ -785,9 +787,9 @@ mod tests {
     // and verified filesystem usage percent passed directly without recomputing from physical disk.
     #[test]
     fn full_25_metric_contract_preserves_19_canonical_and_adds_6_storage_metrics() {
-        assert_eq!(METRIC_SPECS.len(), 25);
+        assert_eq!(METRIC_SPECS.len(), 27);
         let extracted = extract_monitoring_metrics(&full_telemetry_data(17.5, true)).unwrap();
-        assert_eq!(extracted.metrics.len(), 25);
+        assert_eq!(extracted.metrics.len(), 27);
 
         for spec in METRIC_SPECS {
             assert!(
@@ -819,7 +821,7 @@ mod tests {
         assert_eq!(get_string(&env, "code"), "ok");
         assert_eq!(get_string(&env, "readiness"), "ready");
         let data = get_data(&env);
-        assert_eq!(data.len(), 25);
+        assert_eq!(data.len(), 27);
         for spec in METRIC_SPECS {
             assert!(
                 f64::try_from(&data[spec.output_key]).is_ok(),
@@ -1553,7 +1555,7 @@ mod tests {
                     assert!(get_bool(&env, "success"));
                     assert_eq!(get_string(&env, "readiness"), "ready");
                     let data = get_data(&env);
-                    assert_eq!(data.len(), 24); // 25 minus default-absent ping_ms
+                    assert_eq!(data.len(), 26); // 27 minus default-absent ping_ms
                     assert_eq!(f64::try_from(&data["cpu_usage_percent"]).unwrap(), 35.0);
                     time::sleep(Duration::from_millis(15)).await;
                 }

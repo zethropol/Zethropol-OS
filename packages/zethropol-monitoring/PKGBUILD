@@ -1,6 +1,6 @@
 pkgname=zethropol-monitoring
 pkgver=0.1.0
-pkgrel=3
+pkgrel=4
 pkgdesc="Zethropol Monitoring D-Bus service"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -9,7 +9,7 @@ depends=("glibc" "gcc-libs" "dbus" "systemd" "zethropol-hardware>=0.1.0-4")
 makedepends=("cargo")
 checkdepends=("dbus")
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("319feed5bbe4b455182b9412359b995d02382d260c8d60d8750822a871dae426")
+sha256sums=("035512214d9a6987a26a6fcd1d6c92e101682e051025348a6c61a8a382fd08a2")
 
 build() {
     cd "$srcdir/${pkgname}-${pkgver}/services/monitoring"

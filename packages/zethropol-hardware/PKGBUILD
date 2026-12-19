@@ -1,6 +1,6 @@
 pkgname=zethropol-hardware
 pkgver=0.1.0
-pkgrel=5
+pkgrel=6
 pkgdesc="Zethropol Hardware D-Bus service"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -13,7 +13,7 @@ optdepends=(
 makedepends=("cargo")
 checkdepends=("dbus")
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("855bcf7585f3bfffe378a8a0ce67be2a7213d16bc01fbf785b8fdbc61b881c8f")
+sha256sums=("50a3fe3613508938c08b4944e0f3c4008a9e27184b21dbdc670f136ba660e83b")
 
 build() {
     export RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=${HOME}=/home/build --remap-path-prefix=${srcdir}=/build ${RUSTFLAGS:-}"
