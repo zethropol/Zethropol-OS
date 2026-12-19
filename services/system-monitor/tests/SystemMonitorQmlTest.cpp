@@ -451,7 +451,7 @@ private slots:
         QVERIFY(!src.contains(QStringLiteral("/home/Zevor")));
         QVERIFY(!src.contains(QStringLiteral("zethropol-hardware")));
         QVERIFY(!src.contains(QStringLiteral("--monitor")));
-        QVERIFY(!src.contains(QStringLiteral("MB/s")));
+        QVERIFY(src.contains(QStringLiteral("storageIoLabel")));
         QVERIFY(!src.contains(QStringLiteral("MiB/s")));
         QVERIFY(!src.contains(QStringLiteral("KSystemStats")));
     }

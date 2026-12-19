@@ -732,7 +732,21 @@ PlasmoidItem {
                         ? Number(root.storageTemperature).toFixed(0) + " °C"
                         : "— °C"
                     color: "#00E5FF"
-                    font.pixelSize: root.scaledPx(12, 7)
+                    font.pixelSize: root.scaledPx(11, 6)
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: 6
+                    elide: Text.ElideRight
+                }
+
+                Label {
+                    objectName: "storageIoLabel"
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: (root.storageReadMbps !== null || root.storageWriteMbps !== null)
+                        ? ("R " + Number(root.storageReadMbps || 0).toFixed(1) + " / W " + Number(root.storageWriteMbps || 0).toFixed(1) + " MB/s")
+                        : "R — / W — MB/s"
+                    color: "#B8D8FF"
+                    font.pixelSize: root.scaledPx(9, 6)
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: 6
                     elide: Text.ElideRight
