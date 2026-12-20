@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""D-Bus daemon entry point for org.zethropol.Configuration.v1."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+_THIS_DIR = Path(__file__).resolve().parent
+for _cand in (_THIS_DIR.parent, Path("/usr/lib/zethropol/configuration")):
+    if (_cand / "zethropol_config").is_dir():
+        if str(_cand) not in sys.path:
+            sys.path.insert(0, str(_cand))
+        break
+
+from zethropol_config.dbus_service import (
+    ConfigurationDBusAdapter,
+    DBUS_BUS_NAME,
+    DBUS_INTERFACE,
+    DBUS_OBJECT_PATH,
+)
+
+INTROSPECTION_XML = f"""
+<node>
+  <interface name="{DBUS_INTERFACE}">
+    <method name="GetState">
+      <arg type="s" name="response" direction="out"/>
+    </method>
+    <method name="GetValue">
+      <arg type="s" name="key" direction="in"/>
+      <arg type="s" name="response" direction="out"/>
+    </method>
+    <method name="ValidateChanges">
+      <arg type="s" name="changes_json" direction="in"/>
+      <arg type="s" name="response" direction="out"/>
+    </method>
+    <method name="ApplyChanges">
+      <arg type="s" name="changes_json" direction="in"/>
+      <arg type="s" name="response" direction="out"/>
+    </method>
+    <signal name="StateChanged">
+      <arg type="s" name="state_json"/>
+    </signal>
+  </interface>
+</node>
+"""
+
+
+def main() -> int:
+    try:
+        from gi.repository import Gio, GLib  # type: ignore
+    except ImportError as exc:
+        print(f"zethropol-configuration-daemon: PyGObject (gi) unavailable: {exc}", file=sys.stderr)
+        return 1
+
+    loop = GLib.MainLoop()
+    connection_holder: list[Gio.DBusConnection] = []
+
+    def emit_state_changed(state: dict) -> None:
+        if connection_holder:
+            import json
+            connection_holder[0].emit_signal(
+                None,
+                DBUS_OBJECT_PATH,
+                DBUS_INTERFACE,
+                "StateChanged",
+                GLib.Variant("(s)", (json.dumps(state, ensure_ascii=False),)),
+            )
+
+    adapter = ConfigurationDBusAdapter(on_state_changed=emit_state_changed)
+    node_info = Gio.DBusNodeInfo.new_for_xml(INTROSPECTION_XML)
+
+    def on_method_call(conn, sender, _obj_path, _iface, method_name, parameters, invocation):
+        if method_name == "GetState":
+            resp = adapter.get_state()
+        elif method_name == "GetValue":
+            (key,) = parameters.unpack()
+            resp = adapter.get_value(key)
+        elif method_name == "ValidateChanges":
+            (changes_json,) = parameters.unpack()
+            resp = adapter.validate_changes(changes_json)
+        elif method_name == "ApplyChanges":
+            (changes_json,) = parameters.unpack()
+            resp = adapter.apply_changes(changes_json, sender=sender)
+        else:
+            invocation.return_dbus_error(
+                "org.freedesktop.DBus.Error.UnknownMethod",
+                f"Unknown method: {method_name}",
+            )
+            return
+        invocation.return_value(GLib.Variant("(s)", (resp,)))
+
+    def on_bus_acquired(conn, _name):
+        connection_holder.append(conn)
+        conn.register_object(
+            DBUS_OBJECT_PATH,
+            node_info.interfaces[0],
+            on_method_call,
+            None,
+            None,
+        )
+
+    Gio.bus_own_name(
+        Gio.BusType.SYSTEM,
+        DBUS_BUS_NAME,
+        Gio.BusNameOwnerFlags.NONE,
+        on_bus_acquired,
+        None,
+        lambda _conn, _name: loop.quit(),
+    )
+    loop.run()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

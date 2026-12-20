@@ -1,0 +1,17 @@
+[Unit]
+Description=Zethropol OS Configuration Service
+After=dbus.socket zethropol-security.service
+Wants=zethropol-security.service
+PartOf=zethropol.target
+
+[Service]
+Type=dbus
+BusName=org.zethropol.Configuration
+ExecStart=/usr/bin/zethropol-configuration-daemon
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/etc/zethropol
+
+[Install]
+WantedBy=multi-user.target

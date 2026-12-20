@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.zethropol.Configuration
+Exec=/usr/bin/zethropol-configuration-daemon
+SystemdService=zethropol-configuration.service
