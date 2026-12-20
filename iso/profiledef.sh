@@ -9,10 +9,8 @@ iso_version="0.1.0"
 install_dir="zethropol"
 buildmodes=('iso')
 bootmodes=(
-    'bios.syslinux.mbr'
-    'bios.syslinux.eltorito'
-    'uefi-x64.systemd-boot.esp'
-    'uefi-x64.systemd-boot.eltorito'
+    'bios.syslinux'
+    'uefi.systemd-boot'
 )
 arch="x86_64"
 pacman_conf="pacman.conf"

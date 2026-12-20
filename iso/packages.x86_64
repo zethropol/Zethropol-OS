@@ -2,6 +2,10 @@
 base
 linux
 linux-firmware
+mkinitcpio
+mkinitcpio-archiso
+syslinux
+efibootmgr
 btrfs-progs
 snapper
 limine

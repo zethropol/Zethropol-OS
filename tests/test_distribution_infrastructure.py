@@ -17,6 +17,10 @@ class DistributionInfrastructureTests(unittest.TestCase):
         profile = (ISO_DIR / "profiledef.sh").read_text(encoding="utf-8")
         self.assertIn('iso_name="zethropol-os"', profile)
         self.assertIn('arch="x86_64"', profile)
+        self.assertIn("'bios.syslinux'", profile)
+        self.assertIn("'uefi.systemd-boot'", profile)
+        self.assertNotIn("bios.syslinux.mbr", profile)
+        self.assertNotIn("uefi-x64.systemd-boot.esp", profile)
         self.assertIn("/usr/bin/zethropol-firstboot", profile)
 
         pkgs = {
@@ -27,6 +31,10 @@ class DistributionInfrastructureTests(unittest.TestCase):
         for required in (
             "base",
             "linux",
+            "mkinitcpio",
+            "mkinitcpio-archiso",
+            "syslinux",
+            "efibootmgr",
             "btrfs-progs",
             "snapper",
             "limine",
@@ -42,6 +50,22 @@ class DistributionInfrastructureTests(unittest.TestCase):
         self.assertIn("[zethropol-local]", pacman_conf)
         self.assertIn("[core]", pacman_conf)
         self.assertIn("[extra]", pacman_conf)
+
+    def test_bios_syslinux_and_uefi_efiboot_configs_present(self) -> None:
+        for rel in (
+            "syslinux/syslinux.cfg",
+            "syslinux/archiso_sys.cfg",
+            "syslinux/archiso_sys-linux.cfg",
+            "syslinux/archiso_head.cfg",
+            "syslinux/archiso_tail.cfg",
+            "efiboot/loader/loader.conf",
+            "efiboot/loader/entries/01-zethropol-linux.conf",
+        ):
+            self.assertTrue((ISO_DIR / rel).is_file(), f"Missing {rel}")
+
+        entry = (ISO_DIR / "efiboot/loader/entries/01-zethropol-linux.conf").read_text(encoding="utf-8")
+        self.assertIn("archisobasedir=%INSTALL_DIR%", entry)
+        self.assertIn("archisosearchuuid=%ARCHISO_UUID%", entry)
 
     def test_firstboot_unit_and_script(self) -> None:
         script = ISO_DIR / "airootfs/usr/bin/zethropol-firstboot"
