@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Zethropol Tekno Haber
+GenericName=Teknoloji Haberleri
+Comment=Önemli teknolojik gelişmeleri takip edin, okuyun ve çevirin
+Exec=zethropol-tekno-haber %U
+Icon=news-subscribe
+Terminal=false
+Categories=Network;News;Qt;KDE;
+Keywords=zethropol;tekno;haber;news;tech;ai;linux;

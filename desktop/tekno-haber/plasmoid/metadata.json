@@ -1,0 +1,18 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zethropol OS"
+            }
+        ],
+        "Category": "Online Services",
+        "Description": "Önemli teknoloji gelişmelerini sistem dilinde özetleyen Orbit Chrome masaüstü widget'ı",
+        "Icon": "news-subscribe",
+        "Id": "org.zethropol.teknohaber",
+        "License": "MIT",
+        "Name": "Zethropol Tekno Haber",
+        "Version": "1.0.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

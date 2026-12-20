@@ -1,0 +1,15 @@
+pkgbase = zethropol-tekno-haber
+	pkgdesc = Zethropol Tekno Haber — Hibrit teknoloji haberleri Plasma widget ve masaüstü uygulaması (Orbit Chrome - Neon Navy)
+	pkgver = 1.0.0
+	pkgrel = 1
+	url = https://github.com/zethropol/Zethropol-OS
+	arch = x86_64
+	license = MIT
+	makedepends = cmake
+	makedepends = ninja
+	depends = glibc
+	depends = gcc-libs
+	depends = qt6-base
+	depends = qt6-declarative
+
+pkgname = zethropol-tekno-haber

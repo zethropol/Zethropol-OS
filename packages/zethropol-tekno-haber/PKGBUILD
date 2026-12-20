@@ -1,0 +1,36 @@
+pkgname=zethropol-tekno-haber
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Zethropol Tekno Haber — Hibrit teknoloji haberleri Plasma widget ve masaüstü uygulaması (Orbit Chrome - Neon Navy)"
+arch=('x86_64')
+url="https://github.com/zethropol/Zethropol-OS"
+license=('MIT')
+depends=(
+    'glibc'
+    'gcc-libs'
+    'qt6-base'
+    'qt6-declarative'
+)
+makedepends=(
+    'cmake'
+    'ninja'
+)
+
+build() {
+    local repo_root
+    repo_root="$(cd "${startdir}/../.." && pwd)"
+    cmake -S "${repo_root}/desktop/tekno-haber" \
+          -B "${srcdir}/build" \
+          -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_INSTALL_PREFIX=/usr
+    cmake --build "${srcdir}/build" --parallel
+}
+
+check() {
+    QT_QPA_PLATFORM=offscreen ctest --test-dir "${srcdir}/build" --output-on-failure
+}
+
+package() {
+    DESTDIR="${pkgdir}" cmake --install "${srcdir}/build"
+}
