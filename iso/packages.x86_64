@@ -8,6 +8,7 @@ syslinux
 efibootmgr
 btrfs-progs
 snapper
+snap-pac
 limine
 networkmanager
 polkit
@@ -17,8 +18,12 @@ python
 python-gobject
 pacman-contrib
 smartmontools
+fwupd
+power-profiles-daemon
+vulkan-tools
+bubblewrap
 
-# Graphics, audio, fonts & KDE Plasma desktop
+# Graphics, audio, fonts, Qt6 runtime & KDE Plasma desktop
 archinstall
 mesa
 vulkan-radeon
@@ -27,8 +32,20 @@ xorg-server
 xorg-xwayland
 qt6-wayland
 qt6-svg
+qt6-5compat
+qt6-imageformats
+qt6-shadertools
+qt6-multimedia
 plasma-desktop
+plasma-workspace
 plasma-integration
+plasma-nm
+plasma-pa
+powerdevil
+kscreen
+breeze
+breeze-icons
+kvantum
 polkit-kde-agent
 libnotify
 kwin

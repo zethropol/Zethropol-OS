@@ -2,7 +2,7 @@
 Description=Zethropol OS First-Boot Initialization
 ConditionPathExists=!/var/lib/zethropol/firstboot.done
 After=local-fs.target dbus.socket
-Before=zethropol.target
+Before=display-manager.service zethropol.target
 
 [Service]
 Type=oneshot
