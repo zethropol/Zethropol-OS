@@ -217,6 +217,19 @@ if(BUILD_TESTING)
     add_test(NAME control_center_compatibility_test
              COMMAND control_center_compatibility_test)
 
+    qt_add_executable(control_center_compatibility_dialogs_test
+        tests/CompatibilityDialogsTest.cpp)
+    qt_add_resources(control_center_compatibility_dialogs_test "compatibility_dialogs_test_qml"
+        PREFIX "/Zethropol/ControlCenter"
+        FILES qml/CompatibilityPage.qml qml/ZethropolButton.qml)
+    target_link_libraries(control_center_compatibility_dialogs_test PRIVATE
+        Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
+    add_test(NAME control_center_compatibility_dialogs_test
+             COMMAND control_center_compatibility_dialogs_test)
+    set_tests_properties(control_center_compatibility_dialogs_test PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software"
+        TIMEOUT 60)
+
     qt_add_executable(control_center_performance_test
         tests/PerformanceClientTest.cpp
         src/PerformanceClient.cpp
