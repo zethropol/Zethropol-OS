@@ -3,6 +3,7 @@
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
@@ -15,6 +16,7 @@ int main(int argc, char *argv[]) {
     app.setApplicationDisplayName(QStringLiteral("Zethropol Tekno Haber"));
     app.setApplicationVersion(QStringLiteral("1.0.0"));
     app.setDesktopFileName(QStringLiteral("zethropol-tekno-haber"));
+    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("zethropol-tekno-haber")));
 
     QCommandLineParser parser;
     parser.addHelpOption();

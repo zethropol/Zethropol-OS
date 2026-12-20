@@ -80,6 +80,8 @@ target_link_libraries(zethropol_teknohaber_qml PRIVATE
 include(GNUInstallDirs)
 install(TARGETS zethropol-tekno-haber RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES packaging/zethropol-tekno-haber.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES packaging/zethropol-tekno-haber.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps)
+install(FILES packaging/zethropol-tekno-haber.png DESTINATION ${CMAKE_INSTALL_DATADIR}/pixmaps)
 
 # Install QML plugin for Plasma widget
 set(ZETH_QML_INSTALL_DIR "${CMAKE_INSTALL_LIBDIR}/qt6/qml/org/zethropol/teknohaber")
