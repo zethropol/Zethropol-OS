@@ -1,0 +1,38 @@
+pkgname=zethropol-hub
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Zethropol OS Uygulama, Widget ve Tema Merkezi (Orbit Chrome - Neon Navy)"
+arch=('x86_64')
+url="https://github.com/zethropol/Zethropol-OS"
+license=('MIT')
+depends=(
+    'glibc'
+    'gcc-libs'
+    'qt6-base'
+    'qt6-declarative'
+    'pacman'
+    'polkit'
+)
+makedepends=(
+    'cmake'
+    'ninja'
+)
+
+build() {
+    local repo_root
+    repo_root="$(cd "${startdir}/../.." && pwd)"
+    cmake -S "${repo_root}/desktop/hub" \
+          -B "${srcdir}/build" \
+          -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_INSTALL_PREFIX=/usr
+    cmake --build "${srcdir}/build" --parallel
+}
+
+check() {
+    ctest --test-dir "${srcdir}/build" --output-on-failure
+}
+
+package() {
+    DESTDIR="${pkgdir}" cmake --install "${srcdir}/build"
+}

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Zethropol Hub
+GenericName=Uygulama, Widget ve Tema Merkezi
+Comment=Zethropol OS uygulamaları, Plasma widget'ları ve temalarını kurun ve güncelleyin
+Exec=zethropol-hub
+Icon=system-software-install
+Terminal=false
+Categories=System;PackageManager;Qt;KDE;
+Keywords=zethropol;store;hub;app;widget;theme;update;install;
