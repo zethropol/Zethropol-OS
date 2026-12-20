@@ -1,0 +1,28 @@
+pkgname=zethropol-applications
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Zethropol OS Applications Service (org.zethropol.Applications.v1)"
+arch=('any')
+url="https://github.com/zethropol/Zethropol-OS"
+license=('MIT')
+depends=('python' 'python-gobject' 'dbus')
+source=()
+sha256sums=()
+
+package() {
+    local svc_root="${startdir}/../../services/applications"
+
+    install -dm755 "${pkgdir}/usr/lib/zethropol/applications/zethropol_applications"
+    install -Dm644 "${svc_root}/zethropol_applications/"*.py \
+        "${pkgdir}/usr/lib/zethropol/applications/zethropol_applications/"
+
+    install -Dm755 "${svc_root}/bin/zethropol-applications-daemon" \
+        "${pkgdir}/usr/bin/zethropol-applications-daemon"
+
+    install -Dm644 "${svc_root}/deployment/dbus/org.zethropol.Applications.conf" \
+        "${pkgdir}/usr/share/dbus-1/system.d/org.zethropol.Applications.conf"
+    install -Dm644 "${svc_root}/deployment/dbus/org.zethropol.Applications.service" \
+        "${pkgdir}/usr/share/dbus-1/system-services/org.zethropol.Applications.service"
+    install -Dm644 "${svc_root}/deployment/systemd/zethropol-applications.service" \
+        "${pkgdir}/usr/lib/systemd/system/zethropol-applications.service"
+}

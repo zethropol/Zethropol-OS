@@ -1,0 +1,7 @@
+[Unit]
+Description=Zethropol OS Core Services Lifecycle Target
+After=dbus.socket multi-user.target
+Wants=zethropol-hardware.service zethropol-security.service zethropol-services.service zethropol-configuration.service zethropol-monitoring.service zethropol-power.service zethropol-performance.service zethropol-diagnostics.service zethropol-recovery.service zethropol-update.service zethropol-applications.service
+
+[Install]
+WantedBy=multi-user.target

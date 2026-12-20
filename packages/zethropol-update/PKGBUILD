@@ -1,0 +1,30 @@
+pkgname=zethropol-update
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Zethropol OS Update Service (org.zethropol.Update.v1)"
+arch=('any')
+url="https://github.com/zethropol/Zethropol-OS"
+license=('MIT')
+depends=('python' 'python-gobject' 'polkit' 'dbus' 'pacman-contrib')
+source=()
+sha256sums=()
+
+package() {
+    local svc_root="${startdir}/../../services/update"
+
+    install -dm755 "${pkgdir}/usr/lib/zethropol/update/zethropol_update"
+    install -Dm644 "${svc_root}/zethropol_update/"*.py \
+        "${pkgdir}/usr/lib/zethropol/update/zethropol_update/"
+
+    install -Dm755 "${svc_root}/bin/zethropol-update-daemon" \
+        "${pkgdir}/usr/bin/zethropol-update-daemon"
+
+    install -Dm644 "${svc_root}/deployment/dbus/org.zethropol.Update.conf" \
+        "${pkgdir}/usr/share/dbus-1/system.d/org.zethropol.Update.conf"
+    install -Dm644 "${svc_root}/deployment/dbus/org.zethropol.Update.service" \
+        "${pkgdir}/usr/share/dbus-1/system-services/org.zethropol.Update.service"
+    install -Dm644 "${svc_root}/deployment/polkit/org.zethropol.update.policy" \
+        "${pkgdir}/usr/share/polkit-1/actions/org.zethropol.update.policy"
+    install -Dm644 "${svc_root}/deployment/systemd/zethropol-update.service" \
+        "${pkgdir}/usr/lib/systemd/system/zethropol-update.service"
+}

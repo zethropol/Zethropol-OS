@@ -1,0 +1,32 @@
+pkgname=zethropol-configuration
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Zethropol OS Configuration Service (org.zethropol.Configuration.v1)"
+arch=('any')
+url="https://github.com/zethropol/Zethropol-OS"
+license=('MIT')
+depends=('python' 'python-gobject' 'polkit' 'dbus')
+source=()
+sha256sums=()
+
+package() {
+    local svc_root="${startdir}/../../services/configuration"
+
+    install -dm755 "${pkgdir}/usr/lib/zethropol/configuration/zethropol_config"
+    install -Dm644 "${svc_root}/zethropol_config/"*.py \
+        "${pkgdir}/usr/lib/zethropol/configuration/zethropol_config/"
+
+    install -Dm755 "${svc_root}/bin/zethropol-config-ctl" \
+        "${pkgdir}/usr/bin/zethropol-config-ctl"
+    install -Dm755 "${svc_root}/bin/zethropol-configuration-daemon" \
+        "${pkgdir}/usr/bin/zethropol-configuration-daemon"
+
+    install -Dm644 "${svc_root}/deployment/dbus/org.zethropol.Configuration.conf" \
+        "${pkgdir}/usr/share/dbus-1/system.d/org.zethropol.Configuration.conf"
+    install -Dm644 "${svc_root}/deployment/dbus/org.zethropol.Configuration.service" \
+        "${pkgdir}/usr/share/dbus-1/system-services/org.zethropol.Configuration.service"
+    install -Dm644 "${svc_root}/deployment/polkit/org.zethropol.configuration.policy" \
+        "${pkgdir}/usr/share/polkit-1/actions/org.zethropol.configuration.policy"
+    install -Dm644 "${svc_root}/deployment/systemd/zethropol-configuration.service" \
+        "${pkgdir}/usr/lib/systemd/system/zethropol-configuration.service"
+}
