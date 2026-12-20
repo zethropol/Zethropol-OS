@@ -57,7 +57,17 @@ if [[ "${RUN_BOOT}" -eq 1 ]]; then
     if [[ ! -f "${TEST_DISK}" ]]; then
         qemu-img create -f qcow2 "${TEST_DISK}" 30G >/dev/null
     fi
+    if [[ -r /proc/sys/net/ipv4/ping_group_range ]]; then
+        read -r PING_MIN PING_MAX < /proc/sys/net/ipv4/ping_group_range || true
+        USER_GID="$(id -g)"
+        if [[ -n "${PING_MIN:-}" && -n "${PING_MAX:-}" ]] && (( USER_GID < PING_MIN || USER_GID > PING_MAX )); then
+            echo "WARNING: Host net.ipv4.ping_group_range (${PING_MIN} ${PING_MAX}) blocks ICMP ping in QEMU SLIRP." >&2
+            echo "         archinstall network check may fail. Run on host:" >&2
+            echo '         sudo sysctl -w net.ipv4.ping_group_range="0 2147483647"' >&2
+        fi
+    fi
     exec qemu-system-x86_64 "${KVM_ARGS[@]}" -m 4096 -smp 2 \
+        -nic user,model=virtio-net-pci \
         -drive "file=${TEST_DISK},format=qcow2,if=virtio" \
         -cdrom "${ISO_PATH}" -boot d
 fi

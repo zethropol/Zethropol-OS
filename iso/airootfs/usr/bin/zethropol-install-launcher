@@ -8,5 +8,12 @@ echo "=========================================="
 echo ""
 echo "Arch Linux tabanlı Zethropol OS kurulumu başlatılıyor..."
 echo ""
+if systemctl is-active --quiet pacman-init.service 2>/dev/null; then
+    true
+elif [[ ! -f /etc/pacman.d/gnupg/trustdb.gpg ]]; then
+    echo "Pacman anahtarlığı (keyring) hazırlanıyor..."
+    sudo pacman-key --init
+    sudo pacman-key --populate archlinux
+fi
 sudo archinstall
 '

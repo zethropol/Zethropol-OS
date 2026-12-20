@@ -1,0 +1,14 @@
+[Unit]
+Description=Initializes Pacman keyring
+Before=sshd.service
+ConditionFirstBoot=no
+ConditionPathExists=!/etc/pacman.d/gnupg/trustdb.gpg
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/pacman-key --init
+ExecStart=/usr/bin/pacman-key --populate archlinux
+
+[Install]
+WantedBy=multi-user.target
