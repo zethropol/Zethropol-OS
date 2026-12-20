@@ -1,0 +1,16 @@
+[Unit]
+Description=Zethropol OS Applications Service
+After=dbus.socket
+PartOf=zethropol.target
+
+[Service]
+Type=dbus
+BusName=org.zethropol.Applications
+ExecStart=/usr/bin/zethropol-applications-daemon
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
