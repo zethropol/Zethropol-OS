@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.zethropol.Update
+Exec=/usr/bin/zethropol-update-daemon
+SystemdService=zethropol-update.service

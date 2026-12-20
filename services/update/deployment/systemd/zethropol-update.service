@@ -1,0 +1,16 @@
+[Unit]
+Description=Zethropol OS Update Service
+After=dbus.socket zethropol-security.service zethropol-recovery.service
+Wants=zethropol-security.service zethropol-recovery.service
+PartOf=zethropol.target
+
+[Service]
+Type=dbus
+BusName=org.zethropol.Update
+ExecStart=/usr/bin/zethropol-update-daemon
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
