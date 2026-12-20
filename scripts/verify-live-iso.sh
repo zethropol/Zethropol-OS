@@ -18,12 +18,32 @@ done
 
 TEST_DISK="${ZETHROPOL_TEST_DISK:-/tmp/zethropol-test-disk.qcow2}"
 
+release_test_disk_lock() {
+    local disk="$1"
+    if [[ ! -f "${disk}" ]] || ! command -v fuser >/dev/null 2>&1; then
+        return 0
+    fi
+    local pids
+    pids="$(fuser "${disk}" 2>/dev/null || true)"
+    if [[ -n "${pids}" ]]; then
+        echo "Releasing stale QEMU lock on ${disk} (PID:${pids})..." >&2
+        kill ${pids} 2>/dev/null || true
+        sleep 1
+        pids="$(fuser "${disk}" 2>/dev/null || true)"
+        if [[ -n "${pids}" ]]; then
+            kill -9 ${pids} 2>/dev/null || true
+            sleep 0.5
+        fi
+    fi
+}
+
 if [[ "${RUN_BOOT_INSTALLED}" -eq 1 ]]; then
     if [[ ! -f "${TEST_DISK}" ]]; then
         echo "ERROR: Installed test disk not found: ${TEST_DISK}" >&2
         echo "       Run './scripts/verify-live-iso.sh --boot' and complete installation first." >&2
         exit 1
     fi
+    release_test_disk_lock "${TEST_DISK}"
     KVM_ARGS=()
     if [[ -r /dev/kvm && -w /dev/kvm ]]; then
         KVM_ARGS+=("-enable-kvm")
@@ -76,6 +96,8 @@ if [[ "${RUN_BOOT}" -eq 1 ]]; then
     fi
     if [[ ! -f "${TEST_DISK}" ]]; then
         qemu-img create -f qcow2 "${TEST_DISK}" 30G >/dev/null
+    else
+        release_test_disk_lock "${TEST_DISK}"
     fi
     if [[ -r /proc/sys/net/ipv4/ping_group_range ]]; then
         read -r PING_MIN PING_MAX < /proc/sys/net/ipv4/ping_group_range || true
