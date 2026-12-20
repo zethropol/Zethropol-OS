@@ -12,6 +12,8 @@ set(ZETHROPOL_DBUS_SRCS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/zethropol_services_client.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/zethropol_recovery_client.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/zethropol_applications_client.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/zethropol_configuration_client.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/zethropol_update_client.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/zethropol_power_client.cpp
    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/zethropol_monitoring_client.cpp
 )
@@ -172,6 +174,10 @@ if(BUILD_TESTING)
     qt_add_resources(control_center_recovery_test "recovery_test_qml"
         PREFIX "/Zethropol/ControlCenter"
         FILES qml/Main.qml qml/SystemState.qml qml/HardwarePage.qml qml/PerformancePage.qml qml/ProcessesPage.qml qml/CompatibilityPage.qml qml/BeginningPage.qml qml/ZethropolButton.qml qml/UpdateReport.qml)
+    qt_add_resources(control_center_recovery_test "recovery_test_icons"
+        PREFIX "/icons"
+        BASE "data"
+        FILES data/zethropol-control-center-256.png)
     target_include_directories(control_center_recovery_test PRIVATE src)
     target_link_libraries(control_center_recovery_test PRIVATE
         Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::DBus Qt6::Test)
@@ -260,5 +266,18 @@ if(BUILD_TESTING)
         UPDATE_POLKIT_POLICY="${CMAKE_CURRENT_SOURCE_DIR}/polkit/org.zethropol.updates.apply.policy")
     add_test(NAME control_center_update_helper_test
              COMMAND control_center_update_helper_test)
+
+    qt_add_executable(control_center_dbus_clients_test
+        tests/DbusClientsTest.cpp
+        src/core/zethropol_applications_client.cpp
+        src/core/zethropol_applications_client.h
+        src/core/zethropol_configuration_client.cpp
+        src/core/zethropol_configuration_client.h
+        src/core/zethropol_update_client.cpp
+        src/core/zethropol_update_client.h)
+    target_include_directories(control_center_dbus_clients_test PRIVATE src)
+    target_link_libraries(control_center_dbus_clients_test PRIVATE Qt6::Core Qt6::DBus Qt6::Test)
+    add_test(NAME control_center_dbus_clients_test
+             COMMAND control_center_dbus_clients_test)
 
 endif()
