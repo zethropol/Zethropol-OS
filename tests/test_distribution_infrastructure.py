@@ -48,8 +48,32 @@ class DistributionInfrastructureTests(unittest.TestCase):
 
         pacman_conf = (ISO_DIR / "pacman.conf").read_text(encoding="utf-8")
         self.assertIn("[zethropol-local]", pacman_conf)
+        self.assertIn("Server = file://@ZETHROPOL_LOCAL_REPO@", pacman_conf)
+        self.assertNotIn("/home/", pacman_conf)
         self.assertIn("[core]", pacman_conf)
         self.assertIn("[extra]", pacman_conf)
+
+    def test_local_repo_db_symlinks_and_stage4_packages_present(self) -> None:
+        repo_dir = PACKAGES_DIR / "repo" / "x86_64"
+        db_link = repo_dir / "zethropol-local.db"
+        db_tar = repo_dir / "zethropol-local.db.tar.gz"
+        files_link = repo_dir / "zethropol-local.files"
+        files_tar = repo_dir / "zethropol-local.files.tar.gz"
+
+        self.assertTrue(db_tar.is_file(), "Missing zethropol-local.db.tar.gz")
+        self.assertTrue(db_link.exists() and db_link.resolve() == db_tar.resolve(), "Broken zethropol-local.db symlink")
+        self.assertTrue(files_tar.is_file(), "Missing zethropol-local.files.tar.gz")
+        self.assertTrue(files_link.exists() and files_link.resolve() == files_tar.resolve(), "Broken zethropol-local.files symlink")
+
+        manifest = (PACKAGES_DIR / "repo" / "manifest.txt").read_text(encoding="utf-8")
+        for pkg in (
+            "zethropol-base-0.1.0-1-any.pkg.tar.zst",
+            "zethropol-configuration-0.1.0-1-any.pkg.tar.zst",
+            "zethropol-update-0.1.0-1-any.pkg.tar.zst",
+            "zethropol-applications-0.1.0-1-any.pkg.tar.zst",
+        ):
+            self.assertIn(pkg, manifest, f"Missing {pkg} from packages/repo/manifest.txt")
+            self.assertTrue((repo_dir / pkg).is_file(), f"Missing {pkg} in packages/repo/x86_64/")
 
     def test_bios_syslinux_and_uefi_efiboot_configs_present(self) -> None:
         for rel in (
@@ -89,9 +113,16 @@ class DistributionInfrastructureTests(unittest.TestCase):
 
     def test_build_iso_dry_run_succeeds_without_root(self) -> None:
         script = SCRIPTS_DIR / "build-iso.sh"
+        script_text = script.read_text(encoding="utf-8")
+        self.assertIn('rm -rf "${WORK_DIR}"', script_text)
+        self.assertIn("pacman-conf --config", script_text)
+
         res = subprocess.run([str(script), "--dry-run"], check=False, capture_output=True, text=True)
         self.assertEqual(res.returncode, 0, f"dry-run failed: {res.stderr}")
+        expected_server = f"server=file://{PACKAGES_DIR / 'repo' / 'x86_64'}"
         self.assertIn("DRY-RUN OK", res.stdout)
+        self.assertIn(expected_server, res.stdout)
+        self.assertNotIn("/var/cache/zethropol-repo", res.stdout)
 
 
 if __name__ == "__main__":
