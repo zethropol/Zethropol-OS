@@ -154,11 +154,14 @@ fn main() {
             network: hardware::network::read(),
         };
 
+        let storage_diagnostics = assess_storage(hardware.storage.as_ref());
         let assessment = assess(
             &hardware.cpu,
             hardware.gpu.as_ref(),
             &hardware.memory,
             hardware.storage.as_ref(),
+            &hardware.network,
+            &storage_diagnostics,
         );
 
         let fingerprint = hardware_fingerprint(
@@ -169,8 +172,6 @@ fn main() {
         );
         let hardware_change_status = assess_hardware_change(&fingerprint);
         let power = PowerInfo::read();
-
-        let storage_diagnostics = assess_storage(hardware.storage.as_ref());
         let system = hardware::system::read();
         let normalized_state = NormalizedHardwareState::from_assessment(
             &hardware.cpu,

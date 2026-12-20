@@ -26,6 +26,8 @@ pub struct NormalizedMemoryState {
     pub total_gb: Option<f64>,
     pub used_gb: Option<f64>,
     pub available_gb: Option<f64>,
+    pub swap_total_gb: Option<f64>,
+    pub swap_used_gb: Option<f64>,
 }
 
 #[derive(Serialize)]
@@ -57,6 +59,7 @@ pub struct NormalizedHealthState {
     pub driver_status: String,
     pub memory_status: String,
     pub storage_status: String,
+    pub network_status: String,
 }
 
 #[derive(Serialize)]
@@ -197,6 +200,8 @@ impl NormalizedHardwareState {
             total_gb: memory.total_gb,
             used_gb: memory.used_gb,
             available_gb: memory.available_gb,
+            swap_total_gb: memory.swap_total_gb,
+            swap_used_gb: memory.swap_used_gb,
         };
 
         let normalized_health = NormalizedHealthState {
@@ -206,6 +211,7 @@ impl NormalizedHardwareState {
             driver_status: assessment.driver_status.clone(),
             memory_status: assessment.memory_status.clone(),
             storage_status: assessment.storage_status.clone(),
+            network_status: assessment.network_status.clone(),
         };
 
         let normalized_firmware = NormalizedFirmwareState {

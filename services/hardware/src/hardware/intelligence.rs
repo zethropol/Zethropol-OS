@@ -1,6 +1,8 @@
 use crate::hardware::cpu::CpuInfo;
+use crate::hardware::diagnostics::StorageDiagnostics;
 use crate::hardware::gpu::GpuInfo;
 use crate::hardware::memory::MemoryInfo;
+use crate::hardware::network::{NetworkInfo, is_interface_link_up};
 use crate::hardware::storage::StorageInfo;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -28,6 +30,7 @@ pub struct HardwareAssessment {
     pub firmware_status: String,
     pub memory_status: String,
     pub storage_status: String,
+    pub network_status: String,
     pub performance_power_status: String,
     pub recommendations: Vec<String>,
     pub overall_status: String,
@@ -38,45 +41,17 @@ pub fn assess(
     gpu: Option<&GpuInfo>,
     memory: &MemoryInfo,
     storage: Option<&StorageInfo>,
+    network: &NetworkInfo,
+    storage_diagnostics: &StorageDiagnostics,
 ) -> HardwareAssessment {
-    let cpu_status = match cpu.temperature_c {
-        Some(temp) if temp >= 90.0 => "warning: high CPU temperature".to_string(),
-        Some(temp) if temp >= 80.0 => "attention: elevated CPU temperature".to_string(),
-        Some(_) => "ok: CPU temperature".to_string(),
-        None => "unknown: CPU temperature unavailable".to_string(),
-    };
-
-    let gpu_status = match gpu {
-        Some(_) => "ok: GPU detected".to_string(),
-        None => "warning: GPU unavailable".to_string(),
-    };
-
+    let cpu_status = assess_cpu(cpu);
+    let gpu_status = assess_gpu(gpu);
     let gpu_capability_status = assess_gpu_capabilities(gpu);
     let driver_status = assess_driver(gpu);
     let firmware_status = assess_firmware();
-
-    let memory_status = match memory
-        .used_gb
-        .zip(memory.total_gb)
-        .filter(|(_, total)| *total > 0.0)
-        .map(|(used, total)| used / total * 100.0)
-    {
-        Some(usage) if usage >= 95.0 => "warning: critical memory usage".to_string(),
-        Some(usage) if usage >= 85.0 => "attention: high memory usage".to_string(),
-        Some(usage) => format!("ok: memory usage {usage:.1}%"),
-        None => "unknown: memory usage unavailable".to_string(),
-    };
-
-    let storage_status = match storage {
-        Some(storage) if storage.firmware.is_none() => {
-            "attention: storage firmware unavailable".to_string()
-        }
-        Some(storage) if storage.temperature_c.is_some_and(|temp| temp >= 70.0) => {
-            "warning: high storage temperature".to_string()
-        }
-        Some(_) => "ok: storage detected".to_string(),
-        None => "warning: storage unavailable".to_string(),
-    };
+    let memory_status = assess_memory(memory);
+    let storage_status = assess_storage_health(storage, storage_diagnostics);
+    let network_status = assess_network(network);
 
     let performance_power_status = assess_performance_power(cpu, gpu, storage);
     let recommendations = build_recommendations(cpu, &driver_status, &firmware_status, storage);
@@ -87,6 +62,7 @@ pub fn assess(
         &driver_status,
         &memory_status,
         &storage_status,
+        &network_status,
     ])
     .to_string();
 
@@ -98,10 +74,120 @@ pub fn assess(
         firmware_status,
         memory_status,
         storage_status,
+        network_status,
         performance_power_status,
         recommendations,
         overall_status,
     }
+}
+
+fn assess_cpu(cpu: &CpuInfo) -> String {
+    match cpu.temperature_c {
+        Some(temp) if temp >= 90.0 => format!("warning: high CPU temperature ({temp:.0} C)"),
+        Some(temp) if temp >= 80.0 => format!("attention: elevated CPU temperature ({temp:.0} C)"),
+        Some(temp) => format!("ok: CPU temperature ({temp:.0} C)"),
+        None => "unknown: CPU temperature unavailable".to_string(),
+    }
+}
+
+fn assess_gpu(gpu: Option<&GpuInfo>) -> String {
+    let Some(gpu) = gpu else {
+        return "warning: GPU unavailable".to_string();
+    };
+
+    if let Some(temp) = gpu.temperature_c {
+        if temp >= 90.0 {
+            return format!("warning: high GPU temperature ({temp:.0} C)");
+        }
+        if temp >= 80.0 {
+            return format!("attention: elevated GPU temperature ({temp:.0} C)");
+        }
+    }
+
+    if gpu.driver.trim().is_empty() {
+        return "attention: GPU detected without active driver".to_string();
+    }
+
+    match gpu.temperature_c {
+        Some(temp) => format!("ok: GPU operational ({temp:.0} C)"),
+        None => "ok: GPU detected".to_string(),
+    }
+}
+
+fn assess_memory(memory: &MemoryInfo) -> String {
+    let ram_pct = memory
+        .used_gb
+        .zip(memory.total_gb)
+        .filter(|(_, total)| *total > 0.0)
+        .map(|(used, total)| used / total * 100.0);
+
+    let swap_pct = memory
+        .swap_used_gb
+        .zip(memory.swap_total_gb)
+        .filter(|(_, total)| *total > 0.0)
+        .map(|(used, total)| used / total * 100.0);
+
+    match (ram_pct, swap_pct) {
+        (Some(usage), _) if usage >= 95.0 => {
+            format!("warning: critical memory usage ({usage:.1}%)")
+        }
+        (_, Some(swap)) if swap >= 95.0 => {
+            format!("warning: critical swap pressure ({swap:.1}%)")
+        }
+        (Some(usage), _) if usage >= 85.0 => {
+            format!("attention: high memory usage ({usage:.1}%)")
+        }
+        (_, Some(swap)) if swap >= 80.0 => {
+            format!("attention: elevated swap pressure ({swap:.1}%)")
+        }
+        (Some(usage), _) => format!("ok: memory usage {usage:.1}%"),
+        (None, _) => "unknown: memory usage unavailable".to_string(),
+    }
+}
+
+fn assess_storage_health(
+    storage: Option<&StorageInfo>,
+    diagnostics: &StorageDiagnostics,
+) -> String {
+    let Some(storage) = storage else {
+        return "warning: storage unavailable".to_string();
+    };
+
+    if diagnostics.health_status.starts_with("warning:") {
+        return diagnostics.health_status.clone();
+    }
+    if storage.temperature_c.is_some_and(|temp| temp >= 70.0) {
+        return "warning: high storage temperature".to_string();
+    }
+    if diagnostics.health_status.starts_with("attention:") {
+        return diagnostics.health_status.clone();
+    }
+    if storage.firmware.is_none() {
+        return "attention: storage firmware unavailable".to_string();
+    }
+    if diagnostics.health_status.starts_with("ok:") {
+        return "ok: storage and SMART healthy".to_string();
+    }
+    "ok: storage detected".to_string()
+}
+
+fn assess_network(network: &NetworkInfo) -> String {
+    let Some(iface) = network.interface.as_deref().filter(|s| !s.is_empty()) else {
+        return "attention: no default network interface".to_string();
+    };
+
+    let operstate = network.operstate.as_deref().unwrap_or("unknown");
+    if !is_interface_link_up(network.operstate.as_deref()) {
+        return format!("warning: network interface {iface} is {operstate}");
+    }
+
+    if let Some(ping) = network.ping_ms
+        && ping >= 200.0
+    {
+        return format!("attention: high network latency on {iface} ({ping:.0} ms)");
+    }
+
+    format!("ok: network interface {iface} up")
 }
 
 fn aggregate_health(statuses: &[&str]) -> &'static str {
@@ -400,5 +486,81 @@ mod driver_assessment_tests {
     #[test]
     fn amd_rejects_nouveau_as_active_driver() {
         assert!(assess_active_driver("1002", "nouveau").starts_with("warning:"));
+    }
+
+    #[test]
+    fn unified_health_evaluates_gpu_memory_storage_and_network() {
+        use super::*;
+        let gpu_hot = GpuInfo {
+            card: "card0".to_string(),
+            vendor: "0x1002".to_string(),
+            device: "0x744c".to_string(),
+            subsystem_vendor: "0x1002".to_string(),
+            subsystem_device: "0x0e3a".to_string(),
+            model: "RX".to_string(),
+            family: "RDNA".to_string(),
+            driver: "amdgpu".to_string(),
+            usage_percent: None,
+            memory_usage_percent: None,
+            vram_used_gb: None,
+            vram_total_gb: Some(16.0),
+            temperature_c: Some(92.0),
+            core_clock_mhz: None,
+            memory_clock_mhz: None,
+        };
+        assert!(assess_gpu(Some(&gpu_hot)).starts_with("warning: high GPU temperature"));
+
+        let swap_pressure = MemoryInfo {
+            total_gb: Some(16.0),
+            used_gb: Some(8.0),
+            available_gb: Some(8.0),
+            swap_total_gb: Some(8.0),
+            swap_used_gb: Some(7.0),
+        };
+        assert!(assess_memory(&swap_pressure).starts_with("attention: elevated swap pressure"));
+
+        let storage = StorageInfo {
+            device_path: "/dev/nvme0n1".to_string(),
+            model: "NVMe".to_string(),
+            firmware: Some("1.0".to_string()),
+            capacity_gb: 1000.0,
+            used_gb: Some(200.0),
+            available_gb: Some(800.0),
+            temperature_c: Some(38.0),
+        };
+        let smart_warn = StorageDiagnostics {
+            health_status: "warning: NVMe media/data integrity errors (1)".to_string(),
+            temperature_c: Some(38.0),
+            percentage_used: Some(5.0),
+            available_spare_percent: Some(100.0),
+            media_data_integrity_errors: Some(1),
+            unsafe_shutdowns: Some(0),
+            error_log_entries: Some(1),
+            unsafe_shutdowns_status: "ok".to_string(),
+            error_log_status: "warning".to_string(),
+            self_test_status: "ok".to_string(),
+        };
+        assert!(
+            assess_storage_health(Some(&storage), &smart_warn)
+                .starts_with("warning: NVMe media/data integrity errors")
+        );
+
+        let net_down = NetworkInfo {
+            interface: Some("eth0".to_string()),
+            operstate: Some("down".to_string()),
+            download_mbps: None,
+            upload_mbps: None,
+            ping_ms: None,
+        };
+        assert!(assess_network(&net_down).starts_with("warning: network interface eth0 is down"));
+
+        let net_up = NetworkInfo {
+            interface: Some("eth0".to_string()),
+            operstate: Some("up".to_string()),
+            download_mbps: Some(10.0),
+            upload_mbps: Some(5.0),
+            ping_ms: None,
+        };
+        assert!(assess_network(&net_up).starts_with("ok: network interface eth0 up"));
     }
 }

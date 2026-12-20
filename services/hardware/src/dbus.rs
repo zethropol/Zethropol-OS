@@ -58,12 +58,19 @@ pub fn collect_state() -> NormalizedHardwareState {
     let power = PowerInfo::read();
     let system = read_system();
 
-    let assessment = assess(&cpu, gpu, &memory, storage.as_ref());
+    let storage_diagnostics = assess_storage(storage.as_ref());
+    let assessment = assess(
+        &cpu,
+        gpu,
+        &memory,
+        storage.as_ref(),
+        &network,
+        &storage_diagnostics,
+    );
 
     let fingerprint = inventory_fingerprint(&cpu, &gpus, &memory, storage.as_ref());
 
     let hardware_change_status = assess_hardware_change(&fingerprint);
-    let storage_diagnostics = assess_storage(storage.as_ref());
 
     let mut state = NormalizedHardwareState::from_assessment(
         &cpu,
