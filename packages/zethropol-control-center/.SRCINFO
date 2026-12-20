@@ -1,7 +1,7 @@
 pkgbase = zethropol-control-center
 	pkgdesc = Zethropol OS desktop control center
 	pkgver = 0.1.0
-	pkgrel = 21
+	pkgrel = 22
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -35,7 +35,7 @@ pkgbase = zethropol-control-center
 	optdepends = zethropol-performance>=0.1.0-4: Performance profiles, thermal guard, and Vulkan/DXVK/VKD3D readiness
 	optdepends = zethropol-diagnostics: Zethropol Diagnostics D-Bus service
 	optdepends = zethropol-security: Zethropol Security D-Bus service
-	source = zethropol-control-center-0.1.0-21-src.tar.gz
-	sha256sums = ea1263179fbd15185cf726cedeabf650825fad387bb5dba64cad58db5cff9594
+	source = zethropol-control-center-0.1.0-22-src.tar.gz
+	sha256sums = f7a1fdbeaa8550dcaf83621f0094cde42c2b52924abfd6c441d8e4c2dccb6416
 
 pkgname = zethropol-control-center
