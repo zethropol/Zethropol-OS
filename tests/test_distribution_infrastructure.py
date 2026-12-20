@@ -91,6 +91,24 @@ class DistributionInfrastructureTests(unittest.TestCase):
         self.assertIn("archisobasedir=%INSTALL_DIR%", entry)
         self.assertIn("archisosearchuuid=%ARCHISO_UUID%", entry)
 
+    def test_mkinitcpio_archiso_hooks_config_present(self) -> None:
+        archiso_conf = ISO_DIR / "airootfs/etc/mkinitcpio.conf.d/archiso.conf"
+        self.assertTrue(archiso_conf.is_file(), f"Missing {archiso_conf}")
+        text = archiso_conf.read_text(encoding="utf-8")
+        for hook in (
+            "archiso",
+            "archiso_loop_mnt",
+            "archiso_pxe_common",
+            "archiso_pxe_nbd",
+            "archiso_pxe_http",
+            "archiso_pxe_nfs",
+        ):
+            self.assertIn(hook, text, f"Missing hook {hook} in archiso.conf")
+        self.assertFalse(
+            (ISO_DIR / "airootfs/etc/mkinitcpio.d/linux.preset").exists(),
+            "Custom linux.preset should not override releng default in main ISO profile",
+        )
+
     def test_firstboot_unit_and_script(self) -> None:
         script = ISO_DIR / "airootfs/usr/bin/zethropol-firstboot"
         unit = ISO_DIR / "airootfs/etc/systemd/system/zethropol-firstboot.service"
