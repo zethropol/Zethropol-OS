@@ -127,7 +127,7 @@ class DistributionInfrastructureTests(unittest.TestCase):
         self.assertTrue(script.is_file())
         self.assertTrue(unit.is_file())
         unit_text = unit.read_text(encoding="utf-8")
-        self.assertIn("Before=zethropol.target", unit_text)
+        self.assertIn("Before=display-manager.service zethropol.target", unit_text)
         self.assertIn("ExecStart=/usr/bin/zethropol-firstboot", unit_text)
 
     def test_zethropol_base_target_synced_and_service_pkgbuilds_valid(self) -> None:
