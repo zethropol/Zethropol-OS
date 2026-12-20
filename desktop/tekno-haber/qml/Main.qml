@@ -342,17 +342,20 @@ ApplicationWindow {
 
                     // Article Body
                     ScrollView {
+                        id: bodyScroll
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
+                        contentWidth: availableWidth
+                        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
                         Text {
-                            width: parent.availableWidth
+                            width: bodyScroll.availableWidth
                             text: newsModel.selectedBody
                             color: OrbitTheme.textPrimary
                             font.pixelSize: 14
                             lineHeight: 1.55
-                            wrapMode: Text.WordWrap
+                            wrapMode: Text.Wrap
                         }
                     }
 
