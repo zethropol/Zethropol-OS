@@ -1,6 +1,6 @@
 pkgname=zethropol-recovery
 pkgver=0.1.0
-pkgrel=9
+pkgrel=10
 pkgdesc="Zethropol Recovery D-Bus service"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")

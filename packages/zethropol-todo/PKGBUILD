@@ -1,6 +1,6 @@
 pkgname=zethropol-todo
 pkgver=0.1.0
-pkgrel=8
+pkgrel=9
 pkgdesc="Zethropol OS Plasma 6 Neon Navy to-do list widget with priorities, search, and atomic JSON persistence"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"

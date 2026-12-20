@@ -1,6 +1,6 @@
 pkgname=zethropol-diagnostics
 pkgver=0.1.0
-pkgrel=3
+pkgrel=4
 pkgdesc="Zethropol Diagnostics D-Bus service"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")

@@ -1,7 +1,7 @@
 pkgbase = zethropol-services
 	pkgdesc = Zethropol Services D-Bus service
 	pkgver = 0.1.0
-	pkgrel = 3
+	pkgrel = 4
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -11,7 +11,7 @@ pkgbase = zethropol-services
 	depends = dbus
 	depends = systemd
 	depends = polkit
-	source = zethropol-services-0.1.0-3-src.tar.gz
+	source = zethropol-services-0.1.0-4-src.tar.gz
 	sha256sums = bdf9f6cea31a4f046b9b05af8edf427ccb471f7d2ee4607fc2351a74d2e0aaf1
 
 pkgname = zethropol-services

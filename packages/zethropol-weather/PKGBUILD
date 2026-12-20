@@ -1,6 +1,6 @@
 pkgname=zethropol-weather
 pkgver=0.2.0
-pkgrel=3
+pkgrel=4
 pkgdesc="Zethropol OS Plasma 6 weather plasmoid with live natural sky simulation, air quality, outdoor suitability, transitions, and KDE notifications"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")

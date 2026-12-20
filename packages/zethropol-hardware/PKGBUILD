@@ -1,6 +1,6 @@
 pkgname=zethropol-hardware
 pkgver=0.1.0
-pkgrel=6
+pkgrel=7
 pkgdesc="Zethropol Hardware D-Bus service"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")

@@ -1,6 +1,6 @@
 pkgname=zethropol-ancha
 pkgver=0.1.0
-pkgrel=7
+pkgrel=8
 pkgdesc="Zethropol OS ANCHA multi-model AI orchestration subsystem for ZCI, Zekans, ZEPICA, and ZETONE"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")

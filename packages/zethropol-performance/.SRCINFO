@@ -1,7 +1,7 @@
 pkgbase = zethropol-performance
 	pkgdesc = Zethropol Performance D-Bus service (profiles, thermal guard, gaming readiness)
 	pkgver = 0.1.0
-	pkgrel = 4
+	pkgrel = 5
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -19,7 +19,7 @@ pkgbase = zethropol-performance
 	optdepends = gamescope: optional micro-compositor for gaming sessions
 	optdepends = mangohud: optional Vulkan/OpenGL performance HUD
 	optdepends = gamemode: optional gaming session scheduler helper
-	source = zethropol-performance-0.1.0-4-src.tar.gz
+	source = zethropol-performance-0.1.0-5-src.tar.gz
 	sha256sums = d8df4fe8ae9e337d6ad0a7b2789325467b32275583bf213ae87ce6199e047033
 
 pkgname = zethropol-performance

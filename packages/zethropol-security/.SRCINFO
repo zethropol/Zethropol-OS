@@ -1,7 +1,7 @@
 pkgbase = zethropol-security
 	pkgdesc = Zethropol Security & ZCI Policy Engine D-Bus service
 	pkgver = 0.1.0
-	pkgrel = 3
+	pkgrel = 4
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -11,7 +11,7 @@ pkgbase = zethropol-security
 	depends = dbus
 	depends = systemd
 	depends = polkit
-	source = zethropol-security-0.1.0-3-src.tar.gz
+	source = zethropol-security-0.1.0-4-src.tar.gz
 	sha256sums = 1ea8d9f835c1d639430d6045cc08be040b7ca8d8af0448baa3e8aa2014521af2
 
 pkgname = zethropol-security

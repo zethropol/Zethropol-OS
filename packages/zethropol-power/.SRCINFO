@@ -1,7 +1,7 @@
 pkgbase = zethropol-power
 	pkgdesc = Zethropol Power D-Bus service
 	pkgver = 0.1.0
-	pkgrel = 2
+	pkgrel = 3
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -11,7 +11,7 @@ pkgbase = zethropol-power
 	depends = systemd
 	depends = polkit
 	depends = power-profiles-daemon
-	source = zethropol-power-0.1.0-2-src.tar.gz
+	source = zethropol-power-0.1.0-3-src.tar.gz
 	sha256sums = 58016e28feea74ac9ca88f12d5f598d99b5503299a41351e39538d17dac33185
 
 pkgname = zethropol-power

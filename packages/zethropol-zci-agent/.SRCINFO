@@ -1,7 +1,7 @@
 pkgbase = zethropol-zci-agent
 	pkgdesc = ZEKANS — Zethropol OS coding and software development agent (org.zethropol.ZciAgent.v1) and Qt6/QML + CLI client
 	pkgver = 0.1.0
-	pkgrel = 2
+	pkgrel = 3
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT

@@ -1,7 +1,7 @@
 pkgbase = zethropol-weather
 	pkgdesc = Zethropol OS Plasma 6 weather plasmoid with live natural sky simulation, air quality, outdoor suitability, transitions, and KDE notifications
 	pkgver = 0.2.0
-	pkgrel = 1
+	pkgrel = 4
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -14,7 +14,7 @@ pkgbase = zethropol-weather
 	depends = libplasma
 	depends = kirigami
 	depends = kpackage
-	source = zethropol-weather-0.2.0-1-src.tar.gz
-	sha256sums = 3d03f624aabd59952829cce6f6c939de8feceba0934f46728ed3ba82ae45ba07
+	source = zethropol-weather-0.2.0-4-src.tar.gz
+	sha256sums = a298ef5f0d454a3fdc53137a8de5416dfbe95932e8eba383533e1d18872a3258
 
 pkgname = zethropol-weather

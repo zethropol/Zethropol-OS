@@ -1,6 +1,6 @@
 pkgname=zethropol-window-glow
 pkgver=0.1.0
-pkgrel=5
+pkgrel=6
 pkgdesc="Zethropol OS active window ambient border glow (LayerShellQt overlay daemon, KWin 6 JS geometry bridge, CLI, and Qt6/QML settings)"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")

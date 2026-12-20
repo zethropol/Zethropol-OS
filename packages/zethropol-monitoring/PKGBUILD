@@ -1,6 +1,6 @@
 pkgname=zethropol-monitoring
 pkgver=0.1.0
-pkgrel=4
+pkgrel=5
 pkgdesc="Zethropol Monitoring D-Bus service"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")

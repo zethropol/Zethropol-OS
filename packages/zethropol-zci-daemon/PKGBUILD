@@ -1,6 +1,6 @@
 pkgname=zethropol-zci-daemon
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Zethropol ZCI Daemon & Policy-Gated Action Gateway D-Bus service"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")

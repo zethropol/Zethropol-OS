@@ -1,6 +1,6 @@
 pkgname=zethropol-power
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Zethropol Power D-Bus service"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")

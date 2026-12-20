@@ -1,7 +1,7 @@
 pkgbase = zethropol-monitoring
 	pkgdesc = Zethropol Monitoring D-Bus service
 	pkgver = 0.1.0
-	pkgrel = 3
+	pkgrel = 5
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -12,7 +12,7 @@ pkgbase = zethropol-monitoring
 	depends = dbus
 	depends = systemd
 	depends = zethropol-hardware>=0.1.0-4
-	source = zethropol-monitoring-0.1.0-3-src.tar.gz
-	sha256sums = 319feed5bbe4b455182b9412359b995d02382d260c8d60d8750822a871dae426
+	source = zethropol-monitoring-0.1.0-5-src.tar.gz
+	sha256sums = 035512214d9a6987a26a6fcd1d6c92e101682e051025348a6c61a8a382fd08a2
 
 pkgname = zethropol-monitoring

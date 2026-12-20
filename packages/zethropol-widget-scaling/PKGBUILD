@@ -1,6 +1,6 @@
 pkgname=zethropol-widget-scaling
 pkgver=0.1.0
-pkgrel=4
+pkgrel=5
 pkgdesc="Zethropol OS resolution-independent dynamic container widget scaling manager (CLI + Qt6/QML UI)"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")

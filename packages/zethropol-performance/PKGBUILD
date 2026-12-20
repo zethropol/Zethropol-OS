@@ -1,6 +1,6 @@
 pkgname=zethropol-performance
 pkgver=0.1.0
-pkgrel=4
+pkgrel=5
 pkgdesc="Zethropol Performance D-Bus service (profiles, thermal guard, gaming readiness)"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
