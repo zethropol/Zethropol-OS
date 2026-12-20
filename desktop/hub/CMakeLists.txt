@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Test)
+qt_standard_project_setup(REQUIRES 6.5)
 
 add_library(zethropol_hub_core STATIC
     src/HubPackage.h
@@ -22,7 +23,13 @@ qt_add_executable(zethropol-hub
     src/main.cpp
 )
 
-set_source_files_properties(qml/OrbitTheme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(qml/OrbitTheme.qml PROPERTIES
+    QT_QML_SINGLETON_TYPE TRUE
+    QT_RESOURCE_ALIAS OrbitTheme.qml
+)
+set_source_files_properties(qml/Main.qml PROPERTIES
+    QT_RESOURCE_ALIAS Main.qml
+)
 
 qt_add_qml_module(zethropol-hub
     URI Zethropol.Hub

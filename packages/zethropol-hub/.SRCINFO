@@ -1,7 +1,7 @@
 pkgbase = zethropol-hub
 	pkgdesc = Zethropol OS Uygulama, Widget ve Tema Merkezi (Orbit Chrome - Neon Navy)
 	pkgver = 0.1.0
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
