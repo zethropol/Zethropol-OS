@@ -1,0 +1,29 @@
+# Arch Linux base & kernel
+base
+linux
+linux-firmware
+btrfs-progs
+snapper
+limine
+networkmanager
+polkit
+dbus
+python
+python-gobject
+pacman-contrib
+smartmontools
+
+# Zethropol OS core packages
+zethropol-base
+zethropol-hardware
+zethropol-monitoring
+zethropol-security
+zethropol-services
+zethropol-power
+zethropol-performance
+zethropol-diagnostics
+zethropol-recovery
+zethropol-configuration
+zethropol-update
+zethropol-applications
+zethropol-control-center

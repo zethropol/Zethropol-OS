@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+STAMP_FILE="/var/lib/zethropol/firstboot.done"
+if [[ -f "${STAMP_FILE}" ]]; then
+    exit 0
+fi
+
+mkdir -p /var/lib/zethropol /etc/zethropol
+systemctl enable zethropol.target >/dev/null 2>&1 || true
+date -u +"%Y-%m-%dT%H:%M:%SZ" > "${STAMP_FILE}"
