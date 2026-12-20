@@ -21,6 +21,8 @@ done
 
 bash -n "${ISO_DIR}/profiledef.sh"
 bash -n "${ISO_DIR}/airootfs/usr/bin/zethropol-firstboot"
+bash -n "${ISO_DIR}/airootfs/usr/bin/zethropol-install-launcher"
+python3 -m json.tool "${ISO_DIR}/airootfs/etc/zethropol/archinstall-defaults.json" >/dev/null
 
 # Verify local pacman repository database and symlink integrity
 DB_LINK="${LOCAL_REPO_DIR}/zethropol-local.db"
@@ -51,6 +53,8 @@ STAGED_PACMAN_CONF="${STAGED_PROFILE}/pacman.conf"
 EXPECTED_SERVER="file://${LOCAL_REPO_DIR}"
 
 cp -a "${ISO_DIR}" "${STAGED_PROFILE}"
+mkdir -p "${STAGED_PROFILE}/airootfs/opt/zethropol-repo"
+cp -a "${LOCAL_REPO_DIR}/." "${STAGED_PROFILE}/airootfs/opt/zethropol-repo/"
 sed "s|@ZETHROPOL_LOCAL_REPO@|${LOCAL_REPO_DIR}|g" "${ISO_DIR}/pacman.conf" > "${STAGED_PACMAN_CONF}"
 
 # Mandatory verification: pacman-conf must resolve zethropol-local Server to the exact workspace repo
