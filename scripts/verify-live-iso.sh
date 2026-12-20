@@ -4,14 +4,35 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ISO_PATH="${REPO_ROOT}/releases/iso/zethropol-os-0.1.0-x86_64.iso"
 RUN_BOOT=0
+RUN_BOOT_INSTALLED=0
 
 for arg in "$@"; do
     if [[ "${arg}" == "--boot" ]]; then
         RUN_BOOT=1
+    elif [[ "${arg}" == "--boot-installed" ]]; then
+        RUN_BOOT_INSTALLED=1
     elif [[ "${arg}" != --* ]]; then
         ISO_PATH="${arg}"
     fi
 done
+
+TEST_DISK="${ZETHROPOL_TEST_DISK:-/tmp/zethropol-test-disk.qcow2}"
+
+if [[ "${RUN_BOOT_INSTALLED}" -eq 1 ]]; then
+    if [[ ! -f "${TEST_DISK}" ]]; then
+        echo "ERROR: Installed test disk not found: ${TEST_DISK}" >&2
+        echo "       Run './scripts/verify-live-iso.sh --boot' and complete installation first." >&2
+        exit 1
+    fi
+    KVM_ARGS=()
+    if [[ -r /dev/kvm && -w /dev/kvm ]]; then
+        KVM_ARGS+=("-enable-kvm")
+    fi
+    exec qemu-system-x86_64 "${KVM_ARGS[@]}" -m 4096 -smp 2 \
+        -nic user,model=virtio-net-pci \
+        -drive "file=${TEST_DISK},format=qcow2,if=virtio" \
+        -boot c
+fi
 
 if [[ ! -f "${ISO_PATH}" ]]; then
     echo "ERROR: ISO not found: ${ISO_PATH}" >&2
@@ -53,7 +74,6 @@ if [[ "${RUN_BOOT}" -eq 1 ]]; then
     if [[ -r /dev/kvm && -w /dev/kvm ]]; then
         KVM_ARGS+=("-enable-kvm")
     fi
-    TEST_DISK="${ZETHROPOL_TEST_DISK:-/tmp/zethropol-test-disk.qcow2}"
     if [[ ! -f "${TEST_DISK}" ]]; then
         qemu-img create -f qcow2 "${TEST_DISK}" 30G >/dev/null
     fi
