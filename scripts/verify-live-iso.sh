@@ -53,5 +53,11 @@ if [[ "${RUN_BOOT}" -eq 1 ]]; then
     if [[ -r /dev/kvm && -w /dev/kvm ]]; then
         KVM_ARGS+=("-enable-kvm")
     fi
-    exec qemu-system-x86_64 "${KVM_ARGS[@]}" -m 4096 -smp 2 -cdrom "${ISO_PATH}" -boot d
+    TEST_DISK="${ZETHROPOL_TEST_DISK:-/tmp/zethropol-test-disk.qcow2}"
+    if [[ ! -f "${TEST_DISK}" ]]; then
+        qemu-img create -f qcow2 "${TEST_DISK}" 30G >/dev/null
+    fi
+    exec qemu-system-x86_64 "${KVM_ARGS[@]}" -m 4096 -smp 2 \
+        -drive "file=${TEST_DISK},format=qcow2,if=virtio" \
+        -cdrom "${ISO_PATH}" -boot d
 fi
