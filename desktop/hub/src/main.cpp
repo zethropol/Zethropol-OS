@@ -1,6 +1,7 @@
 #include "HubModel.h"
 
 #include <QGuiApplication>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
@@ -11,6 +12,8 @@ int main(int argc, char *argv[]) {
     app.setOrganizationName(QStringLiteral("Zethropol"));
     app.setApplicationName(QStringLiteral("Zethropol Hub"));
     app.setApplicationVersion(QStringLiteral("0.1.0"));
+    app.setDesktopFileName(QStringLiteral("zethropol-hub"));
+    app.setWindowIcon(QIcon::fromTheme(QStringLiteral("zethropol-hub")));
 
     zethropol::hub::HubModel hubModel;
 

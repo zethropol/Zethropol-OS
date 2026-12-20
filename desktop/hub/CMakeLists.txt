@@ -52,6 +52,8 @@ target_link_libraries(zethropol-hub PRIVATE
 include(GNUInstallDirs)
 install(TARGETS zethropol-hub RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES packaging/zethropol-hub.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES packaging/zethropol-hub.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps)
+install(FILES packaging/zethropol-hub.png DESTINATION ${CMAKE_INSTALL_DATADIR}/pixmaps)
 
 enable_testing()
 add_executable(hub_catalog_test tests/HubCatalogTest.cpp)
