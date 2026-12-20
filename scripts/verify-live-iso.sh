@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ISO_PATH="${1:-${REPO_ROOT}/releases/iso/zethropol-os-0.1.0-x86_64.iso}"
+ISO_PATH="${REPO_ROOT}/releases/iso/zethropol-os-0.1.0-x86_64.iso"
 RUN_BOOT=0
 
 for arg in "$@"; do
