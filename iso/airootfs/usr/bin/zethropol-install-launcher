@@ -15,5 +15,9 @@ elif [[ ! -f /etc/pacman.d/gnupg/trustdb.gpg ]]; then
     sudo pacman-key --init
     sudo pacman-key --populate archlinux
 fi
-sudo archinstall
+if [[ -f /etc/zethropol/archinstall-defaults.json ]]; then
+    sudo archinstall --config /etc/zethropol/archinstall-defaults.json
+else
+    sudo archinstall
+fi
 '

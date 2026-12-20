@@ -1,0 +1,30 @@
+{
+  "hostname": "zethropol",
+  "network_config": {
+    "type": "nm"
+  },
+  "profile_config": {
+    "gfx_driver": "All open-source",
+    "greeter": "sddm",
+    "profile": {
+      "custom_settings": {
+        "KDE Plasma": {}
+      },
+      "details": [
+        "KDE Plasma"
+      ],
+      "main": "Desktop"
+    }
+  },
+  "packages": [
+    "konsole",
+    "dolphin",
+    "plasma-nm",
+    "plasma-pa",
+    "breeze",
+    "noto-fonts",
+    "pipewire",
+    "pipewire-pulse",
+    "wireplumber"
+  ]
+}
