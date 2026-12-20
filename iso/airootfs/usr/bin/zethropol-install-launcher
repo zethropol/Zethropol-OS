@@ -8,6 +8,9 @@ echo "=========================================="
 echo ""
 echo "Arch Linux tabanlı Zethropol OS kurulumu başlatılıyor..."
 echo ""
+echo "NOT: Masaüstüne (SDDM/Plasma) giriş yapabilmek için menüde"
+echo "     'User account' bölümünden en az bir normal kullanıcı ekleyin."
+echo ""
 if systemctl is-active --quiet pacman-init.service 2>/dev/null; then
     true
 elif [[ ! -f /etc/pacman.d/gnupg/trustdb.gpg ]]; then
