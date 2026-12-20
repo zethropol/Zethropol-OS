@@ -1966,10 +1966,17 @@ void UpdateInstaller::evaluatePostUpdateState()
         m_rebootSafetyNotice = QStringLiteral(
             "Güncellemenin tamamlanması için yeniden başlatma gerekiyor. Otomatik yeniden başlatma yapılmaz; açık kullanıcı onayıyla yeniden başlatabilirsiniz.");
     } else if (m_healthStatus != QStringLiteral("healthy")) {
+        QString healthLabel = m_healthStatus;
+        if (m_healthStatus == QStringLiteral("degraded"))
+            healthLabel = QStringLiteral("Bozulmuş");
+        else if (m_healthStatus == QStringLiteral("blocked"))
+            healthLabel = QStringLiteral("Engelli");
+        else if (m_healthStatus == QStringLiteral("unknown"))
+            healthLabel = QStringLiteral("Doğrulanamadı");
         m_rebootSafetyNotice = QStringLiteral(
             "Sistem sağlığı tam doğrulanmadığı için (%1) güvenli yeniden başlatma garantisi verilemez. "
             "Yeniden başlatma öncesi Recovery ön kontrolünü ve işlem çıktısını inceleyin; otomatik yeniden başlatma yapılmaz.")
-                                   .arg(m_healthStatus);
+                                   .arg(healthLabel);
     } else {
         m_rebootSafetyNotice = QStringLiteral("Bekleyen zorunlu çekirdek yeniden başlatması tespit edilmedi.");
     }
