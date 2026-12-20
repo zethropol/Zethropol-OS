@@ -43,8 +43,20 @@ class DistributionInfrastructureTests(unittest.TestCase):
             "zethropol-update",
             "zethropol-applications",
             "zethropol-control-center",
+            "plasma-desktop",
+            "sddm",
+            "mesa",
+            "pipewire",
+            "zethropol-theme",
+            "zethropol-system-monitor",
         ):
             self.assertIn(required, pkgs, f"Missing {required} from iso/packages.x86_64")
+
+        autologin = ISO_DIR / "airootfs/etc/sddm.conf.d/autologin.conf"
+        self.assertTrue(autologin.is_file(), "Missing SDDM autologin.conf")
+        self.assertIn("User=zethropol", autologin.read_text(encoding="utf-8"))
+        dm_link = ISO_DIR / "airootfs/etc/systemd/system/display-manager.service"
+        self.assertTrue(dm_link.is_symlink(), "Missing display-manager.service symlink")
 
         pacman_conf = (ISO_DIR / "pacman.conf").read_text(encoding="utf-8")
         self.assertIn("[zethropol-local]", pacman_conf)

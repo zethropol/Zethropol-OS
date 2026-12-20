@@ -6,6 +6,19 @@ if [[ -f "${STAMP_FILE}" ]]; then
     exit 0
 fi
 
-mkdir -p /var/lib/zethropol /etc/zethropol
+mkdir -p /var/lib/zethropol /etc/zethropol /etc/sudoers.d
+
+if ! id -u zethropol >/dev/null 2>&1; then
+    useradd -m -G wheel,video,audio -s /bin/bash zethropol
+    passwd -d zethropol >/dev/null 2>&1 || true
+fi
+
+if [[ ! -f /etc/sudoers.d/10-zethropol-live ]]; then
+    printf '%%wheel ALL=(ALL:ALL) NOPASSWD: ALL\n' > /etc/sudoers.d/10-zethropol-live
+    chmod 440 /etc/sudoers.d/10-zethropol-live
+fi
+
+systemctl enable NetworkManager.service >/dev/null 2>&1 || true
+systemctl enable sddm.service >/dev/null 2>&1 || true
 systemctl enable zethropol.target >/dev/null 2>&1 || true
 date -u +"%Y-%m-%dT%H:%M:%SZ" > "${STAMP_FILE}"

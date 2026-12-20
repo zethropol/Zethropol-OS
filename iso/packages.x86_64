@@ -12,12 +12,33 @@ limine
 networkmanager
 polkit
 dbus
+sudo
 python
 python-gobject
 pacman-contrib
 smartmontools
 
-# Zethropol OS core packages
+# Graphics, audio, fonts & KDE Plasma desktop
+mesa
+vulkan-radeon
+vulkan-intel
+xorg-server
+xorg-xwayland
+plasma-desktop
+kwin
+konsole
+dolphin
+sddm
+sddm-kcm
+xdg-desktop-portal-kde
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+noto-fonts
+ttf-dejavu
+
+# Zethropol OS core services & desktop applications
 zethropol-base
 zethropol-hardware
 zethropol-monitoring
@@ -31,3 +52,10 @@ zethropol-configuration
 zethropol-update
 zethropol-applications
 zethropol-control-center
+zethropol-theme
+zethropol-system-monitor
+zethropol-compatibility
+zethropol-weather
+zethropol-tv
+zethropol-todo
+zethropol-air-radar
