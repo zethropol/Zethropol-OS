@@ -1,7 +1,7 @@
 pkgbase = zethropol-compatibility
 	pkgdesc = Zethropol OS Windows compatibility & Stage 07 gaming layer (isolated Wine prefixes, GPU capability matrix, prefix DXVK/VKD3D manager, Turkish locale/font defaults)
 	pkgver = 0.1.0
-	pkgrel = 2
+	pkgrel = 10
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -23,7 +23,7 @@ pkgbase = zethropol-compatibility
 	optdepends = wine-gecko: HTML rendering support inside Wine
 	optdepends = wine-mono: .NET runtime support inside Wine
 	optdepends = icoutils: icon extraction from Windows .exe files for .desktop shortcuts
-	source = zethropol-compatibility-0.1.0-2-src.tar.gz
-	sha256sums = 64bd6f939f59e200c4c8fab7554f3a4185290e528835c1a389b4f6d08ab53705
+	source = zethropol-compatibility-0.1.0-10-src.tar.gz
+	sha256sums = b55a851359461e44f6b6f019cda284848e3954f69bd94dda5965654953248b87
 
 pkgname = zethropol-compatibility

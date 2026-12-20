@@ -34,6 +34,12 @@ from zethropol_compat.gaming import (
     probe_gaming_stack,
     remove_prefix_gaming_layers,
 )
+from zethropol_compat.inventory import (
+    get_installed_app_detail,
+    launch_installed_app,
+    list_installed_apps,
+    uninstall_installed_app,
+)
 from zethropol_compat.prefix import (
     audit_prefix,
     enforce_prefix_isolation,
@@ -42,7 +48,32 @@ from zethropol_compat.prefix import (
     remove_profile,
 )
 from zethropol_compat.probe import probe_bwrap, probe_translation_layers, probe_vulkan, probe_wine
+from zethropol_compat.runtime import (
+    build_runtime_plan,
+    get_prefix_runtime_status,
+    get_runtime_catalog,
+    install_prefix_runtime,
+    remove_prefix_runtime,
+)
+from zethropol_compat.tweaks import (
+    ALLOWED_DLL_MODES,
+    SUPPORTED_WIN_VERSIONS,
+    get_prefix_tweaks,
+    remove_prefix_dll_override,
+    set_prefix_dll_override,
+    set_prefix_dpi,
+    set_prefix_windows_version,
+)
 from zethropol_compat.shortcut import sync_prefix_shortcuts
+from zethropol_compat.installer import build_install_plan, execute_install
+from zethropol_compat.proton import (
+    fetch_ge_proton_releases,
+    install_ge_proton,
+    list_proton_installations,
+    parse_compat_tool_mapping,
+    remove_ge_proton,
+)
+from zethropol_compat.steam import build_steam_launch_plan, get_steam_status
 
 MIME_TYPES = (
     "application/x-ms-dos-executable",
@@ -259,6 +290,203 @@ def _cmd_set_default_handler(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_runtime_catalog(args: argparse.Namespace) -> int:
+    catalog = get_runtime_catalog()
+    if args.json:
+        print(json.dumps({"components": catalog}, ensure_ascii=False, indent=2))
+    else:
+        for item in catalog:
+            print(f"{item['id']} ({item['category']}) — {item['title']}")
+    return 0
+
+
+def _cmd_runtime_status(args: argparse.Namespace) -> int:
+    status = get_prefix_runtime_status(args.profile)
+    if args.json:
+        print(json.dumps(status, ensure_ascii=False, indent=2))
+    else:
+        print(f"Runtime status for '{status['profile']}' ({status['effective_arch']}):")
+        for comp in status["components"]:
+            extra = f" — {comp['reason']}" if comp["reason"] else ""
+            print(f"  [{comp['status'].upper()}] {comp['id']}: {comp['title']}{extra}")
+    return 0
+
+
+def _cmd_runtime_plan(args: argparse.Namespace) -> int:
+    plan = build_runtime_plan(args.profile, args.component)
+    print(json.dumps(plan, ensure_ascii=False, indent=2))
+    return 0 if plan["supported"] else 1
+
+
+def _cmd_runtime_install(args: argparse.Namespace) -> int:
+    result = install_prefix_runtime(args.profile, args.component)
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        op = result["operation"]
+        print(
+            f"Install {op['component_id']} into '{op['profile']}': "
+            f"{'OK' if op['success'] else 'FAIL'} (exit={op['exit_code']})"
+        )
+    return 0 if result["operation"]["success"] else 1
+
+
+def _cmd_runtime_remove(args: argparse.Namespace) -> int:
+    result = remove_prefix_runtime(args.profile, args.component)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0 if result["supported"] else 1
+
+
+def _cmd_apps_list(args: argparse.Namespace) -> int:
+    inv = list_installed_apps(args.profile)
+    if args.json:
+        print(json.dumps(inv, ensure_ascii=False, indent=2))
+    else:
+        print(f"Installed Windows apps in '{inv['profile']}' ({inv['count']}):")
+        for app in inv["apps"]:
+            ver = f" v{app['version']}" if app["version"] else ""
+            pub = f" — {app['publisher']}" if app["publisher"] else ""
+            print(f"  [{app['id']}] {app['name']}{ver}{pub} ({app['arch']})")
+    return 0
+
+
+def _cmd_app_info(args: argparse.Namespace) -> int:
+    detail = get_installed_app_detail(args.profile, args.app_id)
+    print(json.dumps(detail, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_app_launch(args: argparse.Namespace) -> int:
+    sandbox = False if args.no_sandbox else None
+    result = launch_installed_app(
+        args.profile,
+        args.app_id,
+        renderer=args.renderer,
+        sandbox=sandbox,
+        dry_run=args.dry_run,
+    )
+    if args.json or args.dry_run:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0 if (args.dry_run or result.get("exit_code", 1) == 0) else int(result.get("exit_code", 1))
+
+
+def _cmd_app_uninstall(args: argparse.Namespace) -> int:
+    result = uninstall_installed_app(args.profile, args.app_id, confirm=args.yes)
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print(
+            f"Uninstall '{result['app_name']}' ({result['profile']}): "
+            f"{'OK' if result['success'] else 'FAIL'} (exit={result['exit_code']}, still_present={result['still_present']})"
+        )
+    return 0 if result["success"] else 1
+
+
+def _cmd_tweaks_status(args: argparse.Namespace) -> int:
+    res = get_prefix_tweaks(args.profile)
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_set_winver(args: argparse.Namespace) -> int:
+    res = set_prefix_windows_version(args.profile, args.version)
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_set_dpi(args: argparse.Namespace) -> int:
+    res = set_prefix_dpi(args.profile, args.dpi)
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_set_dll_override(args: argparse.Namespace) -> int:
+    res = set_prefix_dll_override(args.profile, args.dll, args.mode)
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_remove_dll_override(args: argparse.Namespace) -> int:
+    res = remove_prefix_dll_override(args.profile, args.dll)
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_steam_status(args: argparse.Namespace) -> int:
+    res = get_steam_status()
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_steam_launch_plan(args: argparse.Namespace) -> int:
+    res = build_steam_launch_plan(
+        args.appid,
+        proton_name=args.proton or "",
+        extra_args=args.args or "",
+    )
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_install_plan(args: argparse.Namespace) -> int:
+    sandbox = False if args.no_sandbox else None
+    res = build_install_plan(
+        args.file,
+        args.profile,
+        renderer=args.renderer,
+        sandbox=sandbox,
+        create_prefix=bool(args.create_prefix),
+        template=args.template,
+    )
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_install_run(args: argparse.Namespace) -> int:
+    sandbox = False if args.no_sandbox else None
+    res = execute_install(
+        args.file,
+        args.profile,
+        confirm=args.yes,
+        renderer=args.renderer,
+        sandbox=sandbox,
+        create_prefix=bool(args.create_prefix),
+        template=args.template,
+    )
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0 if res["success"] else 1
+
+
+def _cmd_proton_status(args: argparse.Namespace) -> int:
+    inv = list_proton_installations()
+    mapping = parse_compat_tool_mapping(proton_versions=inv["versions"])
+    payload = {"proton": inv, "compat_tool_mapping": mapping}
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_proton_releases(args: argparse.Namespace) -> int:
+    releases = fetch_ge_proton_releases(limit=args.limit)
+    print(json.dumps({"releases": releases, "count": len(releases)}, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_proton_install(args: argparse.Namespace) -> int:
+    res = install_ge_proton(
+        args.tag,
+        confirm=bool(args.yes),
+        allow_unverified_checksum=bool(args.allow_unverified),
+    )
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_proton_remove(args: argparse.Namespace) -> int:
+    res = remove_ge_proton(args.name, confirm=bool(args.yes))
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="zethropol-prefix-ctl",
@@ -334,6 +562,144 @@ def build_parser() -> argparse.ArgumentParser:
     p_def = sub.add_parser("set-default-handler", help="Set org.zethropol.wine-run.desktop as user default for .exe/.msi/.lnk")
     p_def.add_argument("--json", action="store_true")
     p_def.set_defaults(func=_cmd_set_default_handler)
+
+    p_rcat = sub.add_parser("runtime-catalog", help="List supported Wine runtime/dependency catalog")
+    p_rcat.add_argument("--json", action="store_true")
+    p_rcat.set_defaults(func=_cmd_runtime_catalog)
+
+    p_rstat = sub.add_parser("runtime-status", help="Show runtime/dependency status for an isolated prefix")
+    p_rstat.add_argument("profile")
+    p_rstat.add_argument("--json", action="store_true")
+    p_rstat.set_defaults(func=_cmd_runtime_status)
+
+    p_rplan = sub.add_parser("runtime-plan", help="Generate dry-run installation plan for a runtime component")
+    p_rplan.add_argument("profile")
+    p_rplan.add_argument("component")
+    p_rplan.add_argument("--json", action="store_true")
+    p_rplan.set_defaults(func=_cmd_runtime_plan)
+
+    p_rinst = sub.add_parser("runtime-install", help="Install a catalog runtime component into an isolated prefix")
+    p_rinst.add_argument("profile")
+    p_rinst.add_argument("component")
+    p_rinst.add_argument("--json", action="store_true")
+    p_rinst.set_defaults(func=_cmd_runtime_install)
+
+    p_rrm = sub.add_parser("runtime-remove", help="Check/remove a runtime component (reports unsupported if unsafe)")
+    p_rrm.add_argument("profile")
+    p_rrm.add_argument("component")
+    p_rrm.add_argument("--json", action="store_true")
+    p_rrm.set_defaults(func=_cmd_runtime_remove)
+
+    p_alist = sub.add_parser("apps-list", help="List installed Windows applications in an isolated prefix")
+    p_alist.add_argument("profile")
+    p_alist.add_argument("--json", action="store_true")
+    p_alist.set_defaults(func=_cmd_apps_list)
+
+    p_ainfo = sub.add_parser("app-info", help="Show detailed metadata for an installed Windows application")
+    p_ainfo.add_argument("profile")
+    p_ainfo.add_argument("app_id")
+    p_ainfo.add_argument("--json", action="store_true")
+    p_ainfo.set_defaults(func=_cmd_app_info)
+
+    p_alaunch = sub.add_parser("app-launch", help="Launch an installed Windows application from prefix inventory")
+    p_alaunch.add_argument("profile")
+    p_alaunch.add_argument("app_id")
+    p_alaunch.add_argument("--renderer", choices=VALID_RENDERERS, default=None)
+    p_alaunch.add_argument("--no-sandbox", action="store_true")
+    p_alaunch.add_argument("--dry-run", action="store_true")
+    p_alaunch.add_argument("--json", action="store_true")
+    p_alaunch.set_defaults(func=_cmd_app_launch)
+
+    p_auninst = sub.add_parser("app-uninstall", help="Safely uninstall a single Windows application from a prefix")
+    p_auninst.add_argument("profile")
+    p_auninst.add_argument("app_id")
+    p_auninst.add_argument("--yes", action="store_true", help="Confirm single-application uninstall")
+    p_auninst.add_argument("--json", action="store_true")
+    p_auninst.set_defaults(func=_cmd_app_uninstall)
+
+    p_tstat = sub.add_parser("tweaks-status", help="Show prefix Windows version, DPI, and DLL overrides")
+    p_tstat.add_argument("profile")
+    p_tstat.add_argument("--json", action="store_true")
+    p_tstat.set_defaults(func=_cmd_tweaks_status)
+
+    p_swin = sub.add_parser("set-winver", help="Set Windows version for an isolated prefix")
+    p_swin.add_argument("profile")
+    p_swin.add_argument("version", choices=SUPPORTED_WIN_VERSIONS)
+    p_swin.add_argument("--json", action="store_true")
+    p_swin.set_defaults(func=_cmd_set_winver)
+
+    p_sdpi = sub.add_parser("set-dpi", help="Set DPI scaling (96-480) for an isolated prefix")
+    p_sdpi.add_argument("profile")
+    p_sdpi.add_argument("dpi", type=int)
+    p_sdpi.add_argument("--json", action="store_true")
+    p_sdpi.set_defaults(func=_cmd_set_dpi)
+
+    p_sdll = sub.add_parser("set-dll-override", help="Add or update a DLL override in an isolated prefix")
+    p_sdll.add_argument("profile")
+    p_sdll.add_argument("dll")
+    p_sdll.add_argument("mode", choices=ALLOWED_DLL_MODES)
+    p_sdll.add_argument("--json", action="store_true")
+    p_sdll.set_defaults(func=_cmd_set_dll_override)
+
+    p_rdll = sub.add_parser("remove-dll-override", help="Remove a DLL override from an isolated prefix")
+    p_rdll.add_argument("profile")
+    p_rdll.add_argument("dll")
+    p_rdll.add_argument("--json", action="store_true")
+    p_rdll.set_defaults(func=_cmd_remove_dll_override)
+
+    p_ststat = sub.add_parser("steam-status", help="Inspect Steam installation, libraries, Proton versions, and game inventory")
+    p_ststat.add_argument("--json", action="store_true")
+    p_ststat.set_defaults(func=_cmd_steam_status)
+
+    p_stplan = sub.add_parser("steam-launch-plan", help="Build a dry-run safe Steam/Proton launch plan for an AppID")
+    p_stplan.add_argument("appid")
+    p_stplan.add_argument("--proton", default="")
+    p_stplan.add_argument("--args", default="")
+    p_stplan.add_argument("--json", action="store_true")
+    p_stplan.set_defaults(func=_cmd_steam_launch_plan)
+
+    p_iplan = sub.add_parser("install-plan", help="Inspect an EXE/MSI installer and build a pre-install analysis plan")
+    p_iplan.add_argument("file")
+    p_iplan.add_argument("profile")
+    p_iplan.add_argument("--renderer", choices=VALID_RENDERERS, default=None)
+    p_iplan.add_argument("--no-sandbox", action="store_true")
+    p_iplan.add_argument("--create-prefix", action="store_true", help="Plan creation of a new prefix if not present")
+    p_iplan.add_argument("--template", choices=sorted(TEMPLATES), default="default-win64")
+    p_iplan.add_argument("--json", action="store_true")
+    p_iplan.set_defaults(func=_cmd_install_plan)
+
+    p_irun = sub.add_parser("install-run", help="Run a verified EXE/MSI installer inside an isolated prefix")
+    p_irun.add_argument("file")
+    p_irun.add_argument("profile")
+    p_irun.add_argument("--yes", action="store_true", help="Confirm installer execution")
+    p_irun.add_argument("--renderer", choices=VALID_RENDERERS, default=None)
+    p_irun.add_argument("--no-sandbox", action="store_true")
+    p_irun.add_argument("--create-prefix", action="store_true", help="Create target prefix if not present")
+    p_irun.add_argument("--template", choices=sorted(TEMPLATES), default="default-win64")
+    p_irun.add_argument("--json", action="store_true")
+    p_irun.set_defaults(func=_cmd_install_run)
+
+    p_pstat = sub.add_parser("proton-status", help="List Proton/GE-Proton installations and read-only CompatToolMapping")
+    p_pstat.add_argument("--json", action="store_true")
+    p_pstat.set_defaults(func=_cmd_proton_status)
+
+    p_prel = sub.add_parser("proton-releases", help="Fetch upstream GE-Proton releases from GitHub")
+    p_prel.add_argument("--limit", type=int, default=10)
+    p_prel.add_argument("--json", action="store_true")
+    p_prel.set_defaults(func=_cmd_proton_releases)
+
+    p_pinst = sub.add_parser("proton-install", help="Download, verify, and install a GE-Proton release")
+    p_pinst.add_argument("tag")
+    p_pinst.add_argument("--yes", action="store_true", help="Confirm GE-Proton download and installation")
+    p_pinst.add_argument("--allow-unverified", action="store_true", help="Allow install if upstream has no checksum")
+    p_pinst.add_argument("--json", action="store_true")
+    p_pinst.set_defaults(func=_cmd_proton_install)
+
+    p_prem = sub.add_parser("proton-remove", help="Safely remove an unused GE-Proton installation")
+    p_prem.add_argument("name")
+    p_prem.add_argument("--yes", action="store_true", help="Confirm GE-Proton removal")
+    p_prem.add_argument("--json", action="store_true")
+    p_prem.set_defaults(func=_cmd_proton_remove)
 
     return p
 
