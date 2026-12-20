@@ -19,4 +19,5 @@ airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '15' '-b' '1M'
 file_permissions=(
     ["/etc/shadow"]="0:0:400"
     ["/usr/bin/zethropol-firstboot"]="0:0:755"
+    ["/usr/bin/zethropol-install-launcher"]="0:0:755"
 )

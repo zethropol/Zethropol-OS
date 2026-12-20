@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+exec konsole --hold -e bash -lc '
+echo "=========================================="
+echo "      Zethropol OS Kurulum Aracı"
+echo "=========================================="
+echo ""
+echo "Arch Linux tabanlı Zethropol OS kurulumu başlatılıyor..."
+echo ""
+sudo archinstall
+'

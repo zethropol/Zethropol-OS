@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Zethropol OS Kur
+Comment=Zethropol OS sistem kurulumunu başlat
+Exec=/usr/bin/zethropol-install-launcher
+Icon=system-software-install
+Categories=System;
+Terminal=false

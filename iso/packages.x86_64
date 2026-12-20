@@ -19,12 +19,18 @@ pacman-contrib
 smartmontools
 
 # Graphics, audio, fonts & KDE Plasma desktop
+archinstall
 mesa
 vulkan-radeon
 vulkan-intel
 xorg-server
 xorg-xwayland
+qt6-wayland
+qt6-svg
 plasma-desktop
+plasma-integration
+polkit-kde-agent
+libnotify
 kwin
 konsole
 dolphin

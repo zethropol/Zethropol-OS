@@ -18,6 +18,13 @@ if [[ ! -f /etc/sudoers.d/10-zethropol-live ]]; then
     chmod 440 /etc/sudoers.d/10-zethropol-live
 fi
 
+mkdir -p /home/zethropol/Desktop
+if [[ -f /usr/share/applications/zethropol-installer.desktop ]]; then
+    cp -f /usr/share/applications/zethropol-installer.desktop /home/zethropol/Desktop/zethropol-installer.desktop
+    chmod +x /home/zethropol/Desktop/zethropol-installer.desktop
+    chown -R zethropol:zethropol /home/zethropol/Desktop
+fi
+
 systemctl enable NetworkManager.service >/dev/null 2>&1 || true
 systemctl enable sddm.service >/dev/null 2>&1 || true
 systemctl enable zethropol.target >/dev/null 2>&1 || true
