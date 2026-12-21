@@ -1,0 +1,22 @@
+# Maintainer: Zethropol OS Team
+pkgname=zethropol-experience
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Zethropol OS Desktop Experience (adaptive desktop, unified notifications, and tier gating)"
+arch=('any')
+url="https://github.com/Zevor/Zethropol-OS"
+license=('GPL-3.0-or-later')
+depends=('python' 'zethropol-configuration')
+source=()
+sha256sums=()
+
+check() {
+    python3 -m unittest discover -s "${startdir}/../../desktop/experience/tests" -v
+}
+
+package() {
+    local _src="${startdir}/../../desktop/experience"
+    install -d "${pkgdir}/usr/share/zethropol-experience"
+    cp -r "${_src}/zethropol_desktop_experience" "${pkgdir}/usr/share/zethropol-experience/"
+    install -Dm755 "${_src}/bin/zethropol-desktop-experience" "${pkgdir}/usr/bin/zethropol-desktop-experience"
+}
