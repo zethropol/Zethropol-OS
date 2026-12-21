@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Unprivileged CLI for Zethropol Desktop Experience (Stage 9)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+for candidate in (ROOT, Path("/usr/share/zethropol-experience")):
+    if (candidate / "zethropol_desktop_experience").is_dir() and str(candidate) not in sys.path:
+        sys.path.insert(0, str(candidate))
+
+from zethropol_desktop_experience import DesktopExperienceCoordinator, DesktopNotification
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="zethropol-desktop-experience")
+    parser.add_argument("--tier", default="community", choices=("community", "pro", "enterprise"))
+    parser.add_argument("--mode", default="auto", choices=("auto", "balanced", "focus", "gaming", "power-saver", "presentation"))
+    parser.add_argument("--on-battery", action="store_true")
+    parser.add_argument("--battery-percent", type=int, default=100)
+    parser.add_argument("--fullscreen", action="store_true")
+    parser.add_argument("--gaming", action="store_true")
+    parser.add_argument("--presentation", action="store_true")
+
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("status")
+    sub.add_parser("features")
+
+    route_p = sub.add_parser("route-notification")
+    route_p.add_argument("--source-type", default="widget", choices=("system", "widget"))
+    route_p.add_argument("--source-id", required=True)
+    route_p.add_argument("--category", default="general")
+    route_p.add_argument("--title", required=True)
+    route_p.add_argument("--body", required=True)
+    route_p.add_argument("--priority", default="normal", choices=("low", "normal", "critical"))
+
+    args = parser.parse_args(argv)
+    coord = DesktopExperienceCoordinator(
+        {
+            "system.product.tier": args.tier,
+            "user.desktop.adaptive_mode": args.mode,
+        }
+    )
+
+    decision = coord.evaluate_desktop(
+        on_battery=args.on_battery,
+        battery_percent=args.battery_percent,
+        fullscreen_active=args.fullscreen,
+        gaming_session_active=args.gaming,
+        presentation_active=args.presentation,
+    )
+
+    if args.command == "status":
+        out = {
+            "theme": decision.theme,
+            "tier": decision.tier,
+            "decision": decision.to_dict(),
+        }
+    elif args.command == "features":
+        out = {"tier": decision.tier, "features": coord.feature_gate().list_features()}
+    else:
+        notif = DesktopNotification(
+            source_type=args.source_type,
+            source_id=args.source_id,
+            category=args.category,
+            title=args.title,
+            body=args.body,
+            priority=args.priority,
+        )
+        out = coord.route_notification(notif, decision).to_dict()
+
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
