@@ -1,0 +1,13 @@
+--bare
+-I
+/home/Zevor/Zethropol-OS/desktop/daily-info/build/qml
+-I
+/home/Zevor/Zethropol-OS/desktop/daily-info/build/qml/org/zethropol/dailyinfo
+-I
+/home/Zevor/Zethropol-OS/desktop/daily-info/build
+-I
+/usr/lib/qt6/qml
+--resource
+/home/Zevor/Zethropol-OS/desktop/daily-info/build/.qt/rcc/qmake_org_zethropol_dailyinfo.qrc
+--json
+/home/Zevor/Zethropol-OS/desktop/daily-info/build/zethropol_dailyinfo_qml_qmllint.json

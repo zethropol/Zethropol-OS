@@ -8,6 +8,9 @@ Item {
     property var model: null
     property bool showCoordinates: true
     property bool showAttribution: true
+    property int cardOpacity: 92
+
+    readonly property real effectiveOpacity: Math.max(0.15, Math.min(1.0, cardOpacity / 100.0))
 
     readonly property var loc: (model && model.currentLocation) ? model.currentLocation : ({})
     readonly property string locName: loc.name ? String(loc.name) : "Keşif hazırlanıyor..."
@@ -31,9 +34,9 @@ Item {
         id: surface
         anchors.fill: parent
         radius: 14
-        color: "#050A18"
+        color: Qt.rgba(5 / 255, 10 / 255, 24 / 255, fullRoot.effectiveOpacity)
         border.width: 1
-        border.color: "#2A448A"
+        border.color: Qt.rgba(42 / 255, 68 / 255, 138 / 255, Math.max(0.35, fullRoot.effectiveOpacity))
         clip: true
 
         ColumnLayout {

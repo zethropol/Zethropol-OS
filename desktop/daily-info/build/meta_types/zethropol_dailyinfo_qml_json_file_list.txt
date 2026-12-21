@@ -1,0 +1,2 @@
+/home/Zevor/Zethropol-OS/desktop/daily-info/build/zethropol_dailyinfo_qml_autogen/include/../LQ2XCCBAWP/moc_DailyInfoModel.cpp.json
+/home/Zevor/Zethropol-OS/desktop/daily-info/build/zethropol_dailyinfo_qml_autogen/include/zethropol_dailyinfo_qml_org_zethropol_dailyinfoPlugin.moc.json

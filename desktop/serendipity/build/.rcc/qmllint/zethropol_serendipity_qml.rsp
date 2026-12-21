@@ -1,0 +1,11 @@
+--bare
+-I
+/home/Zevor/Zethropol-OS/desktop/serendipity/build/qml
+-I
+/home/Zevor/Zethropol-OS/desktop/serendipity/build/qml/org/zethropol/serendipity
+-I
+/home/Zevor/Zethropol-OS/desktop/serendipity/build
+-I
+/usr/lib/qt6/qml
+--resource
+/home/Zevor/Zethropol-OS/desktop/serendipity/build/.qt/rcc/qmake_org_zethropol_serendipity.qrc

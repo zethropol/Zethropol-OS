@@ -13,6 +13,8 @@ Item {
     property string cfg_familyColor: "#00E5FF"
     property string cfg_friendColor: "#8055D9"
     property string cfg_otherColor: "#2ED573"
+    property int cfg_cardOpacity: 92
+    property bool cfg_notificationsEnabled: true
 
     BirthdayStore {
         id: cfgStore
@@ -86,6 +88,17 @@ Item {
                         text: cfgRoot.cfg_otherColor
                         onEditingFinished: cfgRoot.cfg_otherColor = text.trim()
                     }
+
+                    Controls.Label { text: "Kart opaklığı (%" + cfgRoot.cfg_cardOpacity + "):" }
+                    Controls.Slider {
+                        objectName: "configCardOpacitySlider"
+                        Layout.fillWidth: true
+                        from: 15
+                        to: 100
+                        stepSize: 5
+                        value: cfgRoot.cfg_cardOpacity
+                        onMoved: cfgRoot.cfg_cardOpacity = Math.round(value)
+                    }
                 }
             }
 
@@ -110,6 +123,13 @@ Item {
                         text: "Ay başlığında yılı göster"
                         checked: cfgRoot.cfg_showYearInHeader
                         onToggled: cfgRoot.cfg_showYearInHeader = checked
+                    }
+
+                    Controls.CheckBox {
+                        objectName: "configNotificationsCheck"
+                        text: "Bugünkü doğum günleri için masaüstü bildirimi gönder"
+                        checked: cfgRoot.cfg_notificationsEnabled
+                        onToggled: cfgRoot.cfg_notificationsEnabled = checked
                     }
                 }
             }

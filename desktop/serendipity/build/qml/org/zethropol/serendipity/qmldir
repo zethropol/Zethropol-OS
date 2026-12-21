@@ -1,0 +1,9 @@
+module org.zethropol.serendipity
+export 1.0
+linktarget zethropol_serendipity_qml
+optional plugin zethropol_serendipity_qml
+classname org_zethropol_serendipityPlugin
+typeinfo zethropol_serendipity_qml.qmltypes
+prefer :/qt/qml/org/zethropol/serendipity/
+depends QtQuick
+

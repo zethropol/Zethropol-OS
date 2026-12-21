@@ -64,6 +64,8 @@ public:
     Q_INVOKABLE QVariantList birthdaysOn(int month, int day) const;
     Q_INVOKABLE QVariantList buildMonthGrid(int year, int month, bool weekStartsMonday) const;
     Q_INVOKABLE QString markerColorForDate(int month, int day) const;
+    Q_INVOKABLE QString buildTodayNotificationSummary(int month, int day) const;
+    Q_INVOKABLE bool notifyTodayBirthdays() const;
 
     /// Test seam: override storage directory (never exposed to QML).
     void setStorageDirectoryOverride(const QString &dirPath);

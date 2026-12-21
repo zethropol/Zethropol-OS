@@ -1,0 +1,32 @@
+Start testing: Dec 13 18:19 +03
+----------------------------------------------------------
+1/1 Testing: birthday_test
+1/1 Test: birthday_test
+Command: "/home/Zevor/Zethropol-OS/desktop/birthday/build/birthday_test"
+Directory: /home/Zevor/Zethropol-OS/desktop/birthday/build
+"birthday_test" start time: Dec 13 18:19 +03
+Output:
+----------------------------------------------------------
+********* Start testing of BirthdayTest *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 16.2.1 20260810), cachyos unknown
+PASS   : BirthdayTest::initTestCase()
+PASS   : BirthdayTest::testDateValidation()
+PASS   : BirthdayTest::testCrudAndPersistence()
+PASS   : BirthdayTest::testDuplicatePrevention()
+PASS   : BirthdayTest::testSingleAndMultiColorRule()
+PASS   : BirthdayTest::testLeapYearAndCalendarGrid()
+PASS   : BirthdayTest::testTurkishLabels()
+PASS   : BirthdayTest::testQmlFullRepresentationAndResize()
+PASS   : BirthdayTest::testQmlConfigGeneral()
+PASS   : BirthdayTest::cleanupTestCase()
+Totals: 10 passed, 0 failed, 0 skipped, 0 blacklisted, 101ms
+********* Finished testing of BirthdayTest *********
+<end of output>
+Test time =   0.13 sec
+----------------------------------------------------------
+Test Passed.
+"birthday_test" end time: Dec 13 18:19 +03
+"birthday_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 13 18:19 +03

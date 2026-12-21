@@ -11,5 +11,8 @@
         <entry name="showAttribution" type="Bool">
             <default>true</default>
         </entry>
+        <entry name="cardOpacity" type="Int">
+            <default>92</default>
+        </entry>
     </group>
 </kcfg>

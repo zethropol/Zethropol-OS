@@ -28,5 +28,7 @@ PlasmoidItem {
             ? Plasmoid.configuration.showCoordinates : true
         showAttribution: Plasmoid.configuration.showAttribution !== undefined
             ? Plasmoid.configuration.showAttribution : true
+        cardOpacity: Plasmoid.configuration.cardOpacity !== undefined
+            ? Plasmoid.configuration.cardOpacity : 92
     }
 }

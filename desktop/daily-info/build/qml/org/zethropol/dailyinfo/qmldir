@@ -1,0 +1,9 @@
+module org.zethropol.dailyinfo
+export 1.0
+linktarget zethropol_dailyinfo_qml
+optional plugin zethropol_dailyinfo_qml
+classname org_zethropol_dailyinfoPlugin
+typeinfo zethropol_dailyinfo_qml.qmltypes
+prefer :/qt/qml/org/zethropol/dailyinfo/
+depends QtQuick
+

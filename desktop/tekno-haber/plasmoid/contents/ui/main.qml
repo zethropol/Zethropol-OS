@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.zethropol.teknohaber 1.0
 
@@ -8,20 +9,34 @@ PlasmoidItem {
     id: root
     implicitWidth: 380
     implicitHeight: 420
+    Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: fullRepresentation
+
+    readonly property int cardOpacity: Plasmoid.configuration.cardOpacity !== undefined
+        ? Plasmoid.configuration.cardOpacity : 92
+    readonly property real effectiveOpacity: Math.max(0.15, Math.min(1.0, cardOpacity / 100.0))
+    readonly property int refreshMinutes: Plasmoid.configuration.refreshMinutes !== undefined
+        ? Math.max(10, Math.min(120, Plasmoid.configuration.refreshMinutes)) : 30
 
     NewsModel {
         id: widgetNewsModel
         widgetMode: true
     }
 
+    Timer {
+        interval: root.refreshMinutes * 60 * 1000
+        running: true
+        repeat: true
+        onTriggered: widgetNewsModel.refresh()
+    }
+
     fullRepresentation: Rectangle {
         implicitWidth: 380
         implicitHeight: 420
         radius: 14
-        color: "#0B132B"
+        color: Qt.rgba(11 / 255, 19 / 255, 43 / 255, root.effectiveOpacity)
         border.width: 1
-        border.color: "#2C427A"
+        border.color: Qt.rgba(44 / 255, 66 / 255, 122 / 255, Math.max(0.35, root.effectiveOpacity))
         clip: true
 
         ColumnLayout {

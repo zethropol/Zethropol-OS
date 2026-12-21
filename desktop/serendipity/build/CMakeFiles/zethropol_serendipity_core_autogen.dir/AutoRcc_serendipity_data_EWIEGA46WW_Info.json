@@ -1,0 +1,22 @@
+{
+	"BUILD_DIR" : "/home/Zevor/Zethropol-OS/desktop/serendipity/build/zethropol_serendipity_core_autogen",
+	"CMAKE_BINARY_DIR" : "/home/Zevor/Zethropol-OS/desktop/serendipity/build",
+	"CMAKE_CURRENT_BINARY_DIR" : "/home/Zevor/Zethropol-OS/desktop/serendipity/build",
+	"CMAKE_CURRENT_SOURCE_DIR" : "/home/Zevor/Zethropol-OS/desktop/serendipity",
+	"CMAKE_SOURCE_DIR" : "/home/Zevor/Zethropol-OS/desktop/serendipity",
+	"CROSS_CONFIG" : false,
+	"GENERATOR" : "Ninja",
+	"INCLUDE_DIR" : "/home/Zevor/Zethropol-OS/desktop/serendipity/build/zethropol_serendipity_core_autogen/include",
+	"INPUTS" : [ "/home/Zevor/Zethropol-OS/desktop/serendipity/data/locations.json" ],
+	"LOCK_FILE" : "/home/Zevor/Zethropol-OS/desktop/serendipity/build/CMakeFiles/zethropol_serendipity_core_autogen.dir/AutoRcc_serendipity_data_EWIEGA46WW_Lock.lock",
+	"MULTI_CONFIG" : false,
+	"OPTIONS" : [ "-name", "serendipity_data" ],
+	"OUTPUT_CHECKSUM" : "EWIEGA46WW",
+	"OUTPUT_NAME" : "qrc_serendipity_data.cpp",
+	"RCC_EXECUTABLE" : "/usr/lib/qt6/rcc",
+	"RCC_LIST_OPTIONS" : [ "--list" ],
+	"SETTINGS_FILE" : "/home/Zevor/Zethropol-OS/desktop/serendipity/build/CMakeFiles/zethropol_serendipity_core_autogen.dir/AutoRcc_serendipity_data_EWIEGA46WW_Used.txt",
+	"SOURCE" : "/home/Zevor/Zethropol-OS/desktop/serendipity/serendipity_data.qrc",
+	"USE_BETTER_GRAPH" : true,
+	"VERBOSITY" : 0
+}

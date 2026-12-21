@@ -1,0 +1,7 @@
+set(__QT_DEPLOY_TARGETS "zethropol_serendipity_core;zethropol_serendipity_qml;serendipity_test")
+set(__QT_DEPLOY_TARGET_zethropol_serendipity_core_FILE "/home/Zevor/Zethropol-OS/desktop/serendipity/build/libzethropol_serendipity_core.a")
+set(__QT_DEPLOY_TARGET_zethropol_serendipity_core_TYPE STATIC_LIBRARY)
+set(__QT_DEPLOY_TARGET_zethropol_serendipity_qml_FILE "/home/Zevor/Zethropol-OS/desktop/serendipity/build/qml/org/zethropol/serendipity/libzethropol_serendipity_qml.so")
+set(__QT_DEPLOY_TARGET_zethropol_serendipity_qml_TYPE MODULE_LIBRARY)
+set(__QT_DEPLOY_TARGET_serendipity_test_FILE "/home/Zevor/Zethropol-OS/desktop/serendipity/build/serendipity_test")
+set(__QT_DEPLOY_TARGET_serendipity_test_TYPE EXECUTABLE)

@@ -1,0 +1,1 @@
+org.zethropol.serendipity(zethropol_serendipity_qml)

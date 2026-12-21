@@ -1,0 +1,34 @@
+Start testing: Dec 13 21:01 +03
+----------------------------------------------------------
+1/1 Testing: serendipity_test
+1/1 Test: serendipity_test
+Command: "/home/Zevor/Zethropol-OS/desktop/serendipity/build/serendipity_test"
+Directory: /home/Zevor/Zethropol-OS/desktop/serendipity/build
+"serendipity_test" start time: Dec 13 21:01 +03
+Output:
+----------------------------------------------------------
+********* Start testing of SerendipityTest *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 16.2.1 20260810), cachyos unknown
+PASS   : SerendipityTest::initTestCase()
+PASS   : SerendipityTest::testInitial100CatalogIntegrity()
+PASS   : SerendipityTest::testDailyCycle1900Istanbul()
+PASS   : SerendipityTest::testDailyLocationPersistsAcrossRestart()
+PASS   : SerendipityTest::testNoRepeatAndFullCycleExhaustion()
+PASS   : SerendipityTest::testExternalCatalogAdditionAndDeletion()
+PASS   : SerendipityTest::testCorruptStateFilePreserved()
+PASS   : SerendipityTest::testOfflineFallbackAndSecurity()
+PASS   : SerendipityTest::testHighResPhotoSelectionAndGibsFallback()
+PASS   : SerendipityTest::testTwoSentenceFormatter()
+PASS   : SerendipityTest::testQmlFullRepresentationAndResize()
+PASS   : SerendipityTest::cleanupTestCase()
+Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 193ms
+********* Finished testing of SerendipityTest *********
+<end of output>
+Test time =   0.22 sec
+----------------------------------------------------------
+Test Passed.
+"serendipity_test" end time: Dec 13 21:01 +03
+"serendipity_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 13 21:01 +03

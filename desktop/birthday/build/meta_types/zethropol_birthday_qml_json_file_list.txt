@@ -1,0 +1,2 @@
+/home/Zevor/Zethropol-OS/desktop/birthday/build/zethropol_birthday_qml_autogen/include/../LQ2XCCBAWP/moc_BirthdayStore.cpp.json
+/home/Zevor/Zethropol-OS/desktop/birthday/build/zethropol_birthday_qml_autogen/include/zethropol_birthday_qml_org_zethropol_birthdayPlugin.moc.json

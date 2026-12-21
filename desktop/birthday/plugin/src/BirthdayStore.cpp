@@ -2,6 +2,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QProcess>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -266,6 +267,48 @@ QString BirthdayStore::markerColorForDate(int month, int day) const
     }
     // Single fixed shared color for multi-birthday dates (independent of categories)
     return multiBirthdayColor();
+}
+
+QString BirthdayStore::buildTodayNotificationSummary(int month, int day) const
+{
+    QVariantList entries = birthdaysOn(month, day);
+    const QDate today = QDate::currentDate();
+    if (!QDate::isLeapYear(today.year()) && month == 2 && day == 28) {
+        const QVariantList feb29 = birthdaysOn(2, 29);
+        for (const QVariant &e : feb29) {
+            entries.append(e);
+        }
+    }
+    if (entries.isEmpty()) {
+        return QString();
+    }
+    QStringList names;
+    for (const QVariant &v : entries) {
+        const QVariantMap m = v.toMap();
+        const QString full = (m.value(QStringLiteral("firstName")).toString() + QLatin1Char(' ')
+                              + m.value(QStringLiteral("lastName")).toString()).trimmed();
+        if (!full.isEmpty()) {
+            names.append(full);
+        }
+    }
+    if (names.isEmpty()) {
+        return QString();
+    }
+    return QStringLiteral("Bugün doğum günü: %1").arg(names.join(QStringLiteral(", ")));
+}
+
+bool BirthdayStore::notifyTodayBirthdays() const
+{
+    const QDate today = QDate::currentDate();
+    const QString summary = buildTodayNotificationSummary(today.month(), today.day());
+    if (summary.isEmpty()) {
+        return false;
+    }
+    return QProcess::startDetached(
+        QStringLiteral("notify-send"),
+        {QStringLiteral("-a"), QStringLiteral("Zethropol Doğum Günü"),
+         QStringLiteral("-u"), QStringLiteral("normal"),
+         QStringLiteral("Doğum Günü Hatırlatıcısı"), summary});
 }
 
 QVariantList BirthdayStore::buildMonthGrid(int year, int month, bool weekStartsMonday) const

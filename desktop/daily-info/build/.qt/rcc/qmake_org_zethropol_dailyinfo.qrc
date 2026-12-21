@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/qt/qml/org/zethropol/dailyinfo">
+    <file alias="qmldir">/home/Zevor/Zethropol-OS/desktop/daily-info/build/qml/org/zethropol/dailyinfo/qmldir</file>
+  </qresource>
+</RCC>
+

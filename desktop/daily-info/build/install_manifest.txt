@@ -1,0 +1,7 @@
+/tmp/zethropol-daily-info/share/plasma/plasmoids/org.zethropol.plasma.dailyinfo/metadata.json
+/tmp/zethropol-daily-info/share/plasma/plasmoids/org.zethropol.plasma.dailyinfo/contents/ui/main.qml
+/tmp/zethropol-daily-info/share/plasma/plasmoids/org.zethropol.plasma.dailyinfo/contents/ui/CompactRepresentation.qml
+/tmp/zethropol-daily-info/share/plasma/plasmoids/org.zethropol.plasma.dailyinfo/contents/ui/FullRepresentation.qml
+/tmp/zethropol-daily-info/lib/qt6/qml/org/zethropol/dailyinfo/libzethropol_dailyinfo_qml.so
+/tmp/zethropol-daily-info/lib/qt6/qml/org/zethropol/dailyinfo/qmldir
+/tmp/zethropol-daily-info/lib/qt6/qml/org/zethropol/dailyinfo/zethropol_dailyinfo_qml.qmltypes

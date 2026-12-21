@@ -1,0 +1,9 @@
+module org.zethropol.birthday
+export 1.0
+linktarget zethropol_birthday_qml
+optional plugin zethropol_birthday_qml
+classname org_zethropol_birthdayPlugin
+typeinfo zethropol_birthday_qml.qmltypes
+prefer :/qt/qml/org/zethropol/birthday/
+depends QtQuick
+

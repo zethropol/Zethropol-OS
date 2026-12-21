@@ -1,6 +1,6 @@
 pkgname=zethropol-daily-info
 pkgver=0.2.1
-pkgrel=1
+pkgrel=2
 pkgdesc="Zethropol OS Plasma 6 daily knowledge desktop widget (19:00 Europe/Istanbul cycle, JSON catalogs, safe state recovery)"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -17,7 +17,7 @@ makedepends=(
     "ninja"
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("f3ed336125addc126fe298a3e0ac3ac7400b2900f338034934885c18c91f4429")
+sha256sums=("c02727cc2b3687bafbfb06af344b0d22c0f3cf88bbd9281b7ec8260bb28a9a6b")
 
 build() {
     cmake -S "$srcdir/${pkgname}-${pkgver}/desktop/daily-info" \

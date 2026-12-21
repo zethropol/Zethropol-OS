@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/qt/qml/org/zethropol/serendipity">
+    <file alias="qmldir">/home/Zevor/Zethropol-OS/desktop/serendipity/build/qml/org/zethropol/serendipity/qmldir</file>
+  </qresource>
+</RCC>
+

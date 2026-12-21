@@ -26,5 +26,11 @@
         <entry name="otherColor" type="String">
             <default>#2ED573</default>
         </entry>
+        <entry name="cardOpacity" type="Int">
+            <default>92</default>
+        </entry>
+        <entry name="notificationsEnabled" type="Bool">
+            <default>true</default>
+        </entry>
     </group>
 </kcfg>

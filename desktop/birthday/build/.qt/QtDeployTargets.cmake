@@ -1,0 +1,7 @@
+set(__QT_DEPLOY_TARGETS "zethropol_birthday_core;zethropol_birthday_qml;birthday_test")
+set(__QT_DEPLOY_TARGET_zethropol_birthday_core_FILE "/home/Zevor/Zethropol-OS/desktop/birthday/build/libzethropol_birthday_core.a")
+set(__QT_DEPLOY_TARGET_zethropol_birthday_core_TYPE STATIC_LIBRARY)
+set(__QT_DEPLOY_TARGET_zethropol_birthday_qml_FILE "/home/Zevor/Zethropol-OS/desktop/birthday/build/qml/org/zethropol/birthday/libzethropol_birthday_qml.so")
+set(__QT_DEPLOY_TARGET_zethropol_birthday_qml_TYPE MODULE_LIBRARY)
+set(__QT_DEPLOY_TARGET_birthday_test_FILE "/home/Zevor/Zethropol-OS/desktop/birthday/build/birthday_test")
+set(__QT_DEPLOY_TARGET_birthday_test_TYPE EXECUTABLE)

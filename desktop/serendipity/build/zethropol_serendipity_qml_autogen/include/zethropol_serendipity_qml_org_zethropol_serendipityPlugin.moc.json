@@ -1,0 +1,18 @@
+{
+    "classes": [
+        {
+            "className": "org_zethropol_serendipityPlugin",
+            "lineNumber": 11,
+            "object": true,
+            "qualifiedClassName": "org_zethropol_serendipityPlugin",
+            "superClasses": [
+                {
+                    "access": "public",
+                    "name": "QQmlEngineExtensionPlugin"
+                }
+            ]
+        }
+    ],
+    "inputFile": "zethropol_serendipity_qml_org_zethropol_serendipityPlugin.cpp",
+    "outputRevision": 69
+}

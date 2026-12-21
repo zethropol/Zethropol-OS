@@ -1,0 +1,39 @@
+Start testing: Dec 13 17:23 +03
+----------------------------------------------------------
+1/1 Testing: daily_info_test
+1/1 Test: daily_info_test
+Command: "/home/Zevor/Zethropol-OS/desktop/daily-info/build/daily_info_test"
+Directory: /home/Zevor/Zethropol-OS/desktop/daily-info/build
+"daily_info_test" start time: Dec 13 17:23 +03
+Output:
+----------------------------------------------------------
+********* Start testing of DailyInfoTest *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 16.2.1 20260810), cachyos unknown
+PASS   : DailyInfoTest::initTestCase()
+PASS   : DailyInfoTest::istanbul1900CycleBoundaryAndTimezone()
+PASS   : DailyInfoTest::markAsReadPersistenceAndOfflineRollover()
+PASS   : DailyInfoTest::qmlFullRepresentationSizingAndCollapseOnRead()
+PASS   : DailyInfoTest::previewModeAlwaysStartsVisibleAndNeverTouchesStateFile()
+PASS   : DailyInfoTest::stage2CatalogSchemaAntiRepeatPruningAndExternalRefresh()
+PASS   : DailyInfoTest::stage22ExternalCatalogRefreshCorruptionAndMerge()
+QWARN  : DailyInfoTest::stage25StateRecoveryAndNoSilentReset() [ZethropolDailyInfo] Primary state file invalid/oversized; attempting backup recovery: "/tmp/daily_info_test-BwdkWB/zethropol_daily_info_state.json"
+QWARN  : DailyInfoTest::stage25StateRecoveryAndNoSilentReset() [ZethropolDailyInfo] Recovered state successfully from backup.
+QWARN  : DailyInfoTest::stage25StateRecoveryAndNoSilentReset() [ZethropolDailyInfo] Primary state file invalid/oversized; attempting backup recovery: "/tmp/daily_info_test-bgRmnU/zethropol_daily_info_state.json"
+QWARN  : DailyInfoTest::stage25StateRecoveryAndNoSilentReset() [ZethropolDailyInfo] Recovered state successfully from backup.
+QWARN  : DailyInfoTest::stage25StateRecoveryAndNoSilentReset() [ZethropolDailyInfo] Primary state file invalid/oversized; attempting backup recovery: "/tmp/daily_info_test-RxQBVf/zethropol_daily_info_state.json"
+QWARN  : DailyInfoTest::stage25StateRecoveryAndNoSilentReset() [ZethropolDailyInfo] State recovery failed; preserving existing files without overwrite.
+QWARN  : DailyInfoTest::stage25StateRecoveryAndNoSilentReset() [ZethropolDailyInfo] Primary state file invalid/oversized; attempting backup recovery: "/tmp/daily_info_test-popKGe/zethropol_daily_info_state.json"
+QWARN  : DailyInfoTest::stage25StateRecoveryAndNoSilentReset() [ZethropolDailyInfo] State recovery failed; preserving existing files without overwrite.
+PASS   : DailyInfoTest::stage25StateRecoveryAndNoSilentReset()
+PASS   : DailyInfoTest::cleanupTestCase()
+Totals: 9 passed, 0 failed, 0 skipped, 0 blacklisted, 83ms
+********* Finished testing of DailyInfoTest *********
+<end of output>
+Test time =   0.11 sec
+----------------------------------------------------------
+Test Passed.
+"daily_info_test" end time: Dec 13 17:23 +03
+"daily_info_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 13 17:23 +03

@@ -46,9 +46,15 @@ set(ZETHROPOL_QML_INSTALL_DIR "lib/qt6/qml"
 
 install(FILES metadata.json DESTINATION "${ZETHROPOL_PLASMOID_INSTALL_DIR}")
 install(FILES
+    contents/config/config.qml
+    contents/config/main.xml
+    DESTINATION "${ZETHROPOL_PLASMOID_INSTALL_DIR}/contents/config"
+)
+install(FILES
     contents/ui/main.qml
     contents/ui/CompactRepresentation.qml
     contents/ui/FullRepresentation.qml
+    contents/ui/configGeneral.qml
     DESTINATION "${ZETHROPOL_PLASMOID_INSTALL_DIR}/contents/ui"
 )
 install(TARGETS zethropol_dailyinfo_qml

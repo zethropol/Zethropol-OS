@@ -1,0 +1,7 @@
+set(__QT_DEPLOY_TARGETS "zethropol_dailyinfo_core;zethropol_dailyinfo_qml;daily_info_test")
+set(__QT_DEPLOY_TARGET_zethropol_dailyinfo_core_FILE "/home/Zevor/Zethropol-OS/desktop/daily-info/build/libzethropol_dailyinfo_core.a")
+set(__QT_DEPLOY_TARGET_zethropol_dailyinfo_core_TYPE STATIC_LIBRARY)
+set(__QT_DEPLOY_TARGET_zethropol_dailyinfo_qml_FILE "/home/Zevor/Zethropol-OS/desktop/daily-info/build/qml/org/zethropol/dailyinfo/libzethropol_dailyinfo_qml.so")
+set(__QT_DEPLOY_TARGET_zethropol_dailyinfo_qml_TYPE MODULE_LIBRARY)
+set(__QT_DEPLOY_TARGET_daily_info_test_FILE "/home/Zevor/Zethropol-OS/desktop/daily-info/build/daily_info_test")
+set(__QT_DEPLOY_TARGET_daily_info_test_TYPE EXECUTABLE)

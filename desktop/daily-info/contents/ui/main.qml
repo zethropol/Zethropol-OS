@@ -27,5 +27,7 @@ PlasmoidItem {
 
     fullRepresentation: FullRepresentation {
         controller: dailyController
+        cardOpacity: Plasmoid.configuration.cardOpacity !== undefined
+            ? Plasmoid.configuration.cardOpacity : 92
     }
 }

@@ -6,6 +6,9 @@ Item {
     id: fullRoot
 
     required property var controller
+    property int cardOpacity: 92
+
+    readonly property real effectiveOpacity: Math.max(0.15, Math.min(1.0, cardOpacity / 100.0))
 
     readonly property bool showCard: Boolean(controller && controller.cardVisible)
 
@@ -26,36 +29,20 @@ Item {
         objectName: "dailyInfoCard"
         anchors.fill: parent
         radius: 16
-        color: "#050A18"
+        color: Qt.rgba(5 / 255, 10 / 255, 24 / 255, fullRoot.effectiveOpacity)
         border.width: 1
-        border.color: "#8E9FB8" // Chrome/silver edge
+        border.color: Qt.rgba(142 / 255, 159 / 255, 184 / 255, Math.max(0.35, fullRoot.effectiveOpacity))
         clip: true
 
         // Subtle Neon Navy atmospheric depth
         Rectangle {
             anchors.fill: parent
             radius: chromeCard.radius
+            opacity: fullRoot.effectiveOpacity
             gradient: Gradient {
                 GradientStop { position: 0.0; color: "#111D3E" }
                 GradientStop { position: 0.55; color: "#0B132B" }
                 GradientStop { position: 1.0; color: "#050A18" }
-            }
-        }
-
-        // Top electric cyan accent line
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: 16
-            anchors.rightMargin: 16
-            height: 2
-            radius: 1
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "#00E5FF" }
-                GradientStop { position: 0.5; color: "#2979FF" }
-                GradientStop { position: 1.0; color: "#8055D9" }
             }
         }
 

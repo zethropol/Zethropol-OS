@@ -1,0 +1,2 @@
+/home/Zevor/Zethropol-OS/desktop/serendipity/build/zethropol_serendipity_qml_autogen/include/../LQ2XCCBAWP/moc_SerendipityModel.cpp.json
+/home/Zevor/Zethropol-OS/desktop/serendipity/build/zethropol_serendipity_qml_autogen/include/zethropol_serendipity_qml_org_zethropol_serendipityPlugin.moc.json
