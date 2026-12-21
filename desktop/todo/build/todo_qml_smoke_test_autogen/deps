@@ -1,7 +1,7 @@
 todo_qml_smoke_test_autogen/timestamp: \
 	/home/Zevor/Zethropol-OS/desktop/todo/CMakeLists.txt \
-	/home/Zevor/Zethropol-OS/desktop/todo/build/CMakeFiles/4.5.1/CMakeCXXCompiler.cmake \
-	/home/Zevor/Zethropol-OS/desktop/todo/build/CMakeFiles/4.5.1/CMakeSystem.cmake \
+	/home/Zevor/Zethropol-OS/desktop/todo/build/CMakeFiles/4.5.2/CMakeCXXCompiler.cmake \
+	/home/Zevor/Zethropol-OS/desktop/todo/build/CMakeFiles/4.5.2/CMakeSystem.cmake \
 	/home/Zevor/Zethropol-OS/desktop/todo/build/todo_qml_smoke_test_autogen/moc_predefs.h \
 	/home/Zevor/Zethropol-OS/desktop/todo/build/zethropol_todo_qml_org_zethropol_todoPlugin_in.cpp \
 	/home/Zevor/Zethropol-OS/desktop/todo/plugin/src/TaskModel.h \
@@ -1992,7 +1992,6 @@ todo_qml_smoke_test_autogen/timestamp: \
 	/usr/share/cmake/Modules/CMakeSystemSpecificInitialize.cmake \
 	/usr/share/cmake/Modules/CMakeTestCXXCompiler.cmake \
 	/usr/share/cmake/Modules/CMakeTestCompilerCommon.cmake \
-	/usr/share/cmake/Modules/CMakeUnixFindMake.cmake \
 	/usr/share/cmake/Modules/CTest.cmake \
 	/usr/share/cmake/Modules/CTestTargets.cmake \
 	/usr/share/cmake/Modules/CTestUseLaunchers.cmake \

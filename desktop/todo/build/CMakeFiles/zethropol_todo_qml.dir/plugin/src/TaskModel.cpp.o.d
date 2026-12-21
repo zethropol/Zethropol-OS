@@ -349,5 +349,8 @@ CMakeFiles/zethropol_todo_qml.dir/plugin/src/TaskModel.cpp.o: \
  /usr/include/qt6/QtCore/QVariant /usr/include/qt6/QtCore/QString \
  /usr/include/qt6/QtQml/qqmlregistration.h \
  /usr/include/qt6/QtQmlIntegration/qqmlintegration.h \
- /usr/include/qt6/QtCore/QUuid /usr/include/qt6/QtCore/quuid.h \
- /usr/include/qt6/QtCore/qendian.h
+ /usr/include/qt6/QtCore/QDate /usr/include/qt6/QtCore/QProcess \
+ /usr/include/qt6/QtCore/qprocess.h /usr/include/qt6/QtCore/qiodevice.h \
+ /usr/include/qt6/QtCore/qspan.h /usr/include/c++/16/cassert \
+ /usr/include/qt6/QtCore/q20iterator.h /usr/include/qt6/QtCore/QUuid \
+ /usr/include/qt6/QtCore/quuid.h /usr/include/qt6/QtCore/qendian.h

@@ -8,8 +8,8 @@ set(CMAKE_DEPENDS_GENERATOR "Unix Makefiles")
 set(CMAKE_MAKEFILE_DEPENDS
   "CMakeCache.txt"
   "/home/Zevor/Zethropol-OS/desktop/todo/CMakeLists.txt"
-  "CMakeFiles/4.5.1/CMakeCXXCompiler.cmake"
-  "CMakeFiles/4.5.1/CMakeSystem.cmake"
+  "CMakeFiles/4.5.2/CMakeCXXCompiler.cmake"
+  "CMakeFiles/4.5.2/CMakeSystem.cmake"
   "zethropol_todo_qml_org_zethropol_todoPlugin_in.cpp"
   "/usr/lib/cmake/Qt6/FindWrapAtomic.cmake"
   "/usr/lib/cmake/Qt6/FindWrapOpenGL.cmake"
@@ -1036,7 +1036,6 @@ set(CMAKE_MAKEFILE_DEPENDS
   "/usr/share/cmake/Modules/CMakeSystemSpecificInitialize.cmake"
   "/usr/share/cmake/Modules/CMakeTestCXXCompiler.cmake"
   "/usr/share/cmake/Modules/CMakeTestCompilerCommon.cmake"
-  "/usr/share/cmake/Modules/CMakeUnixFindMake.cmake"
   "/usr/share/cmake/Modules/CTest.cmake"
   "/usr/share/cmake/Modules/CTestTargets.cmake"
   "/usr/share/cmake/Modules/CTestUseLaunchers.cmake"
@@ -1131,10 +1130,10 @@ set(CMAKE_MAKEFILE_OUTPUTS
 
 # Byproducts of CMake generate step:
 set(CMAKE_MAKEFILE_PRODUCTS
-  "CMakeFiles/4.5.1/CMakeSystem.cmake"
-  "CMakeFiles/4.5.1/CMakeCXXCompiler.cmake"
-  "CMakeFiles/4.5.1/CMakeCXXCompiler.cmake"
-  "CMakeFiles/4.5.1/CMakeCXXCompiler.cmake"
+  "CMakeFiles/4.5.2/CMakeSystem.cmake"
+  "CMakeFiles/4.5.2/CMakeCXXCompiler.cmake"
+  "CMakeFiles/4.5.2/CMakeCXXCompiler.cmake"
+  "CMakeFiles/4.5.2/CMakeCXXCompiler.cmake"
   "DartConfiguration.tcl"
   "CMakeFiles/CTestScript.cmake"
   "zethropol_todo_qml_org_zethropol_todoPlugin_in.cpp"

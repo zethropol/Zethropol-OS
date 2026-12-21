@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Collects local Zethropol widget summaries and notification digest as JSON."""
+
+from __future__ import annotations
+
+import datetime
+import json
+import sys
+from pathlib import Path
+
+
+def _read_json(path: Path) -> dict | list | None:
+    try:
+        if path.is_file():
+            return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    return None
+
+
+def build_snapshot() -> dict:
+    home = Path.home()
+    today = datetime.date.today()
+    items: list[dict[str, str]] = []
+
+    # 1. Weather cache
+    weather = _read_json(home / ".cache" / "zethropol" / "weather" / "cache.json")
+    if isinstance(weather, dict):
+        city = weather.get("city") or weather.get("locationName") or "Hava Durumu"
+        temp = weather.get("temperature") or weather.get("currentTemp")
+        cond = weather.get("condition") or weather.get("description") or ""
+        if temp is not None:
+            items.append({"tag": "HAVA", "text": f"{city}: {temp}°C {cond}".strip()})
+
+    # 2. Birthdays today
+    bday_data = _read_json(home / ".local" / "share" / "zethropol" / "birthday" / "birthdays.json")
+    if isinstance(bday_data, dict):
+        names = []
+        for rec in bday_data.get("records", []):
+            if rec.get("month") == today.month and rec.get("day") == today.day:
+                full = f"{rec.get('firstName', '')} {rec.get('lastName', '')}".strip()
+                if full:
+                    names.append(full)
+        if names:
+            items.append({"tag": "DOĞUM GÜNÜ", "text": ", ".join(names)})
+
+    # 3. Due Todo tasks
+    todo_data = _read_json(home / ".local" / "share" / "zethropol" / "todo" / "tasks.json")
+    if isinstance(todo_data, dict):
+        today_iso = today.isoformat()
+        due = [
+            t.get("title", "")
+            for t in todo_data.get("tasks", [])
+            if not t.get("completed") and t.get("dueDate") and str(t.get("dueDate")) <= today_iso
+        ]
+        if due:
+            items.append({"tag": "GÖREV", "text": f"{len(due)} vadesi gelen görev: {', '.join(due[:3])}"})
+
+    if not items:
+        items.append({"tag": "DURUM", "text": "Bugün için bekleyen acil brifing kaydı yok."})
+
+    # 4. Digest queue
+    digest_path = home / ".cache" / "zethropol" / "experience" / "digest.json"
+    digest_raw = _read_json(digest_path)
+    digest = digest_raw if isinstance(digest_raw, list) else []
+
+    return {
+        "date": today.strftime("%d.%m.%Y"),
+        "briefing": items,
+        "digest": digest,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = argv if argv is not None else sys.argv[1:]
+    if args and args[0] == "--clear-digest":
+        digest_path = Path.home() / ".cache" / "zethropol" / "experience" / "digest.json"
+        if digest_path.is_file():
+            digest_path.write_text("[]", encoding="utf-8")
+    print(json.dumps(build_snapshot(), ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

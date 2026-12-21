@@ -85,3 +85,5 @@ if(BUILD_TESTING)
         TIMEOUT 60
     )
 endif()
+
+install(DIRECTORY plasmoid/ DESTINATION share/plasma/plasmoids/org.zethropol.plasma.speedtest)

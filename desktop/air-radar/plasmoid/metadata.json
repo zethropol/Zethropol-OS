@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zethropol"
+            }
+        ],
+        "Category": "Online Services",
+        "Description": "Zethropol Air Radar kompakt masaüstü uçuş radarı kartı",
+        "Icon": "zethropol-air-radar",
+        "Id": "org.zethropol.plasma.airradar",
+        "License": "MIT",
+        "Name": "Zethropol Air Radar",
+        "Version": "0.1.0",
+        "Website": "https://github.com/zethropol/Zethropol-OS"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

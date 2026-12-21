@@ -222,6 +222,37 @@
                     "lineNumber": 83,
                     "name": "reload",
                     "returnType": "bool"
+                },
+                {
+                    "access": "public",
+                    "arguments": [
+                        {
+                            "name": "todayIso",
+                            "type": "QString"
+                        }
+                    ],
+                    "index": 18,
+                    "isConst": true,
+                    "lineNumber": 84,
+                    "name": "buildDueNotificationSummary",
+                    "returnType": "QString"
+                },
+                {
+                    "access": "public",
+                    "index": 19,
+                    "isCloned": true,
+                    "isConst": true,
+                    "lineNumber": 84,
+                    "name": "buildDueNotificationSummary",
+                    "returnType": "QString"
+                },
+                {
+                    "access": "public",
+                    "index": 20,
+                    "isConst": true,
+                    "lineNumber": 85,
+                    "name": "notifyDueTasks",
+                    "returnType": "bool"
                 }
             ],
             "object": true,
@@ -388,42 +419,42 @@
                 {
                     "access": "public",
                     "index": 0,
-                    "lineNumber": 86,
+                    "lineNumber": 88,
                     "name": "storagePathChanged",
                     "returnType": "void"
                 },
                 {
                     "access": "public",
                     "index": 1,
-                    "lineNumber": 87,
+                    "lineNumber": 89,
                     "name": "filterModeChanged",
                     "returnType": "void"
                 },
                 {
                     "access": "public",
                     "index": 2,
-                    "lineNumber": 88,
+                    "lineNumber": 90,
                     "name": "searchQueryChanged",
                     "returnType": "void"
                 },
                 {
                     "access": "public",
                     "index": 3,
-                    "lineNumber": 89,
+                    "lineNumber": 91,
                     "name": "countsChanged",
                     "returnType": "void"
                 },
                 {
                     "access": "public",
                     "index": 4,
-                    "lineNumber": 90,
+                    "lineNumber": 92,
                     "name": "lastErrorChanged",
                     "returnType": "void"
                 },
                 {
                     "access": "public",
                     "index": 5,
-                    "lineNumber": 91,
+                    "lineNumber": 93,
                     "name": "tasksModified",
                     "returnType": "void"
                 }

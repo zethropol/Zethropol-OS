@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zethropol"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Zethropol Hız Testi kompakt masaüstü kartı",
+        "Icon": "network-wireless",
+        "Id": "org.zethropol.plasma.speedtest",
+        "License": "MIT",
+        "Name": "Zethropol Hız Testi",
+        "Version": "0.1.0",
+        "Website": "https://github.com/zethropol/Zethropol-OS"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

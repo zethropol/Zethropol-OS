@@ -654,12 +654,12 @@ Module {
             lineNumber: 25
             isReadonly: true
         }
-        Signal { name: "storagePathChanged"; lineNumber: 86 }
-        Signal { name: "filterModeChanged"; lineNumber: 87 }
-        Signal { name: "searchQueryChanged"; lineNumber: 88 }
-        Signal { name: "countsChanged"; lineNumber: 89 }
-        Signal { name: "lastErrorChanged"; lineNumber: 90 }
-        Signal { name: "tasksModified"; lineNumber: 91 }
+        Signal { name: "storagePathChanged"; lineNumber: 88 }
+        Signal { name: "filterModeChanged"; lineNumber: 89 }
+        Signal { name: "searchQueryChanged"; lineNumber: 90 }
+        Signal { name: "countsChanged"; lineNumber: 91 }
+        Signal { name: "lastErrorChanged"; lineNumber: 92 }
+        Signal { name: "tasksModified"; lineNumber: 93 }
         Method {
             name: "addTask"
             type: "QString"
@@ -743,6 +743,21 @@ Module {
             Parameter { name: "id"; type: "QString" }
         }
         Method { name: "reload"; type: "bool"; lineNumber: 83 }
+        Method {
+            name: "buildDueNotificationSummary"
+            type: "QString"
+            isMethodConstant: true
+            lineNumber: 84
+            Parameter { name: "todayIso"; type: "QString" }
+        }
+        Method {
+            name: "buildDueNotificationSummary"
+            type: "QString"
+            isCloned: true
+            isMethodConstant: true
+            lineNumber: 84
+        }
+        Method { name: "notifyDueTasks"; type: "bool"; isMethodConstant: true; lineNumber: 85 }
     }
     Component { isTypeOpaque: true; name: "QModelIndex"; accessSemantics: "value" }
     Component { isTypeOpaque: true; name: "QModelIndexList"; accessSemantics: "value" }

@@ -11,6 +11,7 @@ Item {
     property alias cfg_autoFitScale: autoFitScaleCheck.checked
     property alias cfg_scaleMultiplierPercent: scaleMultiplierSlider.value
     property alias cfg_textScalePercent: textScaleSlider.value
+    property alias cfg_notificationsEnabled: notificationsCheck.checked
 
     ColumnLayout {
         anchors.left: parent.left
@@ -87,6 +88,11 @@ Item {
             Label {
                 text: Math.round(textScaleSlider.value) + "%"
             }
+        }
+
+        CheckBox {
+            id: notificationsCheck
+            text: "Vadesi gelen görevler için masaüstü bildirimi gönder"
         }
     }
 }

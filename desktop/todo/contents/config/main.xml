@@ -23,5 +23,8 @@
     <entry name="textScalePercent" type="Int">
       <default>100</default>
     </entry>
+    <entry name="notificationsEnabled" type="Bool">
+      <default>true</default>
+    </entry>
   </group>
 </kcfg>

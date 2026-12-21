@@ -1,10 +1,10 @@
-Start testing: Dec 06 19:48 +03
+Start testing: Dec 21 21:02 +03
 ----------------------------------------------------------
 1/2 Testing: todo_store_model_test
 1/2 Test: todo_store_model_test
 Command: "/home/Zevor/Zethropol-OS/desktop/todo/build/todo_store_model_test"
 Directory: /home/Zevor/Zethropol-OS/desktop/todo/build
-"todo_store_model_test" start time: Dec 06 19:48 +03
+"todo_store_model_test" start time: Dec 21 21:02 +03
 Output:
 ----------------------------------------------------------
 ********* Start testing of TaskStoreModelTest *********
@@ -20,7 +20,7 @@ Totals: 5 passed, 0 failed, 0 skipped, 0 blacklisted, 3ms
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"todo_store_model_test" end time: Dec 06 19:48 +03
+"todo_store_model_test" end time: Dec 21 21:02 +03
 "todo_store_model_test" time elapsed: 00:00:00
 ----------------------------------------------------------
 
@@ -28,7 +28,7 @@ Test Passed.
 2/2 Test: todo_qml_smoke_test
 Command: "/home/Zevor/Zethropol-OS/desktop/todo/build/todo_qml_smoke_test"
 Directory: /home/Zevor/Zethropol-OS/desktop/todo/build
-"todo_qml_smoke_test" start time: Dec 06 19:48 +03
+"todo_qml_smoke_test" start time: Dec 21 21:02 +03
 Output:
 ----------------------------------------------------------
 ********* Start testing of TodoQmlSmokeTest *********
@@ -37,14 +37,14 @@ PASS   : TodoQmlSmokeTest::initTestCase()
 PASS   : TodoQmlSmokeTest::metadataIsValidPlasma6Widget()
 PASS   : TodoQmlSmokeTest::widgetQmlEndToEndSmokeTest()
 PASS   : TodoQmlSmokeTest::cleanupTestCase()
-Totals: 4 passed, 0 failed, 0 skipped, 0 blacklisted, 165ms
+Totals: 4 passed, 0 failed, 0 skipped, 0 blacklisted, 102ms
 ********* Finished testing of TodoQmlSmokeTest *********
 <end of output>
-Test time =   0.19 sec
+Test time =   0.13 sec
 ----------------------------------------------------------
 Test Passed.
-"todo_qml_smoke_test" end time: Dec 06 19:48 +03
+"todo_qml_smoke_test" end time: Dec 21 21:02 +03
 "todo_qml_smoke_test" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-End testing: Dec 06 19:48 +03
+End testing: Dec 21 21:02 +03

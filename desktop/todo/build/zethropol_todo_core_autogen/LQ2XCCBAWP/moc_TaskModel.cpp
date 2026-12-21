@@ -64,6 +64,9 @@ template <> constexpr inline auto zethropol::todo::TaskModel::qt_create_metaobje
         "getTask",
         "QVariantMap",
         "reload",
+        "buildDueNotificationSummary",
+        "todayIso",
+        "notifyDueTasks",
         "storagePath",
         "filterMode",
         "searchQuery",
@@ -134,26 +137,34 @@ template <> constexpr inline auto zethropol::todo::TaskModel::qt_create_metaobje
         }}),
         // Method 'reload'
         QtMocHelpers::MethodData<bool()>(25, 4, QMC::AccessPublic, QMetaType::Bool),
+        // Method 'buildDueNotificationSummary'
+        QtMocHelpers::MethodData<QString(const QString &) const>(26, 4, QMC::AccessPublic, QMetaType::QString, {{
+            { QMetaType::QString, 27 },
+        }}),
+        // Method 'buildDueNotificationSummary'
+        QtMocHelpers::MethodData<QString() const>(26, 4, QMC::AccessPublic | QMC::MethodCloned, QMetaType::QString),
+        // Method 'notifyDueTasks'
+        QtMocHelpers::MethodData<bool() const>(28, 4, QMC::AccessPublic, QMetaType::Bool),
     };
     QtMocHelpers::UintData qt_properties {
         // property 'storagePath'
-        QtMocHelpers::PropertyData<QString>(26, QMetaType::QString, QMC::DefaultPropertyFlags | QMC::Writable | QMC::StdCppSet, 0),
+        QtMocHelpers::PropertyData<QString>(29, QMetaType::QString, QMC::DefaultPropertyFlags | QMC::Writable | QMC::StdCppSet, 0),
         // property 'filterMode'
-        QtMocHelpers::PropertyData<QString>(27, QMetaType::QString, QMC::DefaultPropertyFlags | QMC::Writable | QMC::StdCppSet, 1),
+        QtMocHelpers::PropertyData<QString>(30, QMetaType::QString, QMC::DefaultPropertyFlags | QMC::Writable | QMC::StdCppSet, 1),
         // property 'searchQuery'
-        QtMocHelpers::PropertyData<QString>(28, QMetaType::QString, QMC::DefaultPropertyFlags | QMC::Writable | QMC::StdCppSet, 2),
+        QtMocHelpers::PropertyData<QString>(31, QMetaType::QString, QMC::DefaultPropertyFlags | QMC::Writable | QMC::StdCppSet, 2),
         // property 'totalCount'
-        QtMocHelpers::PropertyData<int>(29, QMetaType::Int, QMC::DefaultPropertyFlags, 3),
-        // property 'activeCount'
-        QtMocHelpers::PropertyData<int>(30, QMetaType::Int, QMC::DefaultPropertyFlags, 3),
-        // property 'completedCount'
-        QtMocHelpers::PropertyData<int>(31, QMetaType::Int, QMC::DefaultPropertyFlags, 3),
-        // property 'highPriorityCount'
         QtMocHelpers::PropertyData<int>(32, QMetaType::Int, QMC::DefaultPropertyFlags, 3),
-        // property 'filteredCount'
+        // property 'activeCount'
         QtMocHelpers::PropertyData<int>(33, QMetaType::Int, QMC::DefaultPropertyFlags, 3),
+        // property 'completedCount'
+        QtMocHelpers::PropertyData<int>(34, QMetaType::Int, QMC::DefaultPropertyFlags, 3),
+        // property 'highPriorityCount'
+        QtMocHelpers::PropertyData<int>(35, QMetaType::Int, QMC::DefaultPropertyFlags, 3),
+        // property 'filteredCount'
+        QtMocHelpers::PropertyData<int>(36, QMetaType::Int, QMC::DefaultPropertyFlags, 3),
         // property 'lastError'
-        QtMocHelpers::PropertyData<QString>(34, QMetaType::QString, QMC::DefaultPropertyFlags, 4),
+        QtMocHelpers::PropertyData<QString>(37, QMetaType::QString, QMC::DefaultPropertyFlags, 4),
     };
     QtMocHelpers::UintData qt_enums {
     };
@@ -208,6 +219,12 @@ void zethropol::todo::TaskModel::qt_static_metacall(QObject *_o, QMetaObject::Ca
         case 16: { QVariantMap _r = _t->getTask((*reinterpret_cast<std::add_pointer_t<QString>>(_a[1])));
             if (_a[0]) *reinterpret_cast<QVariantMap*>(_a[0]) = std::move(_r); }  break;
         case 17: { bool _r = _t->reload();
+            if (_a[0]) *reinterpret_cast<bool*>(_a[0]) = std::move(_r); }  break;
+        case 18: { QString _r = _t->buildDueNotificationSummary((*reinterpret_cast<std::add_pointer_t<QString>>(_a[1])));
+            if (_a[0]) *reinterpret_cast<QString*>(_a[0]) = std::move(_r); }  break;
+        case 19: { QString _r = _t->buildDueNotificationSummary();
+            if (_a[0]) *reinterpret_cast<QString*>(_a[0]) = std::move(_r); }  break;
+        case 20: { bool _r = _t->notifyDueTasks();
             if (_a[0]) *reinterpret_cast<bool*>(_a[0]) = std::move(_r); }  break;
         default: ;
         }
@@ -271,14 +288,14 @@ int zethropol::todo::TaskModel::qt_metacall(QMetaObject::Call _c, int _id, void 
     if (_id < 0)
         return _id;
     if (_c == QMetaObject::InvokeMetaMethod) {
-        if (_id < 18)
+        if (_id < 21)
             qt_static_metacall(this, _c, _id, _a);
-        _id -= 18;
+        _id -= 21;
     }
     if (_c == QMetaObject::RegisterMethodArgumentMetaType) {
-        if (_id < 18)
+        if (_id < 21)
             *reinterpret_cast<QMetaType *>(_a[0]) = QMetaType();
-        _id -= 18;
+        _id -= 21;
     }
     if (_c == QMetaObject::ReadProperty || _c == QMetaObject::WriteProperty
             || _c == QMetaObject::ResetProperty || _c == QMetaObject::BindableProperty

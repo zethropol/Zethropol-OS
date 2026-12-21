@@ -84,4 +84,10 @@ PlasmoidItem {
         scaleFactor: root.activeScaleFactor
         textScale: root.activeTextScale
     }
+
+    Component.onCompleted: {
+        if (!Plasmoid.configuration || Plasmoid.configuration.notificationsEnabled !== false) {
+            taskSource.notifyDueTasks()
+        }
+    }
 }

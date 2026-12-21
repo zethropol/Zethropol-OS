@@ -81,6 +81,8 @@ public:
     Q_INVOKABLE int clearCompleted();
     Q_INVOKABLE QVariantMap getTask(const QString &id) const;
     Q_INVOKABLE bool reload();
+    Q_INVOKABLE QString buildDueNotificationSummary(const QString &todayIso = QString()) const;
+    Q_INVOKABLE bool notifyDueTasks() const;
 
 signals:
     void storagePathChanged();

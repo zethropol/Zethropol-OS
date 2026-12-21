@@ -1,5 +1,8 @@
 #include "TaskModel.h"
 
+#include <QDate>
+#include <QProcess>
+
 #include <QDateTime>
 #include <QUuid>
 #include <algorithm>
@@ -407,6 +410,42 @@ bool TaskModel::reload()
     rebuildVisibleIndices();
     emit countsChanged();
     return true;
+}
+
+QString TaskModel::buildDueNotificationSummary(const QString &todayIso) const
+{
+    const QString today = todayIso.trimmed().isEmpty()
+        ? QDate::currentDate().toString(Qt::ISODate)
+        : todayIso.trimmed();
+    QStringList dueTitles;
+    for (const TaskItem &item : m_tasks) {
+        if (item.completed) {
+            continue;
+        }
+        const QString d = item.dueDate.trimmed();
+        if (!d.isEmpty() && d <= today) {
+            dueTitles.append(item.title);
+        }
+    }
+    if (dueTitles.isEmpty()) {
+        return QString();
+    }
+    return QStringLiteral("Vadesi gelen görevler (%1): %2")
+        .arg(dueTitles.size())
+        .arg(dueTitles.join(QStringLiteral(", ")));
+}
+
+bool TaskModel::notifyDueTasks() const
+{
+    const QString summary = buildDueNotificationSummary();
+    if (summary.isEmpty()) {
+        return false;
+    }
+    return QProcess::startDetached(
+        QStringLiteral("notify-send"),
+        {QStringLiteral("-a"), QStringLiteral("Zethropol Yapılacaklar"),
+         QStringLiteral("-u"), QStringLiteral("normal"),
+         QStringLiteral("Görev Hatırlatıcısı"), summary});
 }
 
 void TaskModel::rebuildVisibleIndices()
