@@ -1,6 +1,6 @@
 pkgname=zethropol-speedtest
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Zethropol OS native internet speed test application (Orbit Chrome - Neon Navy)"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -18,7 +18,7 @@ makedepends=(
     "ninja"
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("c7936a785c36cd70001a1cb4d49f3079cdcbc076d45e9028abfe8978ffd299d9")
+sha256sums=("fa65779e695b771f88e567b80429ec08343b7c46e6954bc87db3f9c25427acaf")
 
 build() {
     cmake -S "$srcdir/${pkgname}-${pkgver}/desktop/speedtest" \
