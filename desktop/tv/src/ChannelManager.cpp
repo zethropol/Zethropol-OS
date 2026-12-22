@@ -45,7 +45,7 @@ QString extractM3uAttribute(const QString &extinfHeader, const QString &attrName
     return match.hasMatch() ? match.captured(1) : QString();
 }
 
-constexpr int kStateSchemaVersion = 14;
+constexpr int kStateSchemaVersion = 15;
 
 QString inferMediaType(const QString &explicitType, const QString &group, const QString &streamUrl)
 {
@@ -853,7 +853,7 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "BloombergHT.tr",
             "Bloomberg HT",
             "Haber",
-            "https://ciner.daioncdn.net/bloomberght/bloomberght.m3u8?app=bloomberght_web&ce=3",
+            "https://tv.ensonhaber.com/bloomberght/bloomberght.m3u8",
             "https://www.bloomberght.com/tv",
             "",
             "",
