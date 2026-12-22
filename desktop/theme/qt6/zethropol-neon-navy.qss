@@ -1,45 +1,45 @@
-/* Zethropol OS — Neon Lacivert Qt6 / QSS Stil Sayfası
+/* Zethropol OS — Orbit Chrome – Neon Navy Qt6 / QSS Stil Sayfası
  * Palet:
- *   Ana zemin:          #050818
- *   Kart / yüzey:       #0A1030
- *   İkincil yüzey:      #131C4A
- *   Kenarlık:           #1F3370
- *   Vurgu (camgöbeği):  #00E5FF
- *   Vurgu (neon mavi):  #2979FF
- *   Vurgu (mor):        #7C4DFF
- *   Metin:              #FFFFFF / #B8D8FF
+ *   Deep Neon Navy (Ana zemin):      #050A18
+ *   Neon Navy (Kart / yüzey):        #0B132B
+ *   Midnight Blue (İkincil yüzey):   #111D3E
+ *   Steel Navy (Kenarlık / hover):   #1B2A4A
+ *   Blue Graphite (Güçlü kenarlık):  #253653
+ *   Orbit Chrome (Metin):            #F5F8FC / #C2CBD6 / #8995A5 / #515D6D
+ *   Neon Accents:                    #00E5FF / #2979FF / #8055D9 / #72F1FF / #1554C0
+ *   Status:                          #20D6A0 / #FFB547 / #FF5268 / #48A8FF / #657187
  */
 
 QWidget {
-    background-color: #050818;
-    color: #FFFFFF;
+    background-color: #050A18;
+    color: #F5F8FC;
     selection-background-color: #2979FF;
-    selection-color: #FFFFFF;
+    selection-color: #F5F8FC;
 }
 
 QMainWindow, QDialog {
-    background-color: #050818;
+    background-color: #050A18;
 }
 
 QFrame, QGroupBox, QTabWidget::pane {
-    background-color: #0A1030;
-    border: 1px solid #1F3370;
+    background-color: #0B132B;
+    border: 1px solid #1B2A4A;
     border-radius: 12px;
 }
 
 QLabel {
     background-color: transparent;
-    color: #FFFFFF;
+    color: #F5F8FC;
 }
 
 QLabel[secondary="true"] {
-    color: #B8D8FF;
+    color: #C2CBD6;
 }
 
 /* ZethropolButton Standardı — İkincil Butonlar */
 QPushButton, QToolButton {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #131C4A, stop:1 #0A1030);
-    color: #E6F1FF;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #111D3E, stop:1 #0B132B);
+    color: #DCE3EB;
     border: 1px solid rgba(255, 255, 255, 0.50);
     border-radius: 9px;
     padding: 7px 14px;
@@ -47,53 +47,53 @@ QPushButton, QToolButton {
 }
 
 QPushButton:hover, QPushButton:focus, QToolButton:hover, QToolButton:focus {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #1D2B6E, stop:1 #111B4D);
-    color: #FFFFFF;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #253653, stop:1 #1B2A4A);
+    color: #F5F8FC;
     border: 1px solid rgba(255, 255, 255, 0.85);
 }
 
 QPushButton:pressed, QToolButton:pressed {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #0D1438, stop:1 #060A20);
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #0B132B, stop:1 #050A18);
     border: 1px solid rgba(255, 255, 255, 0.85);
 }
 
 /* ZethropolButton Standardı — Birincil Butonlar (#00E5FF -> #2979FF) */
 QPushButton[primary="true"], QPushButton:default {
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #00E5FF, stop:1 #2979FF);
-    color: #FFFFFF;
+    color: #F5F8FC;
     font-weight: bold;
     border: 1px solid rgba(255, 255, 255, 0.50);
 }
 
 QPushButton[primary="true"]:hover, QPushButton[primary="true"]:focus,
 QPushButton:default:hover, QPushButton:default:focus {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #33ECFF, stop:1 #4C91FF);
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #72F1FF, stop:1 #48A8FF);
     border: 1px solid rgba(255, 255, 255, 0.85);
 }
 
 QPushButton[primary="true"]:pressed, QPushButton:default:pressed {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #00B8D4, stop:1 #1E5FCC);
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #00E5FF, stop:1 #1554C0);
     border: 1px solid rgba(255, 255, 255, 0.85);
 }
 
-/* ZethropolButton Standardı — Seçili / Aktif Butonlar (#2979FF -> #7C4DFF) */
+/* ZethropolButton Standardı — Seçili / Aktif Butonlar (#2979FF -> #8055D9) */
 QPushButton:checked, QToolButton:checked {
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #2979FF, stop:1 #7C4DFF);
-    color: #FFFFFF;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #2979FF, stop:1 #8055D9);
+    color: #F5F8FC;
     font-weight: bold;
     border: 1px solid rgba(255, 255, 255, 0.85);
 }
 
 QPushButton:disabled, QToolButton:disabled {
-    color: #B8D8FF;
+    color: #657187;
     border: 1px solid rgba(255, 255, 255, 0.25);
 }
 
 /* Giriş Alanları */
 QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QComboBox {
-    background-color: #050818;
-    color: #FFFFFF;
-    border: 1px solid #1F3370;
+    background-color: #050A18;
+    color: #F5F8FC;
+    border: 1px solid #1B2A4A;
     border-radius: 8px;
     padding: 6px 10px;
 }
@@ -104,26 +104,26 @@ QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QSpinBox:focus, QComboBo
 
 /* Menü ve İpucu */
 QMenu, QToolTip {
-    background-color: #0A1030;
-    color: #FFFFFF;
-    border: 1px solid #1F3370;
+    background-color: #0B132B;
+    color: #F5F8FC;
+    border: 1px solid #1B2A4A;
     border-radius: 8px;
 }
 
 QMenu::item:selected {
     background-color: #2979FF;
-    color: #FFFFFF;
+    color: #F5F8FC;
 }
 
 /* Kaydırma Çubukları */
 QScrollBar:vertical {
-    background: #050818;
+    background: #050A18;
     width: 10px;
     margin: 2px;
 }
 
 QScrollBar::handle:vertical {
-    background: #1F3370;
+    background: #253653;
     border-radius: 4px;
     min-height: 24px;
 }

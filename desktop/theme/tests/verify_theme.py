@@ -53,21 +53,24 @@ def main() -> int:
 
     assert cp["General"]["ColorScheme"] == "ZethropolNeonNavy"
     assert cp["General"]["Name"] == "Zethropol Neon Lacivert"
-    assert cp["Colors:Window"]["BackgroundNormal"] == "5,8,24"
-    assert cp["Colors:View"]["BackgroundNormal"] == "10,16,48"
-    assert cp["Colors:Button"]["BackgroundNormal"] == "19,28,74"
+    assert cp["Colors:Window"]["BackgroundNormal"] == "5,10,24"
+    assert cp["Colors:View"]["BackgroundNormal"] == "11,19,43"
+    assert cp["Colors:Button"]["BackgroundNormal"] == "17,29,62"
     assert cp["Colors:Window"]["DecorationFocus"] == "0,229,255"
     assert cp["Colors:Window"]["DecorationHover"] == "41,121,255"
     assert cp["Colors:Selection"]["BackgroundNormal"] == "41,121,255"
-    assert cp["Colors:Selection"]["BackgroundAlternate"] == "124,77,255"
-    assert cp["Colors:Window"]["ForegroundNormal"] == "255,255,255"
-    assert cp["Colors:Window"]["ForegroundInactive"] == "184,216,255"
+    assert cp["Colors:Selection"]["BackgroundAlternate"] == "128,85,217"
+    assert cp["Colors:Window"]["ForegroundNormal"] == "245,248,252"
+    assert cp["Colors:Window"]["ForegroundInactive"] == "194,203,214"
+    assert cp["Colors:Window"]["ForegroundPositive"] == "32,214,160"
+    assert cp["Colors:Window"]["ForegroundNeutral"] == "255,181,71"
+    assert cp["Colors:Window"]["ForegroundNegative"] == "255,82,104"
 
-    assert cp["WM"]["activeBackground"] == "5,8,24"
-    assert cp["WM"]["inactiveBackground"] == "10,16,48"
-    assert cp["WM"]["activeForeground"] == "255,255,255"
+    assert cp["WM"]["activeBackground"] == "5,10,24"
+    assert cp["WM"]["inactiveBackground"] == "11,19,43"
+    assert cp["WM"]["activeForeground"] == "245,248,252"
     assert cp["WM"]["activeBlend"] == "0,229,255"
-    assert cp["WM"]["inactiveBlend"] == "31,51,112"
+    assert cp["WM"]["inactiveBlend"] == "27,42,74"
 
     # 2. Verify Plasma desktoptheme metadata.json & 6 SVG assets
     dt_dir = root / "plasma" / "desktoptheme" / "zethropol-neon-navy"
@@ -82,14 +85,14 @@ def main() -> int:
         assert_nine_slice(ids, "", rel_svg)
         assert_nine_slice(ids, "mask", rel_svg)
         raw = svg_path.read_text(encoding="utf-8")
-        assert "#050818" in raw and "#0A1030" in raw
+        assert "#050A18" in raw and "#0B132B" in raw
 
     button_svg = dt_dir / "widgets" / "button.svg"
     button_ids = collect_svg_ids(button_svg)
     for state in ["normal", "hover", "focus", "pressed"]:
         assert_nine_slice(button_ids, state, "widgets/button.svg")
     button_raw = button_svg.read_text(encoding="utf-8")
-    for token in ["#131C4A", "#0A1030", "#00E5FF", "#2979FF", "#7C4DFF", "0.50", "0.85"]:
+    for token in ["#111D3E", "#0B132B", "#00E5FF", "#2979FF", "#8055D9", "0.50", "0.85"]:
         assert token in button_raw, f"widgets/button.svg missing token: {token}"
 
     tasks_svg = dt_dir / "widgets" / "tasks.svg"
@@ -129,7 +132,7 @@ def main() -> int:
         assert expected in defaults_txt, f"Look-and-Feel defaults missing: {expected}"
 
     splash_qml = (lnf_dir / "contents" / "splash" / "Splash.qml").read_text(encoding="utf-8")
-    assert "Zethropol-splash.png" in splash_qml and "#050818" in splash_qml
+    assert "Zethropol-splash.png" in splash_qml and "#050A18" in splash_qml
 
     logout_qml = (lnf_dir / "contents" / "logout" / "Logout.qml").read_text(encoding="utf-8")
     assert "Zethropol-splash.png" in logout_qml
@@ -146,17 +149,18 @@ def main() -> int:
     # 5. Verify Qt6 QSS & Kvantum
     qss = (root / "qt6" / "zethropol-neon-navy.qss").read_text(encoding="utf-8")
     for token in [
-        "#050818", "#0A1030", "#131C4A", "#1F3370",
-        "#00E5FF", "#2979FF", "#7C4DFF", "#FFFFFF", "#B8D8FF",
+        "#050A18", "#0B132B", "#111D3E", "#1B2A4A", "#253653",
+        "#00E5FF", "#2979FF", "#8055D9", "#72F1FF", "#1554C0",
+        "#F5F8FC", "#DCE3EB", "#C2CBD6", "#657187",
         "rgba(255, 255, 255, 0.50)", "rgba(255, 255, 255, 0.85)",
         "stop:0 #00E5FF, stop:1 #2979FF",
-        "stop:0 #2979FF, stop:1 #7C4DFF",
-        "stop:0 #131C4A, stop:1 #0A1030",
+        "stop:0 #2979FF, stop:1 #8055D9",
+        "stop:0 #111D3E, stop:1 #0B132B",
     ]:
         assert token in qss, f"Missing required QSS token: {token}"
 
     kv = (root / "kvantum" / "ZethropolNeonNavy" / "ZethropolNeonNavy.kvconfig").read_text(encoding="utf-8")
-    assert "window.color=#050818" in kv and "highlight.color=#2979FF" in kv
+    assert "window.color=#050A18" in kv and "highlight.color=#2979FF" in kv
 
     # 6. Verify zethropol-apply-theme --dry-run output
     apply_script = root / "scripts" / "zethropol-apply-theme"

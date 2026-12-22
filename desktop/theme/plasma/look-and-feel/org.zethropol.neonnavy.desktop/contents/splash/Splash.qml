@@ -2,7 +2,7 @@ import QtQuick
 
 Rectangle {
     id: splashRoot
-    color: "#050818"
+    color: "#050A18"
 
     property int stage: 0
 
@@ -22,7 +22,7 @@ Rectangle {
         anchors.topMargin: 18
         anchors.horizontalCenter: parent.horizontalCenter
         text: "Zethropol OS"
-        color: "#FFFFFF"
+        color: "#F5F8FC"
         font.pixelSize: 22
         font.bold: true
     }
@@ -35,9 +35,9 @@ Rectangle {
         width: 260
         height: 6
         radius: 3
-        color: "#0A1030"
+        color: "#0B132B"
         border.width: 1
-        border.color: "#1F3370"
+        border.color: "#1B2A4A"
 
         Rectangle {
             anchors.left: parent.left
@@ -49,7 +49,7 @@ Rectangle {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: "#00E5FF" }
                 GradientStop { position: 0.55; color: "#2979FF" }
-                GradientStop { position: 1.0; color: "#7C4DFF" }
+                GradientStop { position: 1.0; color: "#8055D9" }
             }
             Behavior on width {
                 NumberAnimation { duration: 250; easing.type: Easing.OutCubic }

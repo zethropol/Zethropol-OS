@@ -1,43 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
   <defs>
     <linearGradient id="widgetBg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#0A1030" stop-opacity="0.93"/>
-      <stop offset="100%" stop-color="#050818" stop-opacity="0.96"/>
+      <stop offset="0%" stop-color="#0B132B" stop-opacity="0.93"/>
+      <stop offset="100%" stop-color="#050A18" stop-opacity="0.96"/>
     </linearGradient>
   </defs>
 
   <rect id="center" x="16" y="16" width="32" height="32" fill="url(#widgetBg)"/>
   <g id="top">
     <rect x="16" y="10" width="32" height="6" fill="url(#widgetBg)"/>
-    <rect x="16" y="10" width="32" height="1" fill="#1F3370"/>
+    <rect x="16" y="10" width="32" height="1" fill="#1B2A4A"/>
   </g>
   <g id="bottom">
     <rect x="16" y="48" width="32" height="6" fill="url(#widgetBg)"/>
-    <rect x="16" y="53" width="32" height="1" fill="#1F3370"/>
+    <rect x="16" y="53" width="32" height="1" fill="#1B2A4A"/>
   </g>
   <g id="left">
     <rect x="10" y="16" width="6" height="32" fill="url(#widgetBg)"/>
-    <rect x="10" y="16" width="1" height="32" fill="#1F3370"/>
+    <rect x="10" y="16" width="1" height="32" fill="#1B2A4A"/>
   </g>
   <g id="right">
     <rect x="48" y="16" width="6" height="32" fill="url(#widgetBg)"/>
-    <rect x="53" y="16" width="1" height="32" fill="#1F3370"/>
+    <rect x="53" y="16" width="1" height="32" fill="#1B2A4A"/>
   </g>
   <g id="topleft">
     <path d="M16 10 L16 16 L10 16 L10 15 A5 5 0 0 1 15 10 Z" fill="url(#widgetBg)"/>
-    <path d="M10.5 16 L10.5 15 A4.5 4.5 0 0 1 15 10.5 L16 10.5" fill="none" stroke="#1F3370" stroke-width="1"/>
+    <path d="M10.5 16 L10.5 15 A4.5 4.5 0 0 1 15 10.5 L16 10.5" fill="none" stroke="#1B2A4A" stroke-width="1"/>
   </g>
   <g id="topright">
     <path d="M48 10 L49 10 A5 5 0 0 1 54 15 L54 16 L48 16 Z" fill="url(#widgetBg)"/>
-    <path d="M48 10.5 L49 10.5 A4.5 4.5 0 0 1 53.5 15 L53.5 16" fill="none" stroke="#1F3370" stroke-width="1"/>
+    <path d="M48 10.5 L49 10.5 A4.5 4.5 0 0 1 53.5 15 L53.5 16" fill="none" stroke="#1B2A4A" stroke-width="1"/>
   </g>
   <g id="bottomleft">
     <path d="M10 48 L16 48 L16 54 L15 54 A5 5 0 0 1 10 49 Z" fill="url(#widgetBg)"/>
-    <path d="M10.5 48 L10.5 49 A4.5 4.5 0 0 0 15 53.5 L16 53.5" fill="none" stroke="#1F3370" stroke-width="1"/>
+    <path d="M10.5 48 L10.5 49 A4.5 4.5 0 0 0 15 53.5 L16 53.5" fill="none" stroke="#1B2A4A" stroke-width="1"/>
   </g>
   <g id="bottomright">
     <path d="M48 48 L54 48 L54 49 A5 5 0 0 1 49 54 L48 54 Z" fill="url(#widgetBg)"/>
-    <path d="M53.5 48 L53.5 49 A4.5 4.5 0 0 1 49 53.5 L48 53.5" fill="none" stroke="#1F3370" stroke-width="1"/>
+    <path d="M53.5 48 L53.5 49 A4.5 4.5 0 0 1 49 53.5 L48 53.5" fill="none" stroke="#1B2A4A" stroke-width="1"/>
   </g>
 
   <rect id="mask-center" x="72" y="16" width="32" height="32" fill="#000000"/>

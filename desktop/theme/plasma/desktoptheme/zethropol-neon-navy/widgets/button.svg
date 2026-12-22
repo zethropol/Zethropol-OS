@@ -1,23 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
   <defs>
-    <!-- Secondary normal button (#131C4A -> #0A1030) -->
+    <!-- Secondary normal button (#111D3E -> #0B132B) -->
     <linearGradient id="btnNormal" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#131C4A"/>
-      <stop offset="100%" stop-color="#0A1030"/>
+      <stop offset="0%" stop-color="#111D3E"/>
+      <stop offset="100%" stop-color="#0B132B"/>
     </linearGradient>
     <!-- Hover / Focus primary glow (#00E5FF -> #2979FF) -->
     <linearGradient id="btnHover" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#1D2B6E"/>
-      <stop offset="100%" stop-color="#111B4D"/>
+      <stop offset="0%" stop-color="#253653"/>
+      <stop offset="100%" stop-color="#1B2A4A"/>
     </linearGradient>
     <linearGradient id="btnFocus" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#00E5FF"/>
       <stop offset="100%" stop-color="#2979FF"/>
     </linearGradient>
-    <!-- Pressed (#2979FF -> #7C4DFF) -->
+    <!-- Pressed (#2979FF -> #8055D9) -->
     <linearGradient id="btnPressed" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#2979FF"/>
-      <stop offset="100%" stop-color="#7C4DFF"/>
+      <stop offset="100%" stop-color="#8055D9"/>
     </linearGradient>
   </defs>
 
@@ -54,7 +54,7 @@
   <g id="focus-bottomleft"><path d="M110 38 L114 38 L114 42 L113 42 A3 3 0 0 1 110 39 Z" fill="url(#btnFocus)"/><path d="M110.5 38 L110.5 39 A2.5 2.5 0 0 0 113 41.5 L114 41.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1"/></g>
   <g id="focus-bottomright"><path d="M138 38 L142 38 L142 39 A3 3 0 0 1 139 42 L138 42 Z" fill="url(#btnFocus)"/><path d="M141.5 38 L141.5 39 A2.5 2.5 0 0 1 139 41.5 L138 41.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1"/></g>
 
-  <!-- pressed-* (#2979FF -> #7C4DFF + 0.85 white border) -->
+  <!-- pressed-* (#2979FF -> #8055D9 + 0.85 white border) -->
   <rect id="pressed-center" x="164" y="14" width="24" height="24" fill="url(#btnPressed)"/>
   <g id="pressed-top"><rect x="164" y="10" width="24" height="4" fill="url(#btnPressed)"/><rect x="164" y="10" width="24" height="1" fill="#FFFFFF" fill-opacity="0.85"/></g>
   <g id="pressed-bottom"><rect x="164" y="38" width="24" height="4" fill="url(#btnPressed)"/><rect x="164" y="41" width="24" height="1" fill="#FFFFFF" fill-opacity="0.85"/></g>

@@ -3,7 +3,7 @@ import QtQuick.Layouts
 
 Rectangle {
     id: logoutRoot
-    color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, 0.92)
+    color: Qt.rgba(5 / 255, 10 / 255, 24 / 255, 0.92)
 
     ColumnLayout {
         anchors.centerIn: parent
@@ -21,7 +21,7 @@ Rectangle {
         Text {
             Layout.alignment: Qt.AlignHCenter
             text: "Zethropol OS Oturumu Kapatılıyor..."
-            color: "#FFFFFF"
+            color: "#F5F8FC"
             font.pixelSize: 18
             font.bold: true
         }
@@ -29,7 +29,7 @@ Rectangle {
         Text {
             Layout.alignment: Qt.AlignHCenter
             text: "Lütfen bekleyin"
-            color: "#B8D8FF"
+            color: "#C2CBD6"
             font.pixelSize: 13
         }
     }

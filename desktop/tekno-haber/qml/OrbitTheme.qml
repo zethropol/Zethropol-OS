@@ -2,33 +2,44 @@ pragma Singleton
 import QtQuick
 
 QtObject {
+    // Orbit Chrome – Neon Navy core surfaces
     readonly property color bgBase: "#050A18"
     readonly property color bgSurface: "#0B132B"
     readonly property color bgSurfaceSecondary: "#111D3E"
-    readonly property color bgSurfaceHover: "#182854"
-    readonly property color bgInput: "#070E22"
+    readonly property color bgSurfaceHover: "#1B2A4A"
+    readonly property color bgInput: "#050A18"
 
-    readonly property color textPrimary: "#F0F4FF"
-    readonly property color textSecondary: "#8E9EC4"
-    readonly property color textMuted: "#5F7199"
+    // Typography (Orbit Chrome)
+    readonly property color textPrimary: "#F5F8FC"
+    readonly property color textSecondary: "#8995A5"
+    readonly property color textMuted: "#515D6D"
     readonly property color textOnChrome: "#050A18"
 
+    // Neon Accents & Status
     readonly property color accentPrimary: "#00E5FF"
+    readonly property color accentPrimaryHover: "#72F1FF"
     readonly property color accentCobalt: "#2979FF"
-    readonly property color success: "#00E676"
-    readonly property color warning: "#FFEA00"
+    readonly property color accentDeepBlue: "#1554C0"
+    readonly property color accentSecondary: "#8055D9"
+    readonly property color success: "#20D6A0"
+    readonly property color warning: "#FFB547"
+    readonly property color error: "#FF5268"
+    readonly property color info: "#48A8FF"
+    readonly property color disabled: "#657187"
 
-    readonly property color borderSubtle: "#1C2B52"
-    readonly property color borderStrong: "#2C427A"
+    readonly property color borderSubtle: "#1B2A4A"
+    readonly property color borderStrong: "#253653"
     readonly property color cyanGlowSubtle: Qt.rgba(0.0, 0.898, 1.0, 0.16)
 
-    readonly property color chromeTop: "#F8FBFF"
-    readonly property color chromeBot: "#AEBFD9"
-    readonly property color chromeHoverTop: "#FFFFFF"
-    readonly property color chromeHoverBot: "#C4D6EE"
+    // Metallic surface tokens — Orbit Chrome
+    readonly property color chromeTop: "#F5F8FC"
+    readonly property color chromeMid: "#DCE3EB"
+    readonly property color chromeBot: "#AEB8C5"
+    readonly property color chromeHoverTop: "#F5F8FC"
+    readonly property color chromeHoverBot: "#C2CBD6"
 
-    readonly property color darkChromeTop: "#1A284D"
-    readonly property color darkChromeBot: "#0C1530"
-    readonly property color darkChromeHoverTop: "#243769"
-    readonly property color darkChromeHoverBot: "#122045"
+    readonly property color darkChromeTop: "#1B2A4A"
+    readonly property color darkChromeBot: "#0B132B"
+    readonly property color darkChromeHoverTop: "#253653"
+    readonly property color darkChromeHoverBot: "#111D3E"
 }
