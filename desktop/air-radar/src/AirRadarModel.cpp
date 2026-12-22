@@ -1,0 +1,705 @@
+#include "AirRadarModel.h"
+#include "AdsbLolProvider.h"
+
+#include <QPointF>
+#include <algorithm>
+#include <cmath>
+
+namespace zethropol::airradar {
+
+namespace {
+
+QString unknownLabel()
+{
+    return QStringLiteral("Bilinmiyor");
+}
+
+QString formatAltitude(const FlightRecord &rec)
+{
+    if (!rec.hasAltitude) {
+        return unknownLabel();
+    }
+    return QStringLiteral("%1 ft").arg(rec.altitudeFeet);
+}
+
+QString formatGroundSpeed(const FlightRecord &rec)
+{
+    if (!rec.hasGroundSpeed) {
+        return unknownLabel();
+    }
+    return QStringLiteral("%1 kt").arg(QString::number(rec.groundSpeedKnots, 'f', 0));
+}
+
+QString formatHeading(const FlightRecord &rec)
+{
+    if (!rec.hasHeading) {
+        return unknownLabel();
+    }
+    return QStringLiteral("%1°").arg(QString::number(rec.headingDeg, 'f', 0));
+}
+
+QString formatVerticalRate(const FlightRecord &rec)
+{
+    if (!rec.hasVerticalRate) {
+        return unknownLabel();
+    }
+    const QString sign = rec.verticalRateFpm > 0 ? QStringLiteral("+") : QString();
+    return QStringLiteral("%1%2 fpm").arg(sign).arg(rec.verticalRateFpm);
+}
+
+QString formatLastSeen(const QDateTime &dtUtc)
+{
+    if (!dtUtc.isValid()) {
+        return unknownLabel();
+    }
+    return dtUtc.toLocalTime().toString(QStringLiteral("HH:mm:ss"));
+}
+
+} // namespace
+
+AirRadarModel::AirRadarModel(std::unique_ptr<IFlightProvider> provider,
+                             const QString &configDirOverride,
+                             bool autoStartPolling,
+                             QObject *parent)
+    : QAbstractListModel(parent)
+    , m_store(configDirOverride)
+    , m_config(m_store.loadConfig())
+    , m_provider(provider ? std::move(provider) : std::make_unique<AdsbLolProvider>())
+    , m_autoPolling(autoStartPolling)
+{
+    m_airports = {
+        {QStringLiteral("LTFM"), QStringLiteral("IST"), QStringLiteral("İstanbul Havalimanı"), 41.2753, 28.7519},
+        {QStringLiteral("LTFJ"), QStringLiteral("SAW"), QStringLiteral("Sabiha Gökçen"), 40.8986, 29.3092},
+        {QStringLiteral("LTBA"), QStringLiteral("ISL"), QStringLiteral("Atatürk Havalimanı"), 40.9769, 28.8146},
+        {QStringLiteral("LTBR"), QStringLiteral("YEI"), QStringLiteral("Bursa Yenişehir"), 40.2552, 29.5626},
+        {QStringLiteral("LTBQ"), QStringLiteral("KCO"), QStringLiteral("Kocaeli Cengiz Topel"), 40.7350, 30.0833},
+        {QStringLiteral("LTBU"), QStringLiteral("TEQ"), QStringLiteral("Tekirdağ Çorlu"), 41.1383, 27.9191},
+        {QStringLiteral("LTBH"), QStringLiteral("CKZ"), QStringLiteral("Çanakkale Havalimanı"), 40.1377, 26.4268},
+        {QStringLiteral("LTFD"), QStringLiteral("EDO"), QStringLiteral("Balıkesir Koca Seyit"), 39.5546, 27.0138},
+        {QStringLiteral("LTBF"), QStringLiteral("BZI"), QStringLiteral("Balıkesir Merkez"), 39.6193, 27.9260},
+    };
+
+    connect(m_provider.get(), &IFlightProvider::fetchCompleted,
+            this, &AirRadarModel::applyProviderResult);
+
+    m_pollTimer.setSingleShot(true);
+    connect(&m_pollTimer, &QTimer::timeout, this, &AirRadarModel::refreshNow);
+
+    m_staleTimer.setInterval(5000);
+    connect(&m_staleTimer, &QTimer::timeout, this, [this]() {
+        evaluateStaleState(QDateTime::currentDateTimeUtc());
+    });
+    m_staleTimer.start();
+
+    if (m_autoPolling) {
+        QTimer::singleShot(0, this, &AirRadarModel::refreshNow);
+    }
+}
+
+AirRadarModel::~AirRadarModel()
+{
+    m_pollTimer.stop();
+    m_staleTimer.stop();
+    if (m_provider) {
+        m_provider->cancel();
+    }
+}
+
+int AirRadarModel::rowCount(const QModelIndex &parent) const
+{
+    return parent.isValid() ? 0 : m_filteredIndices.size();
+}
+
+QVariant AirRadarModel::data(const QModelIndex &index, int role) const
+{
+    if (!index.isValid() || index.row() < 0 || index.row() >= m_filteredIndices.size()) {
+        return {};
+    }
+    const FlightRecord &rec = m_flights[m_filteredIndices[index.row()]];
+    switch (role) {
+    case Icao24Role:
+        return rec.icao24;
+    case CallsignRole:
+        return rec.callsign.isEmpty() ? unknownLabel() : rec.callsign;
+    case ModelRole:
+        return rec.aircraftModel.isEmpty() ? unknownLabel() : rec.aircraftModel;
+    case OperatorRole:
+        return rec.operatorName.isEmpty() ? unknownLabel() : rec.operatorName;
+    case AltitudeTextRole:
+        return formatAltitude(rec);
+    case GroundSpeedTextRole:
+        return formatGroundSpeed(rec);
+    case HeadingDegRole:
+        return rec.hasHeading ? rec.headingDeg : 0.0;
+    case HasHeadingRole:
+        return rec.hasHeading;
+    case VerticalRateTextRole:
+        return formatVerticalRate(rec);
+    case LatitudeRole:
+        return rec.latitude;
+    case LongitudeRole:
+        return rec.longitude;
+    case LastSeenTextRole:
+        return formatLastSeen(rec.lastSeenUtc);
+    case TrailRole: {
+        QVariantList pts;
+        for (const TrackPoint &pt : rec.trail) {
+            pts.append(QVariantMap{
+                {QStringLiteral("lat"), pt.latitude},
+                {QStringLiteral("lon"), pt.longitude},
+            });
+        }
+        return pts;
+    }
+    case SelectedRole:
+        return rec.icao24 == m_selectedIcao24;
+    default:
+        return {};
+    }
+}
+
+QHash<int, QByteArray> AirRadarModel::roleNames() const
+{
+    return {
+        {Icao24Role, "icao24"},
+        {CallsignRole, "callsign"},
+        {ModelRole, "aircraftModel"},
+        {OperatorRole, "operatorName"},
+        {AltitudeTextRole, "altitudeText"},
+        {GroundSpeedTextRole, "groundSpeedText"},
+        {HeadingDegRole, "headingDeg"},
+        {HasHeadingRole, "hasHeading"},
+        {VerticalRateTextRole, "verticalRateText"},
+        {LatitudeRole, "latitude"},
+        {LongitudeRole, "longitude"},
+        {LastSeenTextRole, "lastSeenText"},
+        {TrailRole, "trail"},
+        {SelectedRole, "selected"},
+    };
+}
+
+void AirRadarModel::setViewMode(const QString &mode)
+{
+    const QString normalized = (mode == QLatin1String("radar")) ? QStringLiteral("radar") : QStringLiteral("map");
+    if (m_viewMode == normalized) {
+        return;
+    }
+    // Switching between Map and Retro Radar reuses normalized flights without triggering a new API call.
+    m_viewMode = normalized;
+    emit viewModeChanged();
+}
+
+void AirRadarModel::setRadiusKm(double km)
+{
+    const double clamped = std::clamp(km, 20.0, 450.0);
+    if (std::abs(m_config.radiusKm - clamped) < 0.1) {
+        return;
+    }
+    m_config.radiusKm = clamped;
+    m_store.saveConfig(m_config);
+    emit configChanged();
+}
+
+void AirRadarModel::setRefreshIntervalSec(int sec)
+{
+    const int clamped = std::clamp(sec, 10, 300);
+    if (m_config.refreshIntervalSec == clamped) {
+        return;
+    }
+    m_config.refreshIntervalSec = clamped;
+    m_store.saveConfig(m_config);
+    emit configChanged();
+    if (m_autoPolling && !m_loading) {
+        scheduleNextPoll(m_config.refreshIntervalSec);
+    }
+}
+
+void AirRadarModel::setMapProviderId(const QString &id)
+{
+    const QString trimmed = id.trimmed();
+    if (trimmed.isEmpty() || m_config.mapProviderId == trimmed) {
+        return;
+    }
+    m_config.mapProviderId = trimmed;
+    m_store.saveConfig(m_config);
+    emit configChanged();
+}
+
+QString AirRadarModel::providerName() const
+{
+    return m_provider ? m_provider->displayName() : QStringLiteral("Yok");
+}
+
+QString AirRadarModel::lastUpdatedText() const
+{
+    return m_lastSuccessfulFetchUtc.isValid()
+        ? m_lastSuccessfulFetchUtc.toLocalTime().toString(QStringLiteral("HH:mm:ss"))
+        : unknownLabel();
+}
+
+QVariantMap AirRadarModel::flightToVariantMap(const FlightRecord &rec) const
+{
+    QVariantList trailList;
+    for (const TrackPoint &pt : rec.trail) {
+        trailList.append(QVariantMap{
+            {QStringLiteral("lat"), pt.latitude},
+            {QStringLiteral("lon"), pt.longitude},
+        });
+    }
+    return {
+        {QStringLiteral("icao24"), rec.icao24.toUpper()},
+        {QStringLiteral("rawIcao24"), rec.icao24},
+        {QStringLiteral("callsign"), rec.callsign.isEmpty() ? unknownLabel() : rec.callsign},
+        {QStringLiteral("aircraftModel"), rec.aircraftModel.isEmpty() ? unknownLabel() : rec.aircraftModel},
+        {QStringLiteral("operatorName"), rec.operatorName.isEmpty() ? unknownLabel() : rec.operatorName},
+        {QStringLiteral("altitudeText"), formatAltitude(rec)},
+        {QStringLiteral("groundSpeedText"), formatGroundSpeed(rec)},
+        {QStringLiteral("headingText"), formatHeading(rec)},
+        {QStringLiteral("headingDeg"), rec.hasHeading ? rec.headingDeg : 0.0},
+        {QStringLiteral("hasHeading"), rec.hasHeading},
+        {QStringLiteral("verticalRateText"), formatVerticalRate(rec)},
+        {QStringLiteral("latitude"), rec.latitude},
+        {QStringLiteral("longitude"), rec.longitude},
+        {QStringLiteral("coordsText"), QStringLiteral("%1, %2")
+            .arg(QString::number(rec.latitude, 'f', 4), QString::number(rec.longitude, 'f', 4))},
+        {QStringLiteral("lastSeenText"), formatLastSeen(rec.lastSeenUtc)},
+        {QStringLiteral("trailCount"), rec.trail.size()},
+        {QStringLiteral("trail"), trailList},
+    };
+}
+
+QVariantMap AirRadarModel::selectedFlight() const
+{
+    if (m_selectedIcao24.isEmpty()) {
+        return {};
+    }
+    for (const FlightRecord &rec : m_flights) {
+        if (rec.icao24 == m_selectedIcao24) {
+            return flightToVariantMap(rec);
+        }
+    }
+    return {};
+}
+
+QVariantList AirRadarModel::airports() const
+{
+    QVariantList list;
+    for (const AirportMarker &ap : m_airports) {
+        list.append(QVariantMap{
+            {QStringLiteral("icao"), ap.icao},
+            {QStringLiteral("iata"), ap.iata},
+            {QStringLiteral("name"), ap.name},
+            {QStringLiteral("latitude"), ap.latitude},
+            {QStringLiteral("longitude"), ap.longitude},
+        });
+    }
+    return list;
+}
+
+void AirRadarModel::setSearchQuery(const QString &q)
+{
+    const QString trimmed = q.trimmed();
+    if (m_searchQuery == trimmed) {
+        return;
+    }
+    m_searchQuery = trimmed;
+    rebuildFilteredIndices();
+    emit filterChanged();
+}
+
+void AirRadarModel::setModelFilter(const QString &m)
+{
+    const QString trimmed = m.trimmed();
+    if (m_modelFilter == trimmed) {
+        return;
+    }
+    m_modelFilter = trimmed;
+    rebuildFilteredIndices();
+    emit filterChanged();
+}
+
+void AirRadarModel::setMinAltitudeFt(int ft)
+{
+    const int clamped = std::clamp(ft, 0, 50000);
+    if (m_minAltitudeFt == clamped) {
+        return;
+    }
+    m_minAltitudeFt = clamped;
+    rebuildFilteredIndices();
+    emit filterChanged();
+}
+
+void AirRadarModel::setMaxAltitudeFt(int ft)
+{
+    const int clamped = std::clamp(ft, 0, 50000);
+    if (m_maxAltitudeFt == clamped) {
+        return;
+    }
+    m_maxAltitudeFt = clamped;
+    rebuildFilteredIndices();
+    emit filterChanged();
+}
+
+QVariantList AirRadarModel::marmaraCities() const
+{
+    struct CityPreset {
+        const char *name;
+        double lat;
+        double lon;
+        double radiusKm;
+    };
+    static const CityPreset kMarmaraCities[] = {
+        {"Marmara (Tümü)", 40.6500, 28.3500, 280.0},
+        {"İstanbul", 41.0082, 28.9784, 200.0},
+        {"Balıkesir", 39.6484, 27.8826, 180.0},
+        {"Bilecik", 40.1451, 29.9799, 160.0},
+        {"Bursa", 40.1885, 29.0610, 180.0},
+        {"Çanakkale", 40.1553, 26.4142, 180.0},
+        {"Edirne", 41.6771, 26.5557, 180.0},
+        {"Kırklareli", 41.7333, 27.2167, 180.0},
+        {"Kocaeli", 40.8533, 29.8815, 180.0},
+        {"Sakarya", 40.7569, 30.3783, 180.0},
+        {"Tekirdağ", 40.9833, 27.5167, 180.0},
+        {"Yalova", 40.6500, 29.2667, 160.0},
+    };
+    QVariantList out;
+    out.reserve(static_cast<qsizetype>(std::size(kMarmaraCities)));
+    for (const CityPreset &c : kMarmaraCities) {
+        out.append(QVariantMap{
+            {QStringLiteral("name"), QString::fromUtf8(c.name)},
+            {QStringLiteral("lat"), c.lat},
+            {QStringLiteral("lon"), c.lon},
+            {QStringLiteral("radiusKm"), c.radiusKm},
+        });
+    }
+    return out;
+}
+
+bool AirRadarModel::selectCity(const QString &cityName)
+{
+    const QString target = cityName.trimmed();
+    if (target.isEmpty()) {
+        return false;
+    }
+    const QVariantList cities = marmaraCities();
+    for (const QVariant &v : cities) {
+        const QVariantMap map = v.toMap();
+        const QString name = map.value(QStringLiteral("name")).toString();
+        if (name.compare(target, Qt::CaseInsensitive) == 0) {
+            const double lat = map.value(QStringLiteral("lat")).toDouble();
+            const double lon = map.value(QStringLiteral("lon")).toDouble();
+            const double rad = map.value(QStringLiteral("radiusKm")).toDouble();
+            const bool unchanged = (m_config.centerName == name)
+                                   && (std::abs(m_config.centerLat - lat) < 1e-6)
+                                   && (std::abs(m_config.centerLon - lon) < 1e-6)
+                                   && (std::abs(m_config.radiusKm - rad) < 1e-3);
+            if (unchanged) {
+                return true;
+            }
+            m_config.centerName = name;
+            m_config.centerLat = lat;
+            m_config.centerLon = lon;
+            m_config.radiusKm = rad;
+            m_store.saveConfig(m_config);
+            if (m_followSelected) {
+                m_followSelected = false;
+                emit selectionChanged();
+            }
+            emit configChanged();
+            if (!m_paused && m_autoPolling) {
+                refreshNow();
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+void AirRadarModel::clearFilters()
+{
+    const bool changed = !m_searchQuery.isEmpty() || !m_modelFilter.isEmpty()
+                         || m_minAltitudeFt != 0 || m_maxAltitudeFt != 50000;
+    if (!changed) {
+        return;
+    }
+    m_searchQuery.clear();
+    m_modelFilter.clear();
+    m_minAltitudeFt = 0;
+    m_maxAltitudeFt = 50000;
+    rebuildFilteredIndices();
+    emit filterChanged();
+}
+
+bool AirRadarModel::matchesFilters(const FlightRecord &rec) const
+{
+    if (!m_searchQuery.isEmpty()) {
+        const bool matchCallsign = rec.callsign.contains(m_searchQuery, Qt::CaseInsensitive);
+        const bool matchIcao = rec.icao24.contains(m_searchQuery, Qt::CaseInsensitive);
+        if (!matchCallsign && !matchIcao) {
+            return false;
+        }
+    }
+    if (!m_modelFilter.isEmpty()) {
+        if (!rec.aircraftModel.contains(m_modelFilter, Qt::CaseInsensitive)) {
+            return false;
+        }
+    }
+    if (m_minAltitudeFt > 0 || m_maxAltitudeFt < 50000) {
+        if (!rec.hasAltitude) {
+            return false;
+        }
+        if (rec.altitudeFeet < m_minAltitudeFt || rec.altitudeFeet > m_maxAltitudeFt) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void AirRadarModel::rebuildFilteredIndices()
+{
+    beginResetModel();
+    m_filteredIndices.clear();
+    m_filteredIndices.reserve(m_flights.size());
+    for (int i = 0; i < m_flights.size(); ++i) {
+        if (matchesFilters(m_flights[i])) {
+            m_filteredIndices.append(i);
+        }
+    }
+    endResetModel();
+    emit flightsChanged();
+}
+
+QVariantList AirRadarModel::flightsSnapshot() const
+{
+    QVariantList list;
+    list.reserve(m_filteredIndices.size());
+    for (int idx : m_filteredIndices) {
+        list.append(flightToVariantMap(m_flights[idx]));
+    }
+    return list;
+}
+
+void AirRadarModel::setPaused(bool p)
+{
+    if (m_paused == p) {
+        return;
+    }
+    m_paused = p;
+    if (m_paused) {
+        m_pollTimer.stop();
+        if (m_provider) {
+            m_provider->cancel();
+        }
+        m_loading = false;
+        m_connectionState = QStringLiteral("paused");
+        m_freshnessState = QStringLiteral("paused");
+        m_statusMessage = QStringLiteral("Canlı akış duraklatıldı — son güncelleme: %1").arg(lastUpdatedText());
+        emit statusChanged();
+    } else {
+        m_connectionState = QStringLiteral("connecting");
+        emit statusChanged();
+        refreshNow();
+    }
+}
+
+void AirRadarModel::togglePaused()
+{
+    setPaused(!m_paused);
+}
+
+void AirRadarModel::refreshNow()
+{
+    if (!m_provider || m_loading || m_paused) {
+        return;
+    }
+    m_pollTimer.stop();
+    m_loading = true;
+    m_connectionState = QStringLiteral("connecting");
+    m_statusMessage = QStringLiteral("%1 verisi alınıyor (%2, %3 km)...")
+                          .arg(m_provider->displayName(),
+                               m_config.centerName,
+                               QString::number(m_config.radiusKm, 'f', 0));
+    emit statusChanged();
+    m_provider->fetchPoint(m_config.centerLat, m_config.centerLon, m_config.radiusNauticalMiles());
+}
+
+void AirRadarModel::setFollowSelected(bool follow)
+{
+    const bool effective = follow && !m_selectedIcao24.isEmpty();
+    if (m_followSelected == effective) {
+        return;
+    }
+    m_followSelected = effective;
+    emit selectionChanged();
+}
+
+double AirRadarModel::interpolateHeadingDeg(double fromDeg, double toDeg, double alpha)
+{
+    const double t = std::clamp(alpha, 0.0, 1.0);
+    double diff = std::fmod(toDeg - fromDeg + 540.0, 360.0) - 180.0;
+    return std::fmod(fromDeg + diff * t + 360.0, 360.0);
+}
+
+QPointF AirRadarModel::interpolateVisualCoord(double fromLat, double fromLon,
+                                              double toLat, double toLon,
+                                              double alpha)
+{
+    const double t = std::clamp(alpha, 0.0, 1.0);
+    // Reject sudden teleport jumps (> 1.5 deg) — snap directly to real telemetry
+    if (std::abs(toLat - fromLat) > 1.5 || std::abs(toLon - fromLon) > 1.5) {
+        return QPointF(toLat, toLon);
+    }
+    return QPointF(fromLat + (toLat - fromLat) * t,
+                   fromLon + (toLon - fromLon) * t);
+}
+
+QPointF AirRadarModel::geoToNormalizedRadar(double centerLat, double centerLon,
+                                            double radiusKm,
+                                            double lat, double lon)
+{
+    const double rKm = std::max(1.0, radiusKm);
+    const double kmPerDegLat = 111.32;
+    const double kmPerDegLon = 111.32 * std::cos(centerLat * M_PI / 180.0);
+    const double dxKm = (lon - centerLon) * kmPerDegLon;
+    const double dyKm = (centerLat - lat) * kmPerDegLat;
+    return QPointF(dxKm / rKm, dyKm / rKm);
+}
+
+void AirRadarModel::selectAircraft(const QString &icao24)
+{
+    const QString norm = icao24.trimmed().toLower();
+    if (m_selectedIcao24 == norm) {
+        return;
+    }
+    m_selectedIcao24 = norm;
+    if (m_selectedIcao24.isEmpty()) {
+        m_followSelected = false;
+    }
+    if (!m_filteredIndices.isEmpty()) {
+        emit dataChanged(index(0, 0), index(m_filteredIndices.size() - 1, 0), {SelectedRole});
+    }
+    emit selectionChanged();
+}
+
+void AirRadarModel::clearSelection()
+{
+    selectAircraft(QString());
+}
+
+void AirRadarModel::applyProviderResult(const ProviderFetchResult &result)
+{
+    m_loading = false;
+
+    if (m_paused) {
+        return;
+    }
+
+    if (!result.ok) {
+        ++m_consecutiveFailures;
+        m_lastError = result.errorMessage;
+        m_connectionState = result.rateLimited ? QStringLiteral("rate-limited") : QStringLiteral("error");
+        m_statusMessage = result.rateLimited
+            ? result.errorMessage
+            : QStringLiteral("Bağlantı hatası (%1. deneme) — son veri korunuyor.").arg(m_consecutiveFailures);
+        evaluateStaleState(result.fetchedAtUtc.isValid() ? result.fetchedAtUtc : QDateTime::currentDateTimeUtc());
+        emit statusChanged();
+        if (m_autoPolling) {
+            const int expFactor = 1 << std::min(m_consecutiveFailures, 3);
+            const int nextDelay = result.rateLimited
+                ? std::max(m_config.refreshIntervalSec, result.retryAfterSec)
+                : std::min(300, m_config.refreshIntervalSec * expFactor);
+            scheduleNextPoll(nextDelay);
+        }
+        return;
+    }
+
+    const QDateTime incomingTs = result.fetchedAtUtc.isValid()
+        ? result.fetchedAtUtc.toUTC()
+        : QDateTime::currentDateTimeUtc();
+
+    // Guard against out-of-order / delayed responses overwriting newer telemetry
+    if (m_lastSuccessfulFetchUtc.isValid() && incomingTs < m_lastSuccessfulFetchUtc) {
+        return;
+    }
+
+    m_consecutiveFailures = 0;
+    m_lastError.clear();
+    m_lastSuccessfulFetchUtc = incomingTs;
+    m_dataStale = false;
+    m_freshnessState = QStringLiteral("live");
+    m_connectionState = QStringLiteral("connected");
+
+    const qint64 tsMs = m_lastSuccessfulFetchUtc.toMSecsSinceEpoch();
+    QVector<FlightRecord> updated = result.flights;
+    QSet<QString> activeIcaos;
+    for (FlightRecord &rec : updated) {
+        activeIcaos.insert(rec.icao24);
+        auto &trail = m_trailsByIcao[rec.icao24];
+        if (trail.isEmpty()
+            || std::abs(trail.last().latitude - rec.latitude) > 0.0002
+            || std::abs(trail.last().longitude - rec.longitude) > 0.0002) {
+            trail.append(TrackPoint{rec.latitude, rec.longitude, tsMs});
+            if (trail.size() > kMaxTrailPointsPerAircraft) {
+                trail.remove(0, trail.size() - kMaxTrailPointsPerAircraft);
+            }
+        }
+        rec.trail = trail;
+    }
+
+    // Prune trails for aircraft no longer in range
+    for (auto it = m_trailsByIcao.begin(); it != m_trailsByIcao.end();) {
+        if (!activeIcaos.contains(it.key())) {
+            it = m_trailsByIcao.erase(it);
+        } else {
+            ++it;
+        }
+    }
+
+    m_flights = std::move(updated);
+    rebuildFilteredIndices();
+
+    m_statusMessage = QStringLiteral("Canlı — %1 uçak (%2, %3 km / %4 NM)")
+                          .arg(m_flights.size())
+                          .arg(m_config.centerName)
+                          .arg(QString::number(m_config.radiusKm, 'f', 0))
+                          .arg(m_config.radiusNauticalMiles());
+
+    emit selectionChanged();
+    emit statusChanged();
+
+    if (m_autoPolling) {
+        scheduleNextPoll(m_config.refreshIntervalSec);
+    }
+}
+
+void AirRadarModel::evaluateStaleState(const QDateTime &nowUtc)
+{
+    if (m_paused) {
+        return;
+    }
+    if (!m_lastSuccessfulFetchUtc.isValid()) {
+        if (m_freshnessState != QLatin1String("offline")) {
+            m_freshnessState = QStringLiteral("offline");
+            emit statusChanged();
+        }
+        return;
+    }
+    const qint64 ageSec = m_lastSuccessfulFetchUtc.secsTo(nowUtc.toUTC());
+    const int staleThreshold = std::max(45, m_config.refreshIntervalSec * 2);
+    const bool stale = ageSec > staleThreshold;
+    const QString nextFreshness = stale
+        ? QStringLiteral("stale")
+        : (ageSec > m_config.refreshIntervalSec ? QStringLiteral("delayed") : QStringLiteral("live"));
+    if (stale != m_dataStale || nextFreshness != m_freshnessState) {
+        m_dataStale = stale;
+        m_freshnessState = nextFreshness;
+        emit statusChanged();
+    }
+}
+
+void AirRadarModel::scheduleNextPoll(int delaySec)
+{
+    m_pollTimer.start(std::clamp(delaySec, 5, 600) * 1000);
+}
+
+} // namespace zethropol::airradar

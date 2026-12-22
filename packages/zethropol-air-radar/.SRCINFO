@@ -1,0 +1,19 @@
+pkgbase = zethropol-air-radar
+	pkgdesc = Zethropol Air Radar — Canlı hava trafik haritası ve retro radar masaüstü uygulaması
+	pkgver = 0.1.0
+	pkgrel = 5
+	url = https://github.com/zethropol/Zethropol-OS
+	arch = x86_64
+	license = MIT
+	makedepends = cmake
+	makedepends = ninja
+	depends = glibc
+	depends = gcc-libs
+	depends = qt6-base
+	depends = qt6-declarative
+	depends = qt6-location
+	depends = qt6-positioning
+	depends = sqlite
+	depends = hicolor-icon-theme
+
+pkgname = zethropol-air-radar

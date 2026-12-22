@@ -1,0 +1,369 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+ApplicationWindow {
+    id: win
+    visible: true
+    width: 1240
+    height: 780
+    minimumWidth: 860
+    minimumHeight: 560
+    title: "Zethropol Air Radar"
+    color: AirRadarTheme.bgPrimary
+
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: 12
+        spacing: 10
+
+        // Top Orbit Chrome HUD Bar
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 58
+            radius: 12
+            color: AirRadarTheme.bgSurface
+            border.width: 1
+            border.color: AirRadarTheme.chromeBorder
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                spacing: 12
+
+                Image {
+                    objectName: "airRadarHeaderLogo"
+                    source: "qrc:/air-radar/data/zethropol-air-radar.png"
+                    Layout.preferredWidth: 36
+                    Layout.preferredHeight: 36
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    mipmap: true
+                }
+
+                ColumnLayout {
+                    spacing: 2
+                    Text {
+                        text: "ZETHROPOL AIR RADAR"
+                        color: AirRadarTheme.accentCyan
+                        font.pixelSize: 15
+                        font.bold: true
+                        font.letterSpacing: 1.2
+                    }
+                    Text {
+                        text: AirRadar.statusMessage
+                        color: AirRadar.dataStale ? AirRadarTheme.statusStale : AirRadarTheme.textSecondary
+                        font.pixelSize: 11
+                        elide: Text.ElideRight
+                        Layout.maximumWidth: 460
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                // Live / Delayed / Stale / Paused / Error status pill
+                Rectangle {
+                    objectName: "liveStatusPill"
+                    implicitWidth: statusPillRow.implicitWidth + 18
+                    implicitHeight: 28
+                    radius: 14
+                    color: AirRadarTheme.bgSurfaceElevated
+                    border.width: 1
+                    border.color: AirRadar.connectionState === "error" || AirRadar.connectionState === "rate-limited"
+                        ? AirRadarTheme.statusError
+                        : (AirRadar.freshnessState === "live"
+                            ? AirRadarTheme.statusLive
+                            : (AirRadar.freshnessState === "delayed" || AirRadar.freshnessState === "stale"
+                                ? AirRadarTheme.statusStale
+                                : AirRadarTheme.chromeBorder))
+
+                    Row {
+                        id: statusPillRow
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        Rectangle {
+                            width: 8; height: 8; radius: 4
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: AirRadar.connectionState === "error" || AirRadar.connectionState === "rate-limited"
+                                ? AirRadarTheme.statusError
+                                : (AirRadar.freshnessState === "live"
+                                    ? AirRadarTheme.statusLive
+                                    : (AirRadar.freshnessState === "delayed" || AirRadar.freshnessState === "stale"
+                                        ? AirRadarTheme.statusStale
+                                        : AirRadarTheme.textSecondary))
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: (AirRadar.paused ? "DURAKLATILDI"
+                                   : AirRadar.connectionState === "rate-limited" ? "HIZ SINIRI (429)"
+                                   : AirRadar.connectionState === "error" ? "BAĞLANTI HATASI"
+                                   : AirRadar.freshnessState === "live" ? "CANLI"
+                                   : AirRadar.freshnessState === "delayed" ? "GECİKMELİ"
+                                   : AirRadar.freshnessState === "stale" ? "ESKİ VERİ"
+                                   : "BEKLENİYOR")
+                                  + " • " + AirRadar.lastUpdatedText
+                            color: AirRadarTheme.textPrimary
+                            font.pixelSize: 11
+                            font.bold: true
+                        }
+                    }
+                }
+
+                // View mode switcher: Map <-> Retro Radar (shares exact same AirRadar model)
+                RowLayout {
+                    spacing: 6
+                    Button {
+                        objectName: "mapModeButton"
+                        text: "Harita"
+                        onClicked: AirRadar.viewMode = "map"
+                        background: Rectangle {
+                            radius: 8
+                            color: AirRadar.viewMode === "map" ? AirRadarTheme.accentBlue : AirRadarTheme.bgSurfaceElevated
+                            border.width: 1
+                            border.color: AirRadar.viewMode === "map" ? AirRadarTheme.accentCyan : AirRadarTheme.chromeBorder
+                        }
+                        contentItem: Text {
+                            text: parent.text
+                            color: AirRadarTheme.textPrimary
+                            font.pixelSize: 12
+                            font.bold: AirRadar.viewMode === "map"
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                    }
+
+                    Button {
+                        objectName: "radarModeButton"
+                        text: "Retro Radar"
+                        onClicked: AirRadar.viewMode = "radar"
+                        background: Rectangle {
+                            radius: 8
+                            color: AirRadar.viewMode === "radar" ? "#0B3D1D" : AirRadarTheme.bgSurfaceElevated
+                            border.width: 1
+                            border.color: AirRadar.viewMode === "radar" ? AirRadarTheme.radarPhosphor : AirRadarTheme.chromeBorder
+                        }
+                        contentItem: Text {
+                            text: parent.text
+                            color: AirRadar.viewMode === "radar" ? AirRadarTheme.radarPhosphor : AirRadarTheme.textPrimary
+                            font.pixelSize: 12
+                            font.bold: AirRadar.viewMode === "radar"
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                    }
+                }
+
+                Button {
+                    objectName: "pauseResumeButton"
+                    text: AirRadar.paused ? "Devam Et" : "Duraklat"
+                    onClicked: AirRadar.togglePaused()
+                    background: Rectangle {
+                        radius: 8
+                        color: AirRadar.paused ? "#3A2600" : AirRadarTheme.bgSurfaceElevated
+                        border.width: 1
+                        border.color: AirRadar.paused ? AirRadarTheme.statusStale : AirRadarTheme.chromeBorder
+                    }
+                    contentItem: Text {
+                        text: parent.text
+                        color: AirRadar.paused ? AirRadarTheme.statusStale : AirRadarTheme.chromeSilver
+                        font.pixelSize: 12
+                        font.bold: AirRadar.paused
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
+
+                Button {
+                    objectName: "refreshButton"
+                    text: AirRadar.loading ? "Yükleniyor..." : "Yenile"
+                    enabled: !AirRadar.loading && !AirRadar.paused
+                    onClicked: AirRadar.refreshNow()
+                    background: Rectangle {
+                        radius: 8
+                        color: AirRadarTheme.bgSurfaceElevated
+                        border.width: 1
+                        border.color: AirRadarTheme.accentCyan
+                    }
+                    contentItem: Text {
+                        text: parent.text
+                        color: AirRadarTheme.accentCyan
+                        font.pixelSize: 12
+                        font.bold: true
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
+            }
+        }
+
+        // Search, Filter & Map Provider Bar (shared across Map & Retro Radar)
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 46
+            radius: 10
+            color: AirRadarTheme.bgSurface
+            border.width: 1
+            border.color: AirRadarTheme.chromeBorder
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                spacing: 8
+
+                TextField {
+                    id: searchInput
+                    objectName: "flightSearchInput"
+                    Layout.preferredWidth: 190
+                    placeholderText: "Çağrı kodu / ICAO24 ara..."
+                    color: AirRadarTheme.textPrimary
+                    placeholderTextColor: AirRadarTheme.textSecondary
+                    text: AirRadar.searchQuery
+                    onTextChanged: AirRadar.searchQuery = text
+                    background: Rectangle {
+                        radius: 6
+                        color: AirRadarTheme.bgSurfaceElevated
+                        border.width: 1
+                        border.color: searchInput.activeFocus ? AirRadarTheme.accentCyan : AirRadarTheme.chromeBorder
+                    }
+                }
+
+                TextField {
+                    id: modelInput
+                    objectName: "modelFilterInput"
+                    Layout.preferredWidth: 140
+                    placeholderText: "Model (örn. A321)"
+                    color: AirRadarTheme.textPrimary
+                    placeholderTextColor: AirRadarTheme.textSecondary
+                    text: AirRadar.modelFilter
+                    onTextChanged: AirRadar.modelFilter = text
+                    background: Rectangle {
+                        radius: 6
+                        color: AirRadarTheme.bgSurfaceElevated
+                        border.width: 1
+                        border.color: modelInput.activeFocus ? AirRadarTheme.accentCyan : AirRadarTheme.chromeBorder
+                    }
+                }
+
+                ComboBox {
+                    id: altCombo
+                    objectName: "minAltCombo"
+                    Layout.preferredWidth: 150
+                    model: ["Tüm İrtifalar", "≥ 10.000 ft", "≥ 25.000 ft", "≥ 35.000 ft"]
+                    onCurrentIndexChanged: {
+                        const thresholds = [0, 10000, 25000, 35000]
+                        AirRadar.minAltitudeFt = thresholds[currentIndex] || 0
+                    }
+                }
+
+                Button {
+                    objectName: "clearFiltersButton"
+                    text: "Temizle"
+                    onClicked: {
+                        searchInput.text = ""
+                        modelInput.text = ""
+                        altCombo.currentIndex = 0
+                        AirRadar.clearFilters()
+                    }
+                    background: Rectangle {
+                        radius: 6
+                        color: AirRadarTheme.bgSurfaceElevated
+                        border.width: 1
+                        border.color: AirRadarTheme.chromeBorder
+                    }
+                    contentItem: Text {
+                        text: parent.text
+                        color: AirRadarTheme.chromeSilver
+                        font.pixelSize: 11
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Text {
+                    text: "Şehir:"
+                    color: AirRadarTheme.textSecondary
+                    font.pixelSize: 11
+                }
+
+                ComboBox {
+                    id: cityCombo
+                    objectName: "citySelectorCombo"
+                    Layout.preferredWidth: 150
+                    model: AirRadar.marmaraCities
+                    textRole: "name"
+                    function syncToActiveCity() {
+                        const list = AirRadar.marmaraCities
+                        for (let i = 0; i < list.length; ++i) {
+                            if (list[i].name === AirRadar.centerName) {
+                                currentIndex = i
+                                return
+                            }
+                        }
+                    }
+                    Component.onCompleted: syncToActiveCity()
+                    Connections {
+                        target: AirRadar
+                        function onConfigChanged() { cityCombo.syncToActiveCity() }
+                    }
+                    onActivated: function(index) {
+                        const item = AirRadar.marmaraCities[index]
+                        if (item && item.name) {
+                            AirRadar.selectCity(item.name)
+                        }
+                    }
+                }
+
+                Text {
+                    text: "Harita:"
+                    color: AirRadarTheme.textSecondary
+                    font.pixelSize: 11
+                }
+
+                ComboBox {
+                    id: providerCombo
+                    objectName: "mapProviderCombo"
+                    Layout.preferredWidth: 140
+                    model: ["osm-standard", "offline-vector"]
+                    Component.onCompleted: {
+                        const idx = model.indexOf(AirRadar.mapProviderId)
+                        if (idx >= 0) currentIndex = idx
+                    }
+                    onActivated: AirRadar.mapProviderId = currentText
+                }
+            }
+        }
+
+        // Main Workspace: Map/Radar + Flight Detail Panel
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 12
+
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                MapView {
+                    anchors.fill: parent
+                    visible: AirRadar.viewMode === "map"
+                }
+
+                RetroRadarView {
+                    anchors.fill: parent
+                    visible: AirRadar.viewMode === "radar"
+                }
+            }
+
+            FlightDetailPanel {
+                Layout.preferredWidth: 320
+                Layout.fillHeight: true
+            }
+        }
+    }
+}
