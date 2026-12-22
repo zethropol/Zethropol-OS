@@ -1,6 +1,6 @@
 pkgname=zethropol-theme
 pkgver=0.1.0
-pkgrel=4
+pkgrel=5
 pkgdesc="Zethropol OS Neon Navy Plasma 6 color scheme, desktop theme, Look-and-Feel, Qt6 QSS, and Kvantum theme"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("any")
@@ -18,7 +18,7 @@ makedepends=(
     "python"
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=('aea211d5d4ab4201a68c82aeee85efc59e25ccf988962c8dcd10655bd2820614')
+sha256sums=('df43911e54873c0229903a5442235759891a98cef0b284e56a4a11bc2fe8aec9')
 
 build() {
     cmake -S "$srcdir/${pkgname}-${pkgver}/desktop/theme" \

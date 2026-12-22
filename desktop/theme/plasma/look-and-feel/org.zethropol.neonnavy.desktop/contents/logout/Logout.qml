@@ -29,7 +29,7 @@ Rectangle {
         Text {
             Layout.alignment: Qt.AlignHCenter
             text: "Lütfen bekleyin"
-            color: "#C2CBD6"
+            color: "#AEB8C5"
             font.pixelSize: 13
         }
     }

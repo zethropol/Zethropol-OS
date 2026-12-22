@@ -18,8 +18,10 @@ object OrbitChromeColors {
     val ChromeHighlight = Color(0xFFDCE3EB)
     val PlatinumSilver = Color(0xFFC2CBD6)
     val PolishedTitanium = Color(0xFFAEB8C5)
-    val MutedText = Color(0xFF8995A5)
-    val ChromeBorder = Color(0xFF515D6D)
+    val MutedText = Color(0xFFAEB8C5)
+    val SteelSilver = Color(0xFF8995A5)
+    val ChromeBorder = Color(0xFF253653)
+    val GraphiteMetal = Color(0xFF515D6D)
 
     // Neon Accents
     val ElectricCyan = Color(0xFF00E5FF)
@@ -43,11 +45,11 @@ private val OrbitChromeDarkColorScheme = darkColorScheme(
     onSecondary = OrbitChromeColors.DeepNavyBg,
     tertiary = OrbitChromeColors.ElectricViolet,
     onTertiary = OrbitChromeColors.OnNavyText,
-    background = OrbitChromeColors.DeepNavyBg,
+    background = OrbitChromeColors.NavySurface,
     onBackground = OrbitChromeColors.OnNavyText,
-    surface = OrbitChromeColors.NavySurface,
+    surface = OrbitChromeColors.NavySurfaceVariant,
     onSurface = OrbitChromeColors.OnNavyText,
-    surfaceVariant = OrbitChromeColors.NavySurfaceVariant,
+    surfaceVariant = OrbitChromeColors.SteelNavy,
     onSurfaceVariant = OrbitChromeColors.MutedText,
     outline = OrbitChromeColors.ChromeBorder,
     error = OrbitChromeColors.DangerRed,

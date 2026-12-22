@@ -1,29 +1,31 @@
 /* Zethropol OS — Orbit Chrome – Neon Navy Qt6 / QSS Stil Sayfası
- * Palet:
- *   Deep Neon Navy (Ana zemin):      #050A18
- *   Neon Navy (Kart / yüzey):        #0B132B
- *   Midnight Blue (İkincil yüzey):   #111D3E
- *   Steel Navy (Kenarlık / hover):   #1B2A4A
- *   Blue Graphite (Güçlü kenarlık):  #253653
- *   Orbit Chrome (Metin):            #F5F8FC / #C2CBD6 / #8995A5 / #515D6D
- *   Neon Accents:                    #00E5FF / #2979FF / #8055D9 / #72F1FF / #1554C0
- *   Status:                          #20D6A0 / #FFB547 / #FF5268 / #48A8FF / #657187
+ * Arayüz Kullanım Standartları:
+ *   Masaüstü arka planı:   #050A18 (Deep Neon Navy)
+ *   Ana pencere:           #0B132B (Neon Navy)
+ *   İkincil panel / kart:  #111D3E (Midnight Blue)
+ *   Yükseltilmiş yüzey:    #1B2A4A (Steel Navy)
+ *   Panel sınırı:          #253653 (Blue Graphite)
+ *   Ana metin:             #F5F8FC (Mirror Chrome)
+ *   İkincil metin:         #AEB8C5 (Polished Titanium)
+ *   Aktif seçim / ışık:    #2979FF / #00E5FF
+ *   Özel vurgu:            #8055D9 (Electric Violet)
+ *   Status:                #20D6A0 / #FFB547 / #FF5268 / #48A8FF / #657187
  */
 
 QWidget {
-    background-color: #050A18;
+    background-color: #0B132B;
     color: #F5F8FC;
     selection-background-color: #2979FF;
     selection-color: #F5F8FC;
 }
 
 QMainWindow, QDialog {
-    background-color: #050A18;
+    background-color: #0B132B;
 }
 
 QFrame, QGroupBox, QTabWidget::pane {
-    background-color: #0B132B;
-    border: 1px solid #1B2A4A;
+    background-color: #111D3E;
+    border: 1px solid #253653;
     border-radius: 12px;
 }
 
@@ -33,7 +35,7 @@ QLabel {
 }
 
 QLabel[secondary="true"] {
-    color: #C2CBD6;
+    color: #AEB8C5;
 }
 
 /* ZethropolButton Standardı — İkincil Butonlar */
@@ -93,7 +95,7 @@ QPushButton:disabled, QToolButton:disabled {
 QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QComboBox {
     background-color: #050A18;
     color: #F5F8FC;
-    border: 1px solid #1B2A4A;
+    border: 1px solid #253653;
     border-radius: 8px;
     padding: 6px 10px;
 }
@@ -104,9 +106,9 @@ QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QSpinBox:focus, QComboBo
 
 /* Menü ve İpucu */
 QMenu, QToolTip {
-    background-color: #0B132B;
+    background-color: #111D3E;
     color: #F5F8FC;
-    border: 1px solid #1B2A4A;
+    border: 1px solid #253653;
     border-radius: 8px;
 }
 
@@ -117,7 +119,7 @@ QMenu::item:selected {
 
 /* Kaydırma Çubukları */
 QScrollBar:vertical {
-    background: #050A18;
+    background: #0B132B;
     width: 10px;
     margin: 2px;
 }

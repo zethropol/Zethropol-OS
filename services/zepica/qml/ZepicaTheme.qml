@@ -2,18 +2,18 @@ pragma Singleton
 import QtQuick
 
 QtObject {
-    // Orbit Chrome – Neon Navy core surfaces
-    readonly property color bgBase: "#050A18"
-    readonly property color bgSurface: "#0B132B"
-    readonly property color bgSurfaceSecondary: "#111D3E"
-    readonly property color bgSurfaceHover: "#1B2A4A"
+    // Orbit Chrome – Neon Navy core surfaces (Ana pencere #0B132B, İkincil panel #111D3E)
+    readonly property color bgBase: "#0B132B"
+    readonly property color bgSurface: "#111D3E"
+    readonly property color bgSurfaceSecondary: "#1B2A4A"
+    readonly property color bgSurfaceHover: "#253653"
     readonly property color bgInput: "#050A18"
     readonly property color bgInputDisabled: "#0B132B"
 
     // Typography (Orbit Chrome)
     readonly property color textPrimary: "#F5F8FC"
-    readonly property color textSecondary: "#8995A5"
-    readonly property color textMuted: "#515D6D"
+    readonly property color textSecondary: "#AEB8C5"
+    readonly property color textMuted: "#8995A5"
     readonly property color textOnChrome: "#050A18"
     readonly property color textOnChromeDisabled: "#657187"
 
@@ -40,8 +40,8 @@ QtObject {
     readonly property color dangerBorder: "#8A2438"
 
     // Borders & controlled cyan glow
-    readonly property color borderSubtle: "#1B2A4A"
-    readonly property color borderStrong: "#253653"
+    readonly property color borderSubtle: "#253653"
+    readonly property color borderStrong: "#515D6D"
     readonly property color borderFocus: "#00E5FF"
     readonly property color cyanGlowSubtle: Qt.rgba(0.0, 0.898, 1.0, 0.18)
     readonly property color cyanGlowHover: Qt.rgba(0.0, 0.898, 1.0, 0.34)

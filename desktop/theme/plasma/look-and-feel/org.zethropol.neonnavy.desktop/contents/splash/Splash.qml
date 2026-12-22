@@ -37,7 +37,7 @@ Rectangle {
         radius: 3
         color: "#0B132B"
         border.width: 1
-        border.color: "#1B2A4A"
+        border.color: "#253653"
 
         Rectangle {
             anchors.left: parent.left
