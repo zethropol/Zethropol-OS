@@ -273,6 +273,10 @@ QString EpgManager::resolveChannelKey(const QString &tvgId, const QString &chann
         static const QHash<QString, QStringList> kTvgIdAliases = {
             {QStringLiteral("a2.tr"), {QStringLiteral("A2.HD.tr"), QStringLiteral("a2"), QStringLiteral("a2 hd")}},
             {QStringLiteral("fbtv.tr"), {QStringLiteral("FENERBAHÇE.TV.tr"), QStringLiteral("fenerbahçe tv"), QStringLiteral("fenerbahce tv")}},
+            {QStringLiteral("now.tr"), {QStringLiteral("FOX.HD.tr"), QStringLiteral("FOX.tr"), QStringLiteral("fox hd"), QStringLiteral("fox")}},
+            {QStringLiteral("24tv.tr"), {QStringLiteral("24.TV.HD.tr"), QStringLiteral("24.TV.tr"), QStringLiteral("24 tv hd"), QStringLiteral("24 tv")}},
+            {QStringLiteral("powertv.tr"), {QStringLiteral("POWER.TV.HD.tr"), QStringLiteral("power tv hd"), QStringLiteral("power tv")}},
+            {QStringLiteral("trtspor2.tr"), {QStringLiteral("TRT.3.-..SPOR.tr"), QStringLiteral("trt 3 -  spor")}},
         };
         const auto aliasIt = kTvgIdAliases.constFind(tvgId.toLower());
         if (aliasIt != kTvgIdAliases.constEnd()) {
@@ -821,6 +825,269 @@ void EpgManager::loadDemoSchedule()
         {45, 50, "Film Önü ve Sinema", "Dünya sinemasından seçkin yapım ve eleştiri.", "Sinema"},
         {95, 55, "Tarih Söyleşileri", "Medeniyet, mimari ve sanat tarihi üzerine sohbet.", "Kültür"},
         {150, 60, "Klasik Müzik Konseri", "Senfoni orkestrası seçme kayıtları.", "Müzik"},
+    });
+
+    // --- Yayın Gruplarındaki Diğer TV Kanalları ---
+    registerChannel(QStringLiteral("TRTMuzik.tr"), QStringLiteral("TRT Müzik"), {
+        {0, 45, "Akşam Sefası", "Türk sanat müziği ve seçkin fasıl eserleri.", "Müzik"},
+        {45, 45, "Yıldızlar Altında", "Anadolu'nun ezgileri ve canlı performanslar.", "Müzik"},
+        {90, 50, "Müzik Şöleni", "Türk halk ve pop müziğinden seçkiler.", "Müzik"},
+        {140, 60, "Gece Müziği", "Kesintisiz klasik ve modern eserler.", "Müzik"},
+    });
+
+    registerChannel(QStringLiteral("TRTTurk.tr"), QStringLiteral("TRT Türk"), {
+        {0, 45, "TRT Türk Ana Haber", "Yurt dışı Türk toplumu ve Türkiye'den güncel haberler.", "Haber"},
+        {45, 45, "Avrupa Gündemi", "Kültür, ekonomi ve diaspora dosyaları.", "Kültür"},
+        {90, 50, "Anadolu'dan Esintiler", "Gezi ve kültür belgeseli.", "Gezi"},
+        {140, 60, "Gece Bülteni", "Günün öne çıkan başlıkları.", "Haber"},
+    });
+
+    registerChannel(QStringLiteral("TRTAvaz.tr"), QStringLiteral("TRT Avaz"), {
+        {0, 45, "Avrasya Gündemi", "Türk dünyasından güncel haberler ve bağlantılar.", "Haber"},
+        {45, 45, "Ortak Kültür", "Orta Asya ve Balkanlar kültür belgeseli.", "Kültür"},
+        {90, 50, "Türk Dünyasından Ezgiler", "Geleneksel müzik ve sanat programı.", "Müzik"},
+        {140, 60, "Avaz Gece", "Günün kültür ve haber özeti.", "Kültür"},
+    });
+
+    registerChannel(QStringLiteral("TRTWorld.tr"), QStringLiteral("TRT World"), {
+        {0, 40, "TRT World News", "Global headlines and live international reports.", "Haber"},
+        {40, 45, "The Newsmakers", "In-depth interviews and geopolitical analysis.", "Tartışma"},
+        {85, 50, "Across the Balkans", "Regional documentary and field journalism.", "Belgesel"},
+        {135, 60, "World News Tonight", "Comprehensive international news roundup.", "Haber"},
+    });
+
+    registerChannel(QStringLiteral("TRTEBA.tr"), QStringLiteral("TRT EBA"), {
+        {0, 45, "Bilim ve Keşif Kuşağı", "Öğrenciler için deneysel bilim ve teknoloji.", "Eğitim"},
+        {45, 45, "Eğitim ve Kültür", "Tarih, coğrafya ve genel kültür anlatımları.", "Eğitim"},
+        {90, 50, "Dijital Okuryazarlık", "Kodlama, bilişim ve güvenli internet.", "Eğitim"},
+        {140, 60, "Belgesel Kuşağı", "Doğa ve bilim belgeselleri.", "Belgesel"},
+    });
+
+    registerChannel(QStringLiteral("ASpor.tr"), QStringLiteral("A Spor"), {
+        {0, 45, "Spor Ajansı", "Transfer gelişmeleri ve günün spor başlıkları.", "Spor"},
+        {45, 50, "Takım Oyunu", "Süper Lig ve Avrupa maç analizleri.", "Spor"},
+        {95, 55, "90+1", "Stüdyo yorumları ve maç özetleri.", "Spor"},
+        {150, 60, "Son Sayfa", "Gece spor gündemi ve yarının programı.", "Spor"},
+    });
+
+    registerChannel(QStringLiteral("APara.tr"), QStringLiteral("A Para"), {
+        {0, 40, "Piyasa Ekranı", "Borsa İstanbul, döviz ve küresel emtia verileri.", "Ekonomi"},
+        {40, 45, "Ekonomi Gündemi", "Finans, bankacılık ve reel sektör analizleri.", "Ekonomi"},
+        {85, 50, "Yatırım Rehberi", "Uzman konuklarla portföy ve piyasa değerlendirmesi.", "Ekonomi"},
+        {135, 60, "Küresel Piyasalar", "ABD ve Avrupa borsaları kapanış özeti.", "Ekonomi"},
+    });
+
+    registerChannel(QStringLiteral("ANews.tr"), QStringLiteral("A News"), {
+        {0, 40, "A News Live", "Breaking international news and live updates.", "Haber"},
+        {40, 45, "World View", "Diplomacy, energy, and global affairs.", "Tartışma"},
+        {85, 50, "Business & Tech", "Global markets and technology briefing.", "Ekonomi"},
+        {135, 60, "Night Edition", "International headlines and analysis.", "Haber"},
+    });
+
+    registerChannel(QStringLiteral("TLC.tr"), QStringLiteral("TLC"), {
+        {0, 45, "Ağır Yaşamlar", "Gerçek yaşam öyküleri ve dönüşüm belgeseli.", "Yaşam"},
+        {45, 50, "Ev Avcıları", "Mimari, dekorasyon ve yaşam alanları.", "Yaşam"},
+        {95, 55, "Pastacılar Kralı", "Yaratıcı mutfak ve tasarım yarışması.", "Yaşam"},
+        {150, 60, "Sıra Dışı Hayatlar", "Gece kuşağı yaşam belgeseli.", "Belgesel"},
+    });
+
+    registerChannel(QStringLiteral("KralTV.tr"), QStringLiteral("Kral TV"), {
+        {0, 45, "Kral Top 20", "Haftanın en çok dinlenen arabesk ve fantezi şarkıları.", "Müzik"},
+        {45, 45, "Kral Nostalji", "Unutulmayan klasik yerli klipler.", "Müzik"},
+        {90, 50, "Kral Özel Konser", "Seçkin canlı sahne performansları.", "Müzik"},
+        {140, 60, "Kral Gece", "Kesintisiz müzik kuşağı.", "Müzik"},
+    });
+
+    registerChannel(QStringLiteral("Teve2.tr"), QStringLiteral("Teve2"), {
+        {0, 45, "Kelime Oyunu", "Klasik Türkçe kelime ve bilgi yarışması.", "Yarışma"},
+        {45, 50, "Çok Gezenti", "Dünya şehirleri ve kültür gezileri.", "Gezi"},
+        {95, 55, "Teve2 Sinema Kuşağı", "Yerli ve yabancı seçme sinema.", "Sinema"},
+        {150, 60, "Gece Dizisi", "Arşivden sevilen yerli dizi bölümü.", "Dizi"},
+    });
+
+    registerChannel(QStringLiteral("DreamTurk.tr"), QStringLiteral("Dream Türk"), {
+        {0, 45, "Dream Türk Top 40", "En güncel Türkçe pop ve rock klipleri.", "Müzik"},
+        {45, 45, "50 Fifty", "Müzik dünyasından haberler ve röportajlar.", "Müzik"},
+        {90, 50, "Akustik Sahne", "Yerli sanatçılardan canlı stüdyo kayıtları.", "Müzik"},
+        {140, 60, "Dream Gece", "Kesintisiz Türkçe müzik yayını.", "Müzik"},
+    });
+
+    registerChannel(QStringLiteral("BloombergHT.tr"), QStringLiteral("Bloomberg HT"), {
+        {0, 40, "Piyasa Hattı", "Canlı borsa, faiz ve döviz piyasaları.", "Ekonomi"},
+        {40, 45, "Yatırım Kulübü", "Ekonomistler ve fon yöneticileriyle analiz.", "Ekonomi"},
+        {85, 50, "Küresel Piyasalar", "Wall Street ve Avrupa piyasaları özeti.", "Ekonomi"},
+        {135, 60, "HT Ekonomi Gece", "Günün finans ve iş dünyası özeti.", "Ekonomi"},
+    });
+
+    registerChannel(QStringLiteral("360TV.tr"), QStringLiteral("360 TV"), {
+        {0, 45, "360 Ana Haber", "Günün sıcak gelişmeleri ve yaşam haberleri.", "Haber"},
+        {45, 50, "Ben Bilirim", "Genel kültür ve bilgi yarışması.", "Yarışma"},
+        {95, 55, "Tarihin İzinde", "Kültür, tarih ve belgesel kuşağı.", "Belgesel"},
+        {150, 60, "360 Sinema", "Gece kuşağı sinema filmi.", "Sinema"},
+    });
+
+    registerChannel(QStringLiteral("TGRTBelgesel.tr"), QStringLiteral("TGRT Belgesel"), {
+        {0, 45, "Doğa ve Yaban Hayatı", "Dünyanın dört bir yanından yaban hayatı.", "Belgesel"},
+        {45, 50, "Tarih Atlası", "Anadolu ve dünya medeniyetleri belgeseli.", "Belgesel"},
+        {95, 55, "Bilim ve Keşif", "Uzay, mühendislik ve teknoloji belgeselleri.", "Belgesel"},
+        {150, 60, "Gece Belgeseli", "Seçkin coğrafya ve kültür yapımları.", "Belgesel"},
+    });
+
+    // --- Radyo Kanalları Yayın Akışları (2 Saatlik Pencere) ---
+    registerChannel(QStringLiteral("JoyTurk.tr"), QStringLiteral("Joy Türk"), {
+        {0, 60, "Joy Türk Akşam Kuşağı", "En sevilen Türkçe slow ve akustik şarkılar.", "Radyo"},
+        {60, 60, "Joy Türk Gece", "Kesintisiz yumuşak Türkçe müzik seçkisi.", "Radyo"},
+        {120, 60, "Joy Türk Slow Hits", "Gece yarısı seçme Türkçe klasikler.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("SuperFM.tr"), QStringLiteral("Süper FM"), {
+        {0, 60, "Süper FM Hit Kuşağı", "Türkiye'nin en çok dinlenen pop hitleri.", "Radyo"},
+        {60, 60, "Süper Top 20", "Haftanın zirvedeki Türkçe pop şarkıları.", "Radyo"},
+        {120, 60, "Süper Gece Mix", "Kesintisiz yüksek tempolu müzik.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("PopTR.tr"), QStringLiteral("Pop TR"), {
+        {0, 60, "Pop TR Yeni Çıkanlar", "Güncel Türkçe pop listeleri.", "Radyo"},
+        {60, 60, "Pop TR Kesintisiz", "Günün en popüler yerli parçaları.", "Radyo"},
+        {120, 60, "Pop TR Gece Akışı", "Seçme Türkçe pop seçkisi.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("MydonoseTurk.tr"), QStringLiteral("Mydonose Türk"), {
+        {0, 60, "Mydonose Türk Hit", "Dinamik Türkçe pop ve dans remixleri.", "Radyo"},
+        {60, 60, "Mydonose Club TR", "Yerli dans ve elektronik ritimler.", "Radyo"},
+        {120, 60, "Mydonose Gece", "Kesintisiz Türkçe hit müzik.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("RadioMydonose.tr"), QStringLiteral("Radio Mydonose"), {
+        {0, 60, "Mydonose Global Hits", "Dünya listelerinin en popüler yabancı şarkıları.", "Radyo"},
+        {60, 60, "Mydonose Dance Mix", "Elektronik ve dans müziği seçkisi.", "Radyo"},
+        {120, 60, "Mydonose Night", "Kesintisiz uluslararası hit akışı.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("DanceHits.tr"), QStringLiteral("Dance Hits"), {
+        {0, 60, "Dance Hits Non-Stop", "Yüksek tempolu dans ve house parçaları.", "Radyo"},
+        {60, 60, "Club Energy", "DJ setleri ve elektronik hitler.", "Radyo"},
+        {120, 60, "Late Night Dance", "Gece kuşağı dans müziği.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("AlemFM.tr"), QStringLiteral("Alem FM"), {
+        {0, 60, "Alem FM Canlı Yayın", "Sohbet, gündem ve Türkçe pop müzik.", "Radyo"},
+        {60, 60, "Alem Top 30", "En çok istek alan yerli şarkılar.", "Radyo"},
+        {120, 60, "Alem Gece", "Kesintisiz Türkçe müzik kuşağı.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("RadyoViva.tr"), QStringLiteral("Radyo Viva"), {
+        {0, 60, "Radyo Viva Türkçe Müzik", "Türkçe pop ve nostalji seçkisi.", "Radyo"},
+        {60, 60, "Viva Akşam Kuşağı", "Günün öne çıkan şarkıları.", "Radyo"},
+        {120, 60, "Viva Gece", "Kesintisiz yerli müzik yayını.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("PalStation.tr"), QStringLiteral("Pal Station"), {
+        {0, 60, "Pal Station Top 40", "Yabancı hit müzik ve dans listeleri.", "Radyo"},
+        {60, 60, "Pal Station Mix", "Kesintisiz uluslararası pop & R&B.", "Radyo"},
+        {120, 60, "Pal Station Night", "Gece kuşağı yabancı hitler.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("PalFM.tr"), QStringLiteral("Pal FM"), {
+        {0, 60, "Pal FM Türkçe Pop", "Günün en sevilen Türkçe şarkıları.", "Radyo"},
+        {60, 60, "Pal FM İstek Saati", "Dinleyici seçkileri ve hit parçalar.", "Radyo"},
+        {120, 60, "Pal FM Gece", "Kesintisiz Türkçe müzik.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("PalNostalji.tr"), QStringLiteral("Pal Nostalji"), {
+        {0, 60, "80'ler & 90'lar Türkçe", "Unutulmayan klasik Türkçe pop eserleri.", "Radyo"},
+        {60, 60, "Nostalji Kuşağı", "Geçmişten günümüze efsane şarkılar.", "Radyo"},
+        {120, 60, "Gece Nostaljisi", "Kesintisiz nostaljik seçkiler.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("MetroFM.tr"), QStringLiteral("Metro FM"), {
+        {0, 60, "Metro FM Top 40", "Dünya listelerinin zirvesindeki yabancı hitler.", "Radyo"},
+        {60, 60, "Metro FM Drive Time", "Yüksek enerjili yabancı pop ve dans.", "Radyo"},
+        {120, 60, "Metro FM Night Mix", "Kesintisiz uluslararası hit akışı.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("VirginRadioTR.tr"), QStringLiteral("Virgin Radio Türkiye"), {
+        {0, 60, "Virgin Radio Hits", "Modern pop, indie ve dans seçkisi.", "Radyo"},
+        {60, 60, "Virgin Radio Live Mix", "Haftanın en yeni yabancı şarkıları.", "Radyo"},
+        {120, 60, "Virgin Night Session", "Gece kuşağı uluslararası müzik.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("JoyFM.tr"), QStringLiteral("Joy FM"), {
+        {0, 60, "Joy FM Lounge & Soft", "Yabancı slow, caz ve akustik seçkiler.", "Radyo"},
+        {60, 60, "Joy FM Classics", "Zamansız uluslararası soft rock klasikleri.", "Radyo"},
+        {120, 60, "Joy FM Midnight", "Huzurlu gece müziği akışı.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("JoyTurkAkustik.tr"), QStringLiteral("Joy Türk Akustik"), {
+        {0, 60, "Akustik Performanslar", "Yerli sanatçılardan canlı akustik kayıtlar.", "Radyo"},
+        {60, 60, "Unplugged Türkçe", "Sade ve doğal enstrümantal düzenlemeler.", "Radyo"},
+        {120, 60, "Gece Akustik", "Kesintisiz Türkçe akustik seçkiler.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("JoyTurkRock.tr"), QStringLiteral("Joy Türk Rock"), {
+        {0, 60, "Türkçe Rock Klasikleri", "Anadolu rock ve modern Türkçe rock hitleri.", "Radyo"},
+        {60, 60, "Alternatif Sahne", "Yeni nesil yerli rock grupları.", "Radyo"},
+        {120, 60, "Rock Gece Kuşağı", "Kesintisiz Türkçe rock yayını.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("PalDoga.tr"), QStringLiteral("Pal Doğa"), {
+        {0, 60, "Anadolu'dan Türküler", "Seçkin Türk halk müziği eserleri.", "Radyo"},
+        {60, 60, "Yörelerimizden Ezgiler", "Geleneksel bağlama ve halk ezgileri.", "Radyo"},
+        {120, 60, "Gece Türküleri", "Kesintisiz halk müziği yayını.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("PalSlow.tr"), QStringLiteral("Pal Slow"), {
+        {0, 60, "Pal Slow Akşam", "Duygusal Türkçe slow şarkılar.", "Radyo"},
+        {60, 60, "Aşk Şarkıları Kuşağı", "Seçkin yerli slow klasikler.", "Radyo"},
+        {120, 60, "Pal Slow Gece", "Kesintisiz sakin müzik akışı.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("LigRadyo.tr"), QStringLiteral("Lig Radyo"), {
+        {0, 60, "Spor Gündemi Canlı", "Süper Lig, transfer ve canlı maç analizleri.", "Spor"},
+        {60, 60, "Stüdyo Futbol", "Uzman yorumcularla günün spor başlıkları.", "Spor"},
+        {120, 60, "Gece Spor Bülteni", "Avrupa futbolu ve günün özeti.", "Spor"},
+    });
+
+    registerChannel(QStringLiteral("TRTFM.tr"), QStringLiteral("TRT FM"), {
+        {0, 60, "TRT FM Akşam Kuşağı", "Türkçe pop, sohbet ve güncel müzik.", "Radyo"},
+        {60, 60, "Gecenin İçinden", "Kültür, edebiyat ve seçkin yerli şarkılar.", "Radyo"},
+        {120, 60, "TRT FM Gece Yolculuğu", "Kesintisiz Türkçe müzik ve kısa haberler.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("TRTRadyo1.tr"), QStringLiteral("TRT Radyo 1"), {
+        {0, 60, "Haber ve Gündem", "Saat başı haber bülteni ve kültür-sanat.", "Haber"},
+        {60, 60, "Hayatın İçinden", "Bilim, eğitim ve toplum programları.", "Kültür"},
+        {120, 60, "Gece Haberleri", "Günün kapsamlı haber özeti.", "Haber"},
+    });
+
+    registerChannel(QStringLiteral("TRTRadyo3.tr"), QStringLiteral("TRT Radyo 3"), {
+        {0, 60, "Klasik Müzik Akşamı", "Senfoni, oda müziği ve opera seçkileri.", "Müzik"},
+        {60, 60, "Caz ve Dünya Müziği", "Seçkin caz albümleri ve konser kayıtları.", "Müzik"},
+        {120, 60, "Gece Konseri", "Çok sesli klasik müzik yayını.", "Müzik"},
+    });
+
+    registerChannel(QStringLiteral("TRTNagme.tr"), QStringLiteral("TRT Nağme"), {
+        {0, 60, "Türk Sanat Müziği", "Klasik fasıl ve seçkin makam eserleri.", "Müzik"},
+        {60, 60, "Nağmelerle Akşam", "TRT arşivinden unutulmaz kayıtlar.", "Müzik"},
+        {120, 60, "Gece Faslı", "Kesintisiz Türk sanat müziği.", "Müzik"},
+    });
+
+    registerChannel(QStringLiteral("TRTTurku.tr"), QStringLiteral("TRT Türkü"), {
+        {0, 60, "Yurttan Sesler", "Anadolu'nun her yöresinden derleme türküler.", "Müzik"},
+        {60, 60, "Türkü Diyarı", "TRT halk müziği sanatçılarından seçkiler.", "Müzik"},
+        {120, 60, "Gece Türküleri", "Kesintisiz Türk halk müziği.", "Müzik"},
+    });
+
+    registerChannel(QStringLiteral("KralFM.tr"), QStringLiteral("Kral FM"), {
+        {0, 60, "Kral FM Canlı Yayın", "En sevilen arabesk ve fantezi şarkılar.", "Radyo"},
+        {60, 60, "Kral İstek Saati", "Dinleyici seçkileri ve klasikler.", "Radyo"},
+        {120, 60, "Kral Gece", "Kesintisiz müzik yayını.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("KralPopRadyo.tr"), QStringLiteral("Kral Pop Radyo"), {
+        {0, 60, "Kral Pop Top 20", "Türkiye'nin en popüler Türkçe pop listesi.", "Radyo"},
+        {60, 60, "Kral Pop Hit", "Günün en çok çalınan yerli şarkıları.", "Radyo"},
+        {120, 60, "Kral Pop Gece", "Kesintisiz Türkçe pop yayını.", "Radyo"},
     });
 }
 

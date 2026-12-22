@@ -81,7 +81,7 @@ Rectangle {
             id: btnLabel
             anchors.centerIn: parent
             text: btn.labelText
-            color: btn.activeHighlight ? "#050818" : "#E6F0FF"
+            color: btn.activeHighlight ? "#0B132B" : "#E6F0FF"
             font.pixelSize: 12
             font.bold: btn.activeHighlight
         }

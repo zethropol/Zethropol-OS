@@ -27,7 +27,7 @@ Dialog {
             anchors.left: parent.left
             anchors.leftMargin: 18
             text: dlg.title
-            color: "#f0f6fc"
+            color: "#F5F8FC"
             font.pixelSize: 16
             font.bold: true
         }
@@ -69,7 +69,7 @@ Dialog {
                 anchors.fill: parent
                 anchors.margins: 8
                 wrapMode: Text.WordWrap
-                color: "#93c5fd"
+                color: "#72F1FF"
                 font.pixelSize: 11
                 text: "Güvenlik politikası: Yalnızca http:// ve https:// akış adreslerine izin verilir. file://, exec://, lua:// gibi şemalar ve mpv betikleri otomatik olarak engellenir (M3U maks. 4 MiB, XMLTV maks. 16 MiB, zaman aşımı 15 sn)."
             }
@@ -93,11 +93,11 @@ Dialog {
                 Layout.fillWidth: true
                 placeholderText: "https://ornek.com/kanallar.m3u8"
                 placeholderTextColor: "#64748b"
-                color: "#f0f6fc"
+                color: "#F5F8FC"
                 background: Rectangle {
                     radius: 8
                     color: "#0b111c"
-                    border.color: m3uUrlField.activeFocus ? "#168cff" : "#27354a"
+                    border.color: m3uUrlField.activeFocus ? "#2979FF" : "#253653"
                     border.width: 1
                 }
             }
@@ -123,7 +123,7 @@ Dialog {
                 text: "Mevcut listeyi değiştir"
                 contentItem: Label {
                     text: replaceCheck.text
-                    color: "#cbd5e1"
+                    color: "#AEB8C5"
                     font.pixelSize: 12
                     leftPadding: replaceCheck.indicator.width + 6
                     verticalAlignment: Text.AlignVCenter
@@ -150,7 +150,7 @@ Dialog {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 1
-            color: "#223047"
+            color: "#253653"
         }
 
         // Section 2: Single Channel or Official Live Broadcast Page (StreamResolver)
@@ -171,11 +171,11 @@ Dialog {
                 Layout.preferredWidth: 165
                 placeholderText: "Kanal adı (opsiyonel)"
                 placeholderTextColor: "#64748b"
-                color: "#f0f6fc"
+                color: "#F5F8FC"
                 background: Rectangle {
                     radius: 8
                     color: "#0b111c"
-                    border.color: singleNameField.activeFocus ? "#168cff" : "#27354a"
+                    border.color: singleNameField.activeFocus ? "#2979FF" : "#253653"
                     border.width: 1
                 }
             }
@@ -186,11 +186,11 @@ Dialog {
                 Layout.preferredWidth: 115
                 placeholderText: "Kategori"
                 placeholderTextColor: "#64748b"
-                color: "#f0f6fc"
+                color: "#F5F8FC"
                 background: Rectangle {
                     radius: 8
                     color: "#0b111c"
-                    border.color: singleGroupField.activeFocus ? "#168cff" : "#27354a"
+                    border.color: singleGroupField.activeFocus ? "#2979FF" : "#253653"
                     border.width: 1
                 }
             }
@@ -208,11 +208,11 @@ Dialog {
                 Layout.fillWidth: true
                 placeholderText: "https://resmi-yayinci.com/canli veya .m3u8 / resolve://https://..."
                 placeholderTextColor: "#64748b"
-                color: "#f0f6fc"
+                color: "#F5F8FC"
                 background: Rectangle {
                     radius: 8
                     color: "#0b111c"
-                    border.color: singleUrlField.activeFocus ? "#168cff" : "#27354a"
+                    border.color: singleUrlField.activeFocus ? "#2979FF" : "#253653"
                     border.width: 1
                 }
             }
@@ -233,7 +233,7 @@ Dialog {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 1
-            color: "#223047"
+            color: "#253653"
         }
 
         // Section 3: XMLTV EPG Import (.xml and .xml.gz)
@@ -266,11 +266,11 @@ Dialog {
                 Layout.fillWidth: true
                 placeholderText: "https://ornek.com/epg.xml veya epg.xml.gz"
                 placeholderTextColor: "#64748b"
-                color: "#f0f6fc"
+                color: "#F5F8FC"
                 background: Rectangle {
                     radius: 8
                     color: "#0b111c"
-                    border.color: epgUrlField.activeFocus ? "#168cff" : "#27354a"
+                    border.color: epgUrlField.activeFocus ? "#2979FF" : "#253653"
                     border.width: 1
                 }
             }

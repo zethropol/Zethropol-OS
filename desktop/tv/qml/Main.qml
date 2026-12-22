@@ -17,7 +17,7 @@ ApplicationWindow {
             ? (ChannelBridge.currentChannelName + " — Zethropol TV Mini")
             : "Zethropol TV — Mini Mod")
         : "Zethropol TV"
-    color: "#050818"
+    color: "#0B132B"
 
     property bool sidebarOpen: true
     property bool epgPinned: true
@@ -274,7 +274,7 @@ ApplicationWindow {
                         Layout.preferredHeight: 32
                         radius: 8
                         color: "#16243b"
-                        border.color: "#168cff"
+                        border.color: "#2979FF"
                         border.width: 1
                         visible: ChannelBridge.currentChannelNumber > 0
 
@@ -300,7 +300,7 @@ ApplicationWindow {
                                 text: ChannelBridge.currentChannelName.length > 0
                                     ? ChannelBridge.currentChannelName
                                     : "Zethropol TV"
-                                color: "#f0f6fc"
+                                color: "#F5F8FC"
                                 font.pixelSize: 18
                                 font.bold: true
                                 elide: Text.ElideRight
@@ -352,8 +352,8 @@ ApplicationWindow {
                         objectName: "topMiniModeButton"
                         radius: 9
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: topMiniMouse.containsMouse ? "#FFFFFF" : "#EAF2FF" }
-                            GradientStop { position: 1.0; color: topMiniMouse.containsMouse ? "#CFE8FF" : "#C6D8F0" }
+                            GradientStop { position: 0.0; color: topMiniMouse.containsMouse ? "#FFFFFF" : "#F5F8FC" }
+                            GradientStop { position: 1.0; color: topMiniMouse.containsMouse ? "#CFE8FF" : "#DCE3EB" }
                         }
                         border.color: topMiniMouse.containsMouse ? "#00E5FF" : "#7EA8DC"
                         border.width: 1
@@ -383,8 +383,8 @@ ApplicationWindow {
                     Rectangle {
                         visible: !root.sidebarOpen
                         radius: 8
-                        color: reopenMouse.containsMouse ? "#24344d" : "#cc111827"
-                        border.color: reopenMouse.containsMouse ? "#168cff" : "#303740"
+                        color: reopenMouse.containsMouse ? "#1B2A4A" : "#cc111827"
+                        border.color: reopenMouse.containsMouse ? "#2979FF" : "#303740"
                         border.width: 1
                         implicitWidth: reopenLabel.implicitWidth + 24
                         implicitHeight: 34
@@ -494,7 +494,7 @@ ApplicationWindow {
                             id: radioMiniLbl
                             anchors.centerIn: parent
                             text: "▣ Mini Moda Geç"
-                            color: "#050818"
+                            color: "#0B132B"
                             font.pixelSize: 13
                             font.bold: true
                         }
@@ -597,7 +597,7 @@ ApplicationWindow {
 
                         Rectangle {
                             radius: 8
-                            color: retryMouse.containsMouse ? "#2596ff" : "#168cff"
+                            color: retryMouse.containsMouse ? "#2596ff" : "#2979FF"
                             implicitWidth: retryLbl.implicitWidth + 24
                             implicitHeight: 34
 
@@ -643,7 +643,7 @@ ApplicationWindow {
                                 id: pageResolveLbl
                                 anchors.centerIn: parent
                                 text: "Sayfadan Çöz"
-                                color: "#93c5fd"
+                                color: "#72F1FF"
                                 font.pixelSize: 12
                                 font.bold: true
                             }
@@ -926,7 +926,7 @@ ApplicationWindow {
                     radius: 9
                     implicitWidth: cancelLbl.implicitWidth + 26
                     implicitHeight: 34
-                    color: cancelMouse.containsMouse ? "#1b2e66" : "#050818"
+                    color: cancelMouse.containsMouse ? "#1b2e66" : "#0B132B"
                     border.color: cancelMouse.containsMouse ? "#00E5FF" : "#2979FF"
                     border.width: 1
 

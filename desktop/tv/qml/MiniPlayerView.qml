@@ -7,7 +7,7 @@ import QtQuick.Layouts
 Rectangle {
     id: miniRoot
     objectName: "miniPlayerView"
-    color: "#050818"
+    color: "#0B132B"
     clip: true
 
     property var player: null
@@ -71,7 +71,7 @@ Rectangle {
                     Layout.preferredWidth: 46
                     Layout.preferredHeight: 46
                     radius: 12
-                    color: "#050818"
+                    color: "#0B132B"
                     border.color: miniRoot.isRadio ? "#00E5FF" : "#2979FF"
                     border.width: 1.5
 
@@ -189,8 +189,8 @@ Rectangle {
                     implicitWidth: expandLbl.implicitWidth + 18
                     implicitHeight: 32
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: expandMouse.containsMouse ? "#FFFFFF" : "#EAF2FF" }
-                        GradientStop { position: 1.0; color: expandMouse.containsMouse ? "#CFE8FF" : "#C6D8F0" }
+                        GradientStop { position: 0.0; color: expandMouse.containsMouse ? "#FFFFFF" : "#F5F8FC" }
+                        GradientStop { position: 1.0; color: expandMouse.containsMouse ? "#CFE8FF" : "#DCE3EB" }
                     }
                     border.color: expandMouse.containsMouse ? "#00E5FF" : "#8BB4E8"
                     border.width: 1
@@ -219,7 +219,7 @@ Rectangle {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
-                color: "#1b2b5e"
+                color: "#253653"
             }
 
             // Controls row: Prev, Play/Pause, Next, Mute, Volume Slider
@@ -274,7 +274,7 @@ Rectangle {
                         id: playLbl
                         anchors.centerIn: parent
                         text: miniRoot.isPlaying ? "⏸ Duraklat" : "▶ Oynat"
-                        color: "#050818"
+                        color: "#0B132B"
                         font.pixelSize: 12
                         font.bold: true
                     }

@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 Rectangle {
     id: sidebar
-    color: "#050818"
+    color: "#0B132B"
     clip: true
 
     readonly property bool searchFocused: searchInput.activeFocus
@@ -22,7 +22,7 @@ Rectangle {
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         width: 1
-        color: "#1b2b5e"
+        color: "#253653"
     }
 
     ColumnLayout {
@@ -37,15 +37,15 @@ Rectangle {
 
             Label {
                 text: "Kanallar"
-                color: "#f0f6fc"
+                color: "#F5F8FC"
                 font.pixelSize: 17
                 font.bold: true
             }
 
             Rectangle {
                 radius: 9
-                color: "#172234"
-                border.color: "#2a3950"
+                color: "#111D3E"
+                border.color: "#253653"
                 border.width: 1
                 implicitWidth: countLbl.implicitWidth + 14
                 implicitHeight: 22
@@ -54,7 +54,7 @@ Rectangle {
                     id: countLbl
                     anchors.centerIn: parent
                     text: ChannelBridge.filteredChannelCount + " / " + ChannelBridge.totalChannelCount
-                    color: "#8ab4f8"
+                    color: "#48A8FF"
                     font.pixelSize: 11
                     font.bold: true
                 }
@@ -65,8 +65,8 @@ Rectangle {
             Rectangle {
                 radius: 8
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: addSrcMouse.containsMouse ? "#00E5FF" : "#EAF2FF" }
-                    GradientStop { position: 1.0; color: addSrcMouse.containsMouse ? "#2979FF" : "#C6D8F0" }
+                    GradientStop { position: 0.0; color: addSrcMouse.containsMouse ? "#00E5FF" : "#F5F8FC" }
+                    GradientStop { position: 1.0; color: addSrcMouse.containsMouse ? "#2979FF" : "#DCE3EB" }
                 }
                 border.color: "#00E5FF"
                 border.width: 1
@@ -77,7 +77,7 @@ Rectangle {
                     id: addSrcLbl
                     anchors.centerIn: parent
                     text: "+ Kaynak"
-                    color: "#050818"
+                    color: "#0B132B"
                     font.pixelSize: 11
                     font.bold: true
                 }
@@ -93,8 +93,8 @@ Rectangle {
 
             Rectangle {
                 radius: 7
-                color: collapseMouse.containsMouse ? "#243248" : "#151e2e"
-                border.color: "#2a384e"
+                color: collapseMouse.containsMouse ? "#1B2A4A" : "#111D3E"
+                border.color: "#253653"
                 border.width: 1
                 implicitWidth: 28
                 implicitHeight: 28
@@ -102,7 +102,7 @@ Rectangle {
                 Label {
                     anchors.centerIn: parent
                     text: "⟩"
-                    color: "#cbd5e1"
+                    color: "#AEB8C5"
                     font.pixelSize: 13
                     font.bold: true
                 }
@@ -125,7 +125,7 @@ Rectangle {
             implicitHeight: 36
             placeholderText: "Kanal ara (ad, kategori veya numara)..."
             placeholderTextColor: "#64748b"
-            color: "#f0f6fc"
+            color: "#F5F8FC"
             font.pixelSize: 13
             leftPadding: 12
             rightPadding: clearSearchBtn.visible ? 30 : 12
@@ -135,7 +135,7 @@ Rectangle {
             background: Rectangle {
                 radius: 9
                 color: "#111927"
-                border.color: searchInput.activeFocus ? "#168cff" : "#263348"
+                border.color: searchInput.activeFocus ? "#2979FF" : "#263348"
                 border.width: 1
             }
 
@@ -194,13 +194,13 @@ Rectangle {
                         GradientStop {
                             position: 0.0
                             color: mediaTab.isSelected
-                                ? "#EAF2FF"
+                                ? "#F5F8FC"
                                 : (mediaTabMouse.containsMouse ? "#152557" : "#0C153B")
                         }
                         GradientStop {
                             position: 1.0
                             color: mediaTab.isSelected
-                                ? "#C6D8F0"
+                                ? "#DCE3EB"
                                 : (mediaTabMouse.containsMouse ? "#0F1D48" : "#080F2C")
                         }
                     }
@@ -212,7 +212,7 @@ Rectangle {
                     Label {
                         anchors.centerIn: parent
                         text: mediaTab.modelData.label + " (" + mediaTab.modelData.count + ")"
-                        color: mediaTab.isSelected ? "#050818" : "#B8D8FF"
+                        color: mediaTab.isSelected ? "#0B132B" : "#B8D8FF"
                         font.pixelSize: 11
                         font.bold: mediaTab.isSelected
                     }
@@ -243,7 +243,7 @@ Rectangle {
                 Layout.preferredHeight: 28
                 radius: 7
                 color: canScrollLeft
-                    ? (catLeftMouse.containsMouse ? "#24344d" : "#141d2c")
+                    ? (catLeftMouse.containsMouse ? "#1B2A4A" : "#141d2c")
                     : "#0f1623"
                 border.color: canScrollLeft ? "#263348" : "#1a2333"
                 border.width: 1
@@ -252,7 +252,7 @@ Rectangle {
                 Label {
                     anchors.centerIn: parent
                     text: "‹"
-                    color: "#cbd5e1"
+                    color: "#AEB8C5"
                     font.pixelSize: 14
                     font.bold: true
                 }
@@ -313,18 +313,18 @@ Rectangle {
                             height: 28
                             width: chipLbl.implicitWidth + 20
                             color: chipItem.isSelected
-                                ? "#168cff"
+                                ? "#2979FF"
                                 : (chipMouse.containsMouse ? "#1d2b40" : "#141d2c")
                             border.color: chipItem.isSelected
                                 ? "#60b0ff"
-                                : (chipMouse.containsMouse ? "#168cff" : "#263348")
+                                : (chipMouse.containsMouse ? "#2979FF" : "#263348")
                             border.width: 1
 
                             Label {
                                 id: chipLbl
                                 anchors.centerIn: parent
                                 text: chipItem.modelData === "Favoriler" ? "★ Favoriler" : chipItem.modelData
-                                color: chipItem.isSelected ? "#ffffff" : "#cbd5e1"
+                                color: chipItem.isSelected ? "#ffffff" : "#AEB8C5"
                                 font.pixelSize: 11
                                 font.bold: chipItem.isSelected
                             }
@@ -349,7 +349,7 @@ Rectangle {
                 Layout.preferredHeight: 28
                 radius: 7
                 color: canScrollRight
-                    ? (catRightMouse.containsMouse ? "#24344d" : "#141d2c")
+                    ? (catRightMouse.containsMouse ? "#1B2A4A" : "#141d2c")
                     : "#0f1623"
                 border.color: canScrollRight ? "#263348" : "#1a2333"
                 border.width: 1
@@ -358,7 +358,7 @@ Rectangle {
                 Label {
                     anchors.centerIn: parent
                     text: "›"
-                    color: "#cbd5e1"
+                    color: "#AEB8C5"
                     font.pixelSize: 14
                     font.bold: true
                 }
@@ -413,7 +413,7 @@ Rectangle {
 
                 color: active
                     ? (hovered ? "#172d63" : "#0f1e47")
-                    : (hovered ? "#111c40" : "#0A1030")
+                    : (hovered ? "#111c40" : "#111D3E")
                 border.color: active
                     ? (isRadio ? "#00E5FF" : "#2979FF")
                     : (hovered ? "#8000E5FF" : "#192854")
@@ -467,7 +467,7 @@ Rectangle {
                         Layout.preferredWidth: 38
                         Layout.preferredHeight: 38
                         radius: 9
-                        color: rowItem.active ? "#152b63" : "#050818"
+                        color: rowItem.active ? "#152b63" : "#0B132B"
                         border.color: rowItem.active ? "#00E5FF" : (rowItem.isRadio ? "#2979FF" : "#1f346b")
                         border.width: 1
                         clip: true
@@ -635,7 +635,7 @@ Rectangle {
             Rectangle {
                 visible: ChannelBridge.hiddenChannelCount > 0
                 radius: 6
-                color: restoreMouse.containsMouse ? "#1b2e66" : "#0A1030"
+                color: restoreMouse.containsMouse ? "#1b2e66" : "#111D3E"
                 border.color: "#2979FF"
                 border.width: 1
                 implicitWidth: restoreLbl.implicitWidth + 12
