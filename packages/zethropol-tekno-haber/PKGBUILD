@@ -1,6 +1,6 @@
 pkgname=zethropol-tekno-haber
 pkgver=1.0.0
-pkgrel=3
+pkgrel=4
 pkgdesc="Zethropol Tekno Haber — Hibrit teknoloji haberleri Plasma widget ve masaüstü uygulaması (Orbit Chrome - Neon Navy)"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"

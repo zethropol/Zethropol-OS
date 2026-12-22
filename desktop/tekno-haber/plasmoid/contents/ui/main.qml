@@ -36,7 +36,7 @@ PlasmoidItem {
         radius: 14
         color: Qt.rgba(11 / 255, 19 / 255, 43 / 255, root.effectiveOpacity)
         border.width: 1
-        border.color: Qt.rgba(44 / 255, 66 / 255, 122 / 255, Math.max(0.35, root.effectiveOpacity))
+        border.color: Qt.rgba(37 / 255, 54 / 255, 83 / 255, Math.max(0.45, root.effectiveOpacity))
         clip: true
 
         ColumnLayout {
@@ -60,7 +60,7 @@ PlasmoidItem {
 
                 Text {
                     text: widgetNewsModel.systemLanguageLabel
-                    color: "#8E9EC4"
+                    color: "#AEB8C5"
                     font.pixelSize: 10
                 }
 
@@ -68,14 +68,14 @@ PlasmoidItem {
                     implicitWidth: 62
                     implicitHeight: 24
                     radius: 6
-                    color: "#1A284D"
+                    color: "#1B2A4A"
                     border.width: 1
-                    border.color: "#2C427A"
+                    border.color: "#253653"
 
                     Text {
                         anchors.centerIn: parent
                         text: widgetNewsModel.loading ? "..." : "Yenile"
-                        color: "#F0F4FF"
+                        color: "#F5F8FC"
                         font.pixelSize: 11
                     }
                     MouseArea {
