@@ -45,7 +45,7 @@ QString extractM3uAttribute(const QString &extinfHeader, const QString &attrName
     return match.hasMatch() ? match.captured(1) : QString();
 }
 
-constexpr int kStateSchemaVersion = 15;
+constexpr int kStateSchemaVersion = 16;
 
 QString inferMediaType(const QString &explicitType, const QString &group, const QString &streamUrl)
 {
@@ -793,7 +793,7 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "APara.tr",
             "A Para",
             "Haber",
-            "https://trkvz-live.ercdn.net/aparahd/aparahd.m3u8",
+            "",
             "https://www.apara.com.tr/canli-yayin",
             "",
             "",
@@ -803,7 +803,7 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "ANews.tr",
             "A News",
             "Haber",
-            "https://trkvz-live.ercdn.net/anewshd/anewshd.m3u8",
+            "",
             "https://www.anews.com.tr/webtv/live-broadcast",
             "",
             "",
@@ -833,7 +833,7 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "Teve2.tr",
             "Teve2",
             "Ulusal",
-            "https://demiroren.daioncdn.net/teve2/teve2.m3u8?app=teve2_web&ce=3",
+            "https://live.duhnet.tv/S2/HLS_LIVE/teve2np/playlist.m3u8",
             "https://www.teve2.com.tr/canli-yayin",
             "",
             "",
@@ -863,7 +863,7 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "360TV.tr",
             "360 TV",
             "Ulusal",
-            "https://turkmedya-live.ercdn.net/tv360/tv360.m3u8",
+            "",
             "https://www.tv360.com.tr/canli-yayin",
             "",
             "",
@@ -873,7 +873,7 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "TGRTBelgesel.tr",
             "TGRT Belgesel",
             "Belgesel",
-            "https://tgrtbelgesel-live.daioncdn.net/tgrtbelgesel/tgrtbelgesel.m3u8",
+            "",
             "https://www.tgrtbelgesel.com.tr/canli-yayin",
             "",
             "",

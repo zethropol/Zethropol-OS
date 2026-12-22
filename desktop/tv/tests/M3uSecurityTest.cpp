@@ -219,7 +219,7 @@ private slots:
             QFile upgradedFile(migrated.stateFilePath());
             QVERIFY(upgradedFile.open(QIODevice::ReadOnly));
             const QJsonObject upgradedObj = QJsonDocument::fromJson(upgradedFile.readAll()).object();
-            QCOMPARE(upgradedObj.value(QStringLiteral("version")).toInt(), 15);
+            QCOMPARE(upgradedObj.value(QStringLiteral("version")).toInt(), 16);
         }
     }
 
@@ -534,7 +534,7 @@ private slots:
         QFile stateFile(upgraded.stateFilePath());
         QVERIFY(stateFile.open(QIODevice::ReadOnly));
         const QJsonObject root = QJsonDocument::fromJson(stateFile.readAll()).object();
-        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 15);
+        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 16);
     }
 
     void stateJsonV3ToV4MigrationRepairsEndpointsAndPreservesCustomChannels()
@@ -594,7 +594,7 @@ private slots:
         QFile stateFile(upgraded.stateFilePath());
         QVERIFY(stateFile.open(QIODevice::ReadOnly));
         const QJsonObject root = QJsonDocument::fromJson(stateFile.readAll()).object();
-        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 15);
+        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 16);
     }
 
     void stateJsonV4ToV6MigrationPreservesCustomAndUpgradesCategories()
@@ -643,7 +643,7 @@ private slots:
         QFile stateFile(upgraded.stateFilePath());
         QVERIFY(stateFile.open(QIODevice::ReadOnly));
         const QJsonObject root = QJsonDocument::fromJson(stateFile.readAll()).object();
-        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 15);
+        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 16);
     }
 
     void stateJsonV5ToV6MigrationRemovesThreeChannelsAndAddsThirteenNewChannels()
@@ -734,7 +734,7 @@ private slots:
         QFile stateFile(upgraded.stateFilePath());
         QVERIFY(stateFile.open(QIODevice::ReadOnly));
         const QJsonObject root = QJsonDocument::fromJson(stateFile.readAll()).object();
-        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 15);
+        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 16);
     }
 
     void channelRemovalPersistsForCustomAndDefaultChannelsAndRestoresCleanly()
@@ -883,7 +883,7 @@ private slots:
         QFile stateFile(upgraded.stateFilePath());
         QVERIFY(stateFile.open(QIODevice::ReadOnly));
         const QJsonObject root = QJsonDocument::fromJson(stateFile.readAll()).object();
-        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 15);
+        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 16);
     }
 
     void stateJsonV8ToV9MigrationAddsPalNostaljiAndPreservesUserData()
@@ -949,7 +949,7 @@ private slots:
             QFile stateFile(upgraded.stateFilePath());
             QVERIFY(stateFile.open(QIODevice::ReadOnly));
             const QJsonObject root = QJsonDocument::fromJson(stateFile.readAll()).object();
-            QCOMPARE(root.value(QStringLiteral("version")).toInt(), 15);
+            QCOMPARE(root.value(QStringLiteral("version")).toInt(), 16);
         }
 
         // Second load: idempotent (no duplicate Pal Nostalji, counts unchanged)
