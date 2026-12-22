@@ -48,12 +48,26 @@ install(FILES plasma/look-and-feel/org.zethropol.neonnavy.desktop/contents/layou
     DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/look-and-feel/org.zethropol.neonnavy.desktop/contents/layouts"
 )
 
-# Plasma 6 Wallpaper Package (zethropol-wp.png)
+# Plasma 6 Wallpaper Packages (Zethropol Neon Navy collection)
 install(FILES wallpapers/ZethropolNeonNavy/metadata.json
     DESTINATION "${CMAKE_INSTALL_DATADIR}/wallpapers/ZethropolNeonNavy"
 )
 install(FILES assets/zethropol-wp.png
     DESTINATION "${CMAKE_INSTALL_DATADIR}/wallpapers/ZethropolNeonNavy/contents/images"
+    RENAME 1920x1080.png
+)
+install(FILES wallpapers/ZethropolWaterfallSunset/metadata.json
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/wallpapers/ZethropolWaterfallSunset"
+)
+install(FILES assets/wallpapers/zethropol-waterfall-sunset.png
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/wallpapers/ZethropolWaterfallSunset/contents/images"
+    RENAME 1920x1080.png
+)
+install(FILES wallpapers/ZethropolUtopiaSunset/metadata.json
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/wallpapers/ZethropolUtopiaSunset"
+)
+install(FILES assets/wallpapers/zethropol-utopia-sunset.png
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/wallpapers/ZethropolUtopiaSunset/contents/images"
     RENAME 1920x1080.png
 )
 
@@ -63,6 +77,12 @@ install(FILES
     assets/zethropol-wp.png
     assets/Zethropol-splash.png
     DESTINATION "${CMAKE_INSTALL_DATADIR}/zethropol/theme/assets"
+)
+install(FILES
+    assets/wallpapers/zethropol-twilight-city.png
+    assets/wallpapers/zethropol-waterfall-sunset.png
+    assets/wallpapers/zethropol-utopia-sunset.png
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/zethropol/theme/assets/wallpapers"
 )
 install(FILES assets/ZCI.png
     DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps"

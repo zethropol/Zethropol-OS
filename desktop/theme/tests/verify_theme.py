@@ -142,9 +142,14 @@ def main() -> int:
     assert "ZCI.png" in layout_js
     assert "zethropol-wp.png" in layout_js
 
-    wp_meta = json.loads((root / "wallpapers" / "ZethropolNeonNavy" / "metadata.json").read_text(encoding="utf-8"))
-    assert wp_meta["KPackageStructure"] == "Wallpaper/Images"
-    assert wp_meta["KPlugin"]["Id"] == "ZethropolNeonNavy"
+    for wp_id in ["ZethropolNeonNavy", "ZethropolWaterfallSunset", "ZethropolUtopiaSunset"]:
+        wp_meta = json.loads((root / "wallpapers" / wp_id / "metadata.json").read_text(encoding="utf-8"))
+        assert wp_meta["KPackageStructure"] == "Wallpaper/Images"
+        assert wp_meta["KPlugin"]["Id"] == wp_id
+
+    for wp_file in ["zethropol-twilight-city.png", "zethropol-waterfall-sunset.png", "zethropol-utopia-sunset.png"]:
+        wp_path = assets_dir / "wallpapers" / wp_file
+        assert wp_path.is_file() and wp_path.stat().st_size > 0, f"Missing wallpaper asset: {wp_path}"
 
     # 5. Verify Qt6 QSS & Kvantum
     qss = (root / "qt6" / "zethropol-neon-navy.qss").read_text(encoding="utf-8")
