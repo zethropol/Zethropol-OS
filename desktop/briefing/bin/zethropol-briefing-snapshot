@@ -18,22 +18,68 @@ def _read_json(path: Path) -> dict | list | None:
     return None
 
 
+def _read_first_json(paths: list[Path]) -> dict | list | None:
+    for p in paths:
+        data = _read_json(p)
+        if data is not None:
+            return data
+    return None
+
+
+def _format_weather(weather: dict, today_iso: str) -> str | None:
+    city = weather.get("locationName") or weather.get("city") or "Hava Durumu"
+    temp = weather.get("temperatureC")
+    if temp is None:
+        temp = weather.get("temperature")
+    if temp is None:
+        temp = weather.get("currentTemp")
+    if temp is None:
+        return None
+
+    cond = weather.get("condition") or weather.get("description") or ""
+    daily = weather.get("dailyForecast")
+    hi = lo = precip = None
+    if isinstance(daily, list) and daily:
+        today_entry = next(
+            (d for d in daily if isinstance(d, dict) and d.get("dateIso") == today_iso),
+            daily[0] if isinstance(daily[0], dict) else None,
+        )
+        if isinstance(today_entry, dict):
+            cond = cond or today_entry.get("conditionText") or today_entry.get("shortCondition") or ""
+            hi = today_entry.get("tempMaxC")
+            lo = today_entry.get("tempMinC")
+            precip = today_entry.get("precipProbability")
+
+    temp_str = f"{round(float(temp))}°C"
+    parts = [f"{city}: {temp_str}"]
+    if cond:
+        parts.append(str(cond))
+    if lo is not None and hi is not None:
+        parts.append(f"({round(float(lo))}° / {round(float(hi))}°)")
+    if precip is not None and int(precip) > 0:
+        parts.append(f"yağış %{int(precip)}")
+    return " · ".join(parts[:2]) + (" " + " · ".join(parts[2:]) if len(parts) > 2 else "")
+
+
 def build_snapshot() -> dict:
     home = Path.home()
     today = datetime.date.today()
+    today_iso = today.isoformat()
     items: list[dict[str, str]] = []
 
-    # 1. Weather cache
+    # 1. Weather cache (~/.cache/zethropol/weather/cache.json)
     weather = _read_json(home / ".cache" / "zethropol" / "weather" / "cache.json")
     if isinstance(weather, dict):
-        city = weather.get("city") or weather.get("locationName") or "Hava Durumu"
-        temp = weather.get("temperature") or weather.get("currentTemp")
-        cond = weather.get("condition") or weather.get("description") or ""
-        if temp is not None:
-            items.append({"tag": "HAVA", "text": f"{city}: {temp}°C {cond}".strip()})
+        weather_text = _format_weather(weather, today_iso)
+        if weather_text:
+            items.append({"tag": "HAVA", "text": weather_text})
 
-    # 2. Birthdays today
-    bday_data = _read_json(home / ".local" / "share" / "zethropol" / "birthday" / "birthdays.json")
+    # 2. Birthdays today (BirthdayStore uses AppConfigLocation -> zethropol_birthdays.json)
+    bday_data = _read_first_json([
+        home / ".config" / "plasmashell" / "zethropol_birthdays.json",
+        home / ".config" / "zethropol_birthdays.json",
+        home / ".local" / "share" / "zethropol" / "birthday" / "birthdays.json",
+    ])
     if isinstance(bday_data, dict):
         names = []
         for rec in bday_data.get("records", []):
@@ -44,17 +90,29 @@ def build_snapshot() -> dict:
         if names:
             items.append({"tag": "DOĞUM GÜNÜ", "text": ", ".join(names)})
 
-    # 3. Due Todo tasks
-    todo_data = _read_json(home / ".local" / "share" / "zethropol" / "todo" / "tasks.json")
+    # 3. Todo tasks (TaskStore uses ~/.local/share/zethropol-todo/tasks.json)
+    todo_data = _read_first_json([
+        home / ".local" / "share" / "zethropol-todo" / "tasks.json",
+        home / ".local" / "share" / "zethropol" / "todo" / "tasks.json",
+    ])
+    tasks_list = None
     if isinstance(todo_data, dict):
-        today_iso = today.isoformat()
+        tasks_list = todo_data.get("tasks")
+    elif isinstance(todo_data, list):
+        tasks_list = todo_data
+    if isinstance(tasks_list, list):
+        active = [t for t in tasks_list if isinstance(t, dict) and not t.get("completed")]
         due = [
-            t.get("title", "")
-            for t in todo_data.get("tasks", [])
-            if not t.get("completed") and t.get("dueDate") and str(t.get("dueDate")) <= today_iso
+            str(t.get("title", "")).strip()
+            for t in active
+            if t.get("dueDate") and str(t.get("dueDate")) <= today_iso and str(t.get("title", "")).strip()
         ]
         if due:
             items.append({"tag": "GÖREV", "text": f"{len(due)} vadesi gelen görev: {', '.join(due[:3])}"})
+        elif active:
+            titles = [str(t.get("title", "")).strip() for t in active if str(t.get("title", "")).strip()]
+            preview = f": {', '.join(titles[:3])}" if titles else ""
+            items.append({"tag": "GÖREV", "text": f"{len(active)} açık görev{preview}"})
 
     if not items:
         items.append({"tag": "DURUM", "text": "Bugün için bekleyen acil brifing kaydı yok."})

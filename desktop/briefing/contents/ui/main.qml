@@ -39,7 +39,7 @@ PlasmoidItem {
     }
 
     function refresh(clearDigest) {
-        var cmd = clearDigest ? "zethropol-briefing-snapshot --clear-digest" : "zethropol-briefing-snapshot"
+        var cmd = clearDigest ? "/usr/bin/zethropol-briefing-snapshot --clear-digest" : "/usr/bin/zethropol-briefing-snapshot"
         execSource.connectSource(cmd)
     }
 
@@ -58,9 +58,9 @@ PlasmoidItem {
         Layout.minimumWidth: 280
         Layout.minimumHeight: 210
         radius: 14
-        color: Qt.rgba(5 / 255, 10 / 255, 24 / 255, root.effectiveOpacity)
+        color: Qt.rgba(11 / 255, 19 / 255, 43 / 255, root.effectiveOpacity)
         border.width: 1
-        border.color: Qt.rgba(42 / 255, 68 / 255, 138 / 255, Math.max(0.35, root.effectiveOpacity))
+        border.color: Qt.rgba(37 / 255, 54 / 255, 83 / 255, Math.max(0.45, root.effectiveOpacity))
         clip: true
 
         ColumnLayout {
@@ -83,7 +83,7 @@ PlasmoidItem {
 
                 Controls.Label {
                     text: root.todayText
-                    color: "#8E9FB8"
+                    color: "#AEB8C5"
                     font.pixelSize: 10
                 }
 
@@ -117,7 +117,11 @@ PlasmoidItem {
                 Layout.fillHeight: true
                 clip: true
                 spacing: 6
-                model: root.activeTab === 0 ? root.briefingItems : root.digestItems
+                model: root.activeTab === 0
+                    ? root.briefingItems
+                    : (root.digestItems.length > 0
+                        ? root.digestItems
+                        : [{"title": "ÖZET KUYRUĞU", "body": "Bekleyen bildirim özeti yok."}])
 
                 delegate: Rectangle {
                     width: ListView.view.width
@@ -125,7 +129,7 @@ PlasmoidItem {
                     radius: 8
                     color: "#111D3E"
                     border.width: 1
-                    border.color: "#1E3469"
+                    border.color: "#253653"
 
                     ColumnLayout {
                         id: itemCol
@@ -142,7 +146,7 @@ PlasmoidItem {
                         Controls.Label {
                             Layout.fillWidth: true
                             text: root.activeTab === 0 ? (modelData.text || "") : (modelData.body || "")
-                            color: "#E6EEF8"
+                            color: "#F5F8FC"
                             font.pixelSize: 11
                             wrapMode: Text.WordWrap
                         }

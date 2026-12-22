@@ -1,0 +1,12 @@
+pkgbase = zethropol-briefing
+	pkgdesc = Zethropol OS Plasma 6 Daily Briefing and Notification Digest widget
+	pkgver = 0.1.0
+	pkgrel = 2
+	url = https://github.com/zethropol/Zethropol-OS
+	arch = any
+	license = GPL-3.0-or-later
+	depends = python
+	depends = libplasma
+	depends = zethropol-experience
+
+pkgname = zethropol-briefing
