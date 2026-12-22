@@ -22,7 +22,7 @@ for arg in "$@"; do
             ;;
         -h|--help)
             echo "Kullanım: zethropol-apply-theme [--dry-run] [--no-reload]"
-            echo "Zethropol Neon Lacivert renk şeması, Plasma 6 masaüstü teması, Kvantum, duvar kağıdı, başlat logosu, 64 px panel yüksekliği ve splash ekranını uygular."
+            echo "Zethropol Neon Navy renk şeması, Plasma 6 masaüstü teması, Kvantum, duvar kağıdı, başlat logosu, 64 px panel yüksekliği ve splash ekranını uygular."
             exit 0
             ;;
         *)
@@ -92,9 +92,9 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
 else
     mkdir -p "$ENV_DIR"
     if command -v kvantummanager >/dev/null 2>&1; then
-        printf '# Zethropol OS Neon Lacivert Qt stil yapılandırması\nQT_STYLE_OVERRIDE=kvantum\nZETHROPOL_THEME=ZethropolNeonNavy\nZETHROPOL_QSS=/usr/share/zethropol/theme/zethropol-neon-navy.qss\n' > "$ENV_FILE"
+        printf '# Zethropol OS Neon Navy Qt stil yapılandırması\nQT_STYLE_OVERRIDE=kvantum\nZETHROPOL_THEME=ZethropolNeonNavy\nZETHROPOL_QSS=/usr/share/zethropol/theme/zethropol-neon-navy.qss\n' > "$ENV_FILE"
     else
-        printf '# Zethropol OS Neon Lacivert Qt stil yapılandırması\nZETHROPOL_THEME=ZethropolNeonNavy\nZETHROPOL_QSS=/usr/share/zethropol/theme/zethropol-neon-navy.qss\n' > "$ENV_FILE"
+        printf '# Zethropol OS Neon Navy Qt stil yapılandırması\nZETHROPOL_THEME=ZethropolNeonNavy\nZETHROPOL_QSS=/usr/share/zethropol/theme/zethropol-neon-navy.qss\n' > "$ENV_FILE"
     fi
 fi
 
@@ -164,4 +164,4 @@ if [[ "$RELOAD_SHELL" -eq 1 ]]; then
     fi
 fi
 
-echo "Zethropol Neon Lacivert tema yapılandırması tamamlandı."
+echo "Zethropol Neon Navy tema yapılandırması tamamlandı."

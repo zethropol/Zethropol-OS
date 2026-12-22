@@ -7,10 +7,10 @@
             }
         ],
         "Category": "Plasma Theme",
-        "Description": "Zethropol OS için Neon Lacivert (#050A18 / #0B132B / #00E5FF / #2979FF / #8055D9) Plasma 6 masaüstü teması",
+        "Description": "Zethropol OS için Neon Navy (#050A18 / #0B132B / #00E5FF / #2979FF / #8055D9) Plasma 6 masaüstü teması",
         "Id": "zethropol-neon-navy",
         "License": "MIT",
-        "Name": "Zethropol Neon Lacivert",
+        "Name": "Zethropol Neon Navy",
         "Version": "0.1.0",
         "Website": "https://github.com/zethropol/Zethropol-OS"
     },

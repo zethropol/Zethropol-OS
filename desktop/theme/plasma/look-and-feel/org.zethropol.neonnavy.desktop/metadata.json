@@ -7,10 +7,10 @@
             }
         ],
         "Category": "Global Theme",
-        "Description": "Zethropol OS Neon Lacivert global masaüstü teması ve renk şeması",
+        "Description": "Zethropol OS Neon Navy global masaüstü teması ve renk şeması",
         "Id": "org.zethropol.neonnavy.desktop",
         "License": "MIT",
-        "Name": "Zethropol Neon Lacivert",
+        "Name": "Zethropol Neon Navy",
         "ServiceTypes": [
             "Plasma/LookAndFeel"
         ],

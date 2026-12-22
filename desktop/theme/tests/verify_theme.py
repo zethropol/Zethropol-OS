@@ -52,7 +52,7 @@ def main() -> int:
     cp.read(colors_path, encoding="utf-8")
 
     assert cp["General"]["ColorScheme"] == "ZethropolNeonNavy"
-    assert cp["General"]["Name"] == "Zethropol Neon Lacivert"
+    assert cp["General"]["Name"] == "Zethropol Neon Navy"
     assert cp["Colors:Window"]["BackgroundNormal"] == "11,19,43"
     assert cp["Colors:View"]["BackgroundNormal"] == "17,29,62"
     assert cp["Colors:Button"]["BackgroundNormal"] == "17,29,62"

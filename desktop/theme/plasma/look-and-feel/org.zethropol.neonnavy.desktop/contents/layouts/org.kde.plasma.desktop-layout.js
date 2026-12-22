@@ -1,4 +1,4 @@
-// Zethropol OS Neon Lacivert Plasma 6 Default Desktop Layout
+// Zethropol OS Neon Navy Plasma 6 Default Desktop Layout
 var panel = new Panel();
 panel.location = "bottom";
 panel.height = 64;
