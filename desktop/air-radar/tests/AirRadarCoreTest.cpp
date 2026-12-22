@@ -227,24 +227,43 @@ private slots:
 
         const QVariantList cities = model.marmaraCities();
         QCOMPARE(cities.size(), 12); // Marmara (Tümü) + 11 Marmara provinces
-        QCOMPARE(model.airports().size(), 9);
+        QCOMPARE(model.regions().size(), 8); // Tüm Türkiye + 7 regions
+        QCOMPARE(model.allCities().size(), 89); // Tüm Türkiye + 7 region overviews + 81 provinces
+        QCOMPARE(model.airports().size(), 25);
 
         QVERIFY(model.selectCity(QStringLiteral("Bursa")));
         QCOMPARE(model.centerName(), QStringLiteral("Bursa"));
+        QCOMPARE(model.selectedRegion(), QStringLiteral("Marmara"));
         QVERIFY(std::abs(model.centerLat() - 40.1885) < 1e-4);
         QVERIFY(std::abs(model.centerLon() - 29.0610) < 1e-4);
 
-        QVERIFY(model.selectCity(QStringLiteral("Marmara (Tümü)")));
-        QCOMPARE(model.centerName(), QStringLiteral("Marmara (Tümü)"));
-        QCOMPARE(model.radiusKm(), 280.0);
+        QVERIFY(model.selectCity(QStringLiteral("Ankara")));
+        QCOMPARE(model.selectedRegion(), QStringLiteral("İç Anadolu"));
+        QCOMPARE(model.regionCities().size(), 14); // İç Anadolu (Tümü) + 13 provinces
+
+        QVERIFY(model.selectCity(QStringLiteral("İzmir")));
+        QCOMPARE(model.selectedRegion(), QStringLiteral("Ege"));
+        QCOMPARE(model.regionCities().size(), 9); // Ege (Tümü) + 8 provinces
+
+        QVERIFY(model.selectCity(QStringLiteral("Trabzon")));
+        QCOMPARE(model.selectedRegion(), QStringLiteral("Karadeniz"));
+
+        QVERIFY(model.selectCity(QStringLiteral("Diyarbakır")));
+        QCOMPARE(model.selectedRegion(), QStringLiteral("Güneydoğu Anadolu"));
+
+        model.setSelectedRegion(QStringLiteral("Tüm Türkiye"));
+        QCOMPARE(model.centerName(), QStringLiteral("Tüm Türkiye"));
+        QCOMPARE(model.radiusKm(), 450.0);
+        QCOMPARE(model.regionCities().size(), 82); // Tüm Türkiye + 81 provinces
 
         QVERIFY(!model.selectCity(QStringLiteral("Geçersiz Şehir")));
 
         // Verify persistence across reload
         auto mock2 = std::make_unique<CountingMockProvider>();
         AirRadarModel reloaded(std::move(mock2), tempDir.path(), false);
-        QCOMPARE(reloaded.centerName(), QStringLiteral("Marmara (Tümü)"));
-        QCOMPARE(reloaded.radiusKm(), 280.0);
+        QCOMPARE(reloaded.centerName(), QStringLiteral("Tüm Türkiye"));
+        QCOMPARE(reloaded.selectedRegion(), QStringLiteral("Tüm Türkiye"));
+        QCOMPARE(reloaded.radiusKm(), 450.0);
     }
 };
 

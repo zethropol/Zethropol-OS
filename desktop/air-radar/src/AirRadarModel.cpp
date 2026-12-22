@@ -1,5 +1,6 @@
 #include "AirRadarModel.h"
 #include "AdsbLolProvider.h"
+#include "TurkeyRegionsData.h"
 
 #include <QPointF>
 #include <algorithm>
@@ -77,7 +78,30 @@ AirRadarModel::AirRadarModel(std::unique_ptr<IFlightProvider> provider,
         {QStringLiteral("LTBH"), QStringLiteral("CKZ"), QStringLiteral("Çanakkale Havalimanı"), 40.1377, 26.4268},
         {QStringLiteral("LTFD"), QStringLiteral("EDO"), QStringLiteral("Balıkesir Koca Seyit"), 39.5546, 27.0138},
         {QStringLiteral("LTBF"), QStringLiteral("BZI"), QStringLiteral("Balıkesir Merkez"), 39.6193, 27.9260},
+        {QStringLiteral("LTAC"), QStringLiteral("ESB"), QStringLiteral("Ankara Esenboğa"), 40.1281, 32.9951},
+        {QStringLiteral("LTBJ"), QStringLiteral("ADB"), QStringLiteral("İzmir Adnan Menderes"), 38.2924, 27.1570},
+        {QStringLiteral("LTAI"), QStringLiteral("AYT"), QStringLiteral("Antalya Havalimanı"), 36.8987, 30.8005},
+        {QStringLiteral("LTFE"), QStringLiteral("BJV"), QStringLiteral("Milas-Bodrum"), 37.2506, 27.6643},
+        {QStringLiteral("LTBS"), QStringLiteral("DLM"), QStringLiteral("Dalaman Havalimanı"), 36.7131, 28.7925},
+        {QStringLiteral("LTAF"), QStringLiteral("ADA"), QStringLiteral("Adana / Çukurova"), 36.9822, 35.2804},
+        {QStringLiteral("LTCG"), QStringLiteral("TZX"), QStringLiteral("Trabzon Havalimanı"), 40.9951, 39.7897},
+        {QStringLiteral("LTFH"), QStringLiteral("SZF"), QStringLiteral("Samsun Çarşamba"), 41.2545, 36.5671},
+        {QStringLiteral("LTAJ"), QStringLiteral("GZT"), QStringLiteral("Gaziantep Havalimanı"), 36.9472, 37.4787},
+        {QStringLiteral("LTAU"), QStringLiteral("ASR"), QStringLiteral("Kayseri Erkilet"), 38.7704, 35.4954},
+        {QStringLiteral("LTAN"), QStringLiteral("KYA"), QStringLiteral("Konya Havalimanı"), 37.9790, 32.5619},
+        {QStringLiteral("LTCE"), QStringLiteral("ERZ"), QStringLiteral("Erzurum Havalimanı"), 39.9565, 41.1702},
+        {QStringLiteral("LTCI"), QStringLiteral("VAN"), QStringLiteral("Van Ferit Melen"), 38.4682, 43.3323},
+        {QStringLiteral("LTCC"), QStringLiteral("DIY"), QStringLiteral("Diyarbakır Havalimanı"), 37.8939, 40.2010},
+        {QStringLiteral("LTCA"), QStringLiteral("EZS"), QStringLiteral("Elazığ Havalimanı"), 38.6069, 39.2914},
+        {QStringLiteral("LTCS"), QStringLiteral("GNY"), QStringLiteral("Şanlıurfa GAP"), 37.4456, 38.8475},
     };
+
+    for (const TurkeyCityPreset &c : kTurkeyCityPresets) {
+        if (QString::fromUtf8(c.name).compare(m_config.centerName, Qt::CaseInsensitive) == 0) {
+            m_selectedRegion = QString::fromUtf8(c.region);
+            break;
+        }
+    }
 
     connect(m_provider.get(), &IFlightProvider::fetchCompleted,
             this, &AirRadarModel::applyProviderResult);
@@ -340,37 +364,94 @@ void AirRadarModel::setMaxAltitudeFt(int ft)
     emit filterChanged();
 }
 
-QVariantList AirRadarModel::marmaraCities() const
+QStringList AirRadarModel::regions() const
 {
-    struct CityPreset {
-        const char *name;
-        double lat;
-        double lon;
-        double radiusKm;
-    };
-    static const CityPreset kMarmaraCities[] = {
-        {"Marmara (Tümü)", 40.6500, 28.3500, 280.0},
-        {"İstanbul", 41.0082, 28.9784, 200.0},
-        {"Balıkesir", 39.6484, 27.8826, 180.0},
-        {"Bilecik", 40.1451, 29.9799, 160.0},
-        {"Bursa", 40.1885, 29.0610, 180.0},
-        {"Çanakkale", 40.1553, 26.4142, 180.0},
-        {"Edirne", 41.6771, 26.5557, 180.0},
-        {"Kırklareli", 41.7333, 27.2167, 180.0},
-        {"Kocaeli", 40.8533, 29.8815, 180.0},
-        {"Sakarya", 40.7569, 30.3783, 180.0},
-        {"Tekirdağ", 40.9833, 27.5167, 180.0},
-        {"Yalova", 40.6500, 29.2667, 160.0},
-    };
+    QStringList out;
+    out.reserve(static_cast<qsizetype>(kTurkeyRegions.size()));
+    for (const char *r : kTurkeyRegions) {
+        out.append(QString::fromUtf8(r));
+    }
+    return out;
+}
+
+void AirRadarModel::setSelectedRegion(const QString &regionName)
+{
+    const QString target = regionName.trimmed();
+    if (target.isEmpty()) {
+        return;
+    }
+    for (const char *r : kTurkeyRegions) {
+        const QString reg = QString::fromUtf8(r);
+        if (reg.compare(target, Qt::CaseInsensitive) == 0) {
+            if (m_selectedRegion == reg) {
+                return;
+            }
+            m_selectedRegion = reg;
+            const QString defaultCity = (reg == QStringLiteral("Tüm Türkiye"))
+                ? QStringLiteral("Tüm Türkiye")
+                : (reg + QStringLiteral(" (Tümü)"));
+            if (!selectCity(defaultCity)) {
+                emit configChanged();
+            }
+            return;
+        }
+    }
+}
+
+QVariantList AirRadarModel::allCities() const
+{
     QVariantList out;
-    out.reserve(static_cast<qsizetype>(std::size(kMarmaraCities)));
-    for (const CityPreset &c : kMarmaraCities) {
+    out.reserve(static_cast<qsizetype>(std::size(kTurkeyCityPresets)));
+    for (const TurkeyCityPreset &c : kTurkeyCityPresets) {
         out.append(QVariantMap{
+            {QStringLiteral("region"), QString::fromUtf8(c.region)},
             {QStringLiteral("name"), QString::fromUtf8(c.name)},
             {QStringLiteral("lat"), c.lat},
             {QStringLiteral("lon"), c.lon},
             {QStringLiteral("radiusKm"), c.radiusKm},
         });
+    }
+    return out;
+}
+
+QVariantList AirRadarModel::regionCities() const
+{
+    QVariantList out;
+    const bool showAll = (m_selectedRegion == QStringLiteral("Tüm Türkiye"));
+    for (const TurkeyCityPreset &c : kTurkeyCityPresets) {
+        const QString reg = QString::fromUtf8(c.region);
+        const QString name = QString::fromUtf8(c.name);
+        if (showAll) {
+            if (name.endsWith(QStringLiteral("(Tümü)"))) {
+                continue;
+            }
+        } else if (reg != m_selectedRegion) {
+            continue;
+        }
+        out.append(QVariantMap{
+            {QStringLiteral("region"), reg},
+            {QStringLiteral("name"), name},
+            {QStringLiteral("lat"), c.lat},
+            {QStringLiteral("lon"), c.lon},
+            {QStringLiteral("radiusKm"), c.radiusKm},
+        });
+    }
+    return out;
+}
+
+QVariantList AirRadarModel::marmaraCities() const
+{
+    QVariantList out;
+    for (const TurkeyCityPreset &c : kTurkeyCityPresets) {
+        if (QString::fromUtf8(c.region) == QLatin1String("Marmara")) {
+            out.append(QVariantMap{
+                {QStringLiteral("region"), QStringLiteral("Marmara")},
+                {QStringLiteral("name"), QString::fromUtf8(c.name)},
+                {QStringLiteral("lat"), c.lat},
+                {QStringLiteral("lon"), c.lon},
+                {QStringLiteral("radiusKm"), c.radiusKm},
+            });
+        }
     }
     return out;
 }
@@ -381,25 +462,23 @@ bool AirRadarModel::selectCity(const QString &cityName)
     if (target.isEmpty()) {
         return false;
     }
-    const QVariantList cities = marmaraCities();
-    for (const QVariant &v : cities) {
-        const QVariantMap map = v.toMap();
-        const QString name = map.value(QStringLiteral("name")).toString();
+    for (const TurkeyCityPreset &c : kTurkeyCityPresets) {
+        const QString name = QString::fromUtf8(c.name);
         if (name.compare(target, Qt::CaseInsensitive) == 0) {
-            const double lat = map.value(QStringLiteral("lat")).toDouble();
-            const double lon = map.value(QStringLiteral("lon")).toDouble();
-            const double rad = map.value(QStringLiteral("radiusKm")).toDouble();
+            const QString reg = QString::fromUtf8(c.region);
             const bool unchanged = (m_config.centerName == name)
-                                   && (std::abs(m_config.centerLat - lat) < 1e-6)
-                                   && (std::abs(m_config.centerLon - lon) < 1e-6)
-                                   && (std::abs(m_config.radiusKm - rad) < 1e-3);
+                                   && (m_selectedRegion == reg)
+                                   && (std::abs(m_config.centerLat - c.lat) < 1e-6)
+                                   && (std::abs(m_config.centerLon - c.lon) < 1e-6)
+                                   && (std::abs(m_config.radiusKm - c.radiusKm) < 1e-3);
             if (unchanged) {
                 return true;
             }
+            m_selectedRegion = reg;
             m_config.centerName = name;
-            m_config.centerLat = lat;
-            m_config.centerLon = lon;
-            m_config.radiusKm = rad;
+            m_config.centerLat = c.lat;
+            m_config.centerLon = c.lon;
+            m_config.radiusKm = c.radiusKm;
             m_store.saveConfig(m_config);
             if (m_followSelected) {
                 m_followSelected = false;

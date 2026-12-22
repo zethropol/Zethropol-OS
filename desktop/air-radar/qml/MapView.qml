@@ -47,7 +47,7 @@ Rectangle {
                 mapRoot.retryMapLoad()
             } else if (mapLoader.item && mapLoader.item.mapReady) {
                 mapLoader.item.center = QtPositioning.coordinate(AirRadar.centerLat, AirRadar.centerLon)
-                mapLoader.item.zoomLevel = AirRadar.radiusKm >= 250 ? 6.8 : 7.8
+                mapLoader.item.zoomLevel = AirRadar.radiusKm >= 400 ? 5.6 : (AirRadar.radiusKm >= 250 ? 6.8 : 7.8)
             }
         }
         function onFlightsChanged() {

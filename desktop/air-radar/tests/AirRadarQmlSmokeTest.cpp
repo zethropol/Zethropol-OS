@@ -77,6 +77,7 @@ private slots:
         QVERIFY(win->findChild<QObject *>(QStringLiteral("flightDetailPanel")) != nullptr);
         QVERIFY(win->findChild<QObject *>(QStringLiteral("flightSearchInput")) != nullptr);
         QVERIFY(win->findChild<QObject *>(QStringLiteral("modelFilterInput")) != nullptr);
+        QVERIFY(win->findChild<QObject *>(QStringLiteral("regionSelectorCombo")) != nullptr);
         QVERIFY(win->findChild<QObject *>(QStringLiteral("citySelectorCombo")) != nullptr);
         QVERIFY(win->findChild<QObject *>(QStringLiteral("mapProviderCombo")) != nullptr);
 

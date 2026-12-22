@@ -286,6 +286,31 @@ ApplicationWindow {
                 Item { Layout.fillWidth: true }
 
                 Text {
+                    text: "Bölge:"
+                    color: AirRadarTheme.textSecondary
+                    font.pixelSize: 11
+                }
+
+                ComboBox {
+                    id: regionCombo
+                    objectName: "regionSelectorCombo"
+                    Layout.preferredWidth: 145
+                    model: AirRadar.regions
+                    function syncToActiveRegion() {
+                        const idx = AirRadar.regions.indexOf(AirRadar.selectedRegion)
+                        if (idx >= 0 && currentIndex !== idx) {
+                            currentIndex = idx
+                        }
+                    }
+                    Component.onCompleted: syncToActiveRegion()
+                    Connections {
+                        target: AirRadar
+                        function onConfigChanged() { regionCombo.syncToActiveRegion() }
+                    }
+                    onActivated: AirRadar.selectedRegion = currentText
+                }
+
+                Text {
                     text: "Şehir:"
                     color: AirRadarTheme.textSecondary
                     font.pixelSize: 11
@@ -294,11 +319,11 @@ ApplicationWindow {
                 ComboBox {
                     id: cityCombo
                     objectName: "citySelectorCombo"
-                    Layout.preferredWidth: 150
-                    model: AirRadar.marmaraCities
+                    Layout.preferredWidth: 165
+                    model: AirRadar.regionCities
                     textRole: "name"
                     function syncToActiveCity() {
-                        const list = AirRadar.marmaraCities
+                        const list = AirRadar.regionCities
                         for (let i = 0; i < list.length; ++i) {
                             if (list[i].name === AirRadar.centerName) {
                                 currentIndex = i
@@ -312,7 +337,7 @@ ApplicationWindow {
                         function onConfigChanged() { cityCombo.syncToActiveCity() }
                     }
                     onActivated: function(index) {
-                        const item = AirRadar.marmaraCities[index]
+                        const item = AirRadar.regionCities[index]
                         if (item && item.name) {
                             AirRadar.selectCity(item.name)
                         }

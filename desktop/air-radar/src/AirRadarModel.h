@@ -46,6 +46,10 @@ class AirRadarModel : public QAbstractListModel {
     Q_PROPERTY(bool followSelected READ followSelected WRITE setFollowSelected NOTIFY selectionChanged)
     Q_PROPERTY(QVariantMap selectedFlight READ selectedFlight NOTIFY selectionChanged)
     Q_PROPERTY(QVariantList airports READ airports CONSTANT)
+    Q_PROPERTY(QStringList regions READ regions CONSTANT)
+    Q_PROPERTY(QString selectedRegion READ selectedRegion WRITE setSelectedRegion NOTIFY configChanged)
+    Q_PROPERTY(QVariantList regionCities READ regionCities NOTIFY configChanged)
+    Q_PROPERTY(QVariantList allCities READ allCities CONSTANT)
     Q_PROPERTY(QVariantList marmaraCities READ marmaraCities CONSTANT)
     Q_PROPERTY(QVariantList flightsSnapshot READ flightsSnapshot NOTIFY flightsChanged)
 
@@ -119,6 +123,11 @@ public:
     void setFollowSelected(bool follow);
     QVariantMap selectedFlight() const;
     QVariantList airports() const;
+    QStringList regions() const;
+    QString selectedRegion() const { return m_selectedRegion; }
+    void setSelectedRegion(const QString &regionName);
+    QVariantList regionCities() const;
+    QVariantList allCities() const;
     QVariantList marmaraCities() const;
     QVariantList flightsSnapshot() const;
 
@@ -170,6 +179,7 @@ private:
     QVector<AirportMarker> m_airports;
 
     QString m_viewMode = QStringLiteral("map"); // "map" | "radar"
+    QString m_selectedRegion = QStringLiteral("Marmara");
     QString m_selectedIcao24;
     bool m_followSelected = false;
     bool m_loading = false;
