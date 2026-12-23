@@ -1,0 +1,11 @@
+pkgbase = zethropol-translator
+	pkgdesc = Zethropol OS Plasma 6 Mini Desktop Translator widget (Hybrid Local + Online with TTS)
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/zethropol/Zethropol-OS
+	arch = any
+	license = GPL-3.0-or-later
+	depends = libplasma
+	optdepends = qt6-speech: Sesli okuma (TTS) desteği
+
+pkgname = zethropol-translator

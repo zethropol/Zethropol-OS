@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+    <kcfgfile name=""/>
+    <group name="General">
+        <entry name="preferLocal" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="localEndpoint" type="String">
+            <default>http://127.0.0.1:5000/translate</default>
+        </entry>
+        <entry name="localTimeoutMs" type="Int">
+            <default>1500</default>
+        </entry>
+        <entry name="defaultSourceLang" type="String">
+            <default>auto</default>
+        </entry>
+        <entry name="defaultTargetLang" type="String">
+            <default>tr</default>
+        </entry>
+        <entry name="cardOpacity" type="Int">
+            <default>92</default>
+        </entry>
+    </group>
+</kcfg>

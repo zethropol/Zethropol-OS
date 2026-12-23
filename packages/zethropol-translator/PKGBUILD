@@ -1,0 +1,19 @@
+# Maintainer: Zethropol OS Team
+pkgname=zethropol-translator
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Zethropol OS Plasma 6 Mini Desktop Translator widget (Hybrid Local + Online with TTS)"
+arch=('any')
+url="https://github.com/zethropol/Zethropol-OS"
+license=('GPL-3.0-or-later')
+depends=('libplasma')
+optdepends=('qt6-speech: Sesli okuma (TTS) desteği')
+source=()
+sha256sums=()
+
+package() {
+    local _src="${startdir}/../../desktop/translator"
+    local _dest="${pkgdir}/usr/share/plasma/plasmoids/org.zethropol.plasma.translator"
+    install -Dm644 "${_src}/metadata.json" "${_dest}/metadata.json"
+    cp -r "${_src}/contents" "${_dest}/"
+}
