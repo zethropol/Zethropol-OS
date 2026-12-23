@@ -3,6 +3,7 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
+import org.kde.plasma.plasma5support as Plasma5Support
 import "TranslatorEngine.js" as Engine
 
 PlasmoidItem {
@@ -35,7 +36,21 @@ PlasmoidItem {
     property int requestCounter: 0
     property var ttsEngine: null
     property bool hasRealLocalTts: false
-    property var mediaPlayer: null
+
+    Plasma5Support.DataSource {
+        id: ttsExec
+        engine: "executable"
+        connectedSources: []
+        onNewData: function(sourceName, data) {
+            var exitCode = data["exit code"]
+            var stderr = (data["stderr"] || "").trim()
+            root.isSpeaking = false
+            if (exitCode !== 0 && sourceName.indexOf("--stop") === -1) {
+                root.statusText = stderr.length > 0 ? ("TTS: " + stderr) : "Sesli okuma başarısız"
+            }
+            disconnectSource(sourceName)
+        }
+    }
 
     function initTts() {
         try {
@@ -69,35 +84,13 @@ PlasmoidItem {
             root.ttsEngine = null
             root.hasRealLocalTts = false
         }
-
-        try {
-            var player = Qt.createQmlObject(
-                'import QtMultimedia; MediaPlayer { audioOutput: AudioOutput { volume: 1.0 } }',
-                root,
-                "dynamicMediaPlayer"
-            )
-            if (player) {
-                player.playbackStateChanged.connect(function() {
-                    // MediaPlayer.PlayingState === 1
-                    root.isSpeaking = (player.playbackState === 1)
-                })
-                player.errorOccurred.connect(function(err, errStr) {
-                    root.isSpeaking = false
-                    root.statusText = "Sesli okuma hatası: " + (errStr || "oynatılamadı")
-                })
-                root.mediaPlayer = player
-            }
-        } catch (e) {
-            root.mediaPlayer = null
-        }
     }
 
     function stopSpeaking() {
         if (root.hasRealLocalTts && root.ttsEngine) {
             root.ttsEngine.stop()
-        }
-        if (root.mediaPlayer) {
-            root.mediaPlayer.stop()
+        } else {
+            ttsExec.connectSource("/usr/bin/zethropol-translator-tts --stop")
         }
         root.isSpeaking = false
     }
@@ -120,19 +113,12 @@ PlasmoidItem {
             return
         }
 
-        if (root.mediaPlayer) {
-            var ttsLang = (langCode && langCode !== "auto") ? langCode : "en"
-            var snippet = clean.length > 180 ? clean.slice(0, 180) : clean
-            var url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl="
-                + encodeURIComponent(ttsLang)
-                + "&q=" + encodeURIComponent(snippet)
-            root.mediaPlayer.stop()
-            root.mediaPlayer.source = url
-            root.mediaPlayer.play()
-            return
-        }
-
-        root.statusText = "TTS motoru bulunamadı (qt6-multimedia veya speech-dispatcher)"
+        var ttsLang = (langCode && langCode !== "auto") ? String(langCode).replace(/[^a-zA-Z0-9_-]/g, "") : "en"
+        if (ttsLang.length === 0) ttsLang = "en"
+        var b64 = Qt.btoa(unescape(encodeURIComponent(clean)))
+        root.isSpeaking = true
+        root.statusText = "Seslendiriliyor..."
+        ttsExec.connectSource("/usr/bin/zethropol-translator-tts --lang " + ttsLang + " --text-b64 " + b64)
     }
 
     function indexOfLang(model, code) {

@@ -7,3 +7,4 @@ set(ZETHROPOL_PLASMOID_DIR "${CMAKE_INSTALL_DATADIR}/plasma/plasmoids/org.zethro
 
 install(FILES metadata.json DESTINATION "${ZETHROPOL_PLASMOID_DIR}")
 install(DIRECTORY contents DESTINATION "${ZETHROPOL_PLASMOID_DIR}")
+install(PROGRAMS bin/zethropol-translator-tts DESTINATION "${CMAKE_INSTALL_BINDIR}")
