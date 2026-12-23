@@ -34,6 +34,8 @@ PlasmoidItem {
     property bool copyFeedback: false
     property int requestCounter: 0
     property var ttsEngine: null
+    property bool hasRealLocalTts: false
+    property var mediaPlayer: null
 
     function initTts() {
         try {
@@ -43,37 +45,94 @@ PlasmoidItem {
                 "dynamicTts"
             )
             if (obj) {
-                obj.stateChanged.connect(function() {
-                    // TextToSpeech.Speaking === 1
-                    root.isSpeaking = (obj.state === 1)
-                })
-                root.ttsEngine = obj
+                var engines = obj.availableEngines ? obj.availableEngines() : []
+                var realEngine = ""
+                for (var i = 0; i < engines.length; i++) {
+                    if (engines[i] && engines[i] !== "mock") {
+                        realEngine = engines[i]
+                        break
+                    }
+                }
+                if (realEngine.length > 0) {
+                    obj.engine = realEngine
+                    obj.stateChanged.connect(function() {
+                        // TextToSpeech.Speaking === 1
+                        root.isSpeaking = (obj.state === 1)
+                    })
+                    root.ttsEngine = obj
+                    root.hasRealLocalTts = true
+                } else {
+                    obj.destroy()
+                }
             }
         } catch (e) {
             root.ttsEngine = null
+            root.hasRealLocalTts = false
         }
+
+        try {
+            var player = Qt.createQmlObject(
+                'import QtMultimedia; MediaPlayer { audioOutput: AudioOutput { volume: 1.0 } }',
+                root,
+                "dynamicMediaPlayer"
+            )
+            if (player) {
+                player.playbackStateChanged.connect(function() {
+                    // MediaPlayer.PlayingState === 1
+                    root.isSpeaking = (player.playbackState === 1)
+                })
+                player.errorOccurred.connect(function(err, errStr) {
+                    root.isSpeaking = false
+                    root.statusText = "Sesli okuma hatası: " + (errStr || "oynatılamadı")
+                })
+                root.mediaPlayer = player
+            }
+        } catch (e) {
+            root.mediaPlayer = null
+        }
+    }
+
+    function stopSpeaking() {
+        if (root.hasRealLocalTts && root.ttsEngine) {
+            root.ttsEngine.stop()
+        }
+        if (root.mediaPlayer) {
+            root.mediaPlayer.stop()
+        }
+        root.isSpeaking = false
     }
 
     function speakText(text, langCode) {
         var clean = (text || "").trim()
         if (clean.length === 0) return
 
-        if (!root.ttsEngine) {
-            root.statusText = "TTS motoru bulunamadı (qt6-speech)"
-            return
-        }
-
         if (root.isSpeaking) {
-            root.ttsEngine.stop()
-            root.isSpeaking = false
+            root.stopSpeaking()
             return
         }
 
-        var localeCode = Engine.languageLocale(langCode)
-        try {
-            root.ttsEngine.locale = Qt.locale(localeCode)
-        } catch (e) {}
-        root.ttsEngine.say(clean)
+        if (root.hasRealLocalTts && root.ttsEngine) {
+            var localeCode = Engine.languageLocale(langCode)
+            try {
+                root.ttsEngine.locale = Qt.locale(localeCode)
+            } catch (e) {}
+            root.ttsEngine.say(clean)
+            return
+        }
+
+        if (root.mediaPlayer) {
+            var ttsLang = (langCode && langCode !== "auto") ? langCode : "en"
+            var snippet = clean.length > 180 ? clean.slice(0, 180) : clean
+            var url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl="
+                + encodeURIComponent(ttsLang)
+                + "&q=" + encodeURIComponent(snippet)
+            root.mediaPlayer.stop()
+            root.mediaPlayer.source = url
+            root.mediaPlayer.play()
+            return
+        }
+
+        root.statusText = "TTS motoru bulunamadı (qt6-multimedia veya speech-dispatcher)"
     }
 
     function indexOfLang(model, code) {
