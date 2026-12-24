@@ -297,3 +297,53 @@ fn test_v4_core_lifecycle_auto_rollback_and_manual_rollback() {
 
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn test_v5_ai_access_boundaries_and_graceful_drain_integration() {
+    let mgr = make_test_manager();
+    let svc = VaultService::new(mgr, Arc::new(MockAuthorizer { allow: true }));
+
+    assert!(svc
+        .initialize_with_sender(32, "zethropol-strong-pass", Some(":1.10"))
+        .ok);
+
+    // Locked vault must deny runtime leases
+    let locked_lease =
+        svc.request_runtime_lease_with_sender("zci", "@zci_memory", true, Some(":1.10"));
+    assert!(!locked_lease.ok);
+    assert_eq!(locked_lease.code, "vault-locked");
+
+    // Unlock vault
+    assert!(svc.unlock_with_sender("zethropol-strong-pass", Some(":1.10")).ok);
+
+    // ZCI can write @zci_memory, but ZEKANS and ANCHA cannot
+    let zci_mem = svc.request_runtime_lease_with_sender("zci", "@zci_memory", true, Some(":1.10"));
+    assert!(zci_mem.ok);
+    let lease_id = zci_mem.lease.unwrap().lease_id;
+
+    let zekans_mem =
+        svc.request_runtime_lease_with_sender("zekans", "@zci_memory", false, Some(":1.10"));
+    assert!(!zekans_mem.ok);
+    assert_eq!(zekans_mem.code, "access-denied");
+
+    let zepica_meta_rw =
+        svc.request_runtime_lease_with_sender("zepica", "@zci_models_meta", true, Some(":1.10"));
+    assert!(!zepica_meta_rw.ok);
+    assert_eq!(zepica_meta_rw.code, "access-denied");
+
+    let ancha_core =
+        svc.request_runtime_lease_with_sender("ancha", "@zci_core", false, Some(":1.10"));
+    assert!(!ancha_core.ok);
+    assert_eq!(ancha_core.code, "access-denied");
+
+    // While ZCI holds an active lease, locking must be blocked by graceful drain
+    let busy_lock = svc.lock_with_sender(Some(":1.10"));
+    assert!(!busy_lock.ok);
+    assert_eq!(busy_lock.code, "busy");
+
+    // Release lease -> lock succeeds cleanly
+    assert!(svc.release_runtime_lease_inner(&lease_id));
+    let clean_lock = svc.lock_with_sender(Some(":1.10"));
+    assert!(clean_lock.ok);
+    assert_eq!(clean_lock.state, VaultState::Locked);
+}

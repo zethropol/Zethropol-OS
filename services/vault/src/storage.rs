@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 pub const MIN_CONTAINER_GIB: u64 = 1;
 pub const MAX_CONTAINER_GIB: u64 = 512;
-pub const VAULT_SERVICE_VERSION: &str = "0.1.0-v4";
+pub const VAULT_SERVICE_VERSION: &str = "0.1.0-v5";
 
 #[derive(Debug, Clone)]
 pub struct VaultConfig {
@@ -179,7 +179,6 @@ impl VaultManager {
         self.state
     }
 
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn set_active_clients(&mut self, count: u32) {
         self.active_clients = count;
     }

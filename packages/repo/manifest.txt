@@ -41,4 +41,4 @@ zethropol-tekno-haber-1.0.0-4-x86_64.pkg.tar.zst packages/zethropol-tekno-haber/
 zethropol-translator-0.1.0-3-any.pkg.tar.zst packages/zethropol-translator/zethropol-translator-0.1.0-3-any.pkg.tar.zst
 zethropol-context-lens-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-context-lens/zethropol-context-lens-0.1.0-1-x86_64.pkg.tar.zst
 zethropol-quick-converter-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-quick-converter/zethropol-quick-converter-0.1.0-1-x86_64.pkg.tar.zst
-zethropol-vault-0.1.0-3-x86_64.pkg.tar.zst packages/zethropol-vault/zethropol-vault-0.1.0-3-x86_64.pkg.tar.zst
+zethropol-vault-0.1.0-4-x86_64.pkg.tar.zst packages/zethropol-vault/zethropol-vault-0.1.0-4-x86_64.pkg.tar.zst

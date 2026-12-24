@@ -1,7 +1,8 @@
 use crate::core_lifecycle::{CoreLifecycleManager, CoreLifecycleResult, SnapshotRecord};
 use crate::integrity::{verify_core_directory, CoreManifest, IntegrityReport};
 use crate::keys::RecoveryKeyGenerationResult;
-use crate::models::OperationResult;
+use crate::models::{OperationResult, VaultState};
+use crate::runtime_access::{LeaseResult, RuntimeAccessManager};
 use crate::storage::VaultManager;
 use std::path::Path;
 use std::process::Command;
@@ -47,6 +48,7 @@ impl Authorizer for PolkitAuthorizer {
 pub struct VaultService {
     manager: Arc<Mutex<VaultManager>>,
     lifecycle: Arc<Mutex<CoreLifecycleManager>>,
+    runtime: Arc<Mutex<RuntimeAccessManager>>,
     authorizer: Arc<dyn Authorizer>,
     trusted_manifest_key: Vec<u8>,
 }
@@ -56,6 +58,7 @@ impl VaultService {
         Self {
             manager: Arc::new(Mutex::new(manager)),
             lifecycle: Arc::new(Mutex::new(CoreLifecycleManager::default())),
+            runtime: Arc::new(Mutex::new(RuntimeAccessManager::default())),
             authorizer,
             trusted_manifest_key: DEFAULT_TRUSTED_MANIFEST_KEY.to_vec(),
         }
@@ -255,6 +258,41 @@ impl VaultService {
         self.authorizer.check_action(POLKIT_ACTION_MANAGE, sender)?;
         Ok(self.lifecycle.lock().unwrap().create_snapshot(reason))
     }
+
+    pub fn request_runtime_lease_with_sender(
+        &self,
+        component: &str,
+        subvolume: &str,
+        write: bool,
+        sender: Option<&str>,
+    ) -> LeaseResult {
+        if let Err(msg) = self.authorizer.check_action(POLKIT_ACTION_STATUS, sender) {
+            return LeaseResult {
+                ok: false,
+                code: "permission-denied".to_string(),
+                message: msg,
+                lease: None,
+            };
+        }
+        let unlocked = self.manager.lock().unwrap().state() == VaultState::Unlocked;
+        let mut rt = self.runtime.lock().unwrap();
+        let res = rt.acquire_lease(component, subvolume, write, unlocked);
+        if res.ok {
+            let count = rt.active_count() as u32;
+            self.manager.lock().unwrap().set_active_clients(count);
+        }
+        res
+    }
+
+    pub fn release_runtime_lease_inner(&self, lease_id: &str) -> bool {
+        let mut rt = self.runtime.lock().unwrap();
+        let removed = rt.release_lease(lease_id);
+        if removed {
+            let count = rt.active_count() as u32;
+            self.manager.lock().unwrap().set_active_clients(count);
+        }
+        removed
+    }
 }
 
 #[interface(name = "org.zethropol.Vault1")]
@@ -397,6 +435,32 @@ impl VaultService {
             Ok(snap) => serde_json::to_string(&snap).unwrap_or_else(|_| "{}".to_string()),
             Err(msg) => serde_json::json!({ "ok": false, "code": "permission-denied", "message": msg }).to_string(),
         }
+    }
+
+    fn get_runtime_contract(&self) -> String {
+        let contract = self.runtime.lock().unwrap().contract();
+        serde_json::to_string(&contract).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    fn list_runtime_leases(&self) -> String {
+        let leases = self.runtime.lock().unwrap().list_leases();
+        serde_json::to_string(&leases).unwrap_or_else(|_| "[]".to_string())
+    }
+
+    fn request_runtime_lease(
+        &self,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        component: &str,
+        subvolume: &str,
+        write: bool,
+    ) -> String {
+        let sender = header.sender().map(|s| s.as_str());
+        let res = self.request_runtime_lease_with_sender(component, subvolume, write, sender);
+        serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    fn release_runtime_lease(&self, lease_id: &str) -> bool {
+        self.release_runtime_lease_inner(lease_id)
     }
 
     #[zbus(signal)]

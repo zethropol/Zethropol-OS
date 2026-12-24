@@ -2,6 +2,7 @@ mod core_lifecycle;
 mod integrity;
 mod keys;
 mod models;
+mod runtime_access;
 mod storage;
 mod vault_service;
 
