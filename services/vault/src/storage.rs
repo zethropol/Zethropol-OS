@@ -1,3 +1,4 @@
+use crate::keys::{KeySlotMetadata, KeySlotStore, RecoveryKeyGenerationResult};
 use crate::models::{
     LayoutVerification, OperationResult, StorageBackendKind, SubvolumeSpec, VaultState,
     VaultStatus, REQUIRED_SUBVOLUMES,
@@ -8,12 +9,13 @@ use std::path::{Path, PathBuf};
 
 pub const MIN_CONTAINER_GIB: u64 = 1;
 pub const MAX_CONTAINER_GIB: u64 = 512;
-pub const VAULT_SERVICE_VERSION: &str = "0.1.0-v2";
+pub const VAULT_SERVICE_VERSION: &str = "0.1.0-v3";
 
 #[derive(Debug, Clone)]
 pub struct VaultConfig {
     pub backend: StorageBackendKind,
     pub container_path: PathBuf,
+    #[allow(dead_code)]
     pub mount_root: PathBuf,
     /// Safety lock: keeps real host `cryptsetup`/`mkfs.btrfs`/`mount` execution disabled
     /// unless explicitly enabled in a controlled environment.
@@ -39,6 +41,8 @@ pub trait StorageDriver: Send + Sync {
         passphrase: &str,
     ) -> Result<(), String>;
     fn open_luks_and_mount(&mut self, container_path: &Path, passphrase: &str) -> Result<(), String>;
+    fn open_luks_bypass_mount(&mut self, container_path: &Path) -> Result<(), String>;
+    fn update_passphrase(&mut self, new_passphrase: &str) -> Result<(), String>;
     fn sync_unmount_and_close(&mut self, container_path: &Path) -> Result<(), String>;
     fn list_present_subvolumes(&self) -> HashSet<String>;
     fn is_initialized(&self, container_path: &Path) -> bool;
@@ -106,6 +110,22 @@ impl StorageDriver for VirtualLoopbackDriver {
         Ok(())
     }
 
+    fn open_luks_bypass_mount(&mut self, _container_path: &Path) -> Result<(), String> {
+        if !self.initialized {
+            return Err("Vault container henüz başlatılmamış".to_string());
+        }
+        self.mounted = true;
+        Ok(())
+    }
+
+    fn update_passphrase(&mut self, new_passphrase: &str) -> Result<(), String> {
+        if !self.initialized {
+            return Err("Vault container henüz başlatılmamış".to_string());
+        }
+        self.passphrase_digest = Some(Self::simple_key_tag(new_passphrase));
+        Ok(())
+    }
+
     fn sync_unmount_and_close(&mut self, _container_path: &Path) -> Result<(), String> {
         if !self.mounted {
             return Ok(());
@@ -130,6 +150,7 @@ impl StorageDriver for VirtualLoopbackDriver {
 pub struct VaultManager {
     config: VaultConfig,
     driver: Box<dyn StorageDriver>,
+    keys: KeySlotStore,
     state: VaultState,
     size_gib: u64,
     active_clients: u32,
@@ -146,6 +167,7 @@ impl VaultManager {
         Self {
             config,
             driver,
+            keys: KeySlotStore::default(),
             state: initial_state,
             size_gib: 0,
             active_clients: 0,
@@ -157,8 +179,82 @@ impl VaultManager {
         self.state
     }
 
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn set_active_clients(&mut self, count: u32) {
         self.active_clients = count;
+    }
+
+    pub fn list_key_slots(&self) -> Vec<KeySlotMetadata> {
+        self.keys.list_slots()
+    }
+
+    pub fn generate_recovery_key(&mut self) -> RecoveryKeyGenerationResult {
+        if self.state == VaultState::Uninitialized {
+            return RecoveryKeyGenerationResult {
+                ok: false,
+                code: "uninitialized".to_string(),
+                message: "Kurtarma anahtarı için Vault önce oluşturulmalıdır".to_string(),
+                recovery_key: None,
+            };
+        }
+        let key = self.keys.generate_recovery_key();
+        RecoveryKeyGenerationResult {
+            ok: true,
+            code: "ok".to_string(),
+            message: "Yeni kurtarma anahtarı oluşturuldu (harici ve güvenli ortamda saklayın)"
+                .to_string(),
+            recovery_key: Some(key),
+        }
+    }
+
+    pub fn rotate_passphrase(&mut self, old_pass: &str, new_pass: &str) -> OperationResult {
+        if self.state == VaultState::Uninitialized {
+            return OperationResult::err(
+                "uninitialized",
+                "Vault henüz oluşturulmamış",
+                self.state,
+            );
+        }
+        if let Err(e) = self.keys.rotate_passphrase(old_pass, new_pass) {
+            return OperationResult::err("rotate-failed", e, self.state);
+        }
+        if let Err(e) = self.driver.update_passphrase(new_pass) {
+            return OperationResult::err("driver-rotate-failed", e, self.state);
+        }
+        OperationResult::ok("Vault parolası güncellendi ve eski parola iptal edildi", self.state)
+    }
+
+    pub fn unlock_with_recovery_key(&mut self, recovery_key: &str) -> OperationResult {
+        if self.state == VaultState::Uninitialized {
+            return OperationResult::err(
+                "uninitialized",
+                "Vault henüz oluşturulmamış",
+                self.state,
+            );
+        }
+        if self.state == VaultState::Unlocked {
+            return OperationResult::ok("Vault zaten açık", self.state);
+        }
+        if !self.keys.verify_recovery_key(recovery_key) {
+            return OperationResult::err(
+                "invalid-recovery-key",
+                "Kurtarma anahtarı doğrulanamadı",
+                self.state,
+            );
+        }
+        self.state = VaultState::Unlocking;
+        match self.driver.open_luks_bypass_mount(&self.config.container_path) {
+            Ok(()) => {
+                self.state = VaultState::Unlocked;
+                self.last_error = None;
+                OperationResult::ok("Vault kurtarma anahtarı ile açıldı", self.state)
+            }
+            Err(e) => {
+                self.state = VaultState::Locked;
+                self.last_error = Some(e.clone());
+                OperationResult::err("recovery-unlock-failed", e, self.state)
+            }
+        }
     }
 
     pub fn status(&self) -> VaultStatus {
@@ -219,6 +315,7 @@ impl VaultManager {
             .init_luks_btrfs(&self.config.container_path, size_gib, passphrase)
         {
             Ok(()) => {
+                self.keys.set_passphrase(passphrase);
                 self.size_gib = size_gib;
                 self.state = VaultState::Locked;
                 self.last_error = None;

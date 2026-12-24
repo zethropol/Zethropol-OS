@@ -1,3 +1,5 @@
+mod integrity;
+mod keys;
 mod models;
 mod storage;
 mod vault_service;

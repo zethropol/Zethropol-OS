@@ -1,5 +1,8 @@
+use crate::integrity::{verify_core_directory, CoreManifest, IntegrityReport};
+use crate::keys::RecoveryKeyGenerationResult;
 use crate::models::OperationResult;
 use crate::storage::VaultManager;
+use std::path::Path;
 use std::process::Command;
 use std::sync::{Arc, Mutex};
 use zbus::interface;
@@ -11,6 +14,7 @@ pub const POLKIT_ACTION_MANAGE: &str = "org.zethropol.vault.manage";
 pub const POLKIT_ACTION_RECOVERY: &str = "org.zethropol.vault.recovery";
 
 const PKCHECK_BIN: &str = "/usr/bin/pkcheck";
+const DEFAULT_TRUSTED_MANIFEST_KEY: &[u8] = b"zethropol-vault-v3-dev-trusted-key";
 
 pub trait Authorizer: Send + Sync {
     fn check_action(&self, action_id: &str, sender: Option<&str>) -> Result<(), String>;
@@ -42,6 +46,7 @@ impl Authorizer for PolkitAuthorizer {
 pub struct VaultService {
     manager: Arc<Mutex<VaultManager>>,
     authorizer: Arc<dyn Authorizer>,
+    trusted_manifest_key: Vec<u8>,
 }
 
 impl VaultService {
@@ -49,6 +54,7 @@ impl VaultService {
         Self {
             manager: Arc::new(Mutex::new(manager)),
             authorizer,
+            trusted_manifest_key: DEFAULT_TRUSTED_MANIFEST_KEY.to_vec(),
         }
     }
 
@@ -83,6 +89,86 @@ impl VaultService {
         }
         self.manager.lock().unwrap().lock()
     }
+
+    pub fn rotate_passphrase_with_sender(
+        &self,
+        old_pass: &str,
+        new_pass: &str,
+        sender: Option<&str>,
+    ) -> OperationResult {
+        if let Err(msg) = self.authorizer.check_action(POLKIT_ACTION_MANAGE, sender) {
+            let state = self.manager.lock().unwrap().state();
+            return OperationResult::err("permission-denied", msg, state);
+        }
+        self.manager
+            .lock()
+            .unwrap()
+            .rotate_passphrase(old_pass, new_pass)
+    }
+
+    pub fn generate_recovery_key_with_sender(
+        &self,
+        sender: Option<&str>,
+    ) -> RecoveryKeyGenerationResult {
+        if let Err(msg) = self.authorizer.check_action(POLKIT_ACTION_MANAGE, sender) {
+            return RecoveryKeyGenerationResult {
+                ok: false,
+                code: "permission-denied".to_string(),
+                message: msg,
+                recovery_key: None,
+            };
+        }
+        self.manager.lock().unwrap().generate_recovery_key()
+    }
+
+    pub fn unlock_with_recovery_key_sender(
+        &self,
+        recovery_key: &str,
+        sender: Option<&str>,
+    ) -> OperationResult {
+        if let Err(msg) = self.authorizer.check_action(POLKIT_ACTION_RECOVERY, sender) {
+            let state = self.manager.lock().unwrap().state();
+            return OperationResult::err("permission-denied", msg, state);
+        }
+        self.manager
+            .lock()
+            .unwrap()
+            .unlock_with_recovery_key(recovery_key)
+    }
+
+    pub fn verify_core_integrity_with_sender(
+        &self,
+        core_root: &str,
+        manifest_json: &str,
+        sender: Option<&str>,
+    ) -> IntegrityReport {
+        if let Err(msg) = self.authorizer.check_action(POLKIT_ACTION_INTEGRITY, sender) {
+            return IntegrityReport {
+                ok: false,
+                core_version: String::new(),
+                signature_valid: false,
+                checked_files: 0,
+                missing_files: Vec::new(),
+                tampered_files: Vec::new(),
+                message: msg,
+            };
+        }
+        let manifest: CoreManifest = match serde_json::from_str(manifest_json) {
+            Ok(m) => m,
+            Err(e) => {
+                return IntegrityReport {
+                    ok: false,
+                    core_version: String::new(),
+                    signature_valid: false,
+                    checked_files: 0,
+                    missing_files: Vec::new(),
+                    tampered_files: Vec::new(),
+                    message: format!("Geçersiz manifesto JSON: {e}"),
+                };
+            }
+        };
+        verify_core_directory(Path::new(core_root), &manifest, &self.trusted_manifest_key)
+    }
 }
 
 #[interface(name = "org.zethropol.Vault1")]
@@ -95,6 +181,15 @@ impl VaultService {
     fn list_subvolumes(&self) -> String {
         let subs = self.manager.lock().unwrap().list_subvolumes();
         serde_json::to_string(&subs).unwrap_or_else(|_| "[]".to_string())
+    }
+
+    fn list_key_slots(&self, #[zbus(header)] header: zbus::message::Header<'_>) -> String {
+        let sender = header.sender().map(|s| s.as_str());
+        if self.authorizer.check_action(POLKIT_ACTION_STATUS, sender).is_err() {
+            return "[]".to_string();
+        }
+        let slots = self.manager.lock().unwrap().list_key_slots();
+        serde_json::to_string(&slots).unwrap_or_else(|_| "[]".to_string())
     }
 
     fn verify_layout(&self) -> String {
@@ -127,6 +222,44 @@ impl VaultService {
         let sender = header.sender().map(|s| s.as_str());
         let res = self.lock_with_sender(sender);
         serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    fn rotate_passphrase(
+        &self,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        old_pass: &str,
+        new_pass: &str,
+    ) -> String {
+        let sender = header.sender().map(|s| s.as_str());
+        let res = self.rotate_passphrase_with_sender(old_pass, new_pass, sender);
+        serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    fn generate_recovery_key(&self, #[zbus(header)] header: zbus::message::Header<'_>) -> String {
+        let sender = header.sender().map(|s| s.as_str());
+        let res = self.generate_recovery_key_with_sender(sender);
+        serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    fn unlock_with_recovery_key(
+        &self,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        recovery_key: &str,
+    ) -> String {
+        let sender = header.sender().map(|s| s.as_str());
+        let res = self.unlock_with_recovery_key_sender(recovery_key, sender);
+        serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    fn verify_core_integrity(
+        &self,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        core_root: &str,
+        manifest_json: &str,
+    ) -> String {
+        let sender = header.sender().map(|s| s.as_str());
+        let report = self.verify_core_integrity_with_sender(core_root, manifest_json, sender);
+        serde_json::to_string(&report).unwrap_or_else(|_| "{}".to_string())
     }
 
     #[zbus(signal)]
