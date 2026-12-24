@@ -1,5 +1,6 @@
 mod app_sandbox;
 mod audit_log;
+mod content_policy;
 mod crypto_util;
 mod firewall_profiles;
 mod models;

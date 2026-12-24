@@ -571,6 +571,22 @@ impl PolicyDbusService {
         serde_json::to_string(&preview).unwrap_or_else(|_| "{}".to_string())
     }
 
+    /// S4 — Evaluates a URL/domain/query against global content policy categories.
+    fn evaluate_content_target(&self, target: String, profile_name: String) -> String {
+        let profile = crate::content_policy::ContentPolicyProfile::parse(&profile_name)
+            .unwrap_or(crate::content_policy::ContentPolicyProfile::Strict);
+        let decision = crate::content_policy::evaluate_content_target(&target, profile);
+        serde_json::to_string(&decision).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    /// S4 — Renders managed Firefox & Chromium browser policy JSON previews.
+    fn preview_browser_policies(&self, profile_name: String) -> String {
+        let profile = crate::content_policy::ContentPolicyProfile::parse(&profile_name)
+            .unwrap_or(crate::content_policy::ContentPolicyProfile::Strict);
+        let preview = crate::content_policy::render_browser_policies(profile);
+        serde_json::to_string(&preview).unwrap_or_else(|_| "{}".to_string())
+    }
+
     #[zbus(signal)]
     #[allow(clippy::too_many_arguments)]
     async fn policy_decision_recorded(
