@@ -546,6 +546,19 @@ impl PolicyDbusService {
         serde_json::to_string(&decision).unwrap_or_else(|_| "{}".to_string())
     }
 
+    /// S2 — Lists supported nftables firewall profiles (Standard, Strict, Offline-AI).
+    fn list_firewall_profiles(&self) -> String {
+        let profiles = crate::firewall_profiles::list_firewall_profiles();
+        serde_json::to_string(&profiles).unwrap_or_else(|_| "[]".to_string())
+    }
+
+    /// S2 — Renders and validates an nftables ruleset preview without mutating live host rules.
+    fn preview_firewall_profile(&self, profile_name: String) -> String {
+        let mgr = crate::firewall_profiles::FirewallProfileManager::default();
+        let preview = mgr.preview(&profile_name);
+        serde_json::to_string(&preview).unwrap_or_else(|_| "{}".to_string())
+    }
+
     #[zbus(signal)]
     #[allow(clippy::too_many_arguments)]
     async fn policy_decision_recorded(

@@ -182,6 +182,7 @@ impl SecurityPolicyV1 {
         }
     }
 
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn validate(&self) -> Result<(), String> {
         if self.schema_version != SECURITY_POLICY_SCHEMA_VERSION {
             return Err(format!(
