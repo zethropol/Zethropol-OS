@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Zethropol Context Lens
+Name[tr]=Zethropol Ekran Merceği (Bu Nedir?)
+Comment=Instant screen lens for QR, OCR, hybrid translation and quick definitions
+Comment[tr]=QR, OCR, hibrit çeviri ve hızlı tanım için anlık ekran merceği
+Exec=zethropol-context-lens
+Icon=edit-find
+Categories=Utility;DesktopUtility;
+Keywords=lens;ocr;qr;translate;definition;mercek;çeviri;
+NoDisplay=false
+StartupNotify=false

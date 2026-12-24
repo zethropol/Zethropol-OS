@@ -1,0 +1,41 @@
+# Maintainer: Zethropol OS Team
+pkgname=zethropol-context-lens
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Zethropol OS Instant Context Lens (Anlık 'Bu Nedir?' Ekran Merceği) — QR, OCR, Hybrid Translation & Quick Definitions"
+arch=('x86_64')
+url="https://github.com/zethropol/Zethropol-OS"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'gcc-libs' 'qt6-base')
+makedepends=('cmake' 'ninja')
+optdepends=(
+    'spectacle: Ekran bölgesi seçimi (Plasma)'
+    'tesseract: Yerel OCR metin okuma'
+    'tesseract-data-tur: Türkçe OCR dil paketi'
+    'tesseract-data-eng: İngilizce OCR dil paketi'
+    'zbar: Yerel QR ve barkod çözme (zbarimg)'
+)
+source=()
+sha256sums=()
+
+build() {
+    local _src="${startdir}/../../desktop/context-lens"
+    cmake -S "${_src}" \
+          -B "${srcdir}/build" \
+          -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_INSTALL_PREFIX=/usr \
+          -DCMAKE_SKIP_RPATH=ON \
+          -DBUILD_TESTING=ON
+    cmake --build "${srcdir}/build" --parallel
+}
+
+check() {
+    QT_QPA_PLATFORM=offscreen \
+    QT_QPA_PLATFORMTHEME= \
+        ctest --test-dir "${srcdir}/build" --output-on-failure
+}
+
+package() {
+    DESTDIR="${pkgdir}" cmake --install "${srcdir}/build"
+}
