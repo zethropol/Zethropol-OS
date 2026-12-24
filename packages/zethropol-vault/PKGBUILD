@@ -1,8 +1,8 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-vault
 pkgver=0.1.0
-pkgrel=2
-pkgdesc="Zethropol Core Intelligence Vault D-Bus Service (V3 Integrity, Key Slots & Recovery)"
+pkgrel=3
+pkgdesc="Zethropol Core Intelligence Vault D-Bus Service (V4 Core Lifecycle, Snapshots & Auto-Rollback)"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"
 license=('GPL-3.0-or-later')

@@ -159,6 +159,7 @@ impl CoreManifest {
         lines.join("\n")
     }
 
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn sign_with_key(&mut self, signing_key: &[u8]) {
         let payload = self.canonical_payload();
         self.signature_hex = hmac_sha256_hex(signing_key, payload.as_bytes());

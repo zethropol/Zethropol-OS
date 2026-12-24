@@ -1,3 +1,4 @@
+use crate::core_lifecycle::{CoreLifecycleManager, CoreLifecycleResult, SnapshotRecord};
 use crate::integrity::{verify_core_directory, CoreManifest, IntegrityReport};
 use crate::keys::RecoveryKeyGenerationResult;
 use crate::models::OperationResult;
@@ -45,6 +46,7 @@ impl Authorizer for PolkitAuthorizer {
 
 pub struct VaultService {
     manager: Arc<Mutex<VaultManager>>,
+    lifecycle: Arc<Mutex<CoreLifecycleManager>>,
     authorizer: Arc<dyn Authorizer>,
     trusted_manifest_key: Vec<u8>,
 }
@@ -53,6 +55,7 @@ impl VaultService {
     pub fn new(manager: VaultManager, authorizer: Arc<dyn Authorizer>) -> Self {
         Self {
             manager: Arc::new(Mutex::new(manager)),
+            lifecycle: Arc::new(Mutex::new(CoreLifecycleManager::default())),
             authorizer,
             trusted_manifest_key: DEFAULT_TRUSTED_MANIFEST_KEY.to_vec(),
         }
@@ -169,6 +172,89 @@ impl VaultService {
         };
         verify_core_directory(Path::new(core_root), &manifest, &self.trusted_manifest_key)
     }
+
+    pub fn stage_core_with_sender(
+        &self,
+        version: &str,
+        core_dir: &str,
+        manifest_json: &str,
+        sender: Option<&str>,
+    ) -> CoreLifecycleResult {
+        if let Err(msg) = self.authorizer.check_action(POLKIT_ACTION_MANAGE, sender) {
+            let lc = self.lifecycle.lock().unwrap();
+            return CoreLifecycleResult {
+                ok: false,
+                code: "permission-denied".to_string(),
+                message: msg,
+                active_version: lc.active_version().map(str::to_string),
+                previous_version: lc.previous_version().map(str::to_string),
+            };
+        }
+        let manifest: CoreManifest = match serde_json::from_str(manifest_json) {
+            Ok(m) => m,
+            Err(e) => {
+                let lc = self.lifecycle.lock().unwrap();
+                return CoreLifecycleResult {
+                    ok: false,
+                    code: "invalid-manifest".to_string(),
+                    message: format!("Geçersiz manifesto JSON: {e}"),
+                    active_version: lc.active_version().map(str::to_string),
+                    previous_version: lc.previous_version().map(str::to_string),
+                };
+            }
+        };
+        self.lifecycle.lock().unwrap().stage_release(
+            version,
+            Path::new(core_dir),
+            &manifest,
+            &self.trusted_manifest_key,
+        )
+    }
+
+    pub fn activate_core_with_sender(
+        &self,
+        version: &str,
+        health_ok: bool,
+        sender: Option<&str>,
+    ) -> CoreLifecycleResult {
+        if let Err(msg) = self.authorizer.check_action(POLKIT_ACTION_MANAGE, sender) {
+            let lc = self.lifecycle.lock().unwrap();
+            return CoreLifecycleResult {
+                ok: false,
+                code: "permission-denied".to_string(),
+                message: msg,
+                active_version: lc.active_version().map(str::to_string),
+                previous_version: lc.previous_version().map(str::to_string),
+            };
+        }
+        self.lifecycle
+            .lock()
+            .unwrap()
+            .activate_release(version, health_ok)
+    }
+
+    pub fn rollback_core_with_sender(&self, sender: Option<&str>) -> CoreLifecycleResult {
+        if let Err(msg) = self.authorizer.check_action(POLKIT_ACTION_RECOVERY, sender) {
+            let lc = self.lifecycle.lock().unwrap();
+            return CoreLifecycleResult {
+                ok: false,
+                code: "permission-denied".to_string(),
+                message: msg,
+                active_version: lc.active_version().map(str::to_string),
+                previous_version: lc.previous_version().map(str::to_string),
+            };
+        }
+        self.lifecycle.lock().unwrap().rollback()
+    }
+
+    pub fn create_snapshot_with_sender(
+        &self,
+        reason: &str,
+        sender: Option<&str>,
+    ) -> Result<SnapshotRecord, String> {
+        self.authorizer.check_action(POLKIT_ACTION_MANAGE, sender)?;
+        Ok(self.lifecycle.lock().unwrap().create_snapshot(reason))
+    }
 }
 
 #[interface(name = "org.zethropol.Vault1")]
@@ -260,6 +346,57 @@ impl VaultService {
         let sender = header.sender().map(|s| s.as_str());
         let report = self.verify_core_integrity_with_sender(core_root, manifest_json, sender);
         serde_json::to_string(&report).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    fn list_core_releases(&self) -> String {
+        let releases = self.lifecycle.lock().unwrap().list_releases();
+        serde_json::to_string(&releases).unwrap_or_else(|_| "[]".to_string())
+    }
+
+    fn list_snapshots(&self) -> String {
+        let snaps = self.lifecycle.lock().unwrap().list_snapshots();
+        serde_json::to_string(&snaps).unwrap_or_else(|_| "[]".to_string())
+    }
+
+    fn stage_core_release(
+        &self,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        version: &str,
+        core_dir: &str,
+        manifest_json: &str,
+    ) -> String {
+        let sender = header.sender().map(|s| s.as_str());
+        let res = self.stage_core_with_sender(version, core_dir, manifest_json, sender);
+        serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    fn activate_core(
+        &self,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        version: &str,
+        health_ok: bool,
+    ) -> String {
+        let sender = header.sender().map(|s| s.as_str());
+        let res = self.activate_core_with_sender(version, health_ok, sender);
+        serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    fn rollback_core(&self, #[zbus(header)] header: zbus::message::Header<'_>) -> String {
+        let sender = header.sender().map(|s| s.as_str());
+        let res = self.rollback_core_with_sender(sender);
+        serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    fn create_snapshot(
+        &self,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        reason: &str,
+    ) -> String {
+        let sender = header.sender().map(|s| s.as_str());
+        match self.create_snapshot_with_sender(reason, sender) {
+            Ok(snap) => serde_json::to_string(&snap).unwrap_or_else(|_| "{}".to_string()),
+            Err(msg) => serde_json::json!({ "ok": false, "code": "permission-denied", "message": msg }).to_string(),
+        }
     }
 
     #[zbus(signal)]

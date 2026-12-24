@@ -204,4 +204,96 @@ fn test_polkit_denial_blocks_privileged_vault_operations() {
     let int_res = svc.verify_core_integrity_with_sender("/tmp", "{}", Some(":1.42"));
     assert!(!int_res.ok);
     assert!(!int_res.signature_valid);
+
+    let stage_res = svc.stage_core_with_sender("1.0.0", "/tmp", "{}", Some(":1.42"));
+    assert!(!stage_res.ok);
+    assert_eq!(stage_res.code, "permission-denied");
+
+    let act_res = svc.activate_core_with_sender("1.0.0", true, Some(":1.42"));
+    assert!(!act_res.ok);
+    assert_eq!(act_res.code, "permission-denied");
+
+    let rb_res = svc.rollback_core_with_sender(Some(":1.42"));
+    assert!(!rb_res.ok);
+    assert_eq!(rb_res.code, "permission-denied");
+}
+
+#[test]
+fn test_v4_core_lifecycle_auto_rollback_and_manual_rollback() {
+    use crate::core_lifecycle::{CoreLifecycleManager, CoreReleaseStatus};
+
+    let base = PathBuf::from("/tmp/zethropol-vault-v4-lifecycle-test");
+    let _ = fs::remove_dir_all(&base);
+    let v1_dir = base.join("core-v1");
+    let v2_dir = base.join("core-v2");
+    fs::create_dir_all(&v1_dir).unwrap();
+    fs::create_dir_all(&v2_dir).unwrap();
+
+    let trusted_key = b"zethropol-vault-v3-dev-trusted-key";
+
+    let v1_bin = b"zci-core-1.0.0";
+    fs::write(v1_dir.join("zci-core"), v1_bin).unwrap();
+    let mut m1 = CoreManifest {
+        core_version: "1.0.0".to_string(),
+        key_id: "root-1".to_string(),
+        entries: vec![ManifestEntry {
+            relative_path: "zci-core".to_string(),
+            sha256: sha256_hex(v1_bin),
+            size_bytes: v1_bin.len() as u64,
+        }],
+        signature_hex: String::new(),
+    };
+    m1.sign_with_key(trusted_key);
+
+    let v2_bin = b"zci-core-2.0.0";
+    fs::write(v2_dir.join("zci-core"), v2_bin).unwrap();
+    let mut m2 = CoreManifest {
+        core_version: "2.0.0".to_string(),
+        key_id: "root-1".to_string(),
+        entries: vec![ManifestEntry {
+            relative_path: "zci-core".to_string(),
+            sha256: sha256_hex(v2_bin),
+            size_bytes: v2_bin.len() as u64,
+        }],
+        signature_hex: String::new(),
+    };
+    m2.sign_with_key(trusted_key);
+
+    let mut lc = CoreLifecycleManager::default();
+
+    // Stage and activate v1.0.0
+    assert!(lc.stage_release("1.0.0", &v1_dir, &m1, trusted_key).ok);
+    let act1 = lc.activate_release("1.0.0", true);
+    assert!(act1.ok);
+    assert_eq!(lc.active_version(), Some("1.0.0"));
+
+    // Corrupt update must be rejected without touching active v1.0.0
+    let bad = lc.stage_release("2.0.0", &v2_dir, &m2, b"wrong-key");
+    assert!(!bad.ok);
+    assert_eq!(bad.code, "integrity-failed");
+    assert_eq!(lc.active_version(), Some("1.0.0"));
+
+    // Stage valid v2.0.0, simulate failed health check -> auto-rollback keeps v1.0.0
+    assert!(lc.stage_release("2.0.0", &v2_dir, &m2, trusted_key).ok);
+    let failed_act = lc.activate_release("2.0.0", false);
+    assert!(!failed_act.ok);
+    assert_eq!(failed_act.code, "auto-rollback");
+    assert_eq!(lc.active_version(), Some("1.0.0"));
+    assert!(!lc.list_snapshots().is_empty());
+
+    let releases = lc.list_releases();
+    let v2_rec = releases.iter().find(|r| r.version == "2.0.0").unwrap();
+    assert_eq!(v2_rec.status, CoreReleaseStatus::Failed);
+
+    // Now activate v2.0.0 with passing health check, then test manual atomic rollback
+    let ok_act2 = lc.activate_release("2.0.0", true);
+    assert!(ok_act2.ok);
+    assert_eq!(lc.active_version(), Some("2.0.0"));
+    assert_eq!(lc.previous_version(), Some("1.0.0"));
+
+    let rb = lc.rollback();
+    assert!(rb.ok);
+    assert_eq!(lc.active_version(), Some("1.0.0"));
+
+    let _ = fs::remove_dir_all(&base);
 }
