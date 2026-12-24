@@ -1,0 +1,37 @@
+# Maintainer: Zethropol OS Team
+pkgname=zethropol-vault
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Zethropol Core Intelligence Vault D-Bus Service (V2 LUKS2 + Btrfs Storage Prototype)"
+arch=('x86_64')
+url="https://github.com/zethropol/Zethropol-OS"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'gcc-libs' 'dbus' 'systemd' 'polkit')
+makedepends=('cargo')
+optdepends=(
+    'cryptsetup: LUKS2 şifreleme desteği'
+    'btrfs-progs: Btrfs alt hacim ve snapshot desteği'
+)
+source=()
+sha256sums=()
+
+build() {
+    local _src="${startdir}/../../services/vault"
+    export CARGO_TARGET_DIR="${srcdir}/target"
+    cargo build --manifest-path "${_src}/Cargo.toml" --release --offline
+}
+
+check() {
+    local _src="${startdir}/../../services/vault"
+    export CARGO_TARGET_DIR="${srcdir}/target"
+    cargo test --manifest-path "${_src}/Cargo.toml" --offline
+}
+
+package() {
+    local _src="${startdir}/../../services/vault"
+    install -Dm755 "${srcdir}/target/release/zethropol-vault" "${pkgdir}/usr/lib/zethropol/zethropol-vault"
+    install -Dm644 "${_src}/deployment/dbus/org.zethropol.Vault.conf" "${pkgdir}/etc/dbus-1/system.d/org.zethropol.Vault.conf"
+    install -Dm644 "${_src}/deployment/dbus/org.zethropol.Vault.service" "${pkgdir}/usr/share/dbus-1/system-services/org.zethropol.Vault.service"
+    install -Dm644 "${_src}/deployment/systemd/zethropol-vault.service" "${pkgdir}/usr/lib/systemd/system/zethropol-vault.service"
+    install -Dm644 "${_src}/deployment/polkit/org.zethropol.vault.policy" "${pkgdir}/usr/share/polkit-1/actions/org.zethropol.vault.policy"
+}

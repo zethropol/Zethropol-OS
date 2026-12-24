@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
+<policyconfig>
+  <action id="org.zethropol.vault.status">
+    <description>Inspect Zethropol ZCI Vault status</description>
+    <message>Authentication is required to inspect ZCI Vault status.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+  <action id="org.zethropol.vault.unlock">
+    <description>Unlock or lock Zethropol ZCI Vault</description>
+    <message>Authentication is required to unlock or lock ZCI Vault.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+  <action id="org.zethropol.vault.integrity">
+    <description>Run ZCI Vault integrity verification</description>
+    <message>Authentication is required to verify ZCI Vault integrity.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+  <action id="org.zethropol.vault.manage">
+    <description>Initialize or manage ZCI Vault storage and keys</description>
+    <message>Administrator authentication is required to manage ZCI Vault storage and keys.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+  <action id="org.zethropol.vault.recovery">
+    <description>Perform ZCI Vault recovery or restore</description>
+    <message>Administrator authentication is required to perform ZCI Vault recovery.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

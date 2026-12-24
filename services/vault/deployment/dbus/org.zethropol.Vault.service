@@ -1,0 +1,5 @@
+[D-BUS Service]
+Name=org.zethropol.Vault
+Exec=/usr/lib/zethropol/zethropol-vault
+User=root
+SystemdService=zethropol-vault.service

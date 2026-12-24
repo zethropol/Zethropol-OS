@@ -1,0 +1,26 @@
+[Unit]
+Description=Zethropol Core Intelligence Vault D-Bus Service
+After=dbus.socket
+BindsTo=dbus.socket
+PartOf=zethropol.target
+
+[Service]
+Type=dbus
+BusName=org.zethropol.Vault
+ExecStart=/usr/lib/zethropol/zethropol-vault
+Restart=on-failure
+RestartSec=2s
+PrivateTmp=true
+ProtectSystem=strict
+StateDirectory=zethropol
+StateDirectoryMode=0700
+RuntimeDirectory=zethropol-vault
+RuntimeDirectoryMode=0700
+ProtectHome=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+NoNewPrivileges=true
+RestrictAddressFamilies=AF_UNIX
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
