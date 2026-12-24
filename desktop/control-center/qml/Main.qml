@@ -1892,6 +1892,75 @@ ApplicationWindow {
                                 }
                             }
 
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: s6PolicyCol.implicitHeight + 28
+                                radius: 12
+                                color: rootWindow.palette.base
+                                border.width: 1
+                                border.color: rootWindow.palette.mid
+
+                                ColumnLayout {
+                                    id: s6PolicyCol
+                                    anchors.fill: parent
+                                    anchors.margins: 14
+                                    spacing: 10
+
+                                    Label {
+                                        text: "Zethropol Security Politikaları (S1–S5)"
+                                        font.pixelSize: 16
+                                        font.bold: true
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+                                        ZethropolButton {
+                                            text: "Firewall: Standard"
+                                            onClicked: SecurityBridge.previewFirewallProfile("standard")
+                                        }
+                                        ZethropolButton {
+                                            text: "Firewall: Strict"
+                                            onClicked: SecurityBridge.previewFirewallProfile("strict")
+                                        }
+                                        ZethropolButton {
+                                            text: "Firewall: Offline-AI"
+                                            onClicked: SecurityBridge.previewFirewallProfile("offline_ai")
+                                        }
+                                        ZethropolButton {
+                                            text: "AI Kapısı Test (ZEKANS)"
+                                            onClicked: SecurityBridge.evaluateAiGate("zekans", "read notes", "@zci_memory")
+                                        }
+                                        ZethropolButton {
+                                            text: "İçerik Test (Strict)"
+                                            onClicked: SecurityBridge.evaluateContentPolicy("https://archlinux.org", "strict")
+                                        }
+                                    }
+
+                                    Label {
+                                        text: "Firewall: " + SecurityBridge.firewallPreviewSummary
+                                        font.pixelSize: 12
+                                        opacity: 0.85
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                    Label {
+                                        text: "İçerik Politikası: " + SecurityBridge.contentPolicySummary
+                                        font.pixelSize: 12
+                                        opacity: 0.85
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                    Label {
+                                        text: "AI Güvenlik Kapısı: " + SecurityBridge.aiGateSummary
+                                        font.pixelSize: 12
+                                        opacity: 0.85
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                }
+                            }
+
                             Item {
                                 Layout.fillHeight: true
                             }
