@@ -528,6 +528,24 @@ impl PolicyDbusService {
         }
     }
 
+    /// S1 — Returns the versioned SecurityPolicyV1 JSON schema (AI agent profiles + Vault audit contract).
+    fn get_security_policy_schema_v1(&self) -> String {
+        let schema = crate::policy_schema::SecurityPolicyV1::default_v1();
+        serde_json::to_string(&schema).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    /// S1 — Deterministically evaluates an AI component's Vault subvolume access against SecurityPolicyV1.
+    fn validate_agent_vault_access(
+        &self,
+        agent_id: String,
+        subvolume: String,
+        write: bool,
+    ) -> String {
+        let schema = crate::policy_schema::SecurityPolicyV1::default_v1();
+        let decision = schema.evaluate_vault_access(&agent_id, &subvolume, write);
+        serde_json::to_string(&decision).unwrap_or_else(|_| "{}".to_string())
+    }
+
     #[zbus(signal)]
     #[allow(clippy::too_many_arguments)]
     async fn policy_decision_recorded(

@@ -3,6 +3,7 @@ mod crypto_util;
 mod models;
 mod policy_dbus;
 mod policy_engine;
+mod policy_schema;
 mod policy_state;
 mod security_service;
 mod untrusted;
