@@ -1,6 +1,6 @@
 pkgname=zethropol-security
 pkgver=0.1.0
-pkgrel=8
+pkgrel=9
 pkgdesc="Zethropol Security & ZCI Policy Engine D-Bus service"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -8,7 +8,7 @@ license=("MIT")
 depends=("glibc" "gcc-libs" "dbus" "systemd" "polkit")
 makedepends=("cargo")
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("1d050eca4e396a0abda46b261f8e45df7ea0a034b14ed3552deab690b1c90244")
+sha256sums=("16749906202345db3f321b748f8c0f2dfc48d9d42a3efe43b313c84133472882")
 
 build() {
     cd "$srcdir/${pkgname}-${pkgver}/services/security"

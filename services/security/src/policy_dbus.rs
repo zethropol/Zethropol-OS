@@ -587,6 +587,25 @@ impl PolicyDbusService {
         serde_json::to_string(&preview).unwrap_or_else(|_| "{}".to_string())
     }
 
+    /// S5 — Unified 4-layer security gate for ZCI, ZEKANS, ZEPICA, ZETONE and ANCHA requests.
+    fn evaluate_ai_gate(
+        &self,
+        agent_id: String,
+        payload: String,
+        subvolume: String,
+        write_requested: bool,
+        network_requested: bool,
+    ) -> String {
+        let dec = crate::ai_gate::evaluate_ai_request(
+            &agent_id,
+            &payload,
+            &subvolume,
+            write_requested,
+            network_requested,
+        );
+        serde_json::to_string(&dec).unwrap_or_else(|_| "{}".to_string())
+    }
+
     #[zbus(signal)]
     #[allow(clippy::too_many_arguments)]
     async fn policy_decision_recorded(

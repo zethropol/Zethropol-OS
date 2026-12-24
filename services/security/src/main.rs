@@ -1,3 +1,4 @@
+mod ai_gate;
 mod app_sandbox;
 mod audit_log;
 mod content_policy;
