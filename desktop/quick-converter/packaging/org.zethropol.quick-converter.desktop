@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Zethropol Quick Converter
+Name[tr]=Zethropol Hızlı Hesap / Birim Şeridi
+Comment=Single-line transparent strip for instant currency, unit, data size, timezone and math conversions
+Comment[tr]=Döviz, birim, veri boyutu, saat dilimi ve hızlı hesaplama için tek satırlık şeffaf şerit
+Exec=zethropol-quick-converter
+Icon=accessories-calculator
+Categories=Utility;Calculator;DesktopUtility;
+Keywords=converter;calculator;currency;unit;timezone;gb;usd;inch;hesap;birim;döviz;saat;
+NoDisplay=false
+StartupNotify=false
