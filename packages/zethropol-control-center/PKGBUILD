@@ -1,6 +1,6 @@
 pkgname=zethropol-control-center
 pkgver=0.1.0
-pkgrel=23
+pkgrel=24
 pkgdesc="Zethropol OS desktop control center"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"
@@ -38,9 +38,10 @@ optdepends=(
     'zethropol-performance>=0.1.0-4: Performance profiles, thermal guard, and Vulkan/DXVK/VKD3D readiness'
     'zethropol-diagnostics: Zethropol Diagnostics D-Bus service'
     'zethropol-security: Zethropol Security D-Bus service'
+    'zethropol-vault: Zethropol ZCI Vault D-Bus service'
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=('90041604dbd414167fe76c3a80e3934d920ce070ab4b45981449884e4b483478')
+sha256sums=('ed49d2e9210966397fe3f36d143df2411d1df174c8dc8df954620004b48a9f04')
 
 build() {
     cmake -S "$srcdir/${pkgname}-${pkgver}/desktop/control-center" \
@@ -62,7 +63,10 @@ check() {
                    control_center_compatibility_test \
                    control_center_performance_test \
                    control_center_tabs_test \
-                   control_center_hardware_test
+                   control_center_hardware_test \
+                   control_center_vault_client_test
+
+    "$srcdir/build/control_center_vault_client_test"
 
     "$srcdir/build/control_center_update_helper_test"
     "$srcdir/build/control_center_update_scanner_test"
@@ -106,7 +110,7 @@ package() {
         "$_qmlroot/qmldir"
 
     local _qml
-    for _qml in BeginningPage.qml CompatibilityPage.qml HardwarePage.qml Main.qml PerformancePage.qml ProcessesPage.qml SystemState.qml UpdateReport.qml ZethropolButton.qml; do
+    for _qml in BeginningPage.qml CompatibilityPage.qml DesktopExperienceCard.qml HardwarePage.qml Main.qml PerformancePage.qml ProcessesPage.qml SystemState.qml UpdateReport.qml VaultPage.qml ZethropolButton.qml; do
         install -Dm644 "$srcdir/build/Zethropol/ControlCenter/qml/$_qml" \
             "$_qmlroot/qml/$_qml"
     done
