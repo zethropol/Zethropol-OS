@@ -347,3 +347,73 @@ fn test_v5_ai_access_boundaries_and_graceful_drain_integration() {
     assert!(clean_lock.ok);
     assert_eq!(clean_lock.state, VaultState::Locked);
 }
+
+#[test]
+fn test_v6_external_backup_verified_restore_and_corruption_rejection() {
+    let base = PathBuf::from("/tmp/zethropol-vault-v6-backup-test");
+    let _ = fs::remove_dir_all(&base);
+    let src = base.join("vault-data");
+    let bkp = base.join("external-usb-backup");
+    let dst = base.join("restored-data");
+    let bad_dst = base.join("restored-corrupt");
+    fs::create_dir_all(&src).unwrap();
+
+    fs::write(src.join("memory.db"), b"zci-persistent-memory-v1").unwrap();
+    fs::write(src.join("profile.json"), b"{\"user\":\"zevor\"}").unwrap();
+
+    let mgr = make_test_manager();
+    let svc = VaultService::new(mgr, Arc::new(MockAuthorizer { allow: true }));
+    assert!(svc
+        .initialize_with_sender(32, "zethropol-strong-pass", Some(":1.20"))
+        .ok);
+    assert!(svc.generate_recovery_key_with_sender(Some(":1.20")).ok);
+
+    // Same-location backup must be denied
+    let same = svc.create_external_backup_with_sender(
+        src.to_str().unwrap(),
+        src.join("nested").to_str().unwrap(),
+        Some(":1.20"),
+    );
+    assert!(!same.ok);
+    assert_eq!(same.code, "same-location-denied");
+
+    // External backup succeeds and updates recovery readiness
+    let ok_bkp = svc.create_external_backup_with_sender(
+        src.to_str().unwrap(),
+        bkp.to_str().unwrap(),
+        Some(":1.20"),
+    );
+    assert!(ok_bkp.ok);
+    assert_eq!(ok_bkp.file_count, 2);
+
+    let readiness = svc.recovery_readiness();
+    assert!(readiness.ready);
+    assert!(readiness.recovery_key_enrolled);
+    assert_eq!(readiness.external_backups_recorded, 1);
+
+    // Verified restore succeeds
+    let restored = svc.restore_external_backup_with_sender(
+        bkp.to_str().unwrap(),
+        dst.to_str().unwrap(),
+        Some(":1.20"),
+    );
+    assert!(restored.ok);
+    assert_eq!(restored.restored_files, 2);
+    assert_eq!(
+        fs::read(dst.join("memory.db")).unwrap(),
+        b"zci-persistent-memory-v1"
+    );
+
+    // Corrupt a backup file -> restore must be rejected without writing to target
+    fs::write(bkp.join("memory.db"), b"corrupted-bytes").unwrap();
+    let corrupt_res = svc.restore_external_backup_with_sender(
+        bkp.to_str().unwrap(),
+        bad_dst.to_str().unwrap(),
+        Some(":1.20"),
+    );
+    assert!(!corrupt_res.ok);
+    assert_eq!(corrupt_res.code, "backup-corrupt");
+    assert!(!bad_dst.exists());
+
+    let _ = fs::remove_dir_all(&base);
+}

@@ -1,3 +1,7 @@
+use crate::backup_recovery::{
+    create_external_backup, verify_and_restore_backup, BackupResult, RecoveryReadinessReport,
+    RestoreResult,
+};
 use crate::core_lifecycle::{CoreLifecycleManager, CoreLifecycleResult, SnapshotRecord};
 use crate::integrity::{verify_core_directory, CoreManifest, IntegrityReport};
 use crate::keys::RecoveryKeyGenerationResult;
@@ -49,6 +53,7 @@ pub struct VaultService {
     manager: Arc<Mutex<VaultManager>>,
     lifecycle: Arc<Mutex<CoreLifecycleManager>>,
     runtime: Arc<Mutex<RuntimeAccessManager>>,
+    backup_count: Arc<Mutex<usize>>,
     authorizer: Arc<dyn Authorizer>,
     trusted_manifest_key: Vec<u8>,
 }
@@ -59,6 +64,7 @@ impl VaultService {
             manager: Arc::new(Mutex::new(manager)),
             lifecycle: Arc::new(Mutex::new(CoreLifecycleManager::default())),
             runtime: Arc::new(Mutex::new(RuntimeAccessManager::default())),
+            backup_count: Arc::new(Mutex::new(0)),
             authorizer,
             trusted_manifest_key: DEFAULT_TRUSTED_MANIFEST_KEY.to_vec(),
         }
@@ -293,6 +299,81 @@ impl VaultService {
         }
         removed
     }
+
+    pub fn create_external_backup_with_sender(
+        &self,
+        source_dir: &str,
+        backup_dir: &str,
+        sender: Option<&str>,
+    ) -> BackupResult {
+        if let Err(msg) = self.authorizer.check_action(POLKIT_ACTION_MANAGE, sender) {
+            return BackupResult {
+                ok: false,
+                code: "permission-denied".to_string(),
+                message: msg,
+                backup_id: None,
+                file_count: 0,
+            };
+        }
+        let ver = self
+            .lifecycle
+            .lock()
+            .unwrap()
+            .active_version()
+            .unwrap_or("unassigned")
+            .to_string();
+        let res = create_external_backup(
+            Path::new(source_dir),
+            Path::new(backup_dir),
+            &ver,
+            &self.trusted_manifest_key,
+        );
+        if res.ok {
+            let mut cnt = self.backup_count.lock().unwrap();
+            *cnt += 1;
+        }
+        res
+    }
+
+    pub fn restore_external_backup_with_sender(
+        &self,
+        backup_dir: &str,
+        target_dir: &str,
+        sender: Option<&str>,
+    ) -> RestoreResult {
+        if let Err(msg) = self.authorizer.check_action(POLKIT_ACTION_RECOVERY, sender) {
+            return RestoreResult {
+                ok: false,
+                code: "permission-denied".to_string(),
+                message: msg,
+                restored_files: 0,
+            };
+        }
+        verify_and_restore_backup(
+            Path::new(backup_dir),
+            Path::new(target_dir),
+            &self.trusted_manifest_key,
+        )
+    }
+
+    pub fn recovery_readiness(&self) -> RecoveryReadinessReport {
+        let slots = self.manager.lock().unwrap().list_key_slots();
+        let recovery_key_enrolled = slots.get(1).map(|s| s.active).unwrap_or(false);
+        let backups = *self.backup_count.lock().unwrap();
+        let active_core = self
+            .lifecycle
+            .lock()
+            .unwrap()
+            .active_version()
+            .map(str::to_string);
+        RecoveryReadinessReport {
+            recovery_key_enrolled,
+            external_backups_recorded: backups,
+            active_core_version: active_core,
+            independent_os_recovery: true,
+            ready: recovery_key_enrolled && backups > 0,
+        }
+    }
 }
 
 #[interface(name = "org.zethropol.Vault1")]
@@ -461,6 +542,33 @@ impl VaultService {
 
     fn release_runtime_lease(&self, lease_id: &str) -> bool {
         self.release_runtime_lease_inner(lease_id)
+    }
+
+    fn get_recovery_readiness(&self) -> String {
+        let rep = self.recovery_readiness();
+        serde_json::to_string(&rep).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    fn create_external_backup(
+        &self,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        source_dir: &str,
+        backup_dir: &str,
+    ) -> String {
+        let sender = header.sender().map(|s| s.as_str());
+        let res = self.create_external_backup_with_sender(source_dir, backup_dir, sender);
+        serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    fn restore_external_backup(
+        &self,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        backup_dir: &str,
+        target_dir: &str,
+    ) -> String {
+        let sender = header.sender().map(|s| s.as_str());
+        let res = self.restore_external_backup_with_sender(backup_dir, target_dir, sender);
+        serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string())
     }
 
     #[zbus(signal)]

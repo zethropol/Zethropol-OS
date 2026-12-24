@@ -1,3 +1,4 @@
+mod backup_recovery;
 mod core_lifecycle;
 mod integrity;
 mod keys;

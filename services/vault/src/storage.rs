@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 pub const MIN_CONTAINER_GIB: u64 = 1;
 pub const MAX_CONTAINER_GIB: u64 = 512;
-pub const VAULT_SERVICE_VERSION: &str = "0.1.0-v5";
+pub const VAULT_SERVICE_VERSION: &str = "0.1.0-v6";
 
 #[derive(Debug, Clone)]
 pub struct VaultConfig {
