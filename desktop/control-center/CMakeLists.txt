@@ -30,6 +30,7 @@ set(CONTROL_CENTER_SRCS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/NotificationService.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/CompatibilityManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PerformanceClient.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/VaultServiceClient.cpp
 )
 
 qt_add_executable(control_center
@@ -52,6 +53,7 @@ qt_add_qml_module(control_center
         qml/ProcessesPage.qml
         qml/CompatibilityPage.qml
         qml/BeginningPage.qml
+        qml/VaultPage.qml
         qml/DesktopExperienceCard.qml
         qml/ZethropolButton.qml
         qml/UpdateReport.qml
@@ -280,5 +282,14 @@ if(BUILD_TESTING)
     target_link_libraries(control_center_dbus_clients_test PRIVATE Qt6::Core Qt6::DBus Qt6::Test)
     add_test(NAME control_center_dbus_clients_test
              COMMAND control_center_dbus_clients_test)
+
+    qt_add_executable(control_center_vault_client_test
+        tests/VaultClientTest.cpp
+        src/VaultServiceClient.cpp
+        src/VaultServiceClient.h)
+    target_include_directories(control_center_vault_client_test PRIVATE src)
+    target_link_libraries(control_center_vault_client_test PRIVATE Qt6::Core Qt6::DBus Qt6::Test)
+    add_test(NAME control_center_vault_client_test
+             COMMAND control_center_vault_client_test)
 
 endif()
