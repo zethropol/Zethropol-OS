@@ -1,3 +1,4 @@
+mod app_sandbox;
 mod audit_log;
 mod crypto_util;
 mod firewall_profiles;

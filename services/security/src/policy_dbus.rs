@@ -559,6 +559,18 @@ impl PolicyDbusService {
         serde_json::to_string(&preview).unwrap_or_else(|_| "{}".to_string())
     }
 
+    /// S3 — Audits an executable path against trusted system/untrusted execution locations.
+    fn audit_binary_path(&self, binary_path: String) -> String {
+        let report = crate::app_sandbox::audit_binary_path(&binary_path);
+        serde_json::to_string(&report).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    /// S3 — Builds a least-privilege bubblewrap isolation argument preview for a workspace.
+    fn preview_sandbox_command(&self, workspace_dir: String, network_allowed: bool) -> String {
+        let preview = crate::app_sandbox::build_bwrap_preview(&workspace_dir, network_allowed);
+        serde_json::to_string(&preview).unwrap_or_else(|_| "{}".to_string())
+    }
+
     #[zbus(signal)]
     #[allow(clippy::too_many_arguments)]
     async fn policy_decision_recorded(
