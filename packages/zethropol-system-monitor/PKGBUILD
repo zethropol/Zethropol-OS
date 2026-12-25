@@ -1,6 +1,6 @@
 pkgname=zethropol-system-monitor
 pkgver=0.1.0
-pkgrel=10
+pkgrel=11
 pkgdesc="Zethropol OS five-pod Plasma 6 system telemetry monitor (CPU, RAM, GPU, Network, Storage)"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -18,7 +18,7 @@ depends=(
 makedepends=("cmake")
 checkdepends=("dbus")
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("d7574dbf447903ad9bec7d8418262b46d99535bb83b1c2a8a9d818ee81b582d4")
+sha256sums=("2db728261d15ea94a081f1aba68b8b719eb9a8f995eb3e7e639f0243e65a4a55")
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"
