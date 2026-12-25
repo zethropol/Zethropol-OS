@@ -44,3 +44,4 @@ zethropol-quick-converter-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-quick-co
 zethropol-vault-0.1.0-5-x86_64.pkg.tar.zst packages/zethropol-vault/zethropol-vault-0.1.0-5-x86_64.pkg.tar.zst
 zethropol-netwatch-0.1.0-3-x86_64.pkg.tar.zst packages/zethropol-netwatch/zethropol-netwatch-0.1.0-3-x86_64.pkg.tar.zst
 zethropol-doclens-0.1.0-2-x86_64.pkg.tar.zst packages/zethropol-doclens/zethropol-doclens-0.1.0-2-x86_64.pkg.tar.zst
+zethropol-mediaforge-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-mediaforge/zethropol-mediaforge-0.1.0-1-x86_64.pkg.tar.zst

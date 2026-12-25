@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Zethropol MediaForge
+Comment=Evrensel medya dönüştürme, kırpma, ses çıkarma ve boyut karşılaştırma merkezi
+Exec=zethropol-mediaforge %f
+Icon=applications-multimedia
+Terminal=false
+Categories=AudioVideo;Utility;
+MimeType=video/mp4;video/x-matroska;audio/mpeg;image/png;image/jpeg;image/webp;
