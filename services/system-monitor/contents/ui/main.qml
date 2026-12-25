@@ -238,6 +238,85 @@ PlasmoidItem {
     readonly property var storageReadMbps: root.validNonNegative(root.activeMetrics, "storage_read_mbps")
     readonly property var storageWriteMbps: root.validNonNegative(root.activeMetrics, "storage_write_mbps")
 
+    // ResourcePulse — unified bottleneck diagnosis across CPU, RAM, GPU, Storage, Network, and Thermals
+    readonly property var resourcePulseDiagnosis: {
+        if (!root.telemetryAvailable) {
+            return {
+                source: "none",
+                badge: "BEKLENİYOR",
+                summary: "ResourcePulse: Canlı telemetri verisi bekleniyor...",
+                accentColor: "#64748B"
+            }
+        }
+        const cpu = root.hasCpuUsage ? Number(root.cpuUsage) : 0
+        const ram = root.ramUsage !== null ? Number(root.ramUsage) : 0
+        const gpu = root.hasGpuUsage ? Number(root.gpuUsage) : 0
+        const cpuTemp = root.cpuTemperature !== null ? Number(root.cpuTemperature) : 0
+        const gpuTemp = root.gpuTemperature !== null ? Number(root.gpuTemperature) : 0
+        const diskIo = (root.storageReadMbps !== null ? Number(root.storageReadMbps) : 0)
+            + (root.storageWriteMbps !== null ? Number(root.storageWriteMbps) : 0)
+        const diskFull = root.hasStorageUsage ? Number(root.storageUsage) : 0
+        const netPct = Number(root.networkActivityPercent)
+
+        if (cpuTemp >= 88 || gpuTemp >= 88) {
+            const maxT = Math.max(cpuTemp, gpuTemp).toFixed(0)
+            return {
+                source: "thermal",
+                badge: "ISIL DARBOĞAZ",
+                summary: "Yavaşlama nedeni: Yüksek sıcaklık (" + maxT + "°C) — ısıl kısma riski.",
+                accentColor: "#EF4444"
+            }
+        }
+        if (ram >= 85) {
+            return {
+                source: "ram",
+                badge: "RAM BASKISI",
+                summary: "Yavaşlama nedeni: RAM kullanımı %" + ram.toFixed(0) + " — bellek darboğazı.",
+                accentColor: ram >= 92 ? "#EF4444" : "#F59E0B"
+            }
+        }
+        if (cpu >= 85) {
+            return {
+                source: "cpu",
+                badge: "CPU DARBOĞAZI",
+                summary: "Yavaşlama nedeni: İşlemci yükü %" + cpu.toFixed(0) + " — CPU kuyruğu yoğun.",
+                accentColor: cpu >= 92 ? "#EF4444" : "#F59E0B"
+            }
+        }
+        if (diskIo >= 150 || diskFull >= 92) {
+            return {
+                source: "disk",
+                badge: "DİSK DARBOĞAZI",
+                summary: diskIo >= 150
+                    ? ("Yavaşlama nedeni: Yoğun disk I/O (" + diskIo.toFixed(0) + " MB/s).")
+                    : ("Dikkat: Disk doluluğu %" + diskFull.toFixed(0) + " seviyesinde."),
+                accentColor: "#F59E0B"
+            }
+        }
+        if (gpu >= 88) {
+            return {
+                source: "gpu",
+                badge: "GPU YÜKÜ",
+                summary: "Yavaşlama nedeni: GPU kullanımı %" + gpu.toFixed(0) + " — grafik işleme yoğun.",
+                accentColor: "#F59E0B"
+            }
+        }
+        if (netPct >= 85) {
+            return {
+                source: "network",
+                badge: "AĞ YOĞUNLUĞU",
+                summary: "Ağ trafiği yüksek — bant genişliği yoğun kullanılıyor.",
+                accentColor: "#38BDF8"
+            }
+        }
+        return {
+            source: "balanced",
+            badge: "DENGELİ",
+            summary: "ResourcePulse: Sistem dengeli — aktif kaynak darboğazı yok.",
+            accentColor: "#10B981"
+        }
+    }
+
     Column {
         objectName: "monitorMainColumn"
         anchors.centerIn: parent
@@ -269,6 +348,54 @@ PlasmoidItem {
             storageWriteMbps: root.storageWriteMbps
             networkDownloadMbps: root.networkDownloadMbps
             networkUploadMbps: root.networkUploadMbps
+        }
+
+        // ResourcePulse — live bottleneck diagnosis bar
+        Rectangle {
+            objectName: "resourcePulseBar"
+            width: 5 * root.cardSize + 4 * root.cardSpacing
+            height: Math.round(34 * root.uiScale)
+            radius: Math.round(root.cardRadius * 0.65)
+            color: root.cardBackgroundColor
+            border.width: root.cardBorderWidth
+            border.color: root.resourcePulseDiagnosis.accentColor
+
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: Math.round(12 * root.uiScale)
+                anchors.rightMargin: Math.round(12 * root.uiScale)
+                spacing: Math.round(10 * root.uiScale)
+
+                Rectangle {
+                    objectName: "resourcePulseBadge"
+                    anchors.verticalCenter: parent.verticalCenter
+                    radius: Math.round(5 * root.uiScale)
+                    color: root.resourcePulseDiagnosis.accentColor
+                    width: pulseBadgeLabel.implicitWidth + Math.round(14 * root.uiScale)
+                    height: Math.round(20 * root.uiScale)
+
+                    Text {
+                        id: pulseBadgeLabel
+                        anchors.centerIn: parent
+                        text: root.resourcePulseDiagnosis.badge
+                        color: "#0B1020"
+                        font.pixelSize: Math.max(9, Math.round(10 * root.uiScale))
+                        font.bold: true
+                    }
+                }
+
+                Text {
+                    objectName: "resourcePulseSummary"
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.resourcePulseDiagnosis.summary
+                    color: "#E2E8F0"
+                    font.pixelSize: Math.max(10, Math.round(11 * root.uiScale))
+                    elide: Text.ElideRight
+                    width: parent.width - pulseBadgeLabel.implicitWidth - Math.round(30 * root.uiScale)
+                }
+            }
         }
 
         Row {
