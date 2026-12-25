@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Zethropol PetCare
+Comment=Evcil hayvan bakım, aşı takvimi, ırk tanıma ve belirti ön değerlendirme
+Exec=zethropol-pet-care
+Icon=face-smile
+Terminal=false
+Categories=Utility;
