@@ -126,6 +126,7 @@ QString HubCatalog::defaultDescription(const QString &pkgName, PackageCategory c
         {QStringLiteral("zethropol-netwatch"), QStringLiteral("Canlı ağ trafiği, uygulama bağlantıları ve ağ güvenliği izleyici.")},
         {QStringLiteral("zethropol-doclens"), QStringLiteral("Çevrimdışı belge/OCR tanıma, alan ve tablo çıkarımı, aranabilir PDF dönüştürücü.")},
         {QStringLiteral("zethropol-mediaforge"), QStringLiteral("Evrensel çevrimdışı video, ses ve görsel dönüştürme ve düzenleme merkezi.")},
+        {QStringLiteral("zethropol-device-doctor"), QStringLiteral("Donanım tanılama, sürücü kontrolü, disk sağlığı ve bakım merkezi.")},
         {QStringLiteral("zethropol-compatibility"), QStringLiteral("Wine/Proton uyumluluk ve Windows uygulama yöneticisi.")},
         {QStringLiteral("zethropol-phone-bridge"), QStringLiteral("Android telefon bildirim ve cihaz köprüsü.")},
         {QStringLiteral("zethropol-ancha"), QStringLiteral("Modüler yapay zekâ orkestrasyon konsolu.")},

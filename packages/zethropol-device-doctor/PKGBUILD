@@ -1,0 +1,24 @@
+# Maintainer: Zethropol OS Team
+pkgname=zethropol-device-doctor
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Zethropol DeviceDoctor — Hardware diagnostics, driver audit, disk health, and thermal report center"
+arch=('x86_64')
+url="https://github.com/Zevor/Zethropol-OS"
+license=('MIT')
+depends=('qt6-base' 'qt6-declarative' 'pciutils' 'usbutils' 'util-linux')
+optdepends=('smartmontools: SMART disk health details'
+            'lm_sensors: Extended hardware thermal sensors')
+makedepends=('cmake' 'gcc')
+
+build() {
+    cmake -S "${startdir}/../../desktop/device-doctor" -B "${srcdir}/build" \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DBUILD_TESTING=OFF
+    cmake --build "${srcdir}/build" --parallel
+}
+
+package() {
+    DESTDIR="${pkgdir}" cmake --install "${srcdir}/build"
+}

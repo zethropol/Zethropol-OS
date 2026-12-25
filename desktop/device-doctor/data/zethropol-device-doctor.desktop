@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Zethropol DeviceDoctor
+Comment=Donanım tanılama, sürücü kontrolü, disk sağlığı ve bakım merkezi
+Exec=zethropol-device-doctor
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;HardwareSettings;
