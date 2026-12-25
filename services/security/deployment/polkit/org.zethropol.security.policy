@@ -3,7 +3,9 @@
 <policyconfig>
   <action id="org.zethropol.security.modify">
     <description>Modify Zethropol security settings</description>
-    <message>Authentication is required to modify Zethropol security settings.</message>
+    <description xml:lang="tr">Zethropol güvenlik ayarlarını değiştir</description>
+    <message>Authentication is required to modify Zethropol OS security settings (firewall profiles, content policy, or sandbox rules).</message>
+    <message xml:lang="tr">Zethropol OS güvenlik ayarlarını (güvenlik duvarı profilleri, içerik politikası veya sandbox kuralları) değiştirmek için yönetici doğrulaması gerekiyor.</message>
     <defaults>
       <allow_any>auth_admin</allow_any>
       <allow_inactive>auth_admin</allow_inactive>
@@ -11,8 +13,10 @@
     </defaults>
   </action>
   <action id="org.zethropol.security.policy.admin">
-    <description>Administer Zethropol ZCI security policy lockout state</description>
-    <message>Administrator authentication is required to reset ZCI policy penalties or lockouts.</message>
+    <description>Administer Zethropol ZCI security policy and NetWatch rules</description>
+    <description xml:lang="tr">Zethropol ZCI güvenlik politikasını ve NetWatch kurallarını yönet</description>
+    <message>Administrator authentication is required to reset ZCI policy lockouts or apply NetWatch per-application network rules.</message>
+    <message xml:lang="tr">ZCI politika kilidini sıfırlamak veya NetWatch uygulama bazlı ağ kurallarını uygulamak için yönetici doğrulaması gerekiyor.</message>
     <defaults>
       <allow_any>auth_admin</allow_any>
       <allow_inactive>auth_admin</allow_inactive>

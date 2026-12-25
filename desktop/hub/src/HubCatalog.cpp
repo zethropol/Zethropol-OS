@@ -123,6 +123,7 @@ QString HubCatalog::defaultDescription(const QString &pkgName, PackageCategory c
         {QStringLiteral("zethropol-weather"), QStringLiteral("Anlık hava durumu ve saatlik/günlük tahmin uygulaması.")},
         {QStringLiteral("zethropol-todo"), QStringLiteral("Görev ve yapılacaklar listesi yöneticisi.")},
         {QStringLiteral("zethropol-air-radar"), QStringLiteral("Canlı hava trafiği ve uçuş radarı.")},
+        {QStringLiteral("zethropol-netwatch"), QStringLiteral("Canlı ağ trafiği, uygulama bağlantıları ve ağ güvenliği izleyici.")},
         {QStringLiteral("zethropol-compatibility"), QStringLiteral("Wine/Proton uyumluluk ve Windows uygulama yöneticisi.")},
         {QStringLiteral("zethropol-phone-bridge"), QStringLiteral("Android telefon bildirim ve cihaz köprüsü.")},
         {QStringLiteral("zethropol-ancha"), QStringLiteral("Modüler yapay zekâ orkestrasyon konsolu.")},

@@ -54,6 +54,9 @@ pub struct BrowserPoliciesPreview {
 const ADULT_TOKENS: &[&str] = &["porn", "xxx", "nsfw", "nude", "hentai", "adult-cam"];
 const HACKING_TOKENS: &[&str] = &[
     "exploit-db",
+    "exploit kit",
+    "metasploit",
+    "reverse shell",
     "ddos-booter",
     "credential-stealer",
     "ransomware-kit",
@@ -66,7 +69,7 @@ const CHEAT_TOKENS: &[&str] = &[
     "esp-hack",
     "memory-injector",
 ];
-const MALWARE_TOKENS: &[&str] = &["malware-drop", "phishing-login", "trojan-loader"];
+const MALWARE_TOKENS: &[&str] = &["malware-drop", "phishing-login", "phishing", "trojan-loader"];
 
 pub fn evaluate_content_target(target: &str, profile: ContentPolicyProfile) -> ContentDecision {
     let lower = target.trim().to_ascii_lowercase();

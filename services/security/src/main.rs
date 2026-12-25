@@ -15,6 +15,8 @@ mod untrusted;
 
 #[cfg(test)]
 mod policy_tests;
+#[cfg(test)]
+mod s7_acceptance_tests;
 
 use policy_dbus::{PolicyDbusService, DEFAULT_PKCHECK_BIN, POLICY_DBUS_PATH};
 use policy_engine::PolicyConfig;
