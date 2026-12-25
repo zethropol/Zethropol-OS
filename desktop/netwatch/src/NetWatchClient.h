@@ -55,6 +55,9 @@ public:
 
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void setNetworkProfile(const QString &profileName);
+    Q_INVOKABLE void setAppNetworkRule(const QString &processName,
+                                       const QString &action,
+                                       const QString &cgroupPath);
 
     bool applySnapshotJson(const QString &jsonText);
     static QString formatBytes(quint64 bytes);

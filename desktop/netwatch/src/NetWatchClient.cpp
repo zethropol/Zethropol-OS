@@ -153,6 +153,37 @@ void NetWatchClient::setNetworkProfile(const QString &profileName)
     refresh();
 }
 
+void NetWatchClient::setAppNetworkRule(const QString &processName,
+                                       const QString &action,
+                                       const QString &cgroupPath)
+{
+    QDBusInterface iface(QString::fromLatin1(kServiceName),
+                         QString::fromLatin1(kObjectPath),
+                         QString::fromLatin1(kInterfaceName),
+                         QDBusConnection::systemBus());
+    if (!iface.isValid()) {
+        m_statusMessage = QStringLiteral("Servis bağlı değil; uygulama kuralı kaydedilemedi.");
+        emit statusMessageChanged();
+        return;
+    }
+
+    QDBusReply<QString> reply =
+        iface.call(QStringLiteral("SetAppNetworkRule"), processName, action, cgroupPath);
+    if (!reply.isValid()) {
+        m_statusMessage = QStringLiteral("Uygulama kuralı uygulanamadı: %1").arg(reply.error().message());
+        emit statusMessageChanged();
+        return;
+    }
+
+    const QJsonDocument doc = QJsonDocument::fromJson(reply.value().toUtf8());
+    if (doc.isObject()) {
+        const QJsonObject obj = doc.object();
+        m_statusMessage = obj.value(QStringLiteral("message")).toString();
+        emit statusMessageChanged();
+    }
+    refresh();
+}
+
 bool NetWatchClient::applySnapshotJson(const QString &jsonText)
 {
     QJsonParseError err;
@@ -199,11 +230,17 @@ bool NetWatchClient::applySnapshotJson(const QString &jsonText)
     for (const QJsonValue &val : appsArr) {
         const QJsonObject a = val.toObject();
         QVariantMap row;
+        const quint64 appRx = static_cast<quint64>(a.value(QStringLiteral("rx_bytes")).toDouble(0));
+        const quint64 appTx = static_cast<quint64>(a.value(QStringLiteral("tx_bytes")).toDouble(0));
         row.insert(QStringLiteral("processName"), a.value(QStringLiteral("process_name")).toString());
         row.insert(QStringLiteral("binaryPath"), a.value(QStringLiteral("binary_path")).toString());
+        row.insert(QStringLiteral("cgroupPath"), a.value(QStringLiteral("cgroup_v2_path")).toString());
         row.insert(QStringLiteral("connectionCount"), a.value(QStringLiteral("connection_count")).toInt(0));
         row.insert(QStringLiteral("externalCount"), a.value(QStringLiteral("external_count")).toInt(0));
         row.insert(QStringLiteral("unknownCount"), a.value(QStringLiteral("unknown_count")).toInt(0));
+        row.insert(QStringLiteral("rxFormatted"), formatBytes(appRx));
+        row.insert(QStringLiteral("txFormatted"), formatBytes(appTx));
+        row.insert(QStringLiteral("blocked"), a.value(QStringLiteral("blocked")).toBool(false));
         m_allApps.append(row);
     }
 

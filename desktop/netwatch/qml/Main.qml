@@ -33,6 +33,14 @@ ApplicationWindow {
                 anchors.margins: 16
                 spacing: 16
 
+                Image {
+                    source: "qrc:/icons/zethropol-netwatch.png"
+                    Layout.preferredWidth: 46
+                    Layout.preferredHeight: 46
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                }
+
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
@@ -282,10 +290,10 @@ ApplicationWindow {
 
                 delegate: Rectangle {
                     width: ListView.view.width
-                    height: 52
+                    height: 64
                     radius: 8
-                    color: modelData.unknownCount > 0 ? "#2A1520" : "#0F172A"
-                    border.color: modelData.unknownCount > 0 ? "#EF4444" : "#1E293B"
+                    color: modelData.blocked ? "#2E1025" : (modelData.unknownCount > 0 ? "#2A1520" : "#0F172A")
+                    border.color: modelData.blocked ? "#F43F5E" : (modelData.unknownCount > 0 ? "#EF4444" : "#1E293B")
 
                     RowLayout {
                         anchors.fill: parent
@@ -295,11 +303,20 @@ ApplicationWindow {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 2
-                            Text {
-                                text: modelData.processName
-                                color: "#F8FAFC"
-                                font.bold: true
-                                font.pixelSize: 13
+                            RowLayout {
+                                spacing: 8
+                                Text {
+                                    text: modelData.processName
+                                    color: "#F8FAFC"
+                                    font.bold: true
+                                    font.pixelSize: 13
+                                }
+                                Text {
+                                    visible: modelData.cgroupPath.length > 0
+                                    text: "[cgroup v2]"
+                                    color: "#38BDF8"
+                                    font.pixelSize: 10
+                                }
                             }
                             Text {
                                 text: modelData.binaryPath.length > 0 ? modelData.binaryPath : "Yol doğrulanamadı"
@@ -311,16 +328,37 @@ ApplicationWindow {
                         }
 
                         Text {
-                            text: "Toplam: " + modelData.connectionCount + " · Dış: " + modelData.externalCount
+                            text: "Bağ: " + modelData.connectionCount + " · Dış: " + modelData.externalCount + " · RX " + modelData.rxFormatted + " / TX " + modelData.txFormatted
                             color: "#CBD5E1"
-                            font.pixelSize: 12
+                            font.pixelSize: 11
                         }
 
                         Text {
-                            text: modelData.unknownCount > 0 ? ("Uyarı: " + modelData.unknownCount) : "Temiz"
-                            color: modelData.unknownCount > 0 ? "#FCA5A5" : "#6EE7B7"
-                            font.pixelSize: 12
+                            text: modelData.blocked ? "ENGELLİ" : (modelData.unknownCount > 0 ? ("Uyarı: " + modelData.unknownCount) : "Temiz")
+                            color: modelData.blocked ? "#FDA4AF" : (modelData.unknownCount > 0 ? "#FCA5A5" : "#6EE7B7")
+                            font.pixelSize: 11
                             font.bold: true
+                        }
+
+                        Button {
+                            text: modelData.blocked ? "İzin Ver" : "Engelle"
+                            onClicked: NetWatch.setAppNetworkRule(
+                                           modelData.processName,
+                                           modelData.blocked ? "allow" : "block",
+                                           modelData.cgroupPath)
+                            background: Rectangle {
+                                radius: 6
+                                color: modelData.blocked ? "#065F46" : "#7F1D1D"
+                                border.color: modelData.blocked ? "#10B981" : "#EF4444"
+                            }
+                            contentItem: Text {
+                                text: parent.text
+                                color: "#F8FAFC"
+                                font.pixelSize: 11
+                                font.bold: true
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
                         }
                     }
                 }

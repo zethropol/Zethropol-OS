@@ -65,9 +65,13 @@ private slots:
                 {
                     "process_name": "mystery-bin",
                     "binary_path": "/tmp/mystery-bin",
+                    "cgroup_v2_path": "user.slice/app-mystery.scope",
                     "connection_count": 1,
                     "external_count": 1,
                     "unknown_count": 1,
+                    "rx_bytes": 4096,
+                    "tx_bytes": 1024,
+                    "blocked": true,
                     "pids": [4444]
                 }
             ]
@@ -86,6 +90,12 @@ private slots:
         client.setOnlyUnknown(true);
         QCOMPARE(client.connections().size(), 1);
         QCOMPARE(client.apps().size(), 1);
+        const QVariantMap blockedApp = client.apps().first().toMap();
+        QCOMPARE(blockedApp.value(QStringLiteral("blocked")).toBool(), true);
+        QCOMPARE(blockedApp.value(QStringLiteral("cgroupPath")).toString(),
+                 QStringLiteral("user.slice/app-mystery.scope"));
+        QCOMPARE(blockedApp.value(QStringLiteral("rxFormatted")).toString(),
+                 QStringLiteral("4.0 KiB"));
 
         client.setOnlyUnknown(false);
         client.setSearchQuery(QStringLiteral("firefox"));

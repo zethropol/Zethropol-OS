@@ -1,7 +1,7 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-netwatch
 pkgver=0.1.0
-pkgrel=1
+pkgrel=3
 pkgdesc="Zethropol OS NetWatch — Live network connection monitor and network policy desktop app"
 arch=('x86_64')
 url="https://github.com/Zevor/Zethropol-OS"

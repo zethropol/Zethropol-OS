@@ -21,6 +21,13 @@ qt_add_qml_module(zethropol-netwatch
         qml/Main.qml
 )
 
+qt_add_resources(zethropol-netwatch "netwatch_icons"
+    PREFIX "/icons"
+    BASE "data"
+    FILES
+        data/zethropol-netwatch.png
+)
+
 target_link_libraries(zethropol-netwatch PRIVATE
     Qt6::Core
     Qt6::Gui
@@ -31,6 +38,7 @@ target_link_libraries(zethropol-netwatch PRIVATE
 
 install(TARGETS zethropol-netwatch RUNTIME DESTINATION bin)
 install(FILES data/zethropol-netwatch.desktop DESTINATION share/applications)
+install(FILES data/zethropol-netwatch.png DESTINATION share/icons/hicolor/256x256/apps)
 
 include(CTest)
 if(BUILD_TESTING)

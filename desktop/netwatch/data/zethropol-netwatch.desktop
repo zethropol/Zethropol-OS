@@ -3,6 +3,6 @@ Type=Application
 Name=Zethropol NetWatch
 Comment=Canlı ağ izleme, uygulama bağlantıları ve Zethropol ağ politikası
 Exec=zethropol-netwatch
-Icon=network-wired
+Icon=zethropol-netwatch
 Terminal=false
 Categories=System;Network;Security;
