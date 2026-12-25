@@ -60,3 +60,24 @@
 ## 12 — Beta, Kararlılık ve İlk Kararlı Sürüm (1.0)
 - **Durum:** 11. Aşamadan Sonra
 - **Hedef Test Donanımı:** **Asus D515DA** (gerçek kurulum, donanım uyumluluğu, güç/kurtarma tatbikatları ve 1.0 beta doğrulaması).
+
+---
+
+## Kaldığımız Yer (2026-12-25) & Sıradaki Adımlar
+
+### Bugün Tamamlananlar
+- [x] `zethropol-quick-converter` (`0.1.0-1`) — Evrensel Hızlı Hesap / Birim Şeridi
+- [x] `docs/ZCI_VAULT_SPEC.md` & `docs/ZCI_VAULT_USER_GUIDE.md` — ZCI Vault V1 şartnamesi ve kullanma kılavuzu
+- [x] `zethropol-vault` (`0.1.0-5`) — Vault V2–V6 (sanal LUKS2/Btrfs, SHA-256/HMAC bütünlük, anahtar/kurtarma, izole Core yaşam döngüsü, AI erişim matrisi, harici yedek/geri yükleme)
+- [x] `zethropol-control-center` (`0.1.0-25`) — Vault V7 sekmesi + Security S6 paneli (10/10 QTest geçti)
+- [x] `zethropol-security` (`0.1.0-9`) — Security S1–S5 (`SecurityPolicyV1`, `nftables` profilleri, binary audit & `bwrap` sandbox, içerik & tarayıcı politikaları, 4 katmanlı AI Güvenlik Kapısı — 26/26 test geçti)
+- [x] `docs/ZETHROPOL_SECURITY_ROADMAP.md` & `docs/ZETHROPOL_SECURITY_OVERVIEW.md`
+
+### Yarın Kaldığımız Yerden Devam Listesi
+- [ ] **02:** Hafif GitHub CI (Rust `cargo test` + kritik QTest) ve sürüm etiketleme
+- [ ] **04:** NetworkManager üstü ince Zethropol Ağ Politikası katmanı (halka açık Wi-Fi → otomatik `Strict`, tek tıkla `Offline-AI`)
+- [ ] **09 (S7):** İzole saldırı / veri sızıntısı kabul testleri ve Polkit onay UX cilası
+- [ ] **07–08:** Gömülü arka plan AI olay akışı (`ZETONE` arıza sesli uyarısı, `ZEKANS` zamanlı görevler) + zorunlu `EvaluateAiGate` bağlantısı
+- [ ] **10:** `zethropol-tv` ve bütünleşik masaüstü son gözden geçirme
+- [ ] **11–12:** QEMU/KVM temiz ISO kurulum + Limine + GPG imzalama → **Asus D515DA** gerçek donanım beta testleri
+
