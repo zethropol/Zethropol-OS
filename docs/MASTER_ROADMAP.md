@@ -11,9 +11,9 @@
 - **Dayanaklar:** `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/ZCI_VAULT_SPEC.md`, `docs/ZETHROPOL_SECURITY_ROADMAP.md`.
 
 ## 02 — Geliştirme Altyapısı ve GitHub
-- **Durum:** Aktif — Hafif CI + Etiketleme Planlandı
-- **Mevcut:** Yerel Git akışı, root'suz `makepkg --clean --force`, 41 paketlik `zethropol-local` deposu (`scripts/build-local-repo.sh`).
-- **Eklenecek:** Push/PR bazlı hafif birim testi CI (Rust `cargo test` + kritik C++ QTest) ve dönüm noktası sürüm etiketleri (`git tag`).
+- **Durum:** Tamamlandı (Yerel Doğrulama + GitHub CI Hazır)
+- **Mevcut:** Yerel Git akışı, root'suz `makepkg --clean --force`, 41 paketlik `zethropol-local` deposu (`scripts/build-local-repo.sh`), push/PR bazlı hafif GitHub CI (`.github/workflows/ci.yml`: kurtarma kilidi bekçisi + `security`/`vault`/`recovery` Rust `cargo test` + `control-center` QTest) ve yerel eşleniği (`scripts/ci-local.sh`).
+- **Sürüm Etiketleme:** Dönüm noktası etiketleri (`git tag -a v0.9.0-security-vault-ci`) push aşamasında uygulanır.
 
 ## 03 — Temel OS ve Masaüstü Platformu
 - **Durum:** İleri Düzeyde
@@ -76,7 +76,7 @@
 - [x] `docs/ZETHROPOL_SECURITY_ROADMAP.md` & `docs/ZETHROPOL_SECURITY_OVERVIEW.md`
 
 ### Yarın Kaldığımız Yerden Devam Listesi
-- [ ] **02:** Hafif GitHub CI (Rust `cargo test` + kritik QTest) ve sürüm etiketleme
+- [x] **02:** Hafif GitHub CI (`.github/workflows/ci.yml` + `scripts/ci-local.sh`: kurtarma kilidi bekçisi, Rust `cargo test`, Control Center QTest) ve sürüm etiketleme hazırlığı
 - [ ] **04:** NetworkManager üstü ince Zethropol Ağ Politikası katmanı (halka açık Wi-Fi → otomatik `Strict`, tek tıkla `Offline-AI`) ve **Zethropol NetWatch** bağımsız masaüstü uygulaması (Faz 1: canlı bağlantı/uygulama izleme + bilinmeyen hedef uyarısı; Faz 2: uygulama bazlı engelleme/veri kullanımı)
 - [ ] **09 (S7):** İzole saldırı / veri sızıntısı kabul testleri ve Polkit onay UX cilası
 - [ ] **07–08:** Gömülü arka plan AI olay akışı (`ZETONE` arıza sesli uyarısı, `ZEKANS` zamanlı görevler) + zorunlu `EvaluateAiGate` bağlantısı

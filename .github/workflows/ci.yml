@@ -1,0 +1,90 @@
+name: Zethropol OS Lightweight CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security-lock-guard:
+    name: Recovery Execution Lock Guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify recovery execution safety locks remain disabled
+        run: |
+          if grep -nE "(rollback|repair)_execution_enabled[[:space:]]*[:=][[:space:]]*true" services/recovery/src/recovery_service.rs; then
+            echo "ERROR: Recovery execution safety lock must remain false!"
+            exit 1
+          fi
+          grep -q "rollback_execution_enabled: false" services/recovery/src/recovery_service.rs
+          grep -q "repair_execution_enabled: false" services/recovery/src/recovery_service.rs
+          echo "OK: Recovery execution safety locks verified."
+
+  rust-critical-tests:
+    name: Rust Unit Tests (${{ matrix.crate }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        crate:
+          - services/security
+          - services/vault
+          - services/recovery
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ matrix.crate }}/target
+          key: ${{ runner.os }}-cargo-${{ matrix.crate }}-${{ hashFiles(format('{0}/Cargo.lock', matrix.crate), format('{0}/Cargo.toml', matrix.crate)) }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-${{ matrix.crate }}-
+
+      - name: Run cargo test
+        working-directory: ${{ matrix.crate }}
+        run: cargo test --locked || cargo test
+
+  control-center-qtest:
+    name: Control Center QTest
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Qt6 and build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake \
+            ninja-build \
+            g++ \
+            qt6-base-dev \
+            qt6-declarative-dev \
+            libgl1-mesa-dev
+
+      - name: Configure and build Control Center tests
+        run: |
+          cmake -S desktop/control-center -B build-ci/control-center -G Ninja -DBUILD_TESTING=ON
+          cmake --build build-ci/control-center --parallel
+
+      - name: Run QTest suite (offscreen)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build-ci/control-center --output-on-failure
