@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 
 ApplicationWindow {
@@ -13,6 +14,20 @@ ApplicationWindow {
     color: "#0B1020"
 
     property int rightTab: 0
+
+    FileDialog {
+        id: importBookDialog
+        title: "Tarif Kitabı / PDF / JSON İçe Aktar"
+        nameFilters: ["Tarif Kitapları (*.pdf *.json *.md *.txt)", "Tüm Dosyalar (*)"]
+        onAccepted: RecipeBook.importRecipesFromFile(selectedFile)
+    }
+
+    FileDialog {
+        id: exportAllDialog
+        fileMode: FileDialog.SaveFile
+        title: "Tüm Tarifleri Dışa Aktar (JSON)"
+        onAccepted: RecipeBook.exportAllRecipes("json", selectedFile)
+    }
 
     Dialog {
         id: webImportDialog
@@ -95,6 +110,20 @@ ApplicationWindow {
                 }
 
                 Item { Layout.fillWidth: true }
+
+                Button {
+                    text: "PDF / Kitap Al"
+                    onClicked: importBookDialog.open()
+                    background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#334155" }
+                    contentItem: Text { text: parent.text; color: "#A78BFA"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                }
+
+                Button {
+                    text: "Toplu Yedekle"
+                    onClicked: exportAllDialog.open()
+                    background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#334155" }
+                    contentItem: Text { text: parent.text; color: "#38BDF8"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                }
 
                 Button {
                     text: RecipeBook.busy ? "Aranıyor..." : "İnternetten Ara & Ekle"

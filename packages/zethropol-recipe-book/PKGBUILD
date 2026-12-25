@@ -1,12 +1,13 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-recipe-book
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Zethropol RecipeBook — Offline recipe, portion scaler, and shopping list manager"
 arch=('x86_64')
 url="https://github.com/Zevor/Zethropol-OS"
 license=('MIT')
 depends=('qt6-base' 'qt6-declarative')
+optdepends=('poppler: Import multi-recipe books from PDF files')
 makedepends=('cmake' 'gcc')
 
 build() {

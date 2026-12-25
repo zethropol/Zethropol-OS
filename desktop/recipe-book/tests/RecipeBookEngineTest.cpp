@@ -1,5 +1,6 @@
 #include "RecipeBookEngine.h"
 
+#include <QTemporaryDir>
 #include <QtTest/QtTest>
 
 class RecipeBookEngineTest : public QObject
@@ -37,6 +38,29 @@ private slots:
         QCOMPARE(parsed.value(QStringLiteral("servings")).toInt(), 2);
         QCOMPARE(parsed.value(QStringLiteral("category")).toString(), QStringLiteral("Kahve & İçecek"));
         QCOMPARE(parsed.value(QStringLiteral("ingredients")).toList().size(), 3);
+
+        const QString bookSample = QStringLiteral(
+            "## Matcha Latte\n"
+            "Malzemeler:\n"
+            "- 1 çay kaşığı matcha tozu\n"
+            "- 1 su bardağı süt\n"
+            "Hazırlanışı:\n"
+            "1. Matcha tozunu sıcak suyla çırpın ve süt ekleyin.\n"
+            "---\n"
+            "## Brownie\n"
+            "Malzemeler:\n"
+            "- 200 gram bitter çikolata\n"
+            "- 3 adet yumurta\n"
+            "Hazırlanışı:\n"
+            "1. Çikolatayı eritip yumurtalarla karıştırın ve pişirin.\n");
+        const QVariantList bookRecipes = RecipeBookEngine::parseRecipesFromBookText(bookSample);
+        QCOMPARE(bookRecipes.size(), 2);
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString exportPath = dir.filePath(QStringLiteral("backup.json"));
+        QVERIFY(book.exportAllRecipes(QStringLiteral("json"), exportPath));
+        QVERIFY(book.importRecipesFromFile(exportPath) >= 1);
     }
 };
 

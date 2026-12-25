@@ -2,11 +2,13 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QProcess>
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QUrl>
@@ -555,4 +557,200 @@ void RecipeBookEngine::searchAndImportRecipe(const QString &query)
         }
         tryImportCandidateUrls(candidates, 0);
     });
+}
+
+static QString normalizeLocalPath(const QString &pathOrUrl)
+{
+    const QString t = pathOrUrl.trimmed();
+    return t.startsWith(QStringLiteral("file://")) ? QUrl(t).toLocalFile() : t;
+}
+
+bool RecipeBookEngine::exportAllRecipes(const QString &format, const QString &outputPathOrUrl)
+{
+    const QString outPath = normalizeLocalPath(outputPathOrUrl);
+    if (outPath.isEmpty()) {
+        return false;
+    }
+
+    const QString fmt = format.trimmed().toLower();
+    QByteArray data;
+    if (fmt == QStringLiteral("md") || fmt == QStringLiteral("markdown")) {
+        QString md = QStringLiteral("# Zethropol RecipeBook — Tarif Kitabı\n\n");
+        for (const QVariant &v : m_allRecipes) {
+            const QVariantMap r = v.toMap();
+            md += QStringLiteral("## %1\n").arg(r.value(QStringLiteral("title")).toString());
+            md += QStringLiteral("Kategori: %1 | Porsiyon: %2\n\n")
+                      .arg(r.value(QStringLiteral("category")).toString())
+                      .arg(r.value(QStringLiteral("servings"), 4).toInt());
+            md += QStringLiteral("Malzemeler:\n");
+            for (const QVariant &iv : r.value(QStringLiteral("ingredients")).toList()) {
+                const QVariantMap ing = iv.toMap();
+                md += QStringLiteral("- %1 %2 %3\n")
+                          .arg(QString::number(ing.value(QStringLiteral("amount")).toDouble()),
+                               ing.value(QStringLiteral("unit")).toString(),
+                               ing.value(QStringLiteral("name")).toString());
+            }
+            md += QStringLiteral("\nHazırlanışı:\n") + r.value(QStringLiteral("steps")).toString()
+                  + QStringLiteral("\n\n---\n\n");
+        }
+        data = md.toUtf8();
+    } else {
+        QJsonObject root;
+        root.insert(QStringLiteral("format"), QStringLiteral("zethropol-recipe-book-v1"));
+        root.insert(QStringLiteral("recipes"), QJsonArray::fromVariantList(m_allRecipes));
+        data = QJsonDocument(root).toJson(QJsonDocument::Indented);
+    }
+
+    QFile f(outPath);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        setStatus(QStringLiteral("Dışa aktarım dosyası yazılamadı: %1").arg(outPath));
+        return false;
+    }
+    f.write(data);
+    f.close();
+    setStatus(QStringLiteral("%1 tarif dışa aktarıldı: %2").arg(m_allRecipes.size()).arg(QFileInfo(outPath).fileName()));
+    return true;
+}
+
+QVariantList RecipeBookEngine::parseRecipesFromBookText(const QString &bookText)
+{
+    QVariantList result;
+    const QStringList lines = bookText.split(QLatin1Char('\n'));
+
+    QString currentTitle;
+    QVariantList currentIngs;
+    QStringList currentSteps;
+    int mode = 0; // 0 = header/title, 1 = ingredients, 2 = steps
+
+    auto flush = [&]() {
+        if (currentTitle.trimmed().isEmpty() || (currentIngs.isEmpty() && currentSteps.isEmpty())) {
+            currentTitle.clear();
+            currentIngs.clear();
+            currentSteps.clear();
+            mode = 0;
+            return;
+        }
+        QVariantMap rec;
+        rec.insert(QStringLiteral("id"), QUuid::createUuid().toString(QUuid::WithoutBraces));
+        rec.insert(QStringLiteral("title"), currentTitle.trimmed());
+        rec.insert(QStringLiteral("category"), QStringLiteral("Ana Yemek"));
+        rec.insert(QStringLiteral("servings"), 4);
+        rec.insert(QStringLiteral("ingredients"), currentIngs);
+        rec.insert(QStringLiteral("steps"), currentSteps.join(QLatin1Char('\n')));
+        result.append(rec);
+
+        currentTitle.clear();
+        currentIngs.clear();
+        currentSteps.clear();
+        mode = 0;
+    };
+
+    for (const QString &raw : lines) {
+        QString line = raw.trimmed();
+        if (line.isEmpty()) {
+            continue;
+        }
+        if (line == QStringLiteral("---") || line.startsWith(QStringLiteral("### ")) || line.startsWith(QStringLiteral("## "))
+            || line.startsWith(QStringLiteral("TARİF:")) || line.startsWith(QStringLiteral("Tarif:"))) {
+            if (!currentTitle.isEmpty()) {
+                flush();
+            }
+            if (line != QStringLiteral("---")) {
+                line.remove(QRegularExpression(QStringLiteral("^(#+\\s*|TARİF:\\s*|Tarif:\\s*)")));
+                currentTitle = line.trimmed();
+            }
+            continue;
+        }
+
+        const QString lower = line.toLower();
+        if (lower.startsWith(QStringLiteral("malzemeler")) || lower.startsWith(QStringLiteral("ingredients"))) {
+            mode = 1;
+            continue;
+        }
+        if (lower.startsWith(QStringLiteral("hazırlanış")) || lower.startsWith(QStringLiteral("yapılış"))
+            || lower.startsWith(QStringLiteral("instructions")) || lower.startsWith(QStringLiteral("hazirlanis"))) {
+            mode = 2;
+            continue;
+        }
+
+        if (currentTitle.isEmpty()) {
+            currentTitle = line;
+            continue;
+        }
+        if (mode == 1) {
+            line.remove(QRegularExpression(QStringLiteral("^[-*•]\\s*")));
+            if (!line.isEmpty()) {
+                currentIngs.append(parseSingleIngredientLine(line));
+            }
+        } else if (mode == 2) {
+            currentSteps.append(line);
+        }
+    }
+    flush();
+    return result;
+}
+
+int RecipeBookEngine::importRecipesFromFile(const QString &filePathOrUrl)
+{
+    const QString path = normalizeLocalPath(filePathOrUrl);
+    const QFileInfo fi(path);
+    if (!fi.exists() || !fi.isFile()) {
+        setStatus(QStringLiteral("Dosya bulunamadı: %1").arg(path));
+        return 0;
+    }
+
+    const QString ext = fi.suffix().toLower();
+    QVariantList imported;
+
+    if (ext == QStringLiteral("json")) {
+        QFile f(path);
+        if (f.open(QIODevice::ReadOnly)) {
+            const QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
+            if (doc.isObject()) {
+                imported = doc.object().value(QStringLiteral("recipes")).toArray().toVariantList();
+            } else if (doc.isArray()) {
+                imported = doc.array().toVariantList();
+            }
+        }
+    } else if (ext == QStringLiteral("pdf")) {
+        QProcess proc;
+        proc.start(QStringLiteral("pdftotext"), {path, QStringLiteral("-")});
+        if (!proc.waitForFinished(30000) || proc.exitCode() != 0) {
+            setStatus(QStringLiteral("PDF okunamadı (pdftotext / poppler kurulu olmalıdır)."));
+            return 0;
+        }
+        imported = parseRecipesFromBookText(QString::fromUtf8(proc.readAllStandardOutput()));
+    } else {
+        QFile f(path);
+        if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            imported = parseRecipesFromBookText(QString::fromUtf8(f.readAll()));
+        }
+    }
+
+    if (imported.isEmpty()) {
+        setStatus(QStringLiteral("Dosyada içe aktarılacak tarif bulunamadı."));
+        return 0;
+    }
+
+    int added = 0;
+    for (const QVariant &v : imported) {
+        QVariantMap rec = v.toMap();
+        if (rec.value(QStringLiteral("title")).toString().trimmed().isEmpty()) {
+            continue;
+        }
+        if (rec.value(QStringLiteral("id")).toString().isEmpty()) {
+            rec.insert(QStringLiteral("id"), QUuid::createUuid().toString(QUuid::WithoutBraces));
+        }
+        m_allRecipes.prepend(rec);
+        added++;
+    }
+
+    if (added > 0) {
+        m_selectedIndex = 0;
+        saveToDisk();
+        emit recipesChanged();
+        emit selectionChanged();
+    }
+    setStatus(QStringLiteral("%1 tarif içe aktarıldı (%2).").arg(added).arg(fi.fileName()));
+    return added;
 }

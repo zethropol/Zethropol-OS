@@ -50,11 +50,14 @@ public:
     Q_INVOKABLE void clearShoppingList();
     Q_INVOKABLE void importFromUrl(const QString &urlText);
     Q_INVOKABLE void searchAndImportRecipe(const QString &query);
+    Q_INVOKABLE bool exportAllRecipes(const QString &format, const QString &outputPathOrUrl);
+    Q_INVOKABLE int importRecipesFromFile(const QString &filePathOrUrl);
 
     static double scaleAmount(double baseAmount, int baseServings, int targetServings);
     static QVariantList parseIngredientsText(const QString &multiline);
     static QVariantMap parseRecipeFromHtml(const QString &html, const QString &sourceUrl = QString());
     static QVariantMap parseSingleIngredientLine(const QString &line);
+    static QVariantList parseRecipesFromBookText(const QString &bookText);
 
 signals:
     void recipesChanged();
