@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Zethropol RecipeBook
+Comment=Tarif, malzeme, porsiyon ölçekleme ve alışveriş listesi yönetimi
+Exec=zethropol-recipe-book
+Icon=accessories-text-editor
+Terminal=false
+Categories=Utility;Office;

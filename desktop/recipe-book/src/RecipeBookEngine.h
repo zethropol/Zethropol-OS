@@ -1,0 +1,72 @@
+#pragma once
+
+#include <QObject>
+#include <QString>
+#include <QVariantList>
+#include <QVariantMap>
+
+class RecipeBookEngine : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(QVariantList recipes READ recipes NOTIFY recipesChanged)
+    Q_PROPERTY(QVariantList shoppingList READ shoppingList NOTIFY shoppingListChanged)
+    Q_PROPERTY(QString searchQuery READ searchQuery WRITE setSearchQuery NOTIFY recipesChanged)
+    Q_PROPERTY(QString categoryFilter READ categoryFilter WRITE setCategoryFilter NOTIFY recipesChanged)
+    Q_PROPERTY(int selectedIndex READ selectedIndex WRITE setSelectedIndex NOTIFY selectionChanged)
+    Q_PROPERTY(int targetServings READ targetServings WRITE setTargetServings NOTIFY selectionChanged)
+    Q_PROPERTY(QVariantMap selectedRecipe READ selectedRecipe NOTIFY selectionChanged)
+    Q_PROPERTY(QVariantList scaledIngredients READ scaledIngredients NOTIFY selectionChanged)
+    Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
+
+public:
+    explicit RecipeBookEngine(QObject *parent = nullptr);
+
+    QVariantList recipes() const;
+    QVariantList shoppingList() const { return m_shoppingList; }
+    QString searchQuery() const { return m_searchQuery; }
+    QString categoryFilter() const { return m_categoryFilter; }
+    int selectedIndex() const { return m_selectedIndex; }
+    int targetServings() const { return m_targetServings; }
+    QVariantMap selectedRecipe() const;
+    QVariantList scaledIngredients() const;
+    QString statusMessage() const { return m_statusMessage; }
+
+    void setSearchQuery(const QString &q);
+    void setCategoryFilter(const QString &cat);
+    void setSelectedIndex(int idx);
+    void setTargetServings(int servings);
+
+    Q_INVOKABLE bool addRecipe(const QString &title,
+                               const QString &category,
+                               int baseServings,
+                               const QString &ingredientsMultiline,
+                               const QString &steps);
+    Q_INVOKABLE void deleteSelectedRecipe();
+    Q_INVOKABLE void addSelectedToShoppingList();
+    Q_INVOKABLE void toggleShoppingItem(int index);
+    Q_INVOKABLE void clearShoppingList();
+
+    static double scaleAmount(double baseAmount, int baseServings, int targetServings);
+    static QVariantList parseIngredientsText(const QString &multiline);
+
+signals:
+    void recipesChanged();
+    void shoppingListChanged();
+    void selectionChanged();
+    void statusMessageChanged();
+
+private:
+    void setStatus(const QString &msg);
+    void seedDefaults();
+    void loadFromDisk();
+    void saveToDisk() const;
+    QString storageFilePath() const;
+
+    QVariantList m_allRecipes;
+    QVariantList m_shoppingList;
+    QString m_searchQuery;
+    QString m_categoryFilter = QStringLiteral("Tümü");
+    int m_selectedIndex = 0;
+    int m_targetServings = 4;
+    QString m_statusMessage = QStringLiteral("Tarif defteri hazır.");
+};
