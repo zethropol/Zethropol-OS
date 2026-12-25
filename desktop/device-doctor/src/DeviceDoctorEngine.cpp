@@ -8,12 +8,14 @@
 #include <QJsonObject>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QStandardPaths>
 #include <QUrl>
 #include <QVariantMap>
 
 DeviceDoctorEngine::DeviceDoctorEngine(QObject *parent)
     : QObject(parent)
 {
+    loadHistory();
 }
 
 void DeviceDoctorEngine::setStatus(const QString &msg)
@@ -258,6 +260,7 @@ void DeviceDoctorEngine::runFullScan()
 
     scanThermals();
     evaluateAlerts();
+    recordHistorySnapshot();
 
     emit scanUpdated();
     setStatus(QStringLiteral("Tarama tamamlandı: %1 PCI, %2 USB, %3 disk, durum: %4.")
@@ -320,4 +323,96 @@ bool DeviceDoctorEngine::exportReport(const QString &format, const QString &outp
     f.close();
     setStatus(QStringLiteral("Tanılama raporu kaydedildi: %1").arg(outPath));
     return true;
+}
+
+QString DeviceDoctorEngine::historyFilePath() const
+{
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    QDir().mkpath(dir);
+    return QDir(dir).filePath(QStringLiteral("history.json"));
+}
+
+void DeviceDoctorEngine::loadHistory()
+{
+    m_historyEntries.clear();
+    QFile f(historyFilePath());
+    if (!f.open(QIODevice::ReadOnly)) {
+        return;
+    }
+    const QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
+    if (doc.isArray()) {
+        m_historyEntries = doc.array().toVariantList();
+    }
+}
+
+QString DeviceDoctorEngine::compareSnapshots(const QVariantMap &previous, const QVariantMap &current)
+{
+    if (previous.isEmpty()) {
+        return QStringLiteral("İlk donanım taraması kaydedildi.");
+    }
+    QStringList diffs;
+    const int dDisk = current.value(QStringLiteral("diskCount")).toInt()
+                      - previous.value(QStringLiteral("diskCount")).toInt();
+    const int dPci = current.value(QStringLiteral("pciCount")).toInt()
+                     - previous.value(QStringLiteral("pciCount")).toInt();
+    const int dUsb = current.value(QStringLiteral("usbCount")).toInt()
+                     - previous.value(QStringLiteral("usbCount")).toInt();
+    const double dTemp = current.value(QStringLiteral("maxTempC")).toDouble()
+                         - previous.value(QStringLiteral("maxTempC")).toDouble();
+
+    if (dDisk != 0) {
+        diffs << QStringLiteral("Disk: %1%2").arg(dDisk > 0 ? QStringLiteral("+") : QString()).arg(dDisk);
+    }
+    if (dPci != 0) {
+        diffs << QStringLiteral("PCI: %1%2").arg(dPci > 0 ? QStringLiteral("+") : QString()).arg(dPci);
+    }
+    if (dUsb != 0) {
+        diffs << QStringLiteral("USB: %1%2").arg(dUsb > 0 ? QStringLiteral("+") : QString()).arg(dUsb);
+    }
+    if (qAbs(dTemp) >= 2.0) {
+        diffs << QStringLiteral("Sıcaklık: %1%2 °C")
+                     .arg(dTemp > 0 ? QStringLiteral("+") : QString())
+                     .arg(dTemp, 0, 'f', 1);
+    }
+
+    if (diffs.isEmpty()) {
+        return QStringLiteral("Önceki taramayla donanım farkı yok.");
+    }
+    return QStringLiteral("Önceki taramaya göre: ") + diffs.join(QStringLiteral(" · "));
+}
+
+void DeviceDoctorEngine::recordHistorySnapshot()
+{
+    QVariantMap snap;
+    snap.insert(QStringLiteral("timestamp"), QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH:mm:ss")));
+    snap.insert(QStringLiteral("health"), m_overallHealth);
+    snap.insert(QStringLiteral("diskCount"), m_disks.size());
+    snap.insert(QStringLiteral("pciCount"), m_pciDevices.size());
+    snap.insert(QStringLiteral("usbCount"), m_usbDevices.size());
+    snap.insert(QStringLiteral("missingDrivers"), m_missingDriverCount);
+    snap.insert(QStringLiteral("maxTempC"), m_maxTempC);
+    snap.insert(QStringLiteral("memoryPercent"), m_memoryPercent);
+
+    const QVariantMap prev = m_historyEntries.isEmpty() ? QVariantMap() : m_historyEntries.first().toMap();
+    m_diffSummary = compareSnapshots(prev, snap);
+
+    m_historyEntries.prepend(snap);
+    while (m_historyEntries.size() > 30) {
+        m_historyEntries.removeLast();
+    }
+
+    QFile f(historyFilePath());
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        f.write(QJsonDocument(QJsonArray::fromVariantList(m_historyEntries)).toJson(QJsonDocument::Indented));
+        f.close();
+    }
+}
+
+void DeviceDoctorEngine::clearHistory()
+{
+    m_historyEntries.clear();
+    m_diffSummary = QStringLiteral("Donanım geçmişi temizlendi.");
+    QFile::remove(historyFilePath());
+    emit scanUpdated();
+    setStatus(m_diffSummary);
 }

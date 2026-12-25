@@ -39,6 +39,12 @@ private slots:
         QVERIFY(doc.exportReport(QStringLiteral("json"), jsonPath));
         QVERIFY(QFile::exists(mdPath));
         QVERIFY(QFile::exists(jsonPath));
+
+        const QVariantMap prev{{QStringLiteral("diskCount"), 1}, {QStringLiteral("pciCount"), 10}, {QStringLiteral("usbCount"), 3}, {QStringLiteral("maxTempC"), 50.0}};
+        const QVariantMap curr{{QStringLiteral("diskCount"), 1}, {QStringLiteral("pciCount"), 10}, {QStringLiteral("usbCount"), 4}, {QStringLiteral("maxTempC"), 55.0}};
+        const QString diff = DeviceDoctorEngine::compareSnapshots(prev, curr);
+        QVERIFY(diff.contains(QStringLiteral("USB: +1")));
+        QVERIFY(diff.contains(QStringLiteral("Sıcaklık: +5.0")));
     }
 };
 

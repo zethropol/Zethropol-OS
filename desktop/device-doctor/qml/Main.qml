@@ -136,7 +136,8 @@ ApplicationWindow {
                     { idx: 0, label: "Uyarılar (" + DeviceDoctor.alerts.length + ")" },
                     { idx: 1, label: "Diskler (" + DeviceDoctor.disks.length + ")" },
                     { idx: 2, label: "PCI & Sürücüler (" + DeviceDoctor.pciDevices.length + ")" },
-                    { idx: 3, label: "USB & Sıcaklık (" + DeviceDoctor.usbDevices.length + ")" }
+                    { idx: 3, label: "USB & Sıcaklık (" + DeviceDoctor.usbDevices.length + ")" },
+                    { idx: 4, label: "Geçmiş (" + DeviceDoctor.historyEntries.length + ")" }
                 ]
                 delegate: Button {
                     text: modelData.label
@@ -224,6 +225,47 @@ ApplicationWindow {
                         anchors.fill: parent; anchors.margins: 10; spacing: 10
                         Text { text: modelData.bus; color: "#38BDF8"; font.pixelSize: 11; Layout.preferredWidth: 120 }
                         Text { text: modelData.description; color: "#E2E8F0"; font.pixelSize: 12; Layout.fillWidth: true; elide: Text.ElideRight }
+                    }
+                }
+            }
+
+            // Tab 4: Hardware History
+            ColumnLayout {
+                anchors.fill: parent; anchors.margins: 10; spacing: 8
+                visible: root.activeTab === 4
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text {
+                        text: DeviceDoctor.diffSummary
+                        color: "#38BDF8"
+                        font.pixelSize: 12
+                        font.bold: true
+                        Layout.fillWidth: true
+                    }
+                    Button {
+                        text: "Geçmişi Temizle"
+                        onClicked: DeviceDoctor.clearHistory()
+                        background: Rectangle { radius: 6; color: "#1E293B"; border.color: "#334155" }
+                        contentItem: Text { text: parent.text; color: "#FCA5A5"; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                    }
+                }
+
+                ListView {
+                    Layout.fillWidth: true; Layout.fillHeight: true; spacing: 6; clip: true
+                    model: DeviceDoctor.historyEntries
+                    delegate: Rectangle {
+                        width: ListView.view.width; height: 44; radius: 8
+                        color: "#0F172A"; border.color: "#1E293B"
+                        RowLayout {
+                            anchors.fill: parent; anchors.margins: 10; spacing: 12
+                            Text { text: modelData.timestamp; color: "#94A3B8"; font.pixelSize: 11; Layout.preferredWidth: 145 }
+                            Text { text: modelData.health; color: modelData.health === "Sağlıklı" ? "#6EE7B7" : "#FCD34D"; font.bold: true; font.pixelSize: 12; Layout.preferredWidth: 80 }
+                            Text {
+                                text: "Disk: " + modelData.diskCount + " · PCI: " + modelData.pciCount + " · USB: " + modelData.usbCount + " · RAM: %" + modelData.memoryPercent
+                                color: "#CBD5E1"; font.pixelSize: 12; Layout.fillWidth: true; elide: Text.ElideRight
+                            }
+                        }
                     }
                 }
             }
