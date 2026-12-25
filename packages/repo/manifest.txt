@@ -47,3 +47,4 @@ zethropol-doclens-0.1.0-2-x86_64.pkg.tar.zst packages/zethropol-doclens/zethropo
 zethropol-mediaforge-0.1.0-2-x86_64.pkg.tar.zst packages/zethropol-mediaforge/zethropol-mediaforge-0.1.0-2-x86_64.pkg.tar.zst
 zethropol-device-doctor-0.1.0-2-x86_64.pkg.tar.zst packages/zethropol-device-doctor/zethropol-device-doctor-0.1.0-2-x86_64.pkg.tar.zst
 zethropol-recipe-book-0.1.0-3-x86_64.pkg.tar.zst packages/zethropol-recipe-book/zethropol-recipe-book-0.1.0-3-x86_64.pkg.tar.zst
+zethropol-garden-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-garden/zethropol-garden-0.1.0-1-x86_64.pkg.tar.zst
