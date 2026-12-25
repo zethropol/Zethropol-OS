@@ -1,6 +1,6 @@
 # Zethropol OS — Güncel 12 Aşamalı Ana Yol Haritası
 
-**Son Güncelleme:** 2026-12-25  
+**Son Güncelleme:** 2026-12-26  
 **Hedef:** Zethropol OS 1.0 Kararlı Sürüm (Arch Linux · Limine · Btrfs/Snapper · KDE Plasma 6 · Rust/D-Bus/Polkit · ZCI + Vault + Security)
 
 ---
@@ -36,13 +36,12 @@
 - **Kural:** Gerçek donanıma geçmeden önce tüm disk/kurtarma testleri **QEMU/KVM sanal makinesinde** doğrulanır.
 
 ## 07 — ZCI Çalışma Zamanı ve Yerel Modeller
-- **Durum:** Çekirdek Mevcut — Arka Plan / Gömülü Olay Akışı Planlandı
-- **Mevcut:** `zci-daemon`, `zci-runtime`, `zci-chat`, `local-inference`, Ollama (`127.0.0.1:29087`).
-- **Mimari Karar:** Yalnızca kullanıcı arayüzünden değil, **arka planda olay tabanlı (event-driven) gömülü çalışma** desteklenir (ör. sistem arızasında `ZETONE` ile anlık sesli uyarı, zamanlı görevlerde `ZEKANS` otomatik yürütme).
+- **Durum:** Tamamlandı (Çekirdek + Arka Plan Olay Tabanlı Yönlendirici)
+- **Mevcut:** `zci-daemon`, `zci-runtime`, `zci-chat`, `local-inference`, Ollama (`127.0.0.1:29087`) ve `services/zci-daemon/src/event_bus.rs` (olay tabanlı gömülü yönlendirici: sistem arızası → `ZETONE`, zamanlı görev → `ZEKANS`, görsel → `ZEPICA`, orkestrasyon → `ANCHA`).
 
 ## 08 — ZCI ile OS Servislerinin Bütünleşmesi
-- **Durum:** Temel Mevcut — Zorunlu Güvenlik Kapısı Bağlantısı
-- **Kural:** Arayüz veya arka plan tetiklemesi fark etmeksizin tüm AI bileşenleri (`ZCI`, `ZEKANS`, `ZEPICA`, `ZETONE`, `ANCHA`) her araç/sistem/veri çağrısında **Vault erişim matrisi** ve **Security S5 `EvaluateAiGate`** kapısından zorunlu geçer.
+- **Durum:** Tamamlandı (Zorunlu `EvaluateAiGate` Kapısı Bağlandı)
+- **Kural:** Arayüz veya arka plan tetiklemesi fark etmeksizin tüm AI bileşenleri (`ZCI`, `ZEKANS`, `ZEPICA`, `ZETONE`, `ANCHA`) her araç/sistem/veri çağrısında **Vault erişim matrisi** ve **Security S5 `EvaluateAiGate`** kapısından zorunlu geçer (`dispatch_with_mandatory_gate`, erişilemez durumda fail-closed).
 
 ## 09 — Güvenlik Politikaları ve Akıllı Kullanıcı Deneyimi
 - **Durum:** S1–S7 Tamamlandı (`zethropol-security` + Control Center S6 paneli + S7 izole kabul testleri & Polkit UX)
@@ -55,7 +54,7 @@
 
 ## 11 — Paketleme, ISO ve Güvenli Dağıtım
 - **Durum:** Sıradaki Ana Darboğaz
-- **Kapsam:** 41+ yerel paketin temiz **QEMU/KVM sanal makinesinde** ISO kurulumu, Limine önyükleme doğrulaması, GPG paket imzalama ve temiz ortam kabul testleri.
+- **Kapsam:** 48+ yerel paketin temiz **QEMU/KVM sanal makinesinde** ISO kurulumu, Limine önyükleme doğrulaması, GPG paket imzalama ve temiz ortam kabul testleri.
 
 ## 12 — Beta, Kararlılık ve İlk Kararlı Sürüm (1.0)
 - **Durum:** 11. Aşamadan Sonra
@@ -63,21 +62,24 @@
 
 ---
 
-## Kaldığımız Yer (2026-12-25) & Sıradaki Adımlar
+## Kaldığımız Yer (2026-12-26) & Sıradaki Adımlar
 
-### Bugün Tamamlananlar
-- [x] `zethropol-quick-converter` (`0.1.0-1`) — Evrensel Hızlı Hesap / Birim Şeridi
-- [x] `docs/ZCI_VAULT_SPEC.md` & `docs/ZCI_VAULT_USER_GUIDE.md` — ZCI Vault V1 şartnamesi ve kullanma kılavuzu
-- [x] `zethropol-vault` (`0.1.0-5`) — Vault V2–V6 (sanal LUKS2/Btrfs, SHA-256/HMAC bütünlük, anahtar/kurtarma, izole Core yaşam döngüsü, AI erişim matrisi, harici yedek/geri yükleme)
-- [x] `zethropol-control-center` (`0.1.0-25`) — Vault V7 sekmesi + Security S6 paneli (10/10 QTest geçti)
-- [x] `zethropol-security` (`0.1.0-9`) — Security S1–S5 (`SecurityPolicyV1`, `nftables` profilleri, binary audit & `bwrap` sandbox, içerik & tarayıcı politikaları, 4 katmanlı AI Güvenlik Kapısı — 26/26 test geçti)
-- [x] `docs/ZETHROPOL_SECURITY_ROADMAP.md` & `docs/ZETHROPOL_SECURITY_OVERVIEW.md`
+### Son Oturumda Tamamlananlar (2026-12-25 / 26)
+- [x] **02 — Hafif CI:** `.github/workflows/ci.yml` + `scripts/ci-local.sh` (kurtarma kilidi bekçisi, `security`/`vault`/`recovery` Rust `cargo test`, Control Center QTest 13/13) + `RecoveryTest.cpp` `VaultBridge` düzeltmesi
+- [x] **04 (Faz 1 & 2) — Ağ Politikası & NetWatch:** `services/security/src/netwatch.rs` + Polkit onaylı cgroup v2 `nftables` kuralları + `zethropol-netwatch` (`0.1.0-3`, logolu)
+- [x] **09 (S7) — Güvenlik Kabul & Polkit UX:** `s7_acceptance_tests.rs` (38/38 test), `content_policy.rs` sertleştirme, Türkçe/İngilizce `org.zethropol.security.policy` ve `docs/ZETHROPOL_SECURITY_S7_ACCEPTANCE_REPORT.md`
+- [x] **07–08 — Gömülü Arka Plan AI Olay Akışı:** `services/zci-daemon/src/event_bus.rs` (`ZETONE` arıza uyarısı, `ZEKANS` zamanlı görev) + zorunlu fail-closed `EvaluateAiGate` (11/11 test)
+- [x] **ResourcePulse Entegrasyonu:** `zethropol-system-monitor` (`0.1.0-11`, 2/2 QTest) içine canlı darboğaz teşhis şeridi eklendi
+- [x] **Yeni `zethropol-local` Masaüstü Uygulamaları (Depo: 48 Paket, Zethropol Hub'da görünür):**
+  - `zethropol-doclens` (`0.1.0-2` — Faz 1 & 2: çevrimdışı OCR, alan/tablo çıkarımı, aranabilir PDF, SANE tarayıcı, toplu klasör işleme, logolu)
+  - `zethropol-mediaforge` (`0.1.0-2` — Faz 1 & 2: video/ses/görsel dönüştürme, kırpma, boyut karşılaştırması, ses+video birleştirme, toplu klasör, logolu)
+  - `zethropol-device-doctor` (`0.1.0-2` — Faz 1 & 2: PCI/sürücü/USB/disk/sıcaklık tanılama, MD/JSON rapor, donanım geçmişi & snapshot farkı)
+  - `zethropol-recipe-book` (`0.1.0-3` — tarif defteri, porsiyon ölçekleme, alışveriş listesi, web arama + `schema.org/Recipe` JSON-LD içe aktarım, PDF/JSON toplu kitap içe/dışa aktarım, Cafe&Lounge kategorileri)
+  - `zethropol-garden` (`0.1.0-1` — bitki bakımı, sulama geri sayımı, gelişim günlüğü, özellik & fotoğraf ile tür tanıma, genişletilebilir katalog)
+  - `zethropol-pet-care` (`0.1.0-1` — evcil hayvan pasaportu, aşı/parazit takvimi, randevu/kilo günlüğü, ırk tanıma sihirbazı, belirti/zoonoz ön değerlendirme, mobil uyumlu `schema_version: 1` + `docs/showcase/zethropol-pet-care.md`)
 
 ### Yarın Kaldığımız Yerden Devam Listesi
-- [x] **02:** Hafif GitHub CI (`.github/workflows/ci.yml` + `scripts/ci-local.sh`: kurtarma kilidi bekçisi, Rust `cargo test`, Control Center QTest) ve sürüm etiketleme hazırlığı
-- [x] **04 (Faz 1 & Faz 2):** NetworkManager üstü Zethropol Ağ Politikası + **Zethropol NetWatch** (`desktop/netwatch`) bağımsız Qt6/QML uygulaması + Polkit onaylı cgroup v2 `nftables` uygulama bazında engelleme/izin kuralları
-- [x] **09 (S7):** İzole saldırı / veri sızıntısı kabul testleri (`s7_acceptance_tests.rs`), Polkit onay UX cilası ve kabul raporu
-- [ ] **07–08:** Gömülü arka plan AI olay akışı (`ZETONE` arıza sesli uyarısı, `ZEKANS` zamanlı görevler) + zorunlu `EvaluateAiGate` bağlantısı
-- [ ] **10:** `zethropol-tv` ve bütünleşik masaüstü son gözden geçirme
+- [ ] **10:** `zethropol-tv` ve bütünleşik masaüstü son gözden geçirme + eksik uygulama logoları (`DeviceDoctor`, `RecipeBook`, `Garden`, `PetCare`) ve `docs/showcase/` web tanıtım yazıları
 - [ ] **11–12:** QEMU/KVM temiz ISO kurulum + Limine + GPG imzalama → **Asus D515DA** gerçek donanım beta testleri
+- [ ] **Mobil (İleri Adım):** `Zethropol PetCare` Android (Google Play Store) sürümü planlaması (`schema_version: 1` uyumlu)
 
