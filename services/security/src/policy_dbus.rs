@@ -132,6 +132,7 @@ async fn resolve_caller_uid(connection: &zbus::Connection, sender: &str) -> u32 
 pub struct PolicyDbusService {
     engine: Mutex<PolicyEngine>,
     pkcheck_bin: PathBuf,
+    active_network_profile: Mutex<crate::firewall_profiles::FirewallProfile>,
 }
 
 impl PolicyDbusService {
@@ -139,6 +140,7 @@ impl PolicyDbusService {
         Self {
             engine: Mutex::new(PolicyEngine::with_config(config)),
             pkcheck_bin,
+            active_network_profile: Mutex::new(crate::firewall_profiles::FirewallProfile::Standard),
         }
     }
 }
@@ -604,6 +606,39 @@ impl PolicyDbusService {
             network_requested,
         );
         serde_json::to_string(&dec).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    /// Stage 04 Phase 1 — Returns active NetworkManager-aware network policy status (auto-Strict on public Wi-Fi, Offline-AI, DNS filter).
+    fn get_network_policy_status(&self) -> String {
+        let current = self
+            .active_network_profile
+            .lock()
+            .map(|g| *g)
+            .unwrap_or(crate::firewall_profiles::FirewallProfile::Standard);
+        let status = crate::netwatch::collect_live_network_policy_status(current);
+        serde_json::to_string(&status).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    /// Stage 04 Phase 1 — Updates the active Zethropol network profile (standard | strict | offline_ai) in safe preview mode.
+    fn set_network_profile(&self, profile_name: String) -> String {
+        let (parsed, result) = crate::netwatch::apply_network_profile_choice(&profile_name);
+        if let Some(prof) = parsed {
+            if let Ok(mut guard) = self.active_network_profile.lock() {
+                *guard = prof;
+            }
+        }
+        serde_json::to_string(&result).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    /// Stage 04 Phase 1 — Returns a live NetWatch snapshot (policy, interface traffic, active connections, per-app summary, unknown flags).
+    fn get_netwatch_snapshot(&self) -> String {
+        let current = self
+            .active_network_profile
+            .lock()
+            .map(|g| *g)
+            .unwrap_or(crate::firewall_profiles::FirewallProfile::Standard);
+        let snapshot = crate::netwatch::collect_live_netwatch_snapshot(current);
+        serde_json::to_string(&snapshot).unwrap_or_else(|_| "{}".to_string())
     }
 
     #[zbus(signal)]

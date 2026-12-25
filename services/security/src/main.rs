@@ -5,6 +5,7 @@ mod content_policy;
 mod crypto_util;
 mod firewall_profiles;
 mod models;
+mod netwatch;
 mod policy_dbus;
 mod policy_engine;
 mod policy_schema;

@@ -1,0 +1,22 @@
+# Maintainer: Zethropol OS Team
+pkgname=zethropol-netwatch
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Zethropol OS NetWatch — Live network connection monitor and network policy desktop app"
+arch=('x86_64')
+url="https://github.com/Zevor/Zethropol-OS"
+license=('MIT')
+depends=('qt6-base' 'qt6-declarative' 'zethropol-security')
+makedepends=('cmake' 'gcc')
+
+build() {
+    cmake -S "${startdir}/../../desktop/netwatch" -B "${srcdir}/build" \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DBUILD_TESTING=OFF
+    cmake --build "${srcdir}/build" --parallel
+}
+
+package() {
+    DESTDIR="${pkgdir}" cmake --install "${srcdir}/build"
+}
