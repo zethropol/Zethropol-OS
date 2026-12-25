@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QNetworkAccessManager>
 #include <QObject>
 #include <QString>
 #include <QVariantList>
@@ -17,6 +18,7 @@ class RecipeBookEngine : public QObject
     Q_PROPERTY(QVariantMap selectedRecipe READ selectedRecipe NOTIFY selectionChanged)
     Q_PROPERTY(QVariantList scaledIngredients READ scaledIngredients NOTIFY selectionChanged)
     Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
 
 public:
     explicit RecipeBookEngine(QObject *parent = nullptr);
@@ -30,6 +32,7 @@ public:
     QVariantMap selectedRecipe() const;
     QVariantList scaledIngredients() const;
     QString statusMessage() const { return m_statusMessage; }
+    bool busy() const { return m_busy; }
 
     void setSearchQuery(const QString &q);
     void setCategoryFilter(const QString &cat);
@@ -45,18 +48,25 @@ public:
     Q_INVOKABLE void addSelectedToShoppingList();
     Q_INVOKABLE void toggleShoppingItem(int index);
     Q_INVOKABLE void clearShoppingList();
+    Q_INVOKABLE void importFromUrl(const QString &urlText);
+    Q_INVOKABLE void searchAndImportRecipe(const QString &query);
 
     static double scaleAmount(double baseAmount, int baseServings, int targetServings);
     static QVariantList parseIngredientsText(const QString &multiline);
+    static QVariantMap parseRecipeFromHtml(const QString &html, const QString &sourceUrl = QString());
+    static QVariantMap parseSingleIngredientLine(const QString &line);
 
 signals:
     void recipesChanged();
     void shoppingListChanged();
     void selectionChanged();
     void statusMessageChanged();
+    void busyChanged();
 
 private:
     void setStatus(const QString &msg);
+    void setBusy(bool b);
+    void tryImportCandidateUrls(const QStringList &urls, int idx);
     void seedDefaults();
     void loadFromDisk();
     void saveToDisk() const;
@@ -69,4 +79,6 @@ private:
     int m_selectedIndex = 0;
     int m_targetServings = 4;
     QString m_statusMessage = QStringLiteral("Tarif defteri hazır.");
+    bool m_busy = false;
+    QNetworkAccessManager m_nam;
 };

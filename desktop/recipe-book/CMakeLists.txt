@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick Network)
 
 qt_add_executable(zethropol-recipe-book
     src/main.cpp
@@ -26,6 +26,7 @@ target_link_libraries(zethropol-recipe-book PRIVATE
     Qt6::Gui
     Qt6::Qml
     Qt6::Quick
+    Qt6::Network
 )
 
 install(TARGETS zethropol-recipe-book RUNTIME DESTINATION bin)
@@ -40,6 +41,6 @@ if(BUILD_TESTING)
         src/RecipeBookEngine.h
     )
     target_include_directories(recipe_book_engine_test PRIVATE src)
-    target_link_libraries(recipe_book_engine_test PRIVATE Qt6::Core Qt6::Test)
+    target_link_libraries(recipe_book_engine_test PRIVATE Qt6::Core Qt6::Network Qt6::Test)
     add_test(NAME recipe_book_engine_test COMMAND recipe_book_engine_test)
 endif()

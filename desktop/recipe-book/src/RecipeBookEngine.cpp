@@ -5,7 +5,12 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QRegularExpression>
 #include <QStandardPaths>
+#include <QUrl>
+#include <QUrlQuery>
 #include <QUuid>
 #include <cmath>
 
@@ -25,6 +30,15 @@ void RecipeBookEngine::setStatus(const QString &msg)
 {
     m_statusMessage = msg;
     emit statusMessageChanged();
+}
+
+void RecipeBookEngine::setBusy(bool b)
+{
+    if (m_busy == b) {
+        return;
+    }
+    m_busy = b;
+    emit busyChanged();
 }
 
 QString RecipeBookEngine::storageFilePath() const
@@ -290,4 +304,255 @@ void RecipeBookEngine::clearShoppingList()
     saveToDisk();
     emit shoppingListChanged();
     setStatus(QStringLiteral("Alışveriş listesi temizlendi."));
+}
+
+QVariantMap RecipeBookEngine::parseSingleIngredientLine(const QString &line)
+{
+    const QString t = line.trimmed();
+    QVariantMap ing;
+    const QRegularExpression re(QStringLiteral("^(\\d+(?:[.,/]\\d+)?)\\s+([A-Za-zÇĞİÖŞÜçğıöşü]+)?\\s*(.*)$"));
+    const auto m = re.match(t);
+    if (m.hasMatch() && !m.captured(3).trimmed().isEmpty()) {
+        QString numStr = m.captured(1).replace(QLatin1Char(','), QLatin1Char('.'));
+        double amt = 1.0;
+        if (numStr.contains(QLatin1Char('/'))) {
+            const QStringList frac = numStr.split(QLatin1Char('/'));
+            if (frac.size() == 2 && frac[1].toDouble() > 0.0) {
+                amt = frac[0].toDouble() / frac[1].toDouble();
+            }
+        } else {
+            amt = numStr.toDouble();
+        }
+        ing.insert(QStringLiteral("amount"), amt > 0.0 ? amt : 1.0);
+        ing.insert(QStringLiteral("unit"), m.captured(2).trimmed().isEmpty() ? QStringLiteral("adet") : m.captured(2).trimmed());
+        ing.insert(QStringLiteral("name"), m.captured(3).trimmed());
+    } else {
+        ing.insert(QStringLiteral("amount"), 1.0);
+        ing.insert(QStringLiteral("unit"), QStringLiteral("adet"));
+        ing.insert(QStringLiteral("name"), t);
+    }
+    return ing;
+}
+
+static QJsonObject findRecipeObject(const QJsonValue &val)
+{
+    if (val.isObject()) {
+        const QJsonObject obj = val.toObject();
+        const QJsonValue t = obj.value(QStringLiteral("@type"));
+        if (t.isString() && t.toString().compare(QStringLiteral("Recipe"), Qt::CaseInsensitive) == 0) {
+            return obj;
+        }
+        if (t.isArray()) {
+            for (const QJsonValue &tv : t.toArray()) {
+                if (tv.toString().compare(QStringLiteral("Recipe"), Qt::CaseInsensitive) == 0) {
+                    return obj;
+                }
+            }
+        }
+        if (obj.contains(QStringLiteral("@graph"))) {
+            const QJsonObject found = findRecipeObject(obj.value(QStringLiteral("@graph")));
+            if (!found.isEmpty()) {
+                return found;
+            }
+        }
+    } else if (val.isArray()) {
+        for (const QJsonValue &item : val.toArray()) {
+            const QJsonObject found = findRecipeObject(item);
+            if (!found.isEmpty()) {
+                return found;
+            }
+        }
+    }
+    return {};
+}
+
+QVariantMap RecipeBookEngine::parseRecipeFromHtml(const QString &html, const QString &sourceUrl)
+{
+    const QRegularExpression scriptRe(
+        QStringLiteral("<script[^>]*type=[\"']application/ld\\+json[\"'][^>]*>(.*?)</script>"),
+        QRegularExpression::DotMatchesEverythingOption | QRegularExpression::CaseInsensitiveOption);
+
+    auto it = scriptRe.globalMatch(html);
+    while (it.hasNext()) {
+        const QString jsonText = it.next().captured(1).trimmed();
+        const QJsonDocument doc = QJsonDocument::fromJson(jsonText.toUtf8());
+        if (doc.isNull()) {
+            continue;
+        }
+        const QJsonObject recObj = doc.isObject() ? findRecipeObject(doc.object()) : findRecipeObject(doc.array());
+        if (recObj.isEmpty()) {
+            continue;
+        }
+
+        const QString title = recObj.value(QStringLiteral("name")).toString().trimmed();
+        if (title.isEmpty()) {
+            continue;
+        }
+
+        int servings = 4;
+        const QJsonValue yieldVal = recObj.value(QStringLiteral("recipeYield"));
+        QString yieldStr = yieldVal.isArray() ? yieldVal.toArray().first().toString() : yieldVal.toString();
+        if (yieldVal.isDouble()) {
+            servings = qBound(1, static_cast<int>(yieldVal.toDouble()), 24);
+        } else {
+            const auto ym = QRegularExpression(QStringLiteral("(\\d+)")).match(yieldStr);
+            if (ym.hasMatch()) {
+                servings = qBound(1, ym.captured(1).toInt(), 24);
+            }
+        }
+
+        QVariantList ingredients;
+        const QJsonArray ingArr = recObj.value(QStringLiteral("recipeIngredient")).toArray();
+        for (const QJsonValue &iv : ingArr) {
+            const QString line = iv.toString().trimmed();
+            if (!line.isEmpty()) {
+                ingredients.append(parseSingleIngredientLine(line));
+            }
+        }
+
+        QStringList stepsList;
+        const QJsonValue instrVal = recObj.value(QStringLiteral("recipeInstructions"));
+        if (instrVal.isString()) {
+            stepsList << instrVal.toString().trimmed();
+        } else if (instrVal.isArray()) {
+            int stepNo = 1;
+            for (const QJsonValue &sv : instrVal.toArray()) {
+                QString text;
+                if (sv.isString()) {
+                    text = sv.toString().trimmed();
+                } else if (sv.isObject()) {
+                    text = sv.toObject().value(QStringLiteral("text")).toString().trimmed();
+                }
+                if (!text.isEmpty()) {
+                    stepsList << QStringLiteral("%1. %2").arg(stepNo++).arg(text);
+                }
+            }
+        }
+
+        QVariantMap out;
+        out.insert(QStringLiteral("id"), QUuid::createUuid().toString(QUuid::WithoutBraces));
+        out.insert(QStringLiteral("title"), title);
+        out.insert(QStringLiteral("category"), QStringLiteral("Kahve & İçecek"));
+        const QString rawCat = recObj.value(QStringLiteral("recipeCategory")).toString().toLower();
+        if (rawCat.contains(QStringLiteral("tatlı")) || rawCat.contains(QStringLiteral("dessert")) || rawCat.contains(QStringLiteral("cake"))) {
+            out.insert(QStringLiteral("category"), QStringLiteral("Tatlı"));
+        } else if (rawCat.contains(QStringLiteral("çorba")) || rawCat.contains(QStringLiteral("soup"))) {
+            out.insert(QStringLiteral("category"), QStringLiteral("Çorba"));
+        } else if (rawCat.contains(QStringLiteral("kahvaltı")) || rawCat.contains(QStringLiteral("breakfast"))) {
+            out.insert(QStringLiteral("category"), QStringLiteral("Kahvaltı"));
+        } else if (rawCat.contains(QStringLiteral("salata")) || rawCat.contains(QStringLiteral("salad"))) {
+            out.insert(QStringLiteral("category"), QStringLiteral("Salata"));
+        } else if (!rawCat.contains(QStringLiteral("drink")) && !rawCat.contains(QStringLiteral("coffee")) && !rawCat.contains(QStringLiteral("içecek"))) {
+            out.insert(QStringLiteral("category"), QStringLiteral("Ana Yemek"));
+        }
+        out.insert(QStringLiteral("servings"), servings);
+        out.insert(QStringLiteral("ingredients"), ingredients);
+        out.insert(QStringLiteral("steps"), stepsList.join(QLatin1Char('\n')));
+        if (!sourceUrl.isEmpty()) {
+            out.insert(QStringLiteral("sourceUrl"), sourceUrl);
+        }
+        return out;
+    }
+    return {};
+}
+
+void RecipeBookEngine::importFromUrl(const QString &urlText)
+{
+    const QUrl url(urlText.trimmed());
+    if (!url.isValid() || (url.scheme() != QStringLiteral("http") && url.scheme() != QStringLiteral("https"))) {
+        setStatus(QStringLiteral("Geçerli bir http/https tarif bağlantısı girin."));
+        return;
+    }
+    setBusy(true);
+    setStatus(QStringLiteral("Tarif indiriliyor: %1").arg(url.host()));
+    tryImportCandidateUrls({url.toString()}, 0);
+}
+
+void RecipeBookEngine::tryImportCandidateUrls(const QStringList &urls, int idx)
+{
+    if (idx >= urls.size()) {
+        setBusy(false);
+        setStatus(QStringLiteral("Uygun schema.org/Recipe verisi içeren tarif sayfası bulunamadı."));
+        return;
+    }
+
+    QNetworkRequest req(QUrl(urls.at(idx)));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("ZethropolRecipeBook/0.1 (+https://zethropol.org)"));
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+
+    QNetworkReply *reply = m_nam.get(req);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, urls, idx]() {
+        const QString html = QString::fromUtf8(reply->readAll());
+        const bool ok = (reply->error() == QNetworkReply::NoError);
+        reply->deleteLater();
+
+        if (ok) {
+            const QVariantMap parsed = parseRecipeFromHtml(html, urls.at(idx));
+            if (!parsed.isEmpty()) {
+                m_allRecipes.prepend(parsed);
+                m_selectedIndex = 0;
+                m_targetServings = parsed.value(QStringLiteral("servings"), 4).toInt();
+                saveToDisk();
+                setBusy(false);
+                emit recipesChanged();
+                emit selectionChanged();
+                setStatus(QStringLiteral("İnternetten eklendi: %1").arg(parsed.value(QStringLiteral("title")).toString()));
+                return;
+            }
+        }
+        tryImportCandidateUrls(urls, idx + 1);
+    });
+}
+
+void RecipeBookEngine::searchAndImportRecipe(const QString &query)
+{
+    const QString q = query.trimmed();
+    if (q.isEmpty()) {
+        setStatus(QStringLiteral("Aranacak yemek veya içecek adını girin."));
+        return;
+    }
+    if (q.startsWith(QStringLiteral("http://")) || q.startsWith(QStringLiteral("https://"))) {
+        importFromUrl(q);
+        return;
+    }
+
+    setBusy(true);
+    setStatus(QStringLiteral("İnternette tarif aranıyor: %1...").arg(q));
+
+    QUrl searchUrl(QStringLiteral("https://html.duckduckgo.com/html/"));
+    QUrlQuery uq;
+    uq.addQueryItem(QStringLiteral("q"), q + QStringLiteral(" tarifi"));
+    searchUrl.setQuery(uq);
+
+    QNetworkRequest req(searchUrl);
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("ZethropolRecipeBook/0.1"));
+    QNetworkReply *reply = m_nam.get(req);
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        const QString html = QString::fromUtf8(reply->readAll());
+        const bool ok = (reply->error() == QNetworkReply::NoError);
+        reply->deleteLater();
+
+        if (!ok) {
+            setBusy(false);
+            setStatus(QStringLiteral("İnternet araması yapılamadı (bağlantı yok veya engellendi)."));
+            return;
+        }
+
+        QStringList candidates;
+        const QRegularExpression uddgRe(QStringLiteral("uddg=([^&\"']+)"));
+        auto it = uddgRe.globalMatch(html);
+        while (it.hasNext() && candidates.size() < 5) {
+            const QString decoded = QUrl::fromPercentEncoding(it.next().captured(1).toUtf8());
+            if (decoded.startsWith(QStringLiteral("http"))) {
+                candidates.append(decoded);
+            }
+        }
+
+        if (candidates.isEmpty()) {
+            setBusy(false);
+            setStatus(QStringLiteral("Arama sonucu bulunamadı; doğrudan tarif URL'si yapıştırabilirsiniz."));
+            return;
+        }
+        tryImportCandidateUrls(candidates, 0);
+    });
 }

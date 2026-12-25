@@ -15,6 +15,34 @@ ApplicationWindow {
     property int rightTab: 0
 
     Dialog {
+        id: webImportDialog
+        title: "İnternetten Tarif Ara veya URL Yapıştır"
+        modal: true
+        anchors.centerIn: parent
+        width: 480
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        onAccepted: {
+            RecipeBook.searchAndImportRecipe(webQueryField.text)
+            webQueryField.text = ""
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 8
+            Text {
+                text: "Yemek/içecek adı (örn. San Sebastian Cheesecake) veya doğrudan tarif linki girin:"
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
+            TextField {
+                id: webQueryField
+                Layout.fillWidth: true
+                placeholderText: "örn. Iced Caramel Macchiato veya https://..."
+            }
+        }
+    }
+
+    Dialog {
         id: addDialog
         title: "Yeni Tarif Ekle"
         modal: true
@@ -34,7 +62,7 @@ ApplicationWindow {
             TextField { id: titleField; Layout.fillWidth: true; placeholderText: "Tarif adı" }
             RowLayout {
                 Layout.fillWidth: true
-                ComboBox { id: catField; model: ["Çorba", "Ana Yemek", "Kahvaltı", "Salata", "Tatlı"]; Layout.fillWidth: true }
+                ComboBox { id: catField; model: ["Kahve & İçecek", "Tatlı", "Atıştırmalık", "Çorba", "Ana Yemek", "Kahvaltı", "Salata"]; Layout.fillWidth: true }
                 SpinBox { id: servingsSpin; from: 1; to: 24; value: 4 }
             }
             TextArea { id: ingArea; Layout.fillWidth: true; Layout.preferredHeight: 90; placeholderText: "Malzemeler (her satır: Ad | Miktar | Birim)" }
@@ -67,6 +95,14 @@ ApplicationWindow {
                 }
 
                 Item { Layout.fillWidth: true }
+
+                Button {
+                    text: RecipeBook.busy ? "Aranıyor..." : "İnternetten Ara & Ekle"
+                    enabled: !RecipeBook.busy
+                    onClicked: webImportDialog.open()
+                    background: Rectangle { radius: 8; color: "#065F46"; border.color: "#10B981" }
+                    contentItem: Text { text: parent.text; color: "#ECFDF5"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                }
 
                 Button {
                     text: "+ Yeni Tarif"
@@ -108,7 +144,7 @@ ApplicationWindow {
 
                     ComboBox {
                         Layout.fillWidth: true
-                        model: ["Tümü", "Çorba", "Ana Yemek", "Kahvaltı", "Salata", "Tatlı"]
+                        model: ["Tümü", "Kahve & İçecek", "Tatlı", "Atıştırmalık", "Çorba", "Ana Yemek", "Kahvaltı", "Salata"]
                         onActivated: RecipeBook.categoryFilter = currentText
                     }
 

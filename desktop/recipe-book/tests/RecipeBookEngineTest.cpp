@@ -22,6 +22,21 @@ private slots:
         book.clearShoppingList();
         book.addSelectedToShoppingList();
         QVERIFY(!book.shoppingList().isEmpty());
+
+        const QString sampleHtml =
+            QStringLiteral("<html><head><script type=\"application/ld+json\">")
+            + QStringLiteral("{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"Recipe\",")
+            + QStringLiteral("\"name\":\"Iced Caramel Latte\",\"recipeCategory\":\"Coffee Drink\",")
+            + QStringLiteral("\"recipeYield\":\"2 kisilik\",")
+            + QStringLiteral("\"recipeIngredient\":[\"2 shot espresso\",\"1.5 su bardagi soguk sut\",\"2 yemek kasigi karamel sos\"],")
+            + QStringLiteral("\"recipeInstructions\":[{\"@type\":\"HowToStep\",\"text\":\"Bardaga buz ekleyin.\"},")
+            + QStringLiteral("{\"@type\":\"HowToStep\",\"text\":\"Sut ve espressoyu dokun.\"}]}]}")
+            + QStringLiteral("</script></head><body></body></html>");
+        const QVariantMap parsed = RecipeBookEngine::parseRecipeFromHtml(sampleHtml, QStringLiteral("https://example.org/latte"));
+        QCOMPARE(parsed.value(QStringLiteral("title")).toString(), QStringLiteral("Iced Caramel Latte"));
+        QCOMPARE(parsed.value(QStringLiteral("servings")).toInt(), 2);
+        QCOMPARE(parsed.value(QStringLiteral("category")).toString(), QStringLiteral("Kahve & İçecek"));
+        QCOMPARE(parsed.value(QStringLiteral("ingredients")).toList().size(), 3);
     }
 };
 

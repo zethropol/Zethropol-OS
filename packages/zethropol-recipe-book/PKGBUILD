@@ -1,7 +1,7 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-recipe-book
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Zethropol RecipeBook — Offline recipe, portion scaler, and shopping list manager"
 arch=('x86_64')
 url="https://github.com/Zevor/Zethropol-OS"
