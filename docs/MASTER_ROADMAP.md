@@ -21,9 +21,11 @@
 - **Varsayılan Masaüstü Araçları:** `zethropol-control-center`, `zethropol-hub`, `zethropol-quick-converter`, `zethropol-context-lens`, `zethropol-translator`, `zethropol-tv`.
 
 ## 04 — Temel Sistem Servisleri
-- **Durum:** Tamamlandı — İnce Ağ Politikası Katmanı Eklenecek
+- **Durum:** Tamamlandı — İnce Ağ Politikası Katmanı & NetWatch Planlandı
 - **Mevcut:** `hardware`, `power`, `monitoring`, `performance`, `services`, `diagnostics`, `compatibility`, `phone-bridge` (tümü D-Bus + Polkit + systemd hardening).
-- **Eklenecek:** NetworkManager üzerine ince Zethropol Ağ Politikası katmanı (güvenilmeyen/halka açık Wi-Fi'de otomatik `Strict` firewall, tek tıkla `Offline-AI` ağı, DNS/filtre durumu).
+- **Eklenecek:**
+  - NetworkManager üzerine ince Zethropol Ağ Politikası katmanı (güvenilmeyen/halka açık Wi-Fi'de otomatik `Strict` firewall, tek tıkla `Offline-AI` ağı, DNS/filtre durumu).
+  - **Zethropol NetWatch (`desktop/netwatch` — Bağımsız Masaüstü Uygulaması):** `zethropol-security` D-Bus/Polkit katmanı üzerinden canlı aktif bağlantıları ve internete bağlanan uygulamaları listeleme, bilinmeyen bağlantıları işaretleme, trafik takibi, tek tıkla ağ profili geçişi (Faz 1) ve cgroup v2 + `nftables` / eBPF ile uygulama bazında bağlantı kontrolü ile süreç bazlı veri kullanımı (Faz 2).
 
 ## 05 — Güncelleme ve Kurtarma Altyapısı
 - **Durum:** Mevcut Sistemle Devam (Stabil)
@@ -75,7 +77,7 @@
 
 ### Yarın Kaldığımız Yerden Devam Listesi
 - [ ] **02:** Hafif GitHub CI (Rust `cargo test` + kritik QTest) ve sürüm etiketleme
-- [ ] **04:** NetworkManager üstü ince Zethropol Ağ Politikası katmanı (halka açık Wi-Fi → otomatik `Strict`, tek tıkla `Offline-AI`)
+- [ ] **04:** NetworkManager üstü ince Zethropol Ağ Politikası katmanı (halka açık Wi-Fi → otomatik `Strict`, tek tıkla `Offline-AI`) ve **Zethropol NetWatch** bağımsız masaüstü uygulaması (Faz 1: canlı bağlantı/uygulama izleme + bilinmeyen hedef uyarısı; Faz 2: uygulama bazlı engelleme/veri kullanımı)
 - [ ] **09 (S7):** İzole saldırı / veri sızıntısı kabul testleri ve Polkit onay UX cilası
 - [ ] **07–08:** Gömülü arka plan AI olay akışı (`ZETONE` arıza sesli uyarısı, `ZEKANS` zamanlı görevler) + zorunlu `EvaluateAiGate` bağlantısı
 - [ ] **10:** `zethropol-tv` ve bütünleşik masaüstü son gözden geçirme
