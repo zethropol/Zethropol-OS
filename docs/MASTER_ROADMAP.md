@@ -1,0 +1,62 @@
+# Zethropol OS — Güncel 12 Aşamalı Ana Yol Haritası
+
+**Son Güncelleme:** 2026-12-25  
+**Hedef:** Zethropol OS 1.0 Kararlı Sürüm (Arch Linux · Limine · Btrfs/Snapper · KDE Plasma 6 · Rust/D-Bus/Polkit · ZCI + Vault + Security)
+
+---
+
+## 01 — Ürün Tanımı ve Mimari Tasarım
+- **Durum:** Tamamlandı / Canlı Referans
+- **Kapsam:** Zethropol Core Intelligence (**ZCI**) ana çekirdek şemsiyesi ve uzman bileşenleri (`ZEKANS`, `ZEPICA`, `ZETONE`, `ANCHA`), ticari kademeler (Seviye 1 Ücretsiz, Seviye 2+ Vault & Security), tehdit modeli ve 1.0 kabul ölçütleri.
+- **Dayanaklar:** `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/ZCI_VAULT_SPEC.md`, `docs/ZETHROPOL_SECURITY_ROADMAP.md`.
+
+## 02 — Geliştirme Altyapısı ve GitHub
+- **Durum:** Aktif — Hafif CI + Etiketleme Planlandı
+- **Mevcut:** Yerel Git akışı, root'suz `makepkg --clean --force`, 41 paketlik `zethropol-local` deposu (`scripts/build-local-repo.sh`).
+- **Eklenecek:** Push/PR bazlı hafif birim testi CI (Rust `cargo test` + kritik C++ QTest) ve dönüm noktası sürüm etiketleri (`git tag`).
+
+## 03 — Temel OS ve Masaüstü Platformu
+- **Durum:** İleri Düzeyde
+- **Mevcut:** Arch Linux tabanı, **Limine** önyükleyici, KDE Plasma 6, `zethropol-base`, Neon Navy tema ve widget sistemi.
+- **Varsayılan Masaüstü Araçları:** `zethropol-control-center`, `zethropol-hub`, `zethropol-quick-converter`, `zethropol-context-lens`, `zethropol-translator`, `zethropol-tv`.
+
+## 04 — Temel Sistem Servisleri
+- **Durum:** Tamamlandı — İnce Ağ Politikası Katmanı Eklenecek
+- **Mevcut:** `hardware`, `power`, `monitoring`, `performance`, `services`, `diagnostics`, `compatibility`, `phone-bridge` (tümü D-Bus + Polkit + systemd hardening).
+- **Eklenecek:** NetworkManager üzerine ince Zethropol Ağ Politikası katmanı (güvenilmeyen/halka açık Wi-Fi'de otomatik `Strict` firewall, tek tıkla `Offline-AI` ağı, DNS/filtre durumu).
+
+## 05 — Güncelleme ve Kurtarma Altyapısı
+- **Durum:** Mevcut Sistemle Devam (Stabil)
+- **Mevcut:** `zethropol-recovery`, `limine-snapper-sync`, Control Center `UpdateInstaller` ve `zethropol-update-helper`.
+- **Güvenlik Kilitleri:** `services/recovery/src/recovery_service.rs` içindeki `rollback_execution_enabled=false` ve `repair_execution_enabled=false` kilitleri korunur.
+
+## 06 — ZCI Güvenlik Mimarisi ve Vault
+- **Durum:** V1–V7 Tamamlandı (`zethropol-vault 0.1.0-5` + Control Center ZCI Vault sekmesi)
+- **Kalan (V8–V9):** Gerçek LUKS2 + Btrfs + TPM 2.0 + ISO entegrasyonu.
+- **Kural:** Gerçek donanıma geçmeden önce tüm disk/kurtarma testleri **QEMU/KVM sanal makinesinde** doğrulanır.
+
+## 07 — ZCI Çalışma Zamanı ve Yerel Modeller
+- **Durum:** Çekirdek Mevcut — Arka Plan / Gömülü Olay Akışı Planlandı
+- **Mevcut:** `zci-daemon`, `zci-runtime`, `zci-chat`, `local-inference`, Ollama (`127.0.0.1:29087`).
+- **Mimari Karar:** Yalnızca kullanıcı arayüzünden değil, **arka planda olay tabanlı (event-driven) gömülü çalışma** desteklenir (ör. sistem arızasında `ZETONE` ile anlık sesli uyarı, zamanlı görevlerde `ZEKANS` otomatik yürütme).
+
+## 08 — ZCI ile OS Servislerinin Bütünleşmesi
+- **Durum:** Temel Mevcut — Zorunlu Güvenlik Kapısı Bağlantısı
+- **Kural:** Arayüz veya arka plan tetiklemesi fark etmeksizin tüm AI bileşenleri (`ZCI`, `ZEKANS`, `ZEPICA`, `ZETONE`, `ANCHA`) her araç/sistem/veri çağrısında **Vault erişim matrisi** ve **Security S5 `EvaluateAiGate`** kapısından zorunlu geçer.
+
+## 09 — Güvenlik Politikaları ve Akıllı Kullanıcı Deneyimi
+- **Durum:** S1–S6 Tamamlandı (`zethropol-security 0.1.0-9` + Control Center S6 paneli)
+- **Temel Vizyon:** Veri sızıntısını sıfırlamak, gömülü AI'ın saldırı yüzeyi olmasını engellemek ve çocukların/ailelerin güvenle bilgiye erişebileceği korumalı bir internet ortamı sunmak (yetişkin/çıplaklık, hackleme/exploit, oyun hilesi ve zararlı/oltalama engellemesi).
+- **Kalan (S7):** İzole saldırı/penetrasyon testleri, Polkit onay ekranı UX cilası ve kontrollü canlı politika uygulaması.
+
+## 10 — Zethropol TV ve Bütünleşik Masaüstü
+- **Durum:** Büyük Ölçüde Tamam — Son Gözden Geçirme
+- **Kapsam:** `zethropol-tv`, 15 sekmeli `zethropol-control-center`, ortak Neon Navy tasarım dili ve kısayol/menü bütünlüğü son kontrolü.
+
+## 11 — Paketleme, ISO ve Güvenli Dağıtım
+- **Durum:** Sıradaki Ana Darboğaz
+- **Kapsam:** 41+ yerel paketin temiz **QEMU/KVM sanal makinesinde** ISO kurulumu, Limine önyükleme doğrulaması, GPG paket imzalama ve temiz ortam kabul testleri.
+
+## 12 — Beta, Kararlılık ve İlk Kararlı Sürüm (1.0)
+- **Durum:** 11. Aşamadan Sonra
+- **Hedef Test Donanımı:** **Asus D515DA** (gerçek kurulum, donanım uyumluluğu, güç/kurtarma tatbikatları ve 1.0 beta doğrulaması).
