@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Zethropol DocLens
+Comment=Evrensel belge ve içerik tanıma (OCR, alan/tablo çıkarımı, aranabilir PDF)
+Exec=zethropol-doclens %f
+Icon=zethropol-doclens
+Terminal=false
+Categories=Office;Utility;Graphics;
+MimeType=application/pdf;image/png;image/jpeg;image/webp;

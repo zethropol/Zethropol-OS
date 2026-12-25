@@ -1,0 +1,25 @@
+# Maintainer: Zethropol OS Team
+pkgname=zethropol-doclens
+pkgver=0.1.0
+pkgrel=2
+pkgdesc="Zethropol DocLens — Universal offline document OCR, field/table extractor, and searchable PDF converter"
+arch=('x86_64')
+url="https://github.com/Zevor/Zethropol-OS"
+license=('MIT')
+depends=('qt6-base' 'qt6-declarative' 'tesseract' 'poppler')
+optdepends=('tesseract-data-tur: Turkish OCR support'
+            'tesseract-data-eng: English OCR support'
+            'ocrmypdf: Multi-page scanned PDF to searchable PDF conversion')
+makedepends=('cmake' 'gcc')
+
+build() {
+    cmake -S "${startdir}/../../desktop/doclens" -B "${srcdir}/build" \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DBUILD_TESTING=OFF
+    cmake --build "${srcdir}/build" --parallel
+}
+
+package() {
+    DESTDIR="${pkgdir}" cmake --install "${srcdir}/build"
+}
