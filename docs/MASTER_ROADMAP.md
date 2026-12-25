@@ -8,6 +8,7 @@
 ## 01 — Ürün Tanımı ve Mimari Tasarım
 - **Durum:** Tamamlandı / Canlı Referans
 - **Kapsam:** Zethropol Core Intelligence (**ZCI**) ana çekirdek şemsiyesi ve uzman bileşenleri (`ZEKANS`, `ZEPICA`, `ZETONE`, `ANCHA`), ticari kademeler (Seviye 1 Ücretsiz, Seviye 2+ Vault & Security), tehdit modeli ve 1.0 kabul ölçütleri.
+- **Paket Dağıtım Kuralı:** ZCI, yerel AI ve otomasyonel uygulamalar yalnızca ücretli sürümlerde yer alır; bunlar dışındaki tüm masaüstü/sistem uygulamaları doğrudan `zethropol-local` deposuna (`packages/repo/manifest.txt` + `scripts/build-local-repo.sh`) eklenir.
 - **Dayanaklar:** `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/ZCI_VAULT_SPEC.md`, `docs/ZETHROPOL_SECURITY_ROADMAP.md`.
 
 ## 02 — Geliştirme Altyapısı ve GitHub
@@ -21,9 +22,8 @@
 - **Varsayılan Masaüstü Araçları:** `zethropol-control-center`, `zethropol-hub`, `zethropol-quick-converter`, `zethropol-context-lens`, `zethropol-translator`, `zethropol-tv`.
 
 ## 04 — Temel Sistem Servisleri
-- **Durum:** Faz 1 Tamamlandı (`zethropol-security` Ağ Politikası + `zethropol-netwatch 0.1.0-1`) — Faz 2 (S7 Sonrası) Planlı
-- **Mevcut:** `hardware`, `power`, `monitoring`, `performance`, `services`, `diagnostics`, `compatibility`, `phone-bridge` (tümü D-Bus + Polkit + systemd hardening), `zethropol-security` Ağ Politikası & NetWatch D-Bus uçları (`GetNetworkPolicyStatus`, `SetNetworkProfile`, `GetNetwatchSnapshot`) ve bağımsız Qt6/QML **Zethropol NetWatch** (`desktop/netwatch`) uygulaması.
-- **Kalan (Faz 2 — S7 Sonrası):** cgroup v2 + `nftables` ile uygulama bazında anlık bağlantı engelleme/izin (Polkit onaylı) ve eBPF ile süreç bazlı veri kullanımı.
+- **Durum:** Tamamlandı (Faz 1 & Faz 2 — `zethropol-security` Ağ Politikası + `zethropol-netwatch 0.1.0-2`)
+- **Mevcut:** `hardware`, `power`, `monitoring`, `performance`, `services`, `diagnostics`, `compatibility`, `phone-bridge` (tümü D-Bus + Polkit + systemd hardening), `zethropol-security` Ağ Politikası & NetWatch D-Bus uçları (`GetNetworkPolicyStatus`, `SetNetworkProfile`, `GetNetwatchSnapshot`, Polkit onaylı `SetAppNetworkRule`, `ListAppNetworkRules`), cgroup v2 `nftables` kural üretici ve bağımsız Qt6/QML **Zethropol NetWatch** (`desktop/netwatch`) uygulaması.
 
 ## 05 — Güncelleme ve Kurtarma Altyapısı
 - **Durum:** Mevcut Sistemle Devam (Stabil)
@@ -45,9 +45,9 @@
 - **Kural:** Arayüz veya arka plan tetiklemesi fark etmeksizin tüm AI bileşenleri (`ZCI`, `ZEKANS`, `ZEPICA`, `ZETONE`, `ANCHA`) her araç/sistem/veri çağrısında **Vault erişim matrisi** ve **Security S5 `EvaluateAiGate`** kapısından zorunlu geçer.
 
 ## 09 — Güvenlik Politikaları ve Akıllı Kullanıcı Deneyimi
-- **Durum:** S1–S6 Tamamlandı (`zethropol-security 0.1.0-9` + Control Center S6 paneli)
+- **Durum:** S1–S7 Tamamlandı (`zethropol-security` + Control Center S6 paneli + S7 izole kabul testleri & Polkit UX)
 - **Temel Vizyon:** Veri sızıntısını sıfırlamak, gömülü AI'ın saldırı yüzeyi olmasını engellemek ve çocukların/ailelerin güvenle bilgiye erişebileceği korumalı bir internet ortamı sunmak (yetişkin/çıplaklık, hackleme/exploit, oyun hilesi ve zararlı/oltalama engellemesi).
-- **Kalan (S7):** İzole saldırı/penetrasyon testleri, Polkit onay ekranı UX cilası ve kontrollü canlı politika uygulaması.
+- **Tamamlanan (S7):** İzole saldırı/veri sızıntısı kabul testleri (`s7_acceptance_tests.rs`), Türkçe/İngilizce Polkit onay ekranı UX cilası (`org.zethropol.security.policy`) ve kabul raporu (`docs/ZETHROPOL_SECURITY_S7_ACCEPTANCE_REPORT.md`).
 
 ## 10 — Zethropol TV ve Bütünleşik Masaüstü
 - **Durum:** Büyük Ölçüde Tamam — Son Gözden Geçirme
@@ -75,8 +75,8 @@
 
 ### Yarın Kaldığımız Yerden Devam Listesi
 - [x] **02:** Hafif GitHub CI (`.github/workflows/ci.yml` + `scripts/ci-local.sh`: kurtarma kilidi bekçisi, Rust `cargo test`, Control Center QTest) ve sürüm etiketleme hazırlığı
-- [x] **04 (Faz 1):** NetworkManager üstü Zethropol Ağ Politikası + **Zethropol NetWatch** (`desktop/netwatch`) bağımsız Qt6/QML uygulaması (Faz 2: cgroup v2 + eBPF S7 sonrasına bırakıldı)
-- [ ] **09 (S7):** İzole saldırı / veri sızıntısı kabul testleri ve Polkit onay UX cilası
+- [x] **04 (Faz 1 & Faz 2):** NetworkManager üstü Zethropol Ağ Politikası + **Zethropol NetWatch** (`desktop/netwatch`) bağımsız Qt6/QML uygulaması + Polkit onaylı cgroup v2 `nftables` uygulama bazında engelleme/izin kuralları
+- [x] **09 (S7):** İzole saldırı / veri sızıntısı kabul testleri (`s7_acceptance_tests.rs`), Polkit onay UX cilası ve kabul raporu
 - [ ] **07–08:** Gömülü arka plan AI olay akışı (`ZETONE` arıza sesli uyarısı, `ZEKANS` zamanlı görevler) + zorunlu `EvaluateAiGate` bağlantısı
 - [ ] **10:** `zethropol-tv` ve bütünleşik masaüstü son gözden geçirme
 - [ ] **11–12:** QEMU/KVM temiz ISO kurulum + Limine + GPG imzalama → **Asus D515DA** gerçek donanım beta testleri
