@@ -1,5 +1,6 @@
 #include "MediaForgeEngine.h"
 
+#include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -288,4 +289,101 @@ bool MediaForgeEngine::convertMedia(const QString &targetFormat,
     emit conversionChanged();
     setStatus(QStringLiteral("Tamamlandı: %1 (%2)").arg(QFileInfo(outPath).fileName(), m_comparisonSummary));
     return true;
+}
+
+QStringList MediaForgeEngine::buildMuxArgs(const QString &videoPath,
+                                           const QString &audioPath,
+                                           const QString &outputPath)
+{
+    return {
+        QStringLiteral("-y"),
+        QStringLiteral("-i"), videoPath,
+        QStringLiteral("-i"), audioPath,
+        QStringLiteral("-c:v"), QStringLiteral("copy"),
+        QStringLiteral("-c:a"), QStringLiteral("aac"),
+        QStringLiteral("-shortest"),
+        outputPath,
+    };
+}
+
+bool MediaForgeEngine::mergeVideoAndAudio(const QString &videoPathOrUrl,
+                                          const QString &audioPathOrUrl,
+                                          const QString &outputPathOrUrl)
+{
+    if (!m_ffmpegAvailable) {
+        setStatus(QStringLiteral("Ses + video birleştirme için ffmpeg gereklidir."));
+        return false;
+    }
+    const QString vPath = normalizePath(videoPathOrUrl);
+    const QString aPath = normalizePath(audioPathOrUrl);
+    QString outPath = normalizePath(outputPathOrUrl);
+    if (vPath.isEmpty() || aPath.isEmpty() || outPath.isEmpty()) {
+        setStatus(QStringLiteral("Video, ses ve çıktı yolu seçilmelidir."));
+        return false;
+    }
+    if (!outPath.endsWith(QStringLiteral(".mp4"), Qt::CaseInsensitive)
+        && !outPath.endsWith(QStringLiteral(".mkv"), Qt::CaseInsensitive)) {
+        outPath += QStringLiteral(".mp4");
+    }
+
+    setBusy(true);
+    QProcess proc;
+    proc.start(QStringLiteral("ffmpeg"), buildMuxArgs(vPath, aPath, outPath));
+    const bool finished = proc.waitForFinished(120000);
+    setBusy(false);
+
+    if (!finished || proc.exitCode() != 0 || !QFileInfo::exists(outPath)) {
+        setStatus(QStringLiteral("Ses ve video birleştirme başarısız oldu."));
+        return false;
+    }
+
+    m_outputSizeBytes = static_cast<quint64>(QFileInfo(outPath).size());
+    emit conversionChanged();
+    setStatus(QStringLiteral("Birleştirildi: %1 (%2)")
+                  .arg(QFileInfo(outPath).fileName(), formatBytes(m_outputSizeBytes)));
+    return true;
+}
+
+int MediaForgeEngine::convertFolderBatch(const QString &inputFolderOrUrl,
+                                         const QString &outputFolderOrUrl,
+                                         const QString &targetFormat,
+                                         const QString &qualityPreset)
+{
+    const QString inPath = normalizePath(inputFolderOrUrl);
+    const QString outPath = normalizePath(outputFolderOrUrl);
+    QDir inDir(inPath);
+    if (!inDir.exists()) {
+        setStatus(QStringLiteral("Giriş klasörü bulunamadı: %1").arg(inPath));
+        return 0;
+    }
+    QDir outDir(outPath);
+    if (!outDir.exists() && !QDir().mkpath(outPath)) {
+        setStatus(QStringLiteral("Çıkış klasörü oluşturulamadı: %1").arg(outPath));
+        return 0;
+    }
+
+    const QStringList filters = {
+        QStringLiteral("*.mp4"), QStringLiteral("*.mkv"), QStringLiteral("*.webm"),
+        QStringLiteral("*.mov"), QStringLiteral("*.mp3"), QStringLiteral("*.flac"),
+        QStringLiteral("*.wav"), QStringLiteral("*.ogg"), QStringLiteral("*.png"),
+        QStringLiteral("*.jpg"), QStringLiteral("*.jpeg"), QStringLiteral("*.webp")
+    };
+    const QFileInfoList files = inDir.entryInfoList(filters, QDir::Files, QDir::Name);
+    int converted = 0;
+    const QString fmt = targetFormat.trimmed().toLower();
+
+    for (const QFileInfo &fi : files) {
+        if (openMedia(fi.absoluteFilePath())) {
+            const QString target = outDir.filePath(fi.completeBaseName() + QLatin1Char('.') + fmt);
+            if (convertMedia(fmt, qualityPreset, QString(), QString(), QStringLiteral("Orijinal"), false, target)) {
+                converted++;
+            }
+        }
+    }
+
+    setStatus(QStringLiteral("Toplu dönüştürme tamamlandı: %1 / %2 dosya (%3).")
+                  .arg(converted)
+                  .arg(files.size())
+                  .arg(fmt.toUpper()));
+    return converted;
 }

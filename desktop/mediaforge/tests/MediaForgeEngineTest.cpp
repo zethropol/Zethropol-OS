@@ -42,6 +42,13 @@ private slots:
 
         const QString cmp = MediaForgeEngine::formatSizeComparison(10 * 1024 * 1024, 5 * 1024 * 1024);
         QVERIFY(cmp.contains(QStringLiteral("50.0")));
+
+        const QStringList mux = MediaForgeEngine::buildMuxArgs(
+            QStringLiteral("/tmp/v.mp4"),
+            QStringLiteral("/tmp/a.mp3"),
+            QStringLiteral("/tmp/merged.mp4"));
+        QVERIFY(mux.contains(QStringLiteral("-shortest")));
+        QVERIFY(mux.contains(QStringLiteral("copy")));
     }
 };
 

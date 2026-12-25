@@ -46,11 +46,21 @@ public:
                                   const QString &resolutionPreset,
                                   bool extractAudioOnly,
                                   const QString &outputPathOrUrl);
+    Q_INVOKABLE bool mergeVideoAndAudio(const QString &videoPathOrUrl,
+                                        const QString &audioPathOrUrl,
+                                        const QString &outputPathOrUrl);
+    Q_INVOKABLE int convertFolderBatch(const QString &inputFolderOrUrl,
+                                       const QString &outputFolderOrUrl,
+                                       const QString &targetFormat,
+                                       const QString &qualityPreset);
 
     static QString normalizePath(const QString &pathOrUrl);
     static QString detectMediaType(const QString &filePath);
     static QString formatBytes(quint64 bytes);
     static QString formatSizeComparison(quint64 origBytes, quint64 outBytes);
+    static QStringList buildMuxArgs(const QString &videoPath,
+                                    const QString &audioPath,
+                                    const QString &outputPath);
     static QStringList buildFfmpegArgs(const QString &inputPath,
                                        const QString &outputPath,
                                        const QString &targetFormat,

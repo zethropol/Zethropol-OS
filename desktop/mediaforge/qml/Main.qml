@@ -13,6 +13,31 @@ ApplicationWindow {
     title: "Zethropol MediaForge — Evrensel Medya Dönüştürme & Düzenleme"
     color: "#0B1020"
 
+    property string muxAudioPath: ""
+
+    FileDialog {
+        id: muxAudioDialog
+        title: "Birleştirilecek Ses Dosyasını Seç"
+        nameFilters: ["Ses (*.mp3 *.flac *.wav *.ogg *.m4a)", "Tüm Dosyalar (*)"]
+        onAccepted: {
+            root.muxAudioPath = selectedFile
+            muxSaveDialog.open()
+        }
+    }
+
+    FileDialog {
+        id: muxSaveDialog
+        fileMode: FileDialog.SaveFile
+        title: "Birleştirilmiş Videoyu Kaydet"
+        onAccepted: MediaForge.mergeVideoAndAudio(MediaForge.sourcePath, root.muxAudioPath, selectedFile)
+    }
+
+    FolderDialog {
+        id: batchFolderDialog
+        title: "Toplu Dönüştürülecek Klasörü Seç"
+        onAccepted: MediaForge.convertFolderBatch(selectedFolder, selectedFolder + "/mediaforge-cikti", formatBox.currentText, qualityBox.currentText)
+    }
+
     FileDialog {
         id: openDialog
         title: "Medya Dosyası Seç"
@@ -64,6 +89,14 @@ ApplicationWindow {
                 anchors.margins: 14
                 spacing: 12
 
+                Image {
+                    source: "qrc:/icons/zethropol-mediaforge.png"
+                    Layout.preferredWidth: 42
+                    Layout.preferredHeight: 42
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                }
+
                 ColumnLayout {
                     spacing: 2
                     Text {
@@ -73,7 +106,7 @@ ApplicationWindow {
                         font.bold: true
                     }
                     Text {
-                        text: "Video · Ses · Görsel Dönüştürme · Kırpma · Boyut Karşılaştırması"
+                        text: "Video · Ses · Görsel Dönüştürme · Birleştirme (Mux) · Toplu İşlem"
                         color: "#94A3B8"
                         font.pixelSize: 11
                     }
@@ -86,6 +119,22 @@ ApplicationWindow {
                     onClicked: openDialog.open()
                     background: Rectangle { radius: 8; color: "#0284C7"; border.color: "#38BDF8" }
                     contentItem: Text { text: parent.text; color: "#F8FAFC"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                }
+
+                Button {
+                    text: "Ses + Video Birleştir"
+                    enabled: MediaForge.sourcePath.length > 0 && !MediaForge.busy
+                    onClicked: muxAudioDialog.open()
+                    background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#334155" }
+                    contentItem: Text { text: parent.text; color: "#A78BFA"; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                }
+
+                Button {
+                    text: "Toplu Klasör"
+                    enabled: !MediaForge.busy
+                    onClicked: batchFolderDialog.open()
+                    background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#334155" }
+                    contentItem: Text { text: parent.text; color: "#34D399"; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                 }
             }
         }

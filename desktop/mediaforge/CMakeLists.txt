@@ -21,6 +21,13 @@ qt_add_qml_module(zethropol-mediaforge
         qml/Main.qml
 )
 
+qt_add_resources(zethropol-mediaforge "mediaforge_icons"
+    PREFIX "/icons"
+    BASE "data"
+    FILES
+        data/zethropol-mediaforge.png
+)
+
 target_link_libraries(zethropol-mediaforge PRIVATE
     Qt6::Core
     Qt6::Gui
@@ -30,6 +37,7 @@ target_link_libraries(zethropol-mediaforge PRIVATE
 
 install(TARGETS zethropol-mediaforge RUNTIME DESTINATION bin)
 install(FILES data/zethropol-mediaforge.desktop DESTINATION share/applications)
+install(FILES data/zethropol-mediaforge.png DESTINATION share/icons/hicolor/256x256/apps)
 
 include(CTest)
 if(BUILD_TESTING)
