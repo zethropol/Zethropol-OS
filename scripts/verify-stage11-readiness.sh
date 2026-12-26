@@ -29,8 +29,10 @@ from pathlib import Path
 
 root = Path(".")
 defaults = json.loads((root / "iso/airootfs/etc/zethropol/archinstall-defaults.json").read_text())
-bl = defaults.get("bootloader")
-assert bl == "Limine", f"Expected bootloader=Limine, got {bl}"
+bl_cfg = defaults.get("bootloader_config", {})
+bl = bl_cfg.get("bootloader")
+assert bl == "Limine", f"Expected bootloader_config.bootloader=Limine, got {bl}"
+assert bl_cfg.get("uki") is False, f"Expected bootloader_config.uki=False, got {bl_cfg.get('uki')}"
 assert "limine" in defaults.get("packages", []), "Expected limine in archinstall-defaults.json packages"
 
 iso_pkgs = set()

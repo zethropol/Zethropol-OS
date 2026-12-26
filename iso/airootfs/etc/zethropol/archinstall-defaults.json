@@ -1,6 +1,10 @@
 {
   "hostname": "zethropol",
-  "bootloader": "Limine",
+  "bootloader_config": {
+    "bootloader": "Limine",
+    "uki": false,
+    "removable": false
+  },
   "network_config": {
     "type": "nm"
   },
