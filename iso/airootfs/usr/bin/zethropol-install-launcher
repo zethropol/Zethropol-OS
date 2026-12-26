@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-exec konsole --hold -e bash -lc '
+if [[ "${1:-}" != "--in-terminal" ]]; then
+    exec konsole --hold -e "$0" --in-terminal
+fi
+
 echo "=========================================="
 echo "      Zethropol OS Kurulum Aracı"
 echo "=========================================="
@@ -11,6 +14,7 @@ echo ""
 echo "NOT: Masaüstüne (SDDM/Plasma) giriş yapabilmek için menüde"
 echo "     'User account' bölümünden en az bir normal kullanıcı ekleyin."
 echo ""
+
 if systemctl is-active --quiet pacman-init.service 2>/dev/null; then
     true
 elif [[ ! -f /etc/pacman.d/gnupg/trustdb.gpg ]]; then
@@ -18,17 +22,18 @@ elif [[ ! -f /etc/pacman.d/gnupg/trustdb.gpg ]]; then
     sudo pacman-key --init
     sudo pacman-key --populate archlinux
 fi
+
 if [[ -f /usr/share/pacman/keyrings/zethropol-release.gpg ]]; then
     echo "Zethropol GPG yayın anahtarı yükleniyor..."
     sudo pacman-key --add /usr/share/pacman/keyrings/zethropol-release.gpg >/dev/null 2>&1 || true
-    ZKEY_FPR="$(gpg --show-keys --with-colons /usr/share/pacman/keyrings/zethropol-release.gpg 2>/dev/null | awk -F: "/^fpr:/ {print \$10; exit}")"
+    ZKEY_FPR="$(gpg --show-keys --with-colons /usr/share/pacman/keyrings/zethropol-release.gpg 2>/dev/null | awk -F: '/^fpr:/ {print $10; exit}')"
     if [[ -n "${ZKEY_FPR}" ]]; then
         sudo pacman-key --lsign-key "${ZKEY_FPR}" >/dev/null 2>&1 || true
     fi
 fi
+
 if [[ -f /etc/zethropol/archinstall-defaults.json ]]; then
     sudo archinstall --config /etc/zethropol/archinstall-defaults.json
 else
     sudo archinstall
 fi
-'
