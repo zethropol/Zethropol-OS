@@ -49,8 +49,8 @@
 - **Tamamlanan (S7):** İzole saldırı/veri sızıntısı kabul testleri (`s7_acceptance_tests.rs`), Türkçe/İngilizce Polkit onay ekranı UX cilası (`org.zethropol.security.policy`) ve kabul raporu (`docs/ZETHROPOL_SECURITY_S7_ACCEPTANCE_REPORT.md`).
 
 ## 10 — Zethropol TV ve Bütünleşik Masaüstü
-- **Durum:** Büyük Ölçüde Tamam — Son Gözden Geçirme
-- **Kapsam:** `zethropol-tv`, 15 sekmeli `zethropol-control-center`, ortak Neon Navy tasarım dili ve kısayol/menü bütünlüğü son kontrolü.
+- **Durum:** Tamamlandı (`zethropol-tv 0.1.0-26` · 114/114 EPG · Son Gözden Geçirme Tamam)
+- **Kapsam:** `zethropol-tv`, 15 sekmeli `zethropol-control-center`, ortak Neon Navy tasarım dili ve kısayol/menü bütünlüğü son kontrolü tamamlandı. *(Eksik uygulama logoları ve `docs/showcase/` tanıtım yazıları şu an için opsiyonel olarak ertelendi.)*
 
 ## 11 — Paketleme, ISO ve Güvenli Dağıtım
 - **Durum:** Sıradaki Ana Darboğaz
@@ -78,8 +78,10 @@
   - `zethropol-garden` (`0.1.0-1` — bitki bakımı, sulama geri sayımı, gelişim günlüğü, özellik & fotoğraf ile tür tanıma, genişletilebilir katalog)
   - `zethropol-pet-care` (`0.1.0-1` — evcil hayvan pasaportu, aşı/parazit takvimi, randevu/kilo günlüğü, ırk tanıma sihirbazı, belirti/zoonoz ön değerlendirme, mobil uyumlu `schema_version: 1` + `docs/showcase/zethropol-pet-care.md`)
 
-### Yarın Kaldığımız Yerden Devam Listesi
-- [ ] **10:** `zethropol-tv` ve bütünleşik masaüstü son gözden geçirme + eksik uygulama logoları (`DeviceDoctor`, `RecipeBook`, `Garden`, `PetCare`) ve `docs/showcase/` web tanıtım yazıları
-- [ ] **11–12:** QEMU/KVM temiz ISO kurulum + Limine + GPG imzalama → **Asus D515DA** gerçek donanım beta testleri
+- [x] **10 — Zethropol TV (`0.1.0-26`) & Bütünleşik Masaüstü Son Gözden Geçirme:** Doğuş/Demirören/Can/Turkuvaz/TürkMedya kanalları, akış onarımları (Radyo Viva, Pal Slow, Red Bull TV, a2 TV, Tay TV), 114/114 EPG kapsamı ve `.desktop`/Hub metaveri cilası
+
+### Sıradaki Adımlar
+- [ ] **11–12 (Aktif Hedef):** QEMU/KVM temiz ISO kurulum + Limine önyükleme doğrulaması + GPG paket imzalama → **Asus D515DA** gerçek donanım beta testleri
+- [ ] **Opsiyonel / İleri Cila:** Eksik uygulama logoları (`DeviceDoctor`, `RecipeBook`, `Garden`, `PetCare`) ve `docs/showcase/` web tanıtım yazıları
 - [ ] **Mobil (İleri Adım):** `Zethropol PetCare` Android (Google Play Store) sürümü planlaması (`schema_version: 1` uyumlu)
 
