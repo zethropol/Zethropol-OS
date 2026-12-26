@@ -29,6 +29,8 @@
     "btrfs-progs",
     "snapper",
     "snap-pac",
+    "pacman-contrib",
+    "fakeroot",
     "smartmontools",
     "fwupd",
     "power-profiles-daemon",

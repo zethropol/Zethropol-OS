@@ -17,6 +17,7 @@ sudo
 python
 python-gobject
 pacman-contrib
+fakeroot
 smartmontools
 fwupd
 power-profiles-daemon
