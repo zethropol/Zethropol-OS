@@ -277,6 +277,7 @@ QString EpgManager::resolveChannelKey(const QString &tvgId, const QString &chann
             {QStringLiteral("24tv.tr"), {QStringLiteral("24.TV.HD.tr"), QStringLiteral("24.TV.tr"), QStringLiteral("24 tv hd"), QStringLiteral("24 tv")}},
             {QStringLiteral("powertv.tr"), {QStringLiteral("POWER.TV.HD.tr"), QStringLiteral("power tv hd"), QStringLiteral("power tv")}},
             {QStringLiteral("trtspor2.tr"), {QStringLiteral("TRT.3.-..SPOR.tr"), QStringLiteral("trt 3 -  spor")}},
+            {QStringLiteral("eurostar.tr"), {QStringLiteral("EURO.STAR.tr"), QStringLiteral("EuroStar.tr"), QStringLiteral("euro star"), QStringLiteral("eurostar")}},
         };
         const auto aliasIt = kTvgIdAliases.constFind(tvgId.toLower());
         if (aliasIt != kTvgIdAliases.constEnd()) {
@@ -891,11 +892,11 @@ void EpgManager::loadDemoSchedule()
         {150, 60, "Sıra Dışı Hayatlar", "Gece kuşağı yaşam belgeseli.", "Belgesel"},
     });
 
-    registerChannel(QStringLiteral("KralTV.tr"), QStringLiteral("Kral TV"), {
-        {0, 45, "Kral Top 20", "Haftanın en çok dinlenen arabesk ve fantezi şarkıları.", "Müzik"},
-        {45, 45, "Kral Nostalji", "Unutulmayan klasik yerli klipler.", "Müzik"},
-        {90, 50, "Kral Özel Konser", "Seçkin canlı sahne performansları.", "Müzik"},
-        {140, 60, "Kral Gece", "Kesintisiz müzik kuşağı.", "Müzik"},
+    registerChannel(QStringLiteral("EuroStar.tr"), QStringLiteral("Euro Star"), {
+        {0, 45, "Star Haber", "Türkiye ve Avrupa gündeminden günün öne çıkan başlıkları.", "Haber"},
+        {45, 50, "Avrupa'dan Yaşam", "Yurt dışı Türk toplumu, kültür ve yaşam programı.", "Yaşam"},
+        {95, 55, "Euro Star Dizi Kuşağı", "Sevilen yerli dizilerin Avrupa özel bölümü.", "Dizi"},
+        {150, 60, "Gece Sineması", "Türk sinemasından seçkin yapımlar.", "Sinema"},
     });
 
     registerChannel(QStringLiteral("Teve2.tr"), QStringLiteral("Teve2"), {
@@ -1088,6 +1089,24 @@ void EpgManager::loadDemoSchedule()
         {0, 60, "Kral Pop Top 20", "Türkiye'nin en popüler Türkçe pop listesi.", "Radyo"},
         {60, 60, "Kral Pop Hit", "Günün en çok çalınan yerli şarkıları.", "Radyo"},
         {120, 60, "Kral Pop Gece", "Kesintisiz Türkçe pop yayını.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("NTVRadyo.tr"), QStringLiteral("NTV Radyo"), {
+        {0, 60, "NTV Radyo Haber Kuşağı", "Saat başı haber bülteni, ekonomi ve güncel yorumlar.", "Haber"},
+        {60, 60, "Kültür ve Sanat Ajandası", "Kitap, sinema, müzik ve söyleşi programları.", "Kültür"},
+        {120, 60, "NTV Radyo Gece", "Günün özeti ve kaliteli müzik seçkisi.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("RadyoEksen.tr"), QStringLiteral("Radyo Eksen"), {
+        {0, 60, "Eksen Alternatif", "Indie, alternatif rock ve bağımsız müzik seçkisi.", "Radyo"},
+        {60, 60, "Eksen Live & Rock", "Dünya rock sahnesinden güncel ve klasik parçalar.", "Radyo"},
+        {120, 60, "Eksen Gece", "Kesintisiz alternatif ve elektronik müzik.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("RadyoVoyage.tr"), QStringLiteral("Radyo Voyage"), {
+        {0, 60, "Voyage World & Lounge", "Dünya müziği, caz ve new age seçkileri.", "Radyo"},
+        {60, 60, "Enstrümantal Yolculuk", "Sakin ve atmosferik enstrümantal eserler.", "Radyo"},
+        {120, 60, "Voyage Midnight", "Kesintisiz gece dinlenme müziği akışı.", "Radyo"},
     });
 }
 

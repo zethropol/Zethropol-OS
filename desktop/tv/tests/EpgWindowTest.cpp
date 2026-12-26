@@ -196,10 +196,27 @@ private slots:
                      qPrintable(QStringLiteral("Missing 2-hour upcoming programs for %1").arg(id)));
         }
 
+        // Newly added Doğuş Yayın Grubu TV & Radio channels must have built-in EPG schedules
+        for (const DefaultChannelRef &ref : {
+                 DefaultChannelRef{"EuroStar.tr", "Euro Star"},
+                 DefaultChannelRef{"NTVRadyo.tr", "NTV Radyo"},
+                 DefaultChannelRef{"RadyoEksen.tr", "Radyo Eksen"},
+                 DefaultChannelRef{"RadyoVoyage.tr", "Radyo Voyage"},
+             }) {
+            const QString id = QString::fromUtf8(ref.tvgId);
+            const QString name = QString::fromUtf8(ref.name);
+            epg.setActiveChannel(id, name);
+            QVERIFY2(epg.hasEpgData(), qPrintable(QStringLiteral("Missing EPG data for %1").arg(id)));
+            QVERIFY2(epg.hasCurrentProgram(), qPrintable(QStringLiteral("Missing current program for %1").arg(id)));
+            QVERIFY2(epg.upcomingPrograms().size() >= 1,
+                     qPrintable(QStringLiteral("Missing 2-hour upcoming programs for %1").arg(id)));
+        }
+
         // Removed channels must NOT have built-in demo EPG entries
         for (const QString &removedId : {QStringLiteral("SozcuTV.tr"),
                                          QStringLiteral("Tele1.tr"),
-                                         QStringLiteral("CartoonNetwork.tr")}) {
+                                         QStringLiteral("CartoonNetwork.tr"),
+                                         QStringLiteral("KralTV.tr")}) {
             epg.setActiveChannel(removedId, removedId);
             QVERIFY2(!epg.hasEpgData(), qPrintable(QStringLiteral("Unexpected EPG data for removed channel %1").arg(removedId)));
         }

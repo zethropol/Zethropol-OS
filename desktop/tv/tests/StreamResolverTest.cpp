@@ -276,6 +276,14 @@ private slots:
         QVERIFY2(dataRes.ok, qPrintable(dataRes.errorMessage));
         QCOMPARE(dataRes.streamUrl, QStringLiteral("https://dogus-live.daioncdn.net/ntv/ntv.m3u8"));
 
+        // 2b. Doğuş Digital signed live HLS redirect endpoint (Euro Star)
+        const QByteArray dygLiveHtml = QByteArrayLiteral(
+            "<html><body><script>var hls = 'https://dygvideo.dygdigital.com/live/hls/staravrupa?token=abc123def456';</script></body></html>");
+        const StreamExtractResult dygRes = StreamResolver::extractStreamFromHtml(
+            dygLiveHtml, QUrl(QStringLiteral("https://www.eurostartv.com.tr/canli-izle")), QStringLiteral("text/html"));
+        QVERIFY2(dygRes.ok, qPrintable(dygRes.errorMessage));
+        QCOMPARE(dygRes.streamUrl, QStringLiteral("https://dygvideo.dygdigital.com/live/hls/staravrupa?token=abc123def456"));
+
         // 3. Official YouTube Live iframe embed -> canonical watch URL as secondaryPageUrl
         const QByteArray ytEmbedHtml = QByteArrayLiteral(
             "<html><body><iframe src=\"https://www.youtube.com/embed/AbCdEfGhIjK?autoplay=1&mute=0\"></iframe></body></html>");

@@ -761,6 +761,17 @@ StreamExtractResult StreamResolver::extractStreamFromHtml(const QByteArray &rawB
         }
     }
 
+    // Priority 1c: Doğuş Digital signed live HLS redirect endpoints (e.g. Euro Star)
+    static const QRegularExpression kDygLiveHlsRegex(
+        QStringLiteral(R"re((https?:\\?/\\?/dygvideo\.dygdigital\.com(?:\\?/)live(?:\\?/)hls(?:\\?/)[A-Za-z0-9._-]+(?:\?[^"'<>\s\\)]*)?))re"),
+        QRegularExpression::CaseInsensitiveOption);
+    {
+        auto it = kDygLiveHlsRegex.globalMatch(text);
+        while (it.hasNext()) {
+            consider(it.next().captured(1), 105);
+        }
+    }
+
     // Priority 2a: HTML player container data-* attributes (used by Turkish broadcaster templates)
     static const QRegularExpression kDataAttrRegex(
         QStringLiteral(R"re(\bdata-(?:hls|stream|live-url|liveurl|video-url|videourl|url|source|src|m3u8)\s*=\s*["']([^"'<>\s]+\.m3u8(?:[^"'<>\s]*)?)["'])re"),

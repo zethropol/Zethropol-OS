@@ -45,7 +45,7 @@ QString extractM3uAttribute(const QString &extinfHeader, const QString &attrName
     return match.hasMatch() ? match.captured(1) : QString();
 }
 
-constexpr int kStateSchemaVersion = 16;
+constexpr int kStateSchemaVersion = 17;
 
 QString inferMediaType(const QString &explicitType, const QString &group, const QString &streamUrl)
 {
@@ -820,11 +820,11 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "",
         },
         {
-            "KralTV.tr",
-            "Kral TV",
-            "Müzik",
-            "https://dogus.daioncdn.net/kraltv/kraltv.m3u8?app=kraltv_web&ce=3",
-            "https://www.kralmuzik.com.tr/tv/kral-tv",
+            "EuroStar.tr",
+            "Euro Star",
+            "Ulusal",
+            "",
+            "https://www.eurostartv.com.tr/canli-izle",
             "",
             "",
             "",
@@ -1138,6 +1138,36 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "https://ssldyg.radyotvonline.com/smil/smil:kralpop.smil/playlist.m3u8",
             "https://www.kralmuzik.com.tr/radyo/kral-pop",
             "",
+            "",
+            "",
+        },
+        {
+            "NTVRadyo.tr",
+            "NTV Radyo",
+            "Radyo",
+            "https://ssldyg.radyotvonline.com/smil/smil:ntvradyo.smil/playlist.m3u8",
+            "https://www.ntvradyo.com.tr/",
+            "https://dygedge.radyotvonline.net/ntvradyo/playlist.m3u8",
+            "",
+            "",
+        },
+        {
+            "RadyoEksen.tr",
+            "Radyo Eksen",
+            "Radyo",
+            "https://ssldyg.radyotvonline.com/pozitif/smil:eksen.smil/playlist.m3u8",
+            "https://radioeksen.com/",
+            "https://ssldyg.radyotvonline.com/smil/smil:eksen.smil/playlist.m3u8",
+            "",
+            "",
+        },
+        {
+            "RadyoVoyage.tr",
+            "Radyo Voyage",
+            "Radyo",
+            "https://ssldyg.radyotvonline.com/pozitif/smil:voyage.smil/playlist.m3u8",
+            "https://www.radyovoyage.com/",
+            "https://ssldyg.radyotvonline.com/smil/smil:voyage.smil/playlist.m3u8",
             "",
             "",
         },
@@ -2017,7 +2047,7 @@ void ChannelManager::loadDefaultChannels()
     emit totalChannelCountChanged();
     rebuildCategories();
     rebuildFilter();
-    setStatusMessage(QStringLiteral("86 kanallı (60 TV + 26 Radyo) resmi açık yayın listesi yüklendi."));
+    setStatusMessage(QStringLiteral("89 kanallı (60 TV + 29 Radyo) resmi açık yayın listesi yüklendi."));
 }
 
 void ChannelManager::resetToDefaultChannels()
@@ -2170,6 +2200,7 @@ void ChannelManager::loadPersistedState()
         const bool isRemovedBuiltIn = ch.tvgId == QLatin1String("beINSPORTSTurkiye.tr")
                                       || ch.tvgId == QLatin1String("NASATV.us")
                                       || ch.tvgId == QLatin1String("TJKTV.tr")
+                                      || ch.tvgId == QLatin1String("KralTV.tr")
                                       || ch.tvgId.compare(QStringLiteral("A2.HD.tr"), Qt::CaseInsensitive) == 0
                                       || isDuplicateA2Custom;
         const bool isLegacy = isLegacyPhase1Default(ch)
@@ -2269,7 +2300,7 @@ void ChannelManager::loadPersistedState()
                     }
                 }
             }
-            setStatusMessage(QStringLiteral("56 kanallı (45 TV + 11 Radyo) varsayılan listeye yükseltildi."));
+            setStatusMessage(QStringLiteral("89 kanallı (60 TV + 29 Radyo) varsayılan listeye yükseltildi."));
             savePersistedState();
             return;
         }
