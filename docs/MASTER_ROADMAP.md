@@ -80,7 +80,7 @@
 
 - [x] **10 — Zethropol TV (`0.1.0-26`) & Bütünleşik Masaüstü Son Gözden Geçirme:** Doğuş/Demirören/Can/Turkuvaz/TürkMedya kanalları, akış onarımları (Radyo Viva, Pal Slow, Red Bull TV, a2 TV, Tay TV), 114/114 EPG kapsamı ve `.desktop`/Hub metaveri cilası
 
-- [x] **11 — Paketleme, ISO ve Güvenli Dağıtım (Tamamlandı):** 40 ücretsiz paket + `archinstall` 4.5 `bootloader_config: Limine` eşitlemesi, `--gpg-key` depo/paket imzalama, `zethropol-install-launcher` düzeltmesi (`f202712`), `--uefi` OVMF QEMU desteği ve temiz **QEMU/KVM UEFI + Limine** kurulum doğrulaması (`3m21s` kurulum, `/boot/EFI/arch-limine/limine.conf`, `btrfs /@ zstd:3`, `zethropol.target active`, `40/40` paket)
+- [x] **11 — Paketleme, ISO ve Güvenli Dağıtım (Tamamlandı):** 48/48 paket saf Arch Linux temiz chroot ile `%100 x86-64-v1` (sıfır CachyOS izi — Pentium E5400'den Asus D515DA'ya tam uyumlu), 40 ücretsiz paket + `archinstall` 4.5 `bootloader_config: Limine` eşitlemesi, `zethropol-base 0.1.0-2` **Zethropol OS** Limine/`os-release` markalaması, `--gpg-key` depo/paket imzalama, `--uefi` OVMF QEMU desteği ve temiz **QEMU/KVM UEFI + Limine** canlı kurulum → kurulu disk + canlı masaüstü uygulama açılış doğrulaması (`Zethropol Hub`, `Control Center`, `Zethropol TV`, `NetWatch` doğrulandı)
 
 ### Sıradaki Adımlar
 - [ ] **12 (Aktif Hedef — Donanım Beta & 1.0):** **Asus D515DA** gerçek donanım kurulumu, Wi-Fi/ses/ekran/güç uyumluluğu, kurtarma/snapshot tatbikatları ve 1.0 beta doğrulaması
