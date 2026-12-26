@@ -284,6 +284,7 @@ QString EpgManager::resolveChannelKey(const QString &tvgId, const QString &chann
             {QStringLiteral("showmax.tr"), {QStringLiteral("SHOW.MAX.tr"), QStringLiteral("show max"), QStringLiteral("showmax")}},
             {QStringLiteral("atvavrupa.tr"), {QStringLiteral("ATV.AVRUPA.tr"), QStringLiteral("atv avrupa"), QStringLiteral("atvavrupa")}},
             {QStringLiteral("vavtv.tr"), {QStringLiteral("VAV.TV.tr"), QStringLiteral("vav tv"), QStringLiteral("vavtv")}},
+            {QStringLiteral("tv4.tr"), {QStringLiteral("TV4.HD.tr"), QStringLiteral("tv4")}},
         };
         const auto aliasIt = kTvgIdAliases.constFind(tvgId.toLower());
         if (aliasIt != kTvgIdAliases.constEnd()) {
@@ -982,6 +983,13 @@ void EpgManager::loadDemoSchedule()
         {150, 60, "VAV Gece Kuşağı", "Tasavvuf musikisi ve manevi sohbetler.", "Kültür"},
     });
 
+    registerChannel(QStringLiteral("TV4.tr"), QStringLiteral("TV4"), {
+        {0, 45, "Aile ve Yaşam Kuşağı", "Kültür, sağlık ve aile yaşamı programları.", "Yaşam"},
+        {45, 50, "TV4 Belgesel Seçkisi", "Doğa, tarih ve gezi belgeselleri.", "Belgesel"},
+        {95, 55, "TV4 Sinema", "Ailece izlenebilecek seçkin sinema kuşağı.", "Sinema"},
+        {150, 60, "Gece Kuşağı", "Kültür ve söyleşi programı.", "Kültür"},
+    });
+
     // --- Radyo Kanalları Yayın Akışları (2 Saatlik Pencere) ---
     registerChannel(QStringLiteral("JoyTurk.tr"), QStringLiteral("Joy Türk"), {
         {0, 60, "Joy Türk Akşam Kuşağı", "En sevilen Türkçe slow ve akustik şarkılar.", "Radyo"},
@@ -1257,6 +1265,12 @@ void EpgManager::loadDemoSchedule()
         {0, 60, "Soft & Acoustic", "Yabancı soft pop, akustik ve lounge seçkiler.", "Radyo"},
         {60, 60, "Evrensel Klasikler", "Sakin ve dinlendirici dünya müzikleri.", "Radyo"},
         {120, 60, "Midnight Soft", "Huzurlu gece müziği akışı.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("24Radyo.tr"), QStringLiteral("24 Radyo"), {
+        {0, 60, "24 Radyo Haber", "Saat başı haber bülteni ve canlı bağlantılar.", "Haber"},
+        {60, 60, "Günün Analizi", "Siyaset, ekonomi ve dış politika değerlendirmeleri.", "Haber"},
+        {120, 60, "24 Gece Bülteni", "Günün özeti ve yarının manşetleri.", "Haber"},
     });
 }
 

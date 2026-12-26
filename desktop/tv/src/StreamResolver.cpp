@@ -603,7 +603,11 @@ bool StreamResolver::isDirectAudioStreamUrl(const QString &url)
         return true;
     }
     if (hostLower.endsWith(QStringLiteral("radyotvonline.net"))
-        && (pathLower.endsWith(QStringLiteral("aac")) || pathLower.endsWith(QStringLiteral("mp3")))) {
+        && !pathLower.isEmpty()
+        && pathLower != QLatin1String("/")
+        && !pathLower.endsWith(QStringLiteral(".m3u8"))
+        && !pathLower.endsWith(QStringLiteral(".html"))
+        && !pathLower.endsWith(QStringLiteral(".php"))) {
         return true;
     }
     return false;

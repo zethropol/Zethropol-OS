@@ -45,7 +45,7 @@ QString extractM3uAttribute(const QString &extinfHeader, const QString &attrName
     return match.hasMatch() ? match.captured(1) : QString();
 }
 
-constexpr int kStateSchemaVersion = 20;
+constexpr int kStateSchemaVersion = 21;
 
 QString inferMediaType(const QString &explicitType, const QString &group, const QString &streamUrl)
 {
@@ -478,8 +478,8 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "Haber",
             "https://kanal24-live.lg.mncdn.com/kanal24_turkmedya/live.m3u8",
             "https://www.yirmidort.tv/canli-yayin",
-            "https://turkmedya-live.ercdn.net/tv24/tv24.m3u8",
             "https://www.youtube.com/channel/UCN7VYCsI4Lx1-J4_BtjoWUA/live",
+            "",
             "",
         },
         {
@@ -863,7 +863,7 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "360TV.tr",
             "360 TV",
             "Ulusal",
-            "",
+            "https://360tv-live.lg.mncdn.com/tv360_turkmedya/live.m3u8",
             "https://www.tv360.com.tr/canli-yayin",
             "",
             "",
@@ -936,6 +936,16 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "",
             "https://www.vavtv.com.tr/canli-yayin",
             "https://securevideotoken.tmgrup.com.tr/webtv/secure?url=https%3A%2F%2Ftrkvz-live.ercdn.net%2Fvavtv%2Fvavtv.m3u8",
+            "",
+            "",
+        },
+        {
+            "TV4.tr",
+            "TV4",
+            "Ulusal",
+            "https://tv4-live.lg.mncdn.com/tv4_turkmedya/live.m3u8",
+            "https://www.tv4.com.tr/canli-yayin",
+            "",
             "",
             "",
         },
@@ -1125,7 +1135,7 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "LigRadyo.tr",
             "Lig Radyo",
             "Radyo",
-            "https://turkmedya.radyotvonline.net/ligradyoaac",
+            "https://ligradyo.radyotvonline.net/ligradyo",
             "https://www.ligradyo.com.tr/canli-dinle",
             "",
             "",
@@ -1397,6 +1407,16 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "Radyo",
             "https://trkvz-radyolar.ercdn.net/radyosoft/playlist.m3u8",
             "https://www.turkuvazradyolar.com/",
+            "",
+            "",
+            "",
+        },
+        {
+            "24Radyo.tr",
+            "24 Radyo",
+            "Radyo",
+            "https://radyo24.radyotvonline.net/radyo24",
+            "https://www.24radyo.com/",
             "",
             "",
             "",
@@ -2277,7 +2297,7 @@ void ChannelManager::loadDefaultChannels()
     emit totalChannelCountChanged();
     rebuildCategories();
     rebuildFilter();
-    setStatusMessage(QStringLiteral("112 kanallı (66 TV + 46 Radyo) resmi açık yayın listesi yüklendi."));
+    setStatusMessage(QStringLiteral("114 kanallı (67 TV + 47 Radyo) resmi açık yayın listesi yüklendi."));
 }
 
 void ChannelManager::resetToDefaultChannels()
@@ -2530,7 +2550,7 @@ void ChannelManager::loadPersistedState()
                     }
                 }
             }
-            setStatusMessage(QStringLiteral("112 kanallı (66 TV + 46 Radyo) varsayılan listeye yükseltildi."));
+            setStatusMessage(QStringLiteral("114 kanallı (67 TV + 47 Radyo) varsayılan listeye yükseltildi."));
             savePersistedState();
             return;
         }

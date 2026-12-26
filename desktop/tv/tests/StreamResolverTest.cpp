@@ -85,6 +85,8 @@ private slots:
     {
         QVERIFY(StreamResolver::isDirectStreamUrl(QStringLiteral("https://tv-trt1.medya.trt.com.tr/master.m3u8")));
         QVERIFY(StreamResolver::isDirectStreamUrl(QStringLiteral("http://live.example.org/stream/index.m3u8?token=xyz")));
+        QVERIFY(StreamResolver::isDirectAudioStreamUrl(QStringLiteral("https://ligradyo.radyotvonline.net/ligradyo")));
+        QVERIFY(StreamResolver::isDirectAudioStreamUrl(QStringLiteral("https://radyo24.radyotvonline.net/radyo24")));
         QVERIFY(!StreamResolver::isDirectStreamUrl(QStringLiteral("https://www.trtizle.com/canli/tv/trt-1")));
         QVERIFY(!StreamResolver::isDirectStreamUrl(QStringLiteral("file:///var/local/test.m3u8")));
 
