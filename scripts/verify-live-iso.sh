@@ -5,18 +5,50 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ISO_PATH="${REPO_ROOT}/releases/iso/zethropol-os-0.1.0-x86_64.iso"
 RUN_BOOT=0
 RUN_BOOT_INSTALLED=0
+USE_UEFI=0
 
 for arg in "$@"; do
     if [[ "${arg}" == "--boot" ]]; then
         RUN_BOOT=1
     elif [[ "${arg}" == "--boot-installed" ]]; then
         RUN_BOOT_INSTALLED=1
+    elif [[ "${arg}" == "--uefi" ]]; then
+        USE_UEFI=1
     elif [[ "${arg}" != --* ]]; then
         ISO_PATH="${arg}"
     fi
 done
 
 TEST_DISK="${ZETHROPOL_TEST_DISK:-/tmp/zethropol-test-disk.qcow2}"
+
+build_uefi_args() {
+    local vars_path="${TEST_DISK}.ovmf-vars.fd"
+    local code_fd=""
+    local vars_template=""
+    for candidate in /usr/share/edk2/x64/OVMF_CODE.4m.fd /usr/share/ovmf/x64/OVMF_CODE.4m.fd; do
+        if [[ -r "${candidate}" ]]; then
+            code_fd="${candidate}"
+            break
+        fi
+    done
+    for candidate in /usr/share/edk2/x64/OVMF_VARS.4m.fd /usr/share/ovmf/x64/OVMF_VARS.4m.fd; do
+        if [[ -r "${candidate}" ]]; then
+            vars_template="${candidate}"
+            break
+        fi
+    done
+    if [[ -z "${code_fd}" || -z "${vars_template}" ]]; then
+        echo "ERROR: OVMF UEFI firmware not found (install edk2-ovmf)." >&2
+        exit 1
+    fi
+    if [[ ! -f "${vars_path}" ]]; then
+        cp -f "${vars_template}" "${vars_path}"
+    fi
+    UEFI_ARGS=(
+        -drive "if=pflash,format=raw,readonly=on,file=${code_fd}"
+        -drive "if=pflash,format=raw,file=${vars_path}"
+    )
+}
 
 release_test_disk_lock() {
     local disk="$1"
@@ -48,7 +80,11 @@ if [[ "${RUN_BOOT_INSTALLED}" -eq 1 ]]; then
     if [[ -r /dev/kvm && -w /dev/kvm ]]; then
         KVM_ARGS+=("-enable-kvm")
     fi
-    exec qemu-system-x86_64 "${KVM_ARGS[@]}" -m 4096 -smp 2 \
+    UEFI_ARGS=()
+    if [[ "${USE_UEFI}" -eq 1 ]]; then
+        build_uefi_args
+    fi
+    exec qemu-system-x86_64 "${KVM_ARGS[@]}" "${UEFI_ARGS[@]}" -m 4096 -smp 2 \
         -nic user,model=virtio-net-pci \
         -drive "file=${TEST_DISK},format=qcow2,if=virtio" \
         -boot c
@@ -89,10 +125,28 @@ fi
 
 echo "INITRAMFS HOOKS OK: all ${#REQUIRED_HOOKS[@]} archiso hooks verified in ${ISO_PATH}"
 
+ISO_ENTRIES="$(bsdtar -tf "${ISO_PATH}")"
+for req_entry in "zethropol/boot/x86_64/vmlinuz-linux" "zethropol/x86_64/airootfs.sfs"; do
+    if ! printf '%s\n' "${ISO_ENTRIES}" | grep -Fxq "${req_entry}"; then
+        echo "ERROR: Missing required ISO payload entry: ${req_entry}" >&2
+        exit 1
+    fi
+done
+if ! printf '%s\n' "${ISO_ENTRIES}" | grep -qiE '^EFI/BOOT/BOOTX64\.EFI$|^efiboot\.img$'; then
+    echo "ERROR: ISO is missing UEFI boot image (EFI/BOOT/BOOTX64.EFI or efiboot.img)." >&2
+    exit 1
+fi
+ISO_SHA256="$(sha256sum "${ISO_PATH}" | awk '{print $1}')"
+echo "ISO STRUCTURE OK: kernel, airootfs.sfs, UEFI boot verified (sha256=${ISO_SHA256})"
+
 if [[ "${RUN_BOOT}" -eq 1 ]]; then
     KVM_ARGS=()
     if [[ -r /dev/kvm && -w /dev/kvm ]]; then
         KVM_ARGS+=("-enable-kvm")
+    fi
+    UEFI_ARGS=()
+    if [[ "${USE_UEFI}" -eq 1 ]]; then
+        build_uefi_args
     fi
     if [[ ! -f "${TEST_DISK}" ]]; then
         qemu-img create -f qcow2 "${TEST_DISK}" 30G >/dev/null
@@ -108,7 +162,7 @@ if [[ "${RUN_BOOT}" -eq 1 ]]; then
             echo '         sudo sysctl -w net.ipv4.ping_group_range="0 2147483647"' >&2
         fi
     fi
-    exec qemu-system-x86_64 "${KVM_ARGS[@]}" -m 4096 -smp 2 \
+    exec qemu-system-x86_64 "${KVM_ARGS[@]}" "${UEFI_ARGS[@]}" -m 4096 -smp 2 \
         -nic user,model=virtio-net-pci \
         -drive "file=${TEST_DISK},format=qcow2,if=virtio" \
         -cdrom "${ISO_PATH}" -boot d

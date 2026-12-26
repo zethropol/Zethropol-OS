@@ -18,6 +18,14 @@ elif [[ ! -f /etc/pacman.d/gnupg/trustdb.gpg ]]; then
     sudo pacman-key --init
     sudo pacman-key --populate archlinux
 fi
+if [[ -f /usr/share/pacman/keyrings/zethropol-release.gpg ]]; then
+    echo "Zethropol GPG yayın anahtarı yükleniyor..."
+    sudo pacman-key --add /usr/share/pacman/keyrings/zethropol-release.gpg >/dev/null 2>&1 || true
+    ZKEY_FPR="$(gpg --show-keys --with-colons /usr/share/pacman/keyrings/zethropol-release.gpg 2>/dev/null | awk -F: "/^fpr:/ {print \$10; exit}")"
+    if [[ -n "${ZKEY_FPR}" ]]; then
+        sudo pacman-key --lsign-key "${ZKEY_FPR}" >/dev/null 2>&1 || true
+    fi
+fi
 if [[ -f /etc/zethropol/archinstall-defaults.json ]]; then
     sudo archinstall --config /etc/zethropol/archinstall-defaults.json
 else

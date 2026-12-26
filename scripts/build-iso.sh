@@ -24,12 +24,21 @@ bash -n "${ISO_DIR}/airootfs/usr/bin/zethropol-firstboot"
 bash -n "${ISO_DIR}/airootfs/usr/bin/zethropol-install-launcher"
 python3 -m json.tool "${ISO_DIR}/airootfs/etc/zethropol/archinstall-defaults.json" >/dev/null
 
-# Verify local pacman repository database and symlink integrity
+# Verify local pacman repository database, SHA256SUMS, and symlink integrity
 DB_LINK="${LOCAL_REPO_DIR}/zethropol-local.db"
 DB_TAR="${LOCAL_REPO_DIR}/zethropol-local.db.tar.gz"
 if [[ ! -e "${DB_LINK}" || ! -f "${DB_TAR}" ]]; then
     echo "ERROR: Local repository database missing or broken at ${LOCAL_REPO_DIR}. Run ./scripts/build-local-repo.sh first." >&2
     exit 1
+fi
+
+if [[ -f "${LOCAL_REPO_DIR}/SHA256SUMS" ]]; then
+    (cd "${LOCAL_REPO_DIR}" && sha256sum -c SHA256SUMS >/dev/null)
+fi
+
+REPO_SIGNED=0
+if [[ -f "${LOCAL_REPO_DIR}/zethropol-release.gpg" && -f "${LOCAL_REPO_DIR}/zethropol-local.db.tar.gz.sig" ]]; then
+    REPO_SIGNED=1
 fi
 
 if ! grep -q '@ZETHROPOL_LOCAL_REPO@' "${ISO_DIR}/pacman.conf"; then
@@ -55,6 +64,11 @@ EXPECTED_SERVER="file://${LOCAL_REPO_DIR}"
 cp -a "${ISO_DIR}" "${STAGED_PROFILE}"
 mkdir -p "${STAGED_PROFILE}/airootfs/opt/zethropol-repo"
 cp -a "${LOCAL_REPO_DIR}/." "${STAGED_PROFILE}/airootfs/opt/zethropol-repo/"
+if [[ "${REPO_SIGNED}" -eq 1 ]]; then
+    mkdir -p "${STAGED_PROFILE}/airootfs/usr/share/pacman/keyrings"
+    cp -f "${LOCAL_REPO_DIR}/zethropol-release.gpg" \
+        "${STAGED_PROFILE}/airootfs/usr/share/pacman/keyrings/zethropol-release.gpg"
+fi
 sed "s|@ZETHROPOL_LOCAL_REPO@|${LOCAL_REPO_DIR}|g" "${ISO_DIR}/pacman.conf" > "${STAGED_PACMAN_CONF}"
 
 # Mandatory verification: pacman-conf must resolve zethropol-local Server to the exact workspace repo
@@ -95,7 +109,11 @@ if [[ ${#MISSING_PKGS[@]} -gt 0 ]]; then
 fi
 
 if [[ "${DRY_RUN}" -eq 1 ]]; then
-    echo "DRY-RUN OK: profile=${ISO_DIR} server=${RESOLVED_SERVER} work=${WORK_DIR} out=${OUT_DIR}"
+    SIGN_STATUS="unsigned-dev"
+    if [[ "${REPO_SIGNED}" -eq 1 ]]; then
+        SIGN_STATUS="gpg-signed"
+    fi
+    echo "DRY-RUN OK: profile=${ISO_DIR} server=${RESOLVED_SERVER} repo=${SIGN_STATUS} work=${WORK_DIR} out=${OUT_DIR}"
     exit 0
 fi
 

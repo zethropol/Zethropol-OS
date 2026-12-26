@@ -61,7 +61,7 @@ wireplumber
 noto-fonts
 ttf-dejavu
 
-# Zethropol OS core services & desktop applications
+# Zethropol OS core services & desktop applications (Tier 1 / Free base)
 zethropol-base
 zethropol-hardware
 zethropol-monitoring
@@ -78,7 +78,27 @@ zethropol-control-center
 zethropol-theme
 zethropol-system-monitor
 zethropol-compatibility
+zethropol-hub
+zethropol-netwatch
+zethropol-phone-bridge
 zethropol-weather
 zethropol-tv
 zethropol-todo
 zethropol-air-radar
+zethropol-tekno-haber
+zethropol-translator
+zethropol-context-lens
+zethropol-quick-converter
+zethropol-doclens
+zethropol-mediaforge
+zethropol-device-doctor
+zethropol-recipe-book
+zethropol-garden
+zethropol-pet-care
+zethropol-market-widget
+zethropol-clock-widget
+zethropol-notes-widget
+zethropol-quick-launch-widget
+zethropol-quick-access-widget
+zethropol-widget-scaling
+zethropol-window-glow
