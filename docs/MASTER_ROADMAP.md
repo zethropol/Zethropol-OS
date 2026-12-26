@@ -53,11 +53,11 @@
 - **Kapsam:** `zethropol-tv`, 15 sekmeli `zethropol-control-center`, ortak Neon Navy tasarım dili ve kısayol/menü bütünlüğü son kontrolü tamamlandı. *(Eksik uygulama logoları ve `docs/showcase/` tanıtım yazıları şu an için opsiyonel olarak ertelendi.)*
 
 ## 11 — Paketleme, ISO ve Güvenli Dağıtım
-- **Durum:** Kök-Olmayan Hazırlık & Doğrulama Tamam (`sudo` ISO Üretimi + QEMU/KVM Testi Bekliyor)
-- **Kapsam:** 48 paketlik `zethropol-local` deposu (40 ücretsiz paket ISO + `archinstall-defaults.json` eşitlemesi, Limine önyükleyici varsayılanı, GPG imzalama desteği `--gpg-key`, UEFI OVMF QEMU doğrulama desteği `--uefi` ve `scripts/verify-stage11-readiness.sh` tam kabul paketi). Sıradaki adım: `sudo ./scripts/build-iso.sh` + UEFI QEMU/KVM kurulum testi.
+- **Durum:** Tamamlandı (Temiz QEMU/KVM UEFI + Limine + Btrfs + 40 Paket + GPG Doğrulandı)
+- **Kapsam:** 48 paketlik `zethropol-local` deposu (`--gpg-key` imzalama/doğrulama ve `SHA256SUMS`), 40 ücretsiz paket + `bootloader_config: Limine` ile ISO/`archinstall` eşitlemesi, `scripts/verify-stage11-readiness.sh` 6/6 kabul paketi ve gerçek **QEMU/KVM UEFI OVMF** canlı kurulum → kurulu disk önyükleme testi (`/boot/EFI/arch-limine/limine.conf`, `btrfs /@ zstd:3`, `zethropol.target active`, `40/40` paket) doğrulandı.
 
 ## 12 — Beta, Kararlılık ve İlk Kararlı Sürüm (1.0)
-- **Durum:** 11. Aşamadan Sonra
+- **Durum:** Sıradaki Aktif Aşama
 - **Hedef Test Donanımı:** **Asus D515DA** (gerçek kurulum, donanım uyumluluğu, güç/kurtarma tatbikatları ve 1.0 beta doğrulaması).
 
 ---
@@ -80,11 +80,10 @@
 
 - [x] **10 — Zethropol TV (`0.1.0-26`) & Bütünleşik Masaüstü Son Gözden Geçirme:** Doğuş/Demirören/Can/Turkuvaz/TürkMedya kanalları, akış onarımları (Radyo Viva, Pal Slow, Red Bull TV, a2 TV, Tay TV), 114/114 EPG kapsamı ve `.desktop`/Hub metaveri cilası
 
-- [x] **11 (Hazırlık & GPG/UEFI Altyapısı):** `iso/packages.x86_64` ve `archinstall-defaults.json` 40 ücretsiz paket + `bootloader: Limine` ile eşitlendi; `scripts/build-local-repo.sh` içine `--gpg-key` imzalama/doğrulama, `scripts/build-iso.sh` içine GPG anahtarlık ve `SHA256SUMS` aktarımı, `scripts/verify-live-iso.sh` içine `--uefi` OVMF QEMU + derin ISO kontrolü eklendi; `scripts/verify-stage11-readiness.sh` 6/6 geçti (GPG imza testi + dry-run + Rust + Control Center 13/13 QTest)
+- [x] **11 — Paketleme, ISO ve Güvenli Dağıtım (Tamamlandı):** 40 ücretsiz paket + `archinstall` 4.5 `bootloader_config: Limine` eşitlemesi, `--gpg-key` depo/paket imzalama, `zethropol-install-launcher` düzeltmesi (`f202712`), `--uefi` OVMF QEMU desteği ve temiz **QEMU/KVM UEFI + Limine** kurulum doğrulaması (`3m21s` kurulum, `/boot/EFI/arch-limine/limine.conf`, `btrfs /@ zstd:3`, `zethropol.target active`, `40/40` paket)
 
 ### Sıradaki Adımlar
-- [ ] **11 (Canlı `sudo` ISO & QEMU/KVM):** İsteğe bağlı GPG imzalı yerel depo + `sudo ./scripts/build-iso.sh` ile yeni ISO üretimi → `./scripts/verify-live-iso.sh --uefi --boot` ve `--uefi --boot-installed` ile Limine önyükleme doğrulaması
-- [ ] **12 (Donanım Beta):** **Asus D515DA** gerçek donanım kurulumu ve 1.0 beta testleri
+- [ ] **12 (Aktif Hedef — Donanım Beta & 1.0):** **Asus D515DA** gerçek donanım kurulumu, Wi-Fi/ses/ekran/güç uyumluluğu, kurtarma/snapshot tatbikatları ve 1.0 beta doğrulaması
 - [ ] **Opsiyonel / İleri Cila:** Eksik uygulama logoları (`DeviceDoctor`, `RecipeBook`, `Garden`, `PetCare`) ve `docs/showcase/` web tanıtım yazıları
 - [ ] **Mobil (İleri Adım):** `Zethropol PetCare` Android (Google Play Store) sürümü planlaması (`schema_version: 1` uyumlu)
 
