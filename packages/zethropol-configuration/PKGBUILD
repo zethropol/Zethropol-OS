@@ -1,6 +1,6 @@
 pkgname=zethropol-configuration
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Zethropol OS Configuration Service (org.zethropol.Configuration.v1)"
 arch=('any')
 url="https://github.com/zethropol/Zethropol-OS"
@@ -12,6 +12,7 @@ sha256sums=()
 package() {
     local svc_root="${startdir}/../../services/configuration"
 
+    install -dm755 "${pkgdir}/etc/zethropol"
     install -dm755 "${pkgdir}/usr/lib/zethropol/configuration/zethropol_config"
     install -Dm644 "${svc_root}/zethropol_config/"*.py \
         "${pkgdir}/usr/lib/zethropol/configuration/zethropol_config/"

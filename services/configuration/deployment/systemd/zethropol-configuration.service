@@ -11,7 +11,9 @@ ExecStart=/usr/bin/zethropol-configuration-daemon
 Restart=on-failure
 NoNewPrivileges=yes
 ProtectSystem=strict
-ReadWritePaths=/etc/zethropol
+ConfigurationDirectory=zethropol
+ConfigurationDirectoryMode=0755
+ReadWritePaths=-/etc/zethropol
 
 [Install]
 WantedBy=multi-user.target
