@@ -45,7 +45,7 @@ QString extractM3uAttribute(const QString &extinfHeader, const QString &attrName
     return match.hasMatch() ? match.captured(1) : QString();
 }
 
-constexpr int kStateSchemaVersion = 17;
+constexpr int kStateSchemaVersion = 18;
 
 QString inferMediaType(const QString &explicitType, const QString &group, const QString &streamUrl)
 {
@@ -843,7 +843,7 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "DreamTurk.tr",
             "Dream Türk",
             "Müzik",
-            "",
+            "https://live.duhnet.tv/S2/HLS_LIVE/dreamturknp/playlist.m3u8",
             "https://www.dreamturk.com.tr/canli-yayin",
             "",
             "",
@@ -875,6 +875,16 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "Belgesel",
             "",
             "https://www.tgrtbelgesel.com.tr/canli-yayin",
+            "",
+            "",
+            "",
+        },
+        {
+            "EuroD.tr",
+            "Euro D",
+            "Ulusal",
+            "https://live.duhnet.tv/S2/HLS_LIVE/eurodnp/playlist.m3u8",
+            "https://www.eurod.tv/",
             "",
             "",
             "",
@@ -1168,6 +1178,26 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "https://ssldyg.radyotvonline.com/pozitif/smil:voyage.smil/playlist.m3u8",
             "https://www.radyovoyage.com/",
             "https://ssldyg.radyotvonline.com/smil/smil:voyage.smil/playlist.m3u8",
+            "",
+            "",
+        },
+        {
+            "RadyoD.tr",
+            "Radyo D",
+            "Radyo",
+            "https://moondigitaledge2.radyotvonline.net/radyod/playlist.m3u8",
+            "https://www.radyod.com/",
+            "https://radyo.duhnet.tv/radyod",
+            "",
+            "",
+        },
+        {
+            "CNNTurkRadyo.tr",
+            "CNN Türk Radyo",
+            "Radyo",
+            "https://moondigitaledge2.radyotvonline.net/cnnturk/playlist.m3u8",
+            "https://www.cnnturk.com/radyo",
+            "https://moondigitaledge2.radyotvonline.net/cnnturkradyo/playlist.m3u8",
             "",
             "",
         },
@@ -2047,7 +2077,7 @@ void ChannelManager::loadDefaultChannels()
     emit totalChannelCountChanged();
     rebuildCategories();
     rebuildFilter();
-    setStatusMessage(QStringLiteral("89 kanallı (60 TV + 29 Radyo) resmi açık yayın listesi yüklendi."));
+    setStatusMessage(QStringLiteral("92 kanallı (61 TV + 31 Radyo) resmi açık yayın listesi yüklendi."));
 }
 
 void ChannelManager::resetToDefaultChannels()
@@ -2300,7 +2330,7 @@ void ChannelManager::loadPersistedState()
                     }
                 }
             }
-            setStatusMessage(QStringLiteral("89 kanallı (60 TV + 29 Radyo) varsayılan listeye yükseltildi."));
+            setStatusMessage(QStringLiteral("92 kanallı (61 TV + 31 Radyo) varsayılan listeye yükseltildi."));
             savePersistedState();
             return;
         }

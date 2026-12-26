@@ -278,6 +278,7 @@ QString EpgManager::resolveChannelKey(const QString &tvgId, const QString &chann
             {QStringLiteral("powertv.tr"), {QStringLiteral("POWER.TV.HD.tr"), QStringLiteral("power tv hd"), QStringLiteral("power tv")}},
             {QStringLiteral("trtspor2.tr"), {QStringLiteral("TRT.3.-..SPOR.tr"), QStringLiteral("trt 3 -  spor")}},
             {QStringLiteral("eurostar.tr"), {QStringLiteral("EURO.STAR.tr"), QStringLiteral("EuroStar.tr"), QStringLiteral("euro star"), QStringLiteral("eurostar")}},
+            {QStringLiteral("eurod.tr"), {QStringLiteral("EURO.D.tr"), QStringLiteral("EuroD.tr"), QStringLiteral("euro d"), QStringLiteral("eurod")}},
         };
         const auto aliasIt = kTvgIdAliases.constFind(tvgId.toLower());
         if (aliasIt != kTvgIdAliases.constEnd()) {
@@ -934,6 +935,13 @@ void EpgManager::loadDemoSchedule()
         {150, 60, "Gece Belgeseli", "Seçkin coğrafya ve kültür yapımları.", "Belgesel"},
     });
 
+    registerChannel(QStringLiteral("EuroD.tr"), QStringLiteral("Euro D"), {
+        {0, 45, "Kanal D Ana Haber", "Türkiye ve Avrupa'dan günün öne çıkan başlıkları.", "Haber"},
+        {45, 50, "Arka Sokaklar", "Polisiye aksiyon dizi kuşağı Avrupa yayını.", "Dizi"},
+        {95, 55, "Euro D Dizi Kuşağı", "Sevilen yerli dizilerin özel bölümleri.", "Dizi"},
+        {150, 60, "Euro D Sinema", "Gecenin seçme sinema kuşağı.", "Sinema"},
+    });
+
     // --- Radyo Kanalları Yayın Akışları (2 Saatlik Pencere) ---
     registerChannel(QStringLiteral("JoyTurk.tr"), QStringLiteral("Joy Türk"), {
         {0, 60, "Joy Türk Akşam Kuşağı", "En sevilen Türkçe slow ve akustik şarkılar.", "Radyo"},
@@ -1107,6 +1115,18 @@ void EpgManager::loadDemoSchedule()
         {0, 60, "Voyage World & Lounge", "Dünya müziği, caz ve new age seçkileri.", "Radyo"},
         {60, 60, "Enstrümantal Yolculuk", "Sakin ve atmosferik enstrümantal eserler.", "Radyo"},
         {120, 60, "Voyage Midnight", "Kesintisiz gece dinlenme müziği akışı.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("RadyoD.tr"), QStringLiteral("Radyo D"), {
+        {0, 60, "Radyo D Türkçe Pop", "En sevilen güncel Türkçe pop ve hit şarkılar.", "Radyo"},
+        {60, 60, "Radyo D Top 40", "Haftanın en çok dinlenen yerli listesi.", "Radyo"},
+        {120, 60, "Radyo D Gece", "Kesintisiz Türkçe müzik yayını.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("CNNTurkRadyo.tr"), QStringLiteral("CNN Türk Radyo"), {
+        {0, 60, "CNN Türk Radyo Haber", "Saat başı haber bülteni ve canlı bağlantılar.", "Haber"},
+        {60, 60, "Ekonomi ve Gündem", "Piyasalar, siyaset ve uzman yorumları.", "Ekonomi"},
+        {120, 60, "CNN Türk Gece Bülteni", "Günün kapsamlı haber ve spor özeti.", "Haber"},
     });
 }
 
