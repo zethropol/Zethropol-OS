@@ -127,7 +127,7 @@ CHROOT_PKGS=(
     base base-devel cmake ninja git pkgconf rust
     qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-5compat qt6-shadertools qt6-wayland qt6-tools
     plasma-workspace libplasma kirigami knotifications kpackage layer-shell-qt
-    tesseract poppler ffmpeg pciutils usbutils util-linux curl openssl sqlite
+    tesseract poppler ffmpeg mpv pciutils usbutils util-linux curl openssl sqlite
     polkit dbus libnm networkmanager
 )
 
@@ -163,7 +163,7 @@ for pkg in "${TARGETS[@]}"; do
     fi
     echo "==> Building ${pkg} (pure Arch x86-64-v1)..."
     if ! arch-chroot "${CHROOT_DIR}" su - builder -c \
-        "cd /work/${pkg_dir} && HOME=/home/builder QT_QPA_PLATFORM=offscreen makepkg --config /work/scripts/makepkg-portable.conf --clean --force --nocheck"; then
+        "cd /work/${pkg_dir} && HOME=/home/builder QT_QPA_PLATFORM=offscreen makepkg --config /work/scripts/makepkg-portable.conf --clean --force --nodeps --nocheck"; then
         echo "ERROR: Failed to build ${pkg} inside pure Arch chroot." >&2
         FAILED+=("${pkg}")
     else
