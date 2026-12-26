@@ -43,41 +43,45 @@ ApplicationWindow {
         color: "#0f172a"
         border.color: glassBorder
         border.width: 1
+        clip: true
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 18
-            anchors.rightMargin: 18
-            spacing: 12
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+            spacing: 10
 
             Image {
                 objectName: "zekansHeaderLogo"
                 source: "qrc:/zci-agent/data/zekans.png"
                 Layout.preferredWidth: 32
                 Layout.preferredHeight: 32
+                Layout.alignment: Qt.AlignVCenter
                 fillMode: Image.PreserveAspectFit
                 smooth: true
                 mipmap: true
             }
 
             ColumnLayout {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 140
                 spacing: 2
                 Text {
                     text: "ZEKANS"
                     color: textPrimary
                     font.pixelSize: 18
                     font.bold: true
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
                 }
                 Text {
                     text: agentClient ? agentClient.statusMessage : ""
                     color: textSecondary
                     font.pixelSize: 11
                     elide: Text.ElideRight
-                    Layout.maximumWidth: 420
+                    Layout.fillWidth: true
                 }
             }
-
-            Item { Layout.fillWidth: true }
 
             // Live Standby / Active + VRAM badge
             Rectangle {
@@ -86,8 +90,8 @@ ApplicationWindow {
                 color: "#16243a"
                 border.color: (agentClient && agentClient.runtimeState === "Active") ? accentAmber : accentTeal
                 border.width: 1
-                implicitHeight: 32
-                implicitWidth: rtRow.implicitWidth + 18
+                Layout.preferredHeight: 32
+                Layout.preferredWidth: rtRow.implicitWidth + 18
                 RowLayout {
                     id: rtRow
                     anchors.centerIn: parent
@@ -116,8 +120,8 @@ ApplicationWindow {
                 color: "#16243a"
                 border.color: glassBorder
                 border.width: 1
-                implicitHeight: 32
-                implicitWidth: hwLabel.implicitWidth + 16
+                Layout.preferredHeight: 32
+                Layout.preferredWidth: hwLabel.implicitWidth + 16
                 Text {
                     id: hwLabel
                     anchors.centerIn: parent
@@ -134,6 +138,7 @@ ApplicationWindow {
                 Button {
                     objectName: "profileZekansBtn"
                     text: "zci-code"
+                    Layout.preferredHeight: 32
                     onClicked: if (agentClient) agentClient.activeProfile = "zekans-code"
                     background: Rectangle {
                         radius: 8
@@ -154,6 +159,7 @@ ApplicationWindow {
                 Button {
                     objectName: "profileCommandBtn"
                     text: "zci-command"
+                    Layout.preferredHeight: 32
                     onClicked: if (agentClient) agentClient.activeProfile = "zci-command"
                     background: Rectangle {
                         radius: 8
@@ -176,6 +182,7 @@ ApplicationWindow {
             Button {
                 objectName: "refreshStatusBtn"
                 text: "Yenile"
+                Layout.preferredHeight: 32
                 onClicked: if (agentClient) agentClient.refreshStatus()
                 background: Rectangle {
                     radius: 8
@@ -200,8 +207,8 @@ ApplicationWindow {
         anchors.margins: 14
         spacing: 10
 
-        // Security posture badge bar
-        RowLayout {
+        // Security posture badge bar (wraps cleanly on narrow windows)
+        Flow {
             Layout.fillWidth: true
             spacing: 8
 
@@ -219,8 +226,8 @@ ApplicationWindow {
                     color: modelData.ok ? "#102430" : "#31151d"
                     border.color: modelData.ok ? "#1f4d5e" : accentRed
                     border.width: 1
-                    implicitHeight: 28
-                    implicitWidth: badgeTxt.implicitWidth + 16
+                    height: 28
+                    width: badgeTxt.implicitWidth + 16
                     Text {
                         id: badgeTxt
                         anchors.centerIn: parent
@@ -231,7 +238,6 @@ ApplicationWindow {
                     }
                 }
             }
-            Item { Layout.fillWidth: true }
         }
 
         // Error banner
@@ -271,12 +277,15 @@ ApplicationWindow {
 
             // Left sidebar: Plans + Immutable Audit Trail
             Rectangle {
-                Layout.preferredWidth: 310
+                Layout.preferredWidth: 295
+                Layout.minimumWidth: 250
+                Layout.maximumWidth: 320
                 Layout.fillHeight: true
                 radius: 12
                 color: glassPanel
                 border.color: glassBorder
                 border.width: 1
+                clip: true
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -288,6 +297,8 @@ ApplicationWindow {
                         color: textPrimary
                         font.pixelSize: 13
                         font.bold: true
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
                     }
 
                     ListView {
@@ -305,6 +316,7 @@ ApplicationWindow {
                             color: (agentClient && agentClient.activePlanId === modelData.plan_id) ? "#1f3250" : glassCard
                             border.color: (agentClient && agentClient.activePlanId === modelData.plan_id) ? accentCyan : glassBorder
                             border.width: 1
+                            clip: true
 
                             MouseArea {
                                 anchors.fill: parent
@@ -325,12 +337,14 @@ ApplicationWindow {
                                 }
                                 RowLayout {
                                     Layout.fillWidth: true
+                                    spacing: 6
                                     Text {
                                         text: (modelData.agent_profile || "") + " · " + (modelData.step_count || 0) + " adım"
                                         color: textSecondary
                                         font.pixelSize: 10
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
                                     }
-                                    Item { Layout.fillWidth: true }
                                     Text {
                                         text: modelData.status || ""
                                         color: statusColor(modelData.status || "")
@@ -353,6 +367,8 @@ ApplicationWindow {
                         color: textPrimary
                         font.pixelSize: 12
                         font.bold: true
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
                     }
 
                     ListView {
@@ -365,26 +381,31 @@ ApplicationWindow {
                         delegate: Rectangle {
                             required property var modelData
                             width: ListView.view.width
-                            implicitHeight: audCol.implicitHeight + 10
+                            height: audCol.implicitHeight + 12
                             radius: 7
                             color: "#111a2b"
                             border.color: "#1f2e47"
                             border.width: 1
+                            clip: true
 
                             ColumnLayout {
                                 id: audCol
-                                anchors.fill: parent
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
                                 anchors.margins: 6
                                 spacing: 2
                                 RowLayout {
                                     Layout.fillWidth: true
+                                    spacing: 6
                                     Text {
                                         text: "#" + (modelData.seq || 0) + " " + (modelData.event_type || "")
                                         color: accentCyan
                                         font.pixelSize: 10
                                         font.bold: true
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
                                     }
-                                    Item { Layout.fillWidth: true }
                                     Text {
                                         text: (modelData.entry_sha256 || "").substring(0, 10)
                                         color: textSecondary
@@ -413,6 +434,7 @@ ApplicationWindow {
                 color: glassPanel
                 border.color: glassBorder
                 border.width: 1
+                clip: true
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -426,7 +448,13 @@ ApplicationWindow {
                         TextField {
                             id: workspaceField
                             objectName: "workspaceInput"
-                            Layout.preferredWidth: 230
+                            Layout.preferredWidth: 200
+                            Layout.minimumWidth: 140
+                            Layout.maximumWidth: 240
+                            Layout.preferredHeight: 38
+                            leftPadding: 10
+                            rightPadding: 10
+                            verticalAlignment: TextInput.AlignVCenter
                             placeholderText: "Çalışma alanı dizini..."
                             text: agentClient ? agentClient.workspaceDir : ""
                             color: textPrimary
@@ -442,6 +470,10 @@ ApplicationWindow {
                             id: goalField
                             objectName: "goalInput"
                             Layout.fillWidth: true
+                            Layout.preferredHeight: 38
+                            leftPadding: 10
+                            rightPadding: 10
+                            verticalAlignment: TextInput.AlignVCenter
                             placeholderText: "Doğal dil görevi yazın (örn: Çalışma alanını analiz et veya onaylı rapor oluştur)..."
                             color: textPrimary
                             placeholderTextColor: textSecondary
@@ -459,6 +491,7 @@ ApplicationWindow {
                         }
                         Button {
                             objectName: "proposePlanBtn"
+                            Layout.preferredHeight: 38
                             text: (agentClient && agentClient.busy) ? "Planlanıyor..." : "Plan Öner"
                             enabled: !(agentClient && agentClient.busy)
                             onClicked: {
@@ -489,15 +522,17 @@ ApplicationWindow {
                         objectName: "snapperBanner"
                         visible: agentClient && agentClient.snapperSummary.length > 0
                         Layout.fillWidth: true
-                        implicitHeight: snapTxt.implicitHeight + 14
+                        Layout.preferredHeight: snapTxt.implicitHeight + 16
                         radius: 8
                         color: "#10272a"
                         border.color: "#1e5b5c"
                         border.width: 1
                         Text {
                             id: snapTxt
-                            anchors.fill: parent
-                            anchors.margins: 7
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 8
                             text: "Snapper / Kurtarma Ön-Kontrol: " + (agentClient ? agentClient.snapperSummary : "")
                             color: accentTeal
                             font.pixelSize: 11
@@ -508,10 +543,10 @@ ApplicationWindow {
                     // Active Plan header & action buttons
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: 8
+                        spacing: 10
                         ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: 2
+                            spacing: 3
                             Text {
                                 text: (agentClient && agentClient.activePlanSummary.length > 0)
                                       ? agentClient.activePlanSummary
@@ -528,10 +563,14 @@ ApplicationWindow {
                                       : "Tüm önerilen adımlar salt-veri zarfında değerlendirilir; yazma adımları kullanıcı onayı olmadan yürütülmez."
                                 color: textSecondary
                                 font.pixelSize: 11
+                                wrapMode: Text.Wrap
+                                Layout.fillWidth: true
                             }
                         }
                         Button {
                             objectName: "executePlanBtn"
+                            Layout.preferredHeight: 34
+                            Layout.alignment: Qt.AlignVCenter
                             text: "Onaylı Planı Yürüt"
                             enabled: agentClient && agentClient.activePlanId.length > 0 && !agentClient.busy
                             onClicked: if (agentClient) agentClient.executeApprovedPlan()
@@ -552,6 +591,8 @@ ApplicationWindow {
                         }
                         Button {
                             objectName: "cancelPlanBtn"
+                            Layout.preferredHeight: 34
+                            Layout.alignment: Qt.AlignVCenter
                             text: "İptal Et"
                             enabled: agentClient && agentClient.activePlanId.length > 0 && !agentClient.busy
                             onClicked: if (agentClient) agentClient.cancelActivePlan("Kullanıcı iptal etti")
@@ -582,15 +623,18 @@ ApplicationWindow {
                         delegate: Rectangle {
                             required property var modelData
                             width: ListView.view.width
-                            implicitHeight: stepCol.implicitHeight + 20
+                            height: stepCol.implicitHeight + 20
                             radius: 10
                             color: glassCard
                             border.color: riskColor(modelData.risk_level || "ReadOnly")
                             border.width: 1
+                            clip: true
 
                             ColumnLayout {
                                 id: stepCol
-                                anchors.fill: parent
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
                                 anchors.margins: 10
                                 spacing: 6
 
@@ -602,6 +646,8 @@ ApplicationWindow {
                                         color: textPrimary
                                         font.pixelSize: 13
                                         font.bold: true
+                                        elide: Text.ElideRight
+                                        Layout.maximumWidth: 260
                                     }
                                     Rectangle {
                                         objectName: "riskBadge_" + (modelData.risk_level || "ReadOnly")
@@ -609,8 +655,8 @@ ApplicationWindow {
                                         color: "#0f172a"
                                         border.color: riskColor(modelData.risk_level || "ReadOnly")
                                         border.width: 1
-                                        implicitHeight: 22
-                                        implicitWidth: rTxt.implicitWidth + 12
+                                        Layout.preferredHeight: 22
+                                        Layout.preferredWidth: rTxt.implicitWidth + 12
                                         Text {
                                             id: rTxt
                                             anchors.centerIn: parent
@@ -620,12 +666,14 @@ ApplicationWindow {
                                             font.bold: true
                                         }
                                     }
-                                    Item { Layout.fillWidth: true }
                                     Text {
                                         text: "Onay: " + (modelData.approval_status || "") + " · Yürütme: " + (modelData.execution_status || "")
                                         color: statusColor(modelData.execution_status === "planned" ? (modelData.approval_status || "") : (modelData.execution_status || ""))
                                         font.pixelSize: 11
                                         font.bold: true
+                                        elide: Text.ElideRight
+                                        horizontalAlignment: Text.AlignRight
+                                        Layout.fillWidth: true
                                     }
                                 }
 
@@ -661,17 +709,19 @@ ApplicationWindow {
                                     spacing: 8
                                     Button {
                                         objectName: "approveBtn_" + (modelData.step_id || "")
+                                        Layout.preferredHeight: 30
                                         text: "Adımı Onayla"
                                         onClicked: if (agentClient) agentClient.approveStep(modelData.step_id, true, "Kullanıcı onayı")
                                         background: Rectangle { radius: 6; color: "#15803d" }
-                                        contentItem: Text { text: parent.text; color: "#ffffff"; font.pixelSize: 11; font.bold: true; leftPadding: 10; rightPadding: 10 }
+                                        contentItem: Text { text: parent.text; color: "#ffffff"; font.pixelSize: 11; font.bold: true; leftPadding: 10; rightPadding: 10; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                                     }
                                     Button {
                                         objectName: "rejectBtn_" + (modelData.step_id || "")
+                                        Layout.preferredHeight: 30
                                         text: "Adımı Reddet"
                                         onClicked: if (agentClient) agentClient.approveStep(modelData.step_id, false, "Kullanıcı reddetti")
                                         background: Rectangle { radius: 6; color: "#991b1b" }
-                                        contentItem: Text { text: parent.text; color: "#ffffff"; font.pixelSize: 11; font.bold: true; leftPadding: 10; rightPadding: 10 }
+                                        contentItem: Text { text: parent.text; color: "#ffffff"; font.pixelSize: 11; font.bold: true; leftPadding: 10; rightPadding: 10; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                                     }
                                     Item { Layout.fillWidth: true }
                                 }
