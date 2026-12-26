@@ -23,45 +23,59 @@ struct SmartTemperature {
     current: Option<f64>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 struct NvmeHealth {
+    #[serde(default)]
     critical_warning: u64,
+    #[serde(default)]
     temperature: f64,
+    #[serde(default)]
     available_spare: f64,
+    #[serde(default)]
     percentage_used: f64,
+    #[serde(default)]
     unsafe_shutdowns: u64,
+    #[serde(default)]
     media_errors: u64,
+    #[serde(default)]
     num_err_log_entries: u64,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 struct NvmeErrorInformationLog {
+    #[serde(default)]
     table: Vec<NvmeErrorEntry>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 struct NvmeErrorEntry {
-    status_field: NvmeErrorStatusField,
+    #[serde(default)]
+    status_field: Option<NvmeErrorStatusField>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 struct NvmeErrorStatusField {
+    #[serde(default)]
     status_code: u64,
+    #[serde(default)]
     string: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 struct NvmeSelfTestLog {
-    current_self_test_operation: SmartctlSelfTestOperation,
+    #[serde(default)]
+    current_self_test_operation: Option<SmartctlSelfTestOperation>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 struct SmartctlSelfTestOperation {
+    #[serde(default)]
     string: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 struct AtaSmartAttributes {
+    #[serde(default)]
     table: Vec<AtaSmartAttribute>,
 }
 
@@ -219,10 +233,12 @@ fn evaluate_nvme(data: &SmartctlOutput, health: &NvmeHealth) -> StorageDiagnosti
         (0, _) => "ok: no error log entries".to_string(),
         (value, Some(log))
             if !log.table.is_empty()
-                && log
-                    .table
-                    .iter()
-                    .all(|entry| entry.status_field.status_code == 2) =>
+                && log.table.iter().all(|entry| {
+                    entry
+                        .status_field
+                        .as_ref()
+                        .is_some_and(|sf| sf.status_code == 2)
+                }) =>
         {
             format!(
                 "info: {value} NVMe error log entries recorded; entries report Invalid Field in Command"
@@ -232,7 +248,9 @@ fn evaluate_nvme(data: &SmartctlOutput, health: &NvmeHealth) -> StorageDiagnosti
             let latest = log
                 .table
                 .first()
-                .map(|entry| entry.status_field.string.as_str())
+                .and_then(|entry| entry.status_field.as_ref())
+                .map(|sf| sf.string.as_str())
+                .filter(|s| !s.is_empty())
                 .unwrap_or("unavailable");
             let latest_lower = latest.to_ascii_lowercase();
             let severe = health.media_errors > 0
@@ -249,7 +267,9 @@ fn evaluate_nvme(data: &SmartctlOutput, health: &NvmeHealth) -> StorageDiagnosti
     let self_test_status = data
         .nvme_self_test_log
         .as_ref()
-        .map(|value| value.current_self_test_operation.string.clone())
+        .and_then(|value| value.current_self_test_operation.as_ref())
+        .map(|op| op.string.clone())
+        .filter(|s| !s.is_empty())
         .unwrap_or_else(|| "unknown: self-test status unavailable".to_string());
 
     StorageDiagnostics {
@@ -484,6 +504,32 @@ mod tests {
             .starts_with("warning: SATA SMART bad/pending sectors detected (5)"));
         assert_eq!(bad.media_data_integrity_errors, Some(5));
         assert!(bad.error_log_status.starts_with("warning:"));
+    }
+
+    #[test]
+    fn parses_nvme_json_with_missing_error_table_and_self_test_op() {
+        let wd_sn530 = br#"{
+            "smart_status": { "passed": true },
+            "nvme_smart_health_information_log": {
+                "critical_warning": 0,
+                "temperature": 37,
+                "available_spare": 100,
+                "percentage_used": 4,
+                "unsafe_shutdowns": 12,
+                "media_errors": 0,
+                "num_err_log_entries": 0
+            },
+            "nvme_error_information_log": { "size": 256, "read": 0 },
+            "nvme_self_test_log": {}
+        }"#;
+        let diag = parse_smartctl_json(wd_sn530);
+        assert_eq!(diag.health_status, "ok: SMART health passed");
+        assert_eq!(diag.temperature_c, Some(37.0));
+        assert_eq!(diag.percentage_used, Some(4.0));
+        assert_eq!(diag.available_spare_percent, Some(100.0));
+        assert_eq!(diag.media_data_integrity_errors, Some(0));
+        assert_eq!(diag.unsafe_shutdowns, Some(12));
+        assert_eq!(diag.error_log_entries, Some(0));
     }
 
     #[test]
