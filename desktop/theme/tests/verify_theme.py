@@ -111,6 +111,13 @@ def main() -> int:
         asset_path = assets_dir / asset_name
         assert asset_path.is_file() and asset_path.stat().st_size > 0, f"Missing or empty branding asset: {asset_path}"
 
+    login_sound = root / "sounds" / "zethropol" / "stereo" / "desktop-login.oga"
+    assert login_sound.is_file() and login_sound.stat().st_size > 0, f"Missing login sound: {login_sound}"
+    sound_index = (root / "sounds" / "zethropol" / "index.theme").read_text(encoding="utf-8")
+    assert "Name=Zethropol OS" in sound_index and "Inherits=ocean,freedesktop" in sound_index
+    notifyrc = (root / "xdg" / "plasma_workspace.notifyrc").read_text(encoding="utf-8")
+    assert "desktop-login.oga" in notifyrc and "Action=Sound" in notifyrc
+
     # 4. Verify Look-and-Feel defaults, Splash, Logout, Layout (64px panel), and Wallpaper package
     lnf_dir = root / "plasma" / "look-and-feel" / "org.zethropol.neonnavy.desktop"
     lnf_meta = json.loads((lnf_dir / "metadata.json").read_text(encoding="utf-8"))
@@ -185,6 +192,7 @@ def main() -> int:
         "Zethropol-splash.png",
         "height=64",
         "org.zethropol.neonnavy.desktop",
+        "desktop-login.oga",
         "org.kde.KWin /KWin reconfigure",
         "plasma-plasmashell.service",
     ]:

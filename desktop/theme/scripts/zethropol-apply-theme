@@ -116,8 +116,13 @@ fi
 if [[ -n "$KWRITE_BIN" ]]; then
     run_cmd "$KWRITE_BIN" --file ksplashrc --group KSplash --key Engine KSplashQML
     run_cmd "$KWRITE_BIN" --file ksplashrc --group KSplash --key Theme org.zethropol.neonnavy.desktop
+    run_cmd "$KWRITE_BIN" --file kdeglobals --group Sounds --key Theme zethropol
+    run_cmd "$KWRITE_BIN" --file plasma_workspace.notifyrc --group "Event/startkde" --key Action Sound
+    run_cmd "$KWRITE_BIN" --file plasma_workspace.notifyrc --group "Event/startkde" --key Sound /usr/share/sounds/zethropol/stereo/desktop-login.oga
 elif [[ "$DRY_RUN" -eq 1 ]]; then
     echo "[DRY-RUN] kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.zethropol.neonnavy.desktop"
+    echo "[DRY-RUN] kwriteconfig6 --file kdeglobals --group Sounds --key Theme zethropol"
+    echo "[DRY-RUN] kwriteconfig6 --file plasma_workspace.notifyrc --group Event/startkde --key Sound /usr/share/sounds/zethropol/stereo/desktop-login.oga"
 fi
 
 # Kullanıcının oturum yapılandırma özeti (~/.config/zethropol-theme.conf)

@@ -1,0 +1,3 @@
+[Event/startkde]
+Action=Sound
+Sound=/usr/share/sounds/zethropol/stereo/desktop-login.oga

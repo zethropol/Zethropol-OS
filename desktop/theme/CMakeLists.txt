@@ -97,6 +97,17 @@ install(FILES kvantum/ZethropolNeonNavy/ZethropolNeonNavy.kvconfig
     DESTINATION "${CMAKE_INSTALL_DATADIR}/Kvantum/ZethropolNeonNavy"
 )
 
+# Zethropol OS Sound Theme (Zethropol-Gate login chime) & system-wide Plasma login sound default
+install(FILES sounds/zethropol/index.theme
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/sounds/zethropol"
+)
+install(FILES sounds/zethropol/stereo/desktop-login.oga
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/sounds/zethropol/stereo"
+)
+install(FILES xdg/plasma_workspace.notifyrc
+    DESTINATION "/etc/xdg"
+)
+
 install(PROGRAMS scripts/zethropol-apply-theme
     DESTINATION "${CMAKE_INSTALL_BINDIR}"
 )

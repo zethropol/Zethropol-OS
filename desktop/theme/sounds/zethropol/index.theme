@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=Zethropol OS
+Comment=Zethropol OS system and login sounds (Zethropol-Gate)
+Inherits=ocean,freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo
