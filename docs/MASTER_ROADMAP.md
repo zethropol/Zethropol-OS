@@ -1,6 +1,6 @@
 # Zethropol OS — Güncel 12 Aşamalı Ana Yol Haritası
 
-**Son Güncelleme:** 2026-12-26  
+**Son Güncelleme:** 2026-12-27  
 **Hedef:** Zethropol OS 1.0 Kararlı Sürüm (Arch Linux · Limine · Btrfs/Snapper · KDE Plasma 6 · Rust/D-Bus/Polkit · ZCI + Vault + Security)
 
 ---
@@ -57,8 +57,8 @@
 - **Kapsam:** 48 paketlik `zethropol-local` deposu (`--gpg-key` imzalama/doğrulama ve `SHA256SUMS`), 40 ücretsiz paket + `bootloader_config: Limine` ile ISO/`archinstall` eşitlemesi, `scripts/verify-stage11-readiness.sh` 6/6 kabul paketi ve gerçek **QEMU/KVM UEFI OVMF** canlı kurulum → kurulu disk önyükleme testi (`/boot/EFI/arch-limine/limine.conf`, `btrfs /@ zstd:3`, `zethropol.target active`, `40/40` paket) doğrulandı.
 
 ## 12 — Beta, Kararlılık ve İlk Kararlı Sürüm (1.0)
-- **Durum:** Sıradaki Aktif Aşama
-- **Hedef Test Donanımı:** **Asus D515DA** (gerçek kurulum, donanım uyumluluğu, güç/kurtarma tatbikatları ve 1.0 beta doğrulaması).
+- **Durum:** Canlı Donanım Betası Başarıyla Çalışıyor (**Asus D515DA**)
+- **Hedef Test Donanımı:** **Asus D515DA** (UEFI + Limine + Btrfs + KDE Plasma 6 kuruldu; ev içi kalıcı LAN `pacman` deposu `zethropol-lan-repo.service` ile canlı OTA güncelleme doğrulandı; gerçek donanımda yakalanan `fakeroot`, AUR/Flatpak nötr UX, `zethropol-configuration` 226/NAMESPACE, `zethropol-base` fastfetch logosu ve `zethropol-hardware` NVMe `smartctl 7.5` JSON hataları paketlenip canlı doğrulandı).
 
 ---
 
@@ -82,8 +82,14 @@
 
 - [x] **11 — Paketleme, ISO ve Güvenli Dağıtım (Tamamlandı):** 48/48 paket saf Arch Linux temiz chroot ile `%100 x86-64-v1` (sıfır CachyOS izi — Pentium E5400'den Asus D515DA'ya tam uyumlu), 40 ücretsiz paket + `archinstall` 4.5 `bootloader_config: Limine` eşitlemesi, `zethropol-base 0.1.0-2` **Zethropol OS** Limine/`os-release` markalaması, `--gpg-key` depo/paket imzalama, `--uefi` OVMF QEMU desteği ve temiz **QEMU/KVM UEFI + Limine** canlı kurulum → kurulu disk + canlı masaüstü uygulama açılış doğrulaması (`Zethropol Hub`, `Control Center`, `Zethropol TV`, `NetWatch` doğrulandı)
 
+- [x] **12 (Asus D515DA İlk Gerçek Donanım Beta Kurulumu & Canlı Düzeltmeler):**
+  - Asus D515DA'ya temiz UEFI + Limine + Btrfs kurulumu yapıldı (`56` paketlik depo, `48` ücretsiz paket, `zethropol-market-widget 0.2.0-2` + `zethropol-earthquake-widget 0.1.0-8` + 7 ek uygulama/widget dahil).
+  - Kalıcı ev içi LAN `pacman` deposu (`scripts/serve-lan-repo.sh --port 8888 --install-user-service`) kuruldu ve Asus'a canlı güncelleme akışı doğrulandı.
+  - Gerçek donanım betasında yakalanan 4 hata kalıcı çözülüp canlı doğrulandı: `fakeroot` bağımlılığı + `zethropol-control-center 0.1.0-26` (eksik isteğe bağlı AUR/Flatpak nötr `disabled`), `zethropol-configuration 0.1.0-2` (`ConfigurationDirectory=zethropol`, systemd `226/NAMESPACE` düzeltmesi), `zethropol-base 0.1.0-3` (sistem geneli Zethropol `fastfetch` logosu), `zethropol-hardware 0.1.0-8` (`WDC PC SN530` + `smartctl 7.5` NVMe Diagnostics JSON dayanıklılığı).
+
 ### Sıradaki Adımlar
-- [ ] **12 (Aktif Hedef — Donanım Beta & 1.0):** **Asus D515DA** gerçek donanım kurulumu, Wi-Fi/ses/ekran/güç uyumluluğu, kurtarma/snapshot tatbikatları ve 1.0 beta doğrulaması
+- [ ] **12 (1.0 Final Hazırlık):** Yeni paketleri `sudo ./scripts/build-portable-packages.sh` ile `%100 x86-64-v1` eşitle → GPG imzalı 1.0 final ISO üretimi → uzun süreli Asus D515DA kararlılık/uyku/kurtarma doğrulaması → `v1.0.0` sürüm etiketi
+- [ ] **Web & Uzak Depo:** Web sitesi açıldığında HTTPS uzak `pacman` deposu (`SigLevel = Required DatabaseRequired`) yayına alma
 - [ ] **Opsiyonel / İleri Cila:** Eksik uygulama logoları (`DeviceDoctor`, `RecipeBook`, `Garden`, `PetCare`) ve `docs/showcase/` web tanıtım yazıları
 - [ ] **Mobil (İleri Adım):** `Zethropol PetCare` Android (Google Play Store) sürümü planlaması (`schema_version: 1` uyumlu)
 
