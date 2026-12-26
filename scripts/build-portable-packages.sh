@@ -135,8 +135,10 @@ if [[ ! -f "${CHROOT_DIR}/etc/arch-release" ]]; then
     echo "==> Bootstrapping pure Arch Linux x86-64-v1 chroot at ${CHROOT_DIR} (zero CachyOS packages)..."
     mkdir -p "${CHROOT_DIR}"
     pacstrap -C "${TMP_CONF}" -c "${CHROOT_DIR}" "${CHROOT_PKGS[@]}"
+    sed -i 's/^CheckSpace/#CheckSpace/' "${CHROOT_DIR}/etc/pacman.conf"
 else
     echo "==> Updating existing pure Arch chroot at ${CHROOT_DIR}..."
+    sed -i 's/^CheckSpace/#CheckSpace/' "${CHROOT_DIR}/etc/pacman.conf"
     arch-chroot "${CHROOT_DIR}" pacman -Syu --noconfirm --needed "${CHROOT_PKGS[@]}"
 fi
 
