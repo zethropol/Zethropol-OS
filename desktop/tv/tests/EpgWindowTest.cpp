@@ -227,6 +227,12 @@ private slots:
                  DefaultChannelRef{"RadyoSoft.tr", "Radyo Soft"},
                  DefaultChannelRef{"TV4.tr", "TV4"},
                  DefaultChannelRef{"24Radyo.tr", "24 Radyo"},
+                 DefaultChannelRef{"A2.tr", "a2 TV"},
+                 DefaultChannelRef{"TV100.tr", "TV100"},
+                 DefaultChannelRef{"GSTV.tr", "GS TV"},
+                 DefaultChannelRef{"FBTV.tr", "FB TV"},
+                 DefaultChannelRef{"BJKTV.tr", "BJK TV"},
+                 DefaultChannelRef{"TayTV.tr", "Tay TV"},
              }) {
             const QString id = QString::fromUtf8(ref.tvgId);
             const QString name = QString::fromUtf8(ref.name);

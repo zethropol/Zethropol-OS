@@ -1,6 +1,6 @@
 pkgname=zethropol-tv
 pkgver=0.1.0
-pkgrel=25
+pkgrel=26
 pkgdesc="Zethropol OS standalone live TV player powered by Qt6 and libmpv"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"

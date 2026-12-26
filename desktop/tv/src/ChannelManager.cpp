@@ -45,7 +45,7 @@ QString extractM3uAttribute(const QString &extinfHeader, const QString &attrName
     return match.hasMatch() ? match.captured(1) : QString();
 }
 
-constexpr int kStateSchemaVersion = 21;
+constexpr int kStateSchemaVersion = 22;
 
 QString inferMediaType(const QString &explicitType, const QString &group, const QString &streamUrl)
 {
@@ -377,8 +377,8 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "Ulusal",
             "",
             "https://www.atv.com.tr/a2tv/livebroadcast",
-            "https://securevideotoken.tmgrup.com.tr/webtv/secure?url=https%3A%2F%2Ftrkvz-live.ercdn.net%2Fa2tvhd%2Fa2tvhd.m3u8",
             "https://securevideotoken.tmgrup.com.tr/webtv/secure?url=https%3A%2F%2Ftrkvz-live.ercdn.net%2Fa2tv%2Fa2tv.m3u8",
+            "",
             "",
         },
         // --- Haber Kanalları (11-20) ---
@@ -517,10 +517,10 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "RedBullTV.int",
             "Red Bull TV",
             "Spor",
-            "https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8",
-            "https://www.redbull.com/int-en/live",
             "https://3ea22335.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdXRlblRWLWdiX1JlZEJ1bGxUVl9ITFM/playlist.m3u8",
-            "https://shls-live-enc.edgenextcdn.net/out/v1/ad35123d4ad041068bce26ae67ee3180/index.m3u8",
+            "https://www.redbull.com/int-en/live",
+            "",
+            "",
             "",
         },
         {
@@ -568,8 +568,8 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "Tay TV",
             "Spor",
             "",
-            "https://www.youtube.com/@TayTvOfficial/live",
             "https://www.taytv.com/canli-yayin",
+            "https://www.youtube.com/@TayTvOfficial/live",
             "",
             "",
         },
@@ -1024,9 +1024,9 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "RadyoViva.tr",
             "Radyo Viva",
             "Radyo",
-            "https://moondigitaledge.radyotvonline.net/radyoviva/playlist.m3u8",
+            "https://moondigitaledge2.radyotvonline.net/radyoviva/playlist.m3u8",
             "https://www.radyoviva.com.tr/",
-            "",
+            "https://moondigitalmaster.radyotvonline.net/radyoviva/playlist.m3u8",
             "",
             "",
         },
@@ -1125,9 +1125,9 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "PalSlow.tr",
             "Pal Slow",
             "Radyo",
-            "https://moondigitaledge.radyotvonline.net/palslow/playlist.m3u8",
+            "https://moondigitaledge2.radyotvonline.net/palslow/playlist.m3u8",
             "https://www.palslow.com/",
-            "",
+            "https://moondigitalmaster.radyotvonline.net/palslow/playlist.m3u8",
             "",
             "",
         },

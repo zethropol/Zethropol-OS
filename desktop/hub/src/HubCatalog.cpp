@@ -119,7 +119,7 @@ QString HubCatalog::defaultDescription(const QString &pkgName, PackageCategory c
     static const QHash<QString, QString> kDescriptions = {
         {QStringLiteral("zethropol-control-center"), QStringLiteral("Sistem ayarları, güncelleme, donanım ve kurtarma merkezi.")},
         {QStringLiteral("zethropol-system-monitor"), QStringLiteral("Canlı CPU, bellek, GPU ve donanım topolojisi izleyicisi.")},
-        {QStringLiteral("zethropol-tv"), QStringLiteral("Canlı TV yayınları, EPG rehberi ve kanal yönetimi.")},
+        {QStringLiteral("zethropol-tv"), QStringLiteral("Canlı TV ve radyo yayınları, EPG rehberi ve kanal yönetimi.")},
         {QStringLiteral("zethropol-weather"), QStringLiteral("Anlık hava durumu ve saatlik/günlük tahmin uygulaması.")},
         {QStringLiteral("zethropol-todo"), QStringLiteral("Görev ve yapılacaklar listesi yöneticisi.")},
         {QStringLiteral("zethropol-air-radar"), QStringLiteral("Canlı hava trafiği ve uçuş radarı.")},

@@ -614,6 +614,13 @@ void EpgManager::loadDemoSchedule()
         {150, 60, "Müzik ve Eğlence", "Gece kuşağı seçme programlar.", "Eğlence"},
     });
 
+    registerChannel(QStringLiteral("A2.tr"), QStringLiteral("a2 TV"), {
+        {0, 45, "Efsane Dizi Kuşağı", "ATV arşivinden unutulmaz yerli diziler.", "Dizi"},
+        {45, 50, "a2 Polisiye ve Aksiyon", "Klasik aksiyon dizisi özel bölümü.", "Dizi"},
+        {95, 55, "Ziraat Türkiye Kupası Özeti", "Kupa karşılaşmalarından öne çıkan anlar.", "Spor"},
+        {150, 60, "a2 Gece Kuşağı", "Sevilen yerli dizilerin tekrar bölümleri.", "Dizi"},
+    });
+
     // --- Haber Kanalları (11-20) ---
     registerChannel(QStringLiteral("TRTHaber.tr"), QStringLiteral("TRT Haber"), {
         {0, 40, "Canlı Haber Bülteni", "Türkiye ve dünyadan son dakika gelişmeleri.", "Haber"},
@@ -685,6 +692,13 @@ void EpgManager::loadDemoSchedule()
         {135, 60, "24 Gece", "Gece haber bülteni ve basın özeti.", "Haber"},
     });
 
+    registerChannel(QStringLiteral("TV100.tr"), QStringLiteral("TV100"), {
+        {0, 40, "TV100 Ana Haber", "Türkiye ve dünyadan günün sıcak başlıkları.", "Haber"},
+        {40, 45, "Sağlam İrade", "Siyaset, ekonomi ve gündem tartışma programı.", "Tartışma"},
+        {85, 50, "Eşit Ağırlık", "Uzman konuklarla derinlemesine gündem analizi.", "Tartışma"},
+        {135, 60, "TV100 Gece", "Günün özeti ve yarının manşetleri.", "Haber"},
+    });
+
     // --- Spor (23-24) ---
     registerChannel(QStringLiteral("TRTSpor.tr"), QStringLiteral("TRT Spor"), {
         {0, 40, "Spor Gündemi", "Günün spor haberleri ve canlı bağlantılar.", "Spor"},
@@ -712,6 +726,34 @@ void EpgManager::loadDemoSchedule()
         {45, 45, "Dünya Kupası Klasikleri", "Unutulmaz turnuva karşılaşmaları ve arşiv özetleri.", "Spor"},
         {90, 50, "FIFA+ Belgesel", "Futbol tarihi ve yıldız oyuncu hikâyeleri.", "Spor"},
         {140, 60, "Haftanın Golleri", "Dünya liglerinden seçme goller ve analizler.", "Spor"},
+    });
+
+    registerChannel(QStringLiteral("GSTV.tr"), QStringLiteral("GS TV"), {
+        {0, 45, "GS TV Haber", "Galatasaray'dan günün gelişmeleri ve antrenman notları.", "Spor"},
+        {45, 45, "Florya Günlüğü", "Futbol, basketbol ve voleybol branşlarından röportajlar.", "Spor"},
+        {90, 50, "Maç Önü ve Analiz", "Karşılaşma değerlendirmeleri ve istatistikler.", "Spor"},
+        {140, 60, "Tarihte Bugün GS", "Kulüp arşivinden unutulmaz maçlar.", "Spor"},
+    });
+
+    registerChannel(QStringLiteral("FBTV.tr"), QStringLiteral("FB TV"), {
+        {0, 45, "FB TV Haber", "Fenerbahçe'den son dakika gelişmeleri ve canlı bağlantılar.", "Spor"},
+        {45, 45, "Samandıra'dan Canlı", "Antrenman raporları ve oyuncu röportajları.", "Spor"},
+        {90, 50, "Maç Analizi", "Futbol ve basketbol karşılaşmaları teknik değerlendirme.", "Spor"},
+        {140, 60, "Sarı Lacivert Arşiv", "Unutulmaz maç özetleri ve belgeseller.", "Spor"},
+    });
+
+    registerChannel(QStringLiteral("BJKTV.tr"), QStringLiteral("BJK TV"), {
+        {0, 45, "BJK TV Haber", "Beşiktaş'tan günün öne çıkan spor haberleri.", "Spor"},
+        {45, 45, "Nevzat Demir Günlüğü", "Takım hazırlıkları, röportajlar ve branş haberleri.", "Spor"},
+        {90, 50, "Kara Kartal Analiz", "Haftanın maç değerlendirmeleri ve stüdyo yorumları.", "Spor"},
+        {140, 60, "Beşiktaş Arşivi", "Tarihi karşılaşmalar ve özel belgeseller.", "Spor"},
+    });
+
+    registerChannel(QStringLiteral("TayTV.tr"), QStringLiteral("Tay TV"), {
+        {0, 45, "Yarış Gündemi", "Günün koşu programı, pist durumu ve son gelişmeler.", "Spor"},
+        {45, 45, "Hipodromdan Canlı", "Canlı koşu bağlantıları ve uzman yorumları.", "Spor"},
+        {90, 50, "Analiz ve İstatistik", "At yarışı derece, form ve mesafe analizleri.", "Spor"},
+        {140, 60, "Günün Koşu Özeti", "Tamamlanan koşuların özet ve değerlendirmeleri.", "Spor"},
     });
 
     registerChannel(QStringLiteral("beINSPORTSTurkiye.tr"), QStringLiteral("beIN SPORTS Türkiye"), {

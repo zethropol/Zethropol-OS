@@ -219,7 +219,7 @@ private slots:
             QFile upgradedFile(migrated.stateFilePath());
             QVERIFY(upgradedFile.open(QIODevice::ReadOnly));
             const QJsonObject upgradedObj = QJsonDocument::fromJson(upgradedFile.readAll()).object();
-            QCOMPARE(upgradedObj.value(QStringLiteral("version")).toInt(), 21);
+            QCOMPARE(upgradedObj.value(QStringLiteral("version")).toInt(), 22);
         }
     }
 
@@ -458,7 +458,7 @@ private slots:
         QCOMPARE(mgr.data(mgr.index(7, 0), ChannelManager::NameRole).toString(), QStringLiteral("Tay TV"));
         QCOMPARE(mgr.data(mgr.index(7, 0), ChannelManager::TvgIdRole).toString(), QStringLiteral("TayTV.tr"));
         QCOMPARE(mgr.data(mgr.index(7, 0), ChannelManager::SourcePageUrlRole).toString(),
-                 QStringLiteral("https://www.youtube.com/@TayTvOfficial/live"));
+                 QStringLiteral("https://www.taytv.com/canli-yayin"));
         // FB TV working direct HLS regression check
         QCOMPARE(mgr.data(mgr.index(5, 0), ChannelManager::StreamUrlRole).toString(),
                  QStringLiteral("https://fbtv.fenerbahce.org/fenerbahcetv.stream/playlist.m3u8"));
@@ -564,7 +564,7 @@ private slots:
         QFile stateFile(upgraded.stateFilePath());
         QVERIFY(stateFile.open(QIODevice::ReadOnly));
         const QJsonObject root = QJsonDocument::fromJson(stateFile.readAll()).object();
-        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 21);
+        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 22);
     }
 
     void stateJsonV3ToV4MigrationRepairsEndpointsAndPreservesCustomChannels()
@@ -624,7 +624,7 @@ private slots:
         QFile stateFile(upgraded.stateFilePath());
         QVERIFY(stateFile.open(QIODevice::ReadOnly));
         const QJsonObject root = QJsonDocument::fromJson(stateFile.readAll()).object();
-        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 21);
+        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 22);
     }
 
     void stateJsonV4ToV6MigrationPreservesCustomAndUpgradesCategories()
@@ -673,7 +673,7 @@ private slots:
         QFile stateFile(upgraded.stateFilePath());
         QVERIFY(stateFile.open(QIODevice::ReadOnly));
         const QJsonObject root = QJsonDocument::fromJson(stateFile.readAll()).object();
-        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 21);
+        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 22);
     }
 
     void stateJsonV5ToV6MigrationRemovesThreeChannelsAndAddsThirteenNewChannels()
@@ -764,7 +764,7 @@ private slots:
         QFile stateFile(upgraded.stateFilePath());
         QVERIFY(stateFile.open(QIODevice::ReadOnly));
         const QJsonObject root = QJsonDocument::fromJson(stateFile.readAll()).object();
-        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 21);
+        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 22);
     }
 
     void channelRemovalPersistsForCustomAndDefaultChannelsAndRestoresCleanly()
@@ -913,7 +913,7 @@ private slots:
         QFile stateFile(upgraded.stateFilePath());
         QVERIFY(stateFile.open(QIODevice::ReadOnly));
         const QJsonObject root = QJsonDocument::fromJson(stateFile.readAll()).object();
-        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 21);
+        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 22);
     }
 
     void stateJsonV8ToV9MigrationAddsPalNostaljiAndPreservesUserData()
@@ -979,7 +979,7 @@ private slots:
             QFile stateFile(upgraded.stateFilePath());
             QVERIFY(stateFile.open(QIODevice::ReadOnly));
             const QJsonObject root = QJsonDocument::fromJson(stateFile.readAll()).object();
-            QCOMPARE(root.value(QStringLiteral("version")).toInt(), 21);
+            QCOMPARE(root.value(QStringLiteral("version")).toInt(), 22);
         }
 
         // Second load: idempotent (no duplicate Pal Nostalji, counts unchanged)
