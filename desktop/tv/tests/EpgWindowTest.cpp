@@ -196,7 +196,7 @@ private slots:
                      qPrintable(QStringLiteral("Missing 2-hour upcoming programs for %1").arg(id)));
         }
 
-        // Newly added Doğuş, Demirören & Can Medya TV & Radio channels must have built-in EPG schedules
+        // Newly added Doğuş, Demirören, Can Medya & Turkuvaz TV & Radio channels must have built-in EPG schedules
         for (const DefaultChannelRef &ref : {
                  DefaultChannelRef{"EuroStar.tr", "Euro Star"},
                  DefaultChannelRef{"NTVRadyo.tr", "NTV Radyo"},
@@ -210,6 +210,21 @@ private slots:
                  DefaultChannelRef{"ShowMax.tr", "Show Max"},
                  DefaultChannelRef{"HaberturkRadyo.tr", "Habertürk Radyo"},
                  DefaultChannelRef{"BloombergHTRadyo.tr", "Bloomberg HT Radyo"},
+                 DefaultChannelRef{"ATVAvrupa.tr", "ATV Avrupa"},
+                 DefaultChannelRef{"VAVTV.tr", "VAV TV"},
+                 DefaultChannelRef{"RadyoTurkuvaz.tr", "Radyo Turkuvaz"},
+                 DefaultChannelRef{"AHaberRadyo.tr", "A Haber Radyo"},
+                 DefaultChannelRef{"ASporRadyo.tr", "A Spor Radyo"},
+                 DefaultChannelRef{"AParaRadyo.tr", "A Para Radyo"},
+                 DefaultChannelRef{"ANewsRadio.tr", "A News Radio"},
+                 DefaultChannelRef{"VAVRadyo.tr", "VAV Radyo"},
+                 DefaultChannelRef{"TurkuvazRomantik.tr", "Turkuvaz Romantik"},
+                 DefaultChannelRef{"TurkuvazNostalji.tr", "Turkuvaz Nostalji"},
+                 DefaultChannelRef{"TurkuvazEfsane.tr", "Turkuvaz Efsane"},
+                 DefaultChannelRef{"TurkuvazAnadolu.tr", "Turkuvaz Anadolu"},
+                 DefaultChannelRef{"TurkuvazMusiki.tr", "Turkuvaz Musiki"},
+                 DefaultChannelRef{"RadyoEnerji.tr", "Radyo Enerji"},
+                 DefaultChannelRef{"RadyoSoft.tr", "Radyo Soft"},
              }) {
             const QString id = QString::fromUtf8(ref.tvgId);
             const QString name = QString::fromUtf8(ref.name);

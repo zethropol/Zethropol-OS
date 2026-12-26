@@ -45,7 +45,7 @@ QString extractM3uAttribute(const QString &extinfHeader, const QString &attrName
     return match.hasMatch() ? match.captured(1) : QString();
 }
 
-constexpr int kStateSchemaVersion = 19;
+constexpr int kStateSchemaVersion = 20;
 
 QString inferMediaType(const QString &explicitType, const QString &group, const QString &streamUrl)
 {
@@ -795,7 +795,7 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "Haber",
             "",
             "https://www.apara.com.tr/canli-yayin",
-            "",
+            "https://securevideotoken.tmgrup.com.tr/webtv/secure?url=https%3A%2F%2Ftrkvz-live.ercdn.net%2Faparahd%2Faparahd.m3u8",
             "",
             "",
         },
@@ -805,7 +805,7 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "Haber",
             "",
             "https://www.anews.com.tr/webtv/live-broadcast",
-            "",
+            "https://securevideotoken.tmgrup.com.tr/webtv/secure?url=https%3A%2F%2Ftrkvz-live.ercdn.net%2Fanewshd%2Fanewshd.m3u8",
             "",
             "",
         },
@@ -916,6 +916,26 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showmax/showmax.m3u8",
             "https://www.showmax.com.tr/canliyayin",
             "",
+            "",
+            "",
+        },
+        {
+            "ATVAvrupa.tr",
+            "ATV Avrupa",
+            "Ulusal",
+            "",
+            "https://www.atvavrupa.tv/canli-yayin",
+            "https://securevideotoken.tmgrup.com.tr/webtv/secure?url=https%3A%2F%2Ftrkvz-live.ercdn.net%2Fatvavrupa%2Fatvavrupa.m3u8",
+            "",
+            "",
+        },
+        {
+            "VAVTV.tr",
+            "VAV TV",
+            "Kültür",
+            "",
+            "https://www.vavtv.com.tr/canli-yayin",
+            "https://securevideotoken.tmgrup.com.tr/webtv/secure?url=https%3A%2F%2Ftrkvz-live.ercdn.net%2Fvavtv%2Fvavtv.m3u8",
             "",
             "",
         },
@@ -1248,6 +1268,136 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "https://ciner-live.ercdn.net/bloombergradyo/bloombergradyo.m3u8",
             "https://www.bloomberght.com/tv",
             "https://ciner-live.ercdn.net/bloombergradyo/bloombergradyo_1.m3u8",
+            "",
+            "",
+        },
+        {
+            "RadyoTurkuvaz.tr",
+            "Radyo Turkuvaz",
+            "Radyo",
+            "https://trkvz-radyolar.ercdn.net/radyoturkuvaz/playlist.m3u8",
+            "https://www.turkuvazradyolar.com/",
+            "",
+            "",
+            "",
+        },
+        {
+            "AHaberRadyo.tr",
+            "A Haber Radyo",
+            "Radyo",
+            "https://trkvz-radyolar.ercdn.net/ahaberradyo/playlist.m3u8",
+            "https://www.turkuvazradyolar.com/",
+            "",
+            "",
+            "",
+        },
+        {
+            "ASporRadyo.tr",
+            "A Spor Radyo",
+            "Radyo",
+            "https://trkvz-radyolar.ercdn.net/asporradyo/playlist.m3u8",
+            "https://www.turkuvazradyolar.com/",
+            "",
+            "",
+            "",
+        },
+        {
+            "AParaRadyo.tr",
+            "A Para Radyo",
+            "Radyo",
+            "https://trkvz-radyolar.ercdn.net/apararadyo/playlist.m3u8",
+            "https://www.turkuvazradyolar.com/",
+            "",
+            "",
+            "",
+        },
+        {
+            "ANewsRadio.tr",
+            "A News Radio",
+            "Radyo",
+            "https://trkvz-radyolar.ercdn.net/anewsradyo/playlist.m3u8",
+            "https://www.turkuvazradyolar.com/",
+            "",
+            "",
+            "",
+        },
+        {
+            "VAVRadyo.tr",
+            "VAV Radyo",
+            "Radyo",
+            "https://trkvz-radyolar.ercdn.net/radyovav/playlist.m3u8",
+            "https://www.vavtv.com.tr/",
+            "",
+            "",
+            "",
+        },
+        {
+            "TurkuvazRomantik.tr",
+            "Turkuvaz Romantik",
+            "Radyo",
+            "https://trkvz-radyolar.ercdn.net/turkuvazromantik/playlist.m3u8",
+            "https://www.turkuvazradyolar.com/",
+            "",
+            "",
+            "",
+        },
+        {
+            "TurkuvazNostalji.tr",
+            "Turkuvaz Nostalji",
+            "Radyo",
+            "https://trkvz-radyolar.ercdn.net/turkuvaznostalji/playlist.m3u8",
+            "https://www.turkuvazradyolar.com/",
+            "",
+            "",
+            "",
+        },
+        {
+            "TurkuvazEfsane.tr",
+            "Turkuvaz Efsane",
+            "Radyo",
+            "https://trkvz-radyolar.ercdn.net/turkuvazefsane/playlist.m3u8",
+            "https://www.turkuvazradyolar.com/",
+            "",
+            "",
+            "",
+        },
+        {
+            "TurkuvazAnadolu.tr",
+            "Turkuvaz Anadolu",
+            "Radyo",
+            "https://trkvz-radyolar.ercdn.net/turkuvazanadolu/playlist.m3u8",
+            "https://www.turkuvazradyolar.com/",
+            "",
+            "",
+            "",
+        },
+        {
+            "TurkuvazMusiki.tr",
+            "Turkuvaz Musiki",
+            "Radyo",
+            "https://trkvz-radyolar.ercdn.net/turkuvazmusiki/playlist.m3u8",
+            "https://www.turkuvazradyolar.com/",
+            "",
+            "",
+            "",
+        },
+        {
+            "RadyoEnerji.tr",
+            "Radyo Enerji",
+            "Radyo",
+            "https://trkvz-radyolar.ercdn.net/radyoenergy/playlist.m3u8",
+            "https://www.turkuvazradyolar.com/",
+            "",
+            "",
+            "",
+        },
+        {
+            "RadyoSoft.tr",
+            "Radyo Soft",
+            "Radyo",
+            "https://trkvz-radyolar.ercdn.net/radyosoft/playlist.m3u8",
+            "https://www.turkuvazradyolar.com/",
+            "",
             "",
             "",
         },
@@ -2127,7 +2277,7 @@ void ChannelManager::loadDefaultChannels()
     emit totalChannelCountChanged();
     rebuildCategories();
     rebuildFilter();
-    setStatusMessage(QStringLiteral("97 kanallı (64 TV + 33 Radyo) resmi açık yayın listesi yüklendi."));
+    setStatusMessage(QStringLiteral("112 kanallı (66 TV + 46 Radyo) resmi açık yayın listesi yüklendi."));
 }
 
 void ChannelManager::resetToDefaultChannels()
@@ -2380,7 +2530,7 @@ void ChannelManager::loadPersistedState()
                     }
                 }
             }
-            setStatusMessage(QStringLiteral("97 kanallı (64 TV + 33 Radyo) varsayılan listeye yükseltildi."));
+            setStatusMessage(QStringLiteral("112 kanallı (66 TV + 46 Radyo) varsayılan listeye yükseltildi."));
             savePersistedState();
             return;
         }

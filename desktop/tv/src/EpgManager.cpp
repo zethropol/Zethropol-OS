@@ -282,6 +282,8 @@ QString EpgManager::resolveChannelKey(const QString &tvgId, const QString &chann
             {QStringLiteral("htspor.tr"), {QStringLiteral("HTSporTV.tr"), QStringLiteral("HT.SPOR.tr"), QStringLiteral("ht spor")}},
             {QStringLiteral("showturk.tr"), {QStringLiteral("SHOW.TURK.tr"), QStringLiteral("show türk"), QStringLiteral("show turk")}},
             {QStringLiteral("showmax.tr"), {QStringLiteral("SHOW.MAX.tr"), QStringLiteral("show max"), QStringLiteral("showmax")}},
+            {QStringLiteral("atvavrupa.tr"), {QStringLiteral("ATV.AVRUPA.tr"), QStringLiteral("atv avrupa"), QStringLiteral("atvavrupa")}},
+            {QStringLiteral("vavtv.tr"), {QStringLiteral("VAV.TV.tr"), QStringLiteral("vav tv"), QStringLiteral("vavtv")}},
         };
         const auto aliasIt = kTvgIdAliases.constFind(tvgId.toLower());
         if (aliasIt != kTvgIdAliases.constEnd()) {
@@ -966,6 +968,20 @@ void EpgManager::loadDemoSchedule()
         {150, 60, "Gece Eğlencesi", "Kesintisiz dizi ve eğlence kuşağı.", "Eğlence"},
     });
 
+    registerChannel(QStringLiteral("ATVAvrupa.tr"), QStringLiteral("ATV Avrupa"), {
+        {0, 45, "ATV Ana Haber", "Türkiye ve Avrupa'dan günün öne çıkan başlıkları.", "Haber"},
+        {45, 50, "Kim Milyoner Olmak İster?", "Bilgi ve genel kültür yarışması Avrupa yayını.", "Yarışma"},
+        {95, 55, "ATV Avrupa Dizi Kuşağı", "Sevilen yerli dizilerin özel bölümleri.", "Dizi"},
+        {150, 60, "Gece Kuşağı", "Kültür, yaşam ve sinema seçkisi.", "Yaşam"},
+    });
+
+    registerChannel(QStringLiteral("VAVTV.tr"), QStringLiteral("VAV TV"), {
+        {0, 45, "Kur'an-ı Kerim ve Meal", "Seçkin hafızlardan tilavet ve tefsir sohbeti.", "Kültür"},
+        {45, 50, "İslam Medeniyeti ve Tarih", "Tarih, edebiyat ve kültür-sanat söyleşileri.", "Kültür"},
+        {95, 55, "Gönül Coğrafyamız", "Anadolu ve İslam dünyasından kültür belgeselleri.", "Belgesel"},
+        {150, 60, "VAV Gece Kuşağı", "Tasavvuf musikisi ve manevi sohbetler.", "Kültür"},
+    });
+
     // --- Radyo Kanalları Yayın Akışları (2 Saatlik Pencere) ---
     registerChannel(QStringLiteral("JoyTurk.tr"), QStringLiteral("Joy Türk"), {
         {0, 60, "Joy Türk Akşam Kuşağı", "En sevilen Türkçe slow ve akustik şarkılar.", "Radyo"},
@@ -1163,6 +1179,84 @@ void EpgManager::loadDemoSchedule()
         {0, 60, "Piyasa ve Finans Hattı", "Borsa İstanbul, döviz, faiz ve emtia analizleri.", "Ekonomi"},
         {60, 60, "İş Dünyası ve Yatırım", "Reel sektör, girişimcilik ve portföy stratejileri.", "Ekonomi"},
         {120, 60, "Küresel Piyasalar Gece", "ABD ve Avrupa piyasaları kapanış değerlendirmesi.", "Ekonomi"},
+    });
+
+    registerChannel(QStringLiteral("RadyoTurkuvaz.tr"), QStringLiteral("Radyo Turkuvaz"), {
+        {0, 60, "Radyo Turkuvaz Türkçe Pop", "Türkiye'nin en çok dinlenen güncel Türkçe pop hitleri.", "Radyo"},
+        {60, 60, "Turkuvaz Top 20", "Haftanın zirvedeki yerli şarkıları ve sohbet.", "Radyo"},
+        {120, 60, "Turkuvaz Gece Kuşağı", "Kesintisiz Türkçe müzik yayını.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("AHaberRadyo.tr"), QStringLiteral("A Haber Radyo"), {
+        {0, 60, "A Haber Radyo Canlı", "Anlık haber bülteni ve canlı saha bağlantıları.", "Haber"},
+        {60, 60, "Gündem ve Analiz", "Siyaset, diplomasi ve ekonomi değerlendirmeleri.", "Haber"},
+        {120, 60, "Gece Bülteni", "Günün özeti ve yarının başlıkları.", "Haber"},
+    });
+
+    registerChannel(QStringLiteral("ASporRadyo.tr"), QStringLiteral("A Spor Radyo"), {
+        {0, 60, "A Spor Radyo Canlı", "Süper Lig, transfer ve canlı maç anlatımları.", "Spor"},
+        {60, 60, "Stüdyo Spor", "Uzman yorumcularla günün spor gündemi.", "Spor"},
+        {120, 60, "Gece Spor Bülteni", "Avrupa futbolu ve maç özetleri.", "Spor"},
+    });
+
+    registerChannel(QStringLiteral("AParaRadyo.tr"), QStringLiteral("A Para Radyo"), {
+        {0, 60, "Piyasa ve Borsa Hattı", "Borsa İstanbul, döviz ve emtia gelişmeleri.", "Ekonomi"},
+        {60, 60, "Ekonomi Gündemi", "Finans, reel sektör ve yatırım analizleri.", "Ekonomi"},
+        {120, 60, "Küresel Piyasalar", "Uluslararası borsa kapanış özeti.", "Ekonomi"},
+    });
+
+    registerChannel(QStringLiteral("ANewsRadio.tr"), QStringLiteral("A News Radio"), {
+        {0, 60, "A News Radio Live", "Breaking international headlines and analysis.", "Haber"},
+        {60, 60, "Global Briefing", "Diplomacy, business, and world affairs.", "Haber"},
+        {120, 60, "World Night Edition", "Comprehensive international news roundup.", "Haber"},
+    });
+
+    registerChannel(QStringLiteral("VAVRadyo.tr"), QStringLiteral("VAV Radyo"), {
+        {0, 60, "Kur'an-ı Kerim Tilaveti", "Seçkin hafızlardan kesintisiz tilavet ve meal.", "Kültür"},
+        {60, 60, "Kültür ve Maneviyat", "Tarih, edebiyat ve sohbet programları.", "Kültür"},
+        {120, 60, "Gece Tilaveti", "Huzurlu gece kuşağı yayını.", "Kültür"},
+    });
+
+    registerChannel(QStringLiteral("TurkuvazRomantik.tr"), QStringLiteral("Turkuvaz Romantik"), {
+        {0, 60, "Romantik Türkçe Slow", "En sevilen duygusal ve akustik yerli şarkılar.", "Radyo"},
+        {60, 60, "Aşk Şarkıları", "Zamansız Türkçe slow klasikler.", "Radyo"},
+        {120, 60, "Gece Slow", "Kesintisiz romantik müzik akışı.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("TurkuvazNostalji.tr"), QStringLiteral("Turkuvaz Nostalji"), {
+        {0, 60, "Zamansız Klasikler", "70'ler, 80'ler ve 90'lardan unutulmaz şarkılar.", "Radyo"},
+        {60, 60, "Nostalji Kuşağı", "Türkçe pop tarihinin efsane kayıtları.", "Radyo"},
+        {120, 60, "Gece Nostaljisi", "Kesintisiz nostaljik müzik yayını.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("TurkuvazEfsane.tr"), QStringLiteral("Turkuvaz Efsane"), {
+        {0, 60, "Müziğin Efsaneleri", "Usta sanatçılardan unutulmaz arabesk ve fantezi eserler.", "Radyo"},
+        {60, 60, "Efsane Şarkılar", "Yıllara meydan okuyan klasik seçkiler.", "Radyo"},
+        {120, 60, "Efsane Gece", "Kesintisiz efsane parçalar.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("TurkuvazAnadolu.tr"), QStringLiteral("Turkuvaz Anadolu"), {
+        {0, 60, "Anadolu'dan Türküler", "Yurdun dört bir yanından seçkin halk müziği.", "Radyo"},
+        {60, 60, "Bozlak ve Bağlama", "Geleneksel Anadolu ezgileri.", "Radyo"},
+        {120, 60, "Gece Türküleri", "Kesintisiz Türk halk müziği yayını.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("TurkuvazMusiki.tr"), QStringLiteral("Turkuvaz Musiki"), {
+        {0, 60, "Gönülden Nağmeler", "Klasik Türk sanat müziği ve fasıl eserleri.", "Müzik"},
+        {60, 60, "Makamlar ve Besteler", "Usta bestekârlardan seçkin kayıtlar.", "Müzik"},
+        {120, 60, "Gece Faslı", "Kesintisiz Türk sanat müziği yayını.", "Müzik"},
+    });
+
+    registerChannel(QStringLiteral("RadyoEnerji.tr"), QStringLiteral("Radyo Enerji"), {
+        {0, 60, "Enerji Hits", "Yüksek tempolu dans, pop ve club parçaları.", "Radyo"},
+        {60, 60, "Non-Stop Energy Mix", "Kesintisiz hareketli müzik seçkisi.", "Radyo"},
+        {120, 60, "Night Energy", "Gece kuşağı ritmik müzik akışı.", "Radyo"},
+    });
+
+    registerChannel(QStringLiteral("RadyoSoft.tr"), QStringLiteral("Radyo Soft"), {
+        {0, 60, "Soft & Acoustic", "Yabancı soft pop, akustik ve lounge seçkiler.", "Radyo"},
+        {60, 60, "Evrensel Klasikler", "Sakin ve dinlendirici dünya müzikleri.", "Radyo"},
+        {120, 60, "Midnight Soft", "Huzurlu gece müziği akışı.", "Radyo"},
     });
 }
 
