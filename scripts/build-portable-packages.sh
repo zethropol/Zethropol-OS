@@ -108,6 +108,7 @@ done
 HOST_USER="${SUDO_USER:-root}"
 HOST_UID="$(id -u "${HOST_USER}")"
 HOST_GID="$(id -g "${HOST_USER}")"
+HOST_HOME="$(getent passwd "${HOST_USER}" | cut -d: -f6)"
 
 if [[ "${KEEP_CHROOT}" -eq 0 ]]; then
     rm -rf "${CHROOT_DIR}"
@@ -115,6 +116,7 @@ fi
 
 TMP_CONF="$(mktemp /tmp/zethropol-pure-arch-pacman.XXXXXX.conf)"
 cleanup() {
+    umount "${CHROOT_DIR}/cargo-cache" 2>/dev/null || true
     umount "${CHROOT_DIR}/work" 2>/dev/null || true
     rm -f "${TMP_CONF}"
 }
@@ -151,9 +153,14 @@ echo "OK: Pure Arch chroot /usr/lib/Scrt1.o verified clean (x86-64-v1 baseline).
 
 # Ensure non-root builder account inside chroot
 arch-chroot "${CHROOT_DIR}" bash -c "id -u builder >/dev/null 2>&1 || useradd -m -u ${HOST_UID} -s /bin/bash builder"
-arch-chroot "${CHROOT_DIR}" bash -c "mkdir -p /work && chown builder:builder /home/builder"
+arch-chroot "${CHROOT_DIR}" bash -c "mkdir -p /work /cargo-cache && chown builder:builder /home/builder"
 
 mount --bind "${REPO_ROOT}" "${CHROOT_DIR}/work"
+CARGO_ENV=""
+if [[ -d "${HOST_HOME}/.cargo" ]]; then
+    mount --bind -o ro "${HOST_HOME}/.cargo" "${CHROOT_DIR}/cargo-cache"
+    CARGO_ENV="CARGO_HOME=/cargo-cache"
+fi
 
 # Build each target package inside pure Arch chroot with makepkg-portable.conf
 FAILED=()
@@ -165,7 +172,7 @@ for pkg in "${TARGETS[@]}"; do
     fi
     echo "==> Building ${pkg} (pure Arch x86-64-v1)..."
     if ! arch-chroot "${CHROOT_DIR}" su - builder -c \
-        "cd /work/${pkg_dir} && HOME=/home/builder QT_QPA_PLATFORM=offscreen makepkg --config /work/scripts/makepkg-portable.conf --clean --force --nodeps --nocheck"; then
+        "cd /work/${pkg_dir} && HOME=/home/builder ${CARGO_ENV} QT_QPA_PLATFORM=offscreen makepkg --config /work/scripts/makepkg-portable.conf --clean --force --nodeps --nocheck"; then
         echo "ERROR: Failed to build ${pkg} inside pure Arch chroot." >&2
         FAILED+=("${pkg}")
     else
@@ -173,6 +180,7 @@ for pkg in "${TARGETS[@]}"; do
     fi
 done
 
+umount "${CHROOT_DIR}/cargo-cache" 2>/dev/null || true
 umount "${CHROOT_DIR}/work"
 
 if [[ ${#FAILED[@]} -gt 0 ]]; then

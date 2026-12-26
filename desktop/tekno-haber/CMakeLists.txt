@@ -22,6 +22,7 @@ add_library(zethropol_teknohaber_core STATIC
 
 target_include_directories(zethropol_teknohaber_core PUBLIC src)
 target_link_libraries(zethropol_teknohaber_core PUBLIC Qt6::Core Qt6::Gui Qt6::Network)
+set_target_properties(zethropol_teknohaber_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # Desktop Application
 qt_add_executable(zethropol-tekno-haber
