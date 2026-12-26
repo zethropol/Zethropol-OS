@@ -1,6 +1,6 @@
 pkgname=zethropol-base
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Zethropol OS base identity (Arch Linux foundation) and core service lifecycle target"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("any")
@@ -29,8 +29,12 @@ source=(
     "zethropol-brand-system"
     "95-zethropol-branding.hook"
     "zethropol-branding.service"
+    "fastfetch-config.jsonc"
+    "fastfetch-zethropol.txt"
 )
 sha256sums=(
+    "SKIP"
+    "SKIP"
     "SKIP"
     "SKIP"
     "SKIP"
@@ -48,4 +52,6 @@ package() {
     install -Dm644 "$srcdir/zethropol-branding.service" "$pkgdir/usr/lib/systemd/system/zethropol-branding.service"
     install -dm755 "$pkgdir/usr/lib/systemd/system/zethropol.target.wants"
     ln -s ../zethropol-branding.service "$pkgdir/usr/lib/systemd/system/zethropol.target.wants/zethropol-branding.service"
+    install -Dm644 "$srcdir/fastfetch-config.jsonc" "$pkgdir/etc/xdg/fastfetch/config.jsonc"
+    install -Dm644 "$srcdir/fastfetch-zethropol.txt" "$pkgdir/usr/share/zethropol/fastfetch/zethropol.txt"
 }

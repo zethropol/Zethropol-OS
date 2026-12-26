@@ -18,6 +18,7 @@ python
 python-gobject
 pacman-contrib
 fakeroot
+fastfetch
 smartmontools
 fwupd
 power-profiles-daemon
