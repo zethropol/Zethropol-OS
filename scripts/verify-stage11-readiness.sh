@@ -5,24 +5,30 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPO_ROOT}"
 
 SKIP_CI=0
-if [[ "${1:-}" == "--skip-ci" ]]; then
-    SKIP_CI=1
-fi
+REQUIRE_V1=0
+for arg in "$@"; do
+    case "${arg}" in
+        --skip-ci) SKIP_CI=1 ;;
+        --require-v1) REQUIRE_V1=1 ;;
+    esac
+done
 
-echo "==> [1/6] Shell syntax checks for Stage 11 scripts & ISO profile"
+echo "==> [1/7] Shell syntax checks for Stage 11 scripts & ISO profile"
 for f in \
     scripts/build-local-repo.sh \
     scripts/build-iso.sh \
+    scripts/build-portable-packages.sh \
     scripts/verify-live-iso.sh \
     scripts/ci-local.sh \
     iso/profiledef.sh \
     iso/airootfs/usr/bin/zethropol-firstboot \
-    iso/airootfs/usr/bin/zethropol-install-launcher; do
+    iso/airootfs/usr/bin/zethropol-install-launcher \
+    packages/zethropol-base/zethropol-brand-system; do
     bash -n "${f}"
 done
 echo "OK: All shell scripts pass syntax verification."
 
-echo "==> [2/6] Validate archinstall-defaults.json, Limine default, and ISO package parity"
+echo "==> [2/7] Validate archinstall-defaults.json, Limine default, and ISO package parity"
 python3 -c '
 import json
 from pathlib import Path
@@ -62,11 +68,11 @@ for line in (root / "packages/repo/manifest.txt").read_text().splitlines():
 print(f"OK: {len(iso_pkgs)} free zethropol-* packages synced between ISO & archinstall (bootloader=Limine); {len(manifest_pkgs)} total packages in manifest.")
 '
 
-echo "==> [3/6] Rebuild local pacman repository (unsigned default)"
+echo "==> [3/7] Rebuild local pacman repository (unsigned default)"
 ./scripts/build-local-repo.sh >/dev/null
 echo "OK: Local repository rebuilt and verified."
 
-echo "==> [4/6] Isolated ephemeral GPG signing & verification test"
+echo "==> [4/7] Isolated ephemeral GPG signing & verification test"
 TMP_GPG_TEST="$(mktemp -d /tmp/zethropol-gpg-test.XXXXXX)"
 trap 'rm -rf "${TMP_GPG_TEST}"' EXIT
 mkdir -p "${TMP_GPG_TEST}/gnupg" "${TMP_GPG_TEST}/repo"
@@ -90,14 +96,22 @@ test -f "${TMP_GPG_TEST}/repo/SHA256SUMS"
 (cd "${TMP_GPG_TEST}/repo" && sha256sum -c SHA256SUMS >/dev/null)
 echo "OK: Ephemeral GPG signing & verification passed (key=${TEST_FPR})."
 
-echo "==> [5/6] ISO build dry-run verification"
+echo "==> [5/7] ISO build dry-run verification"
 ./scripts/build-iso.sh --dry-run
 
+echo "==> [6/7] x86-64-v1 ISA portability check"
+ISA_OUT="$(./scripts/build-portable-packages.sh --dry-run)"
+printf '%s\n' "${ISA_OUT}"
+if [[ "${REQUIRE_V1}" -eq 1 ]] && printf '%s\n' "${ISA_OUT}" | grep -q "Non-portable packages"; then
+    echo "ERROR: --require-v1 set, but non-portable packages remain. Run: sudo ./scripts/build-portable-packages.sh" >&2
+    exit 1
+fi
+
 if [[ "${SKIP_CI}" -eq 0 ]]; then
-    echo "==> [6/6] Local CI suite (recovery locks, Rust tests, Control Center QTest)"
+    echo "==> [7/7] Local CI suite (recovery locks, Rust tests, Control Center QTest)"
     ./scripts/ci-local.sh
 else
-    echo "==> [6/6] Local CI suite skipped (--skip-ci)"
+    echo "==> [7/7] Local CI suite skipped (--skip-ci)"
 fi
 
 echo "STAGE 11 READINESS VERIFICATION PASSED."

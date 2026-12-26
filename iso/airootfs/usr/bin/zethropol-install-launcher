@@ -37,3 +37,8 @@ if [[ -f /etc/zethropol/archinstall-defaults.json ]]; then
 else
     sudo archinstall
 fi
+
+if [[ -x /mnt/usr/bin/zethropol-brand-system ]]; then
+    echo "Zethropol OS açılış ve Limine markalaması uygulanıyor..."
+    sudo /mnt/usr/bin/zethropol-brand-system --root /mnt || true
+fi

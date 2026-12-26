@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_PREFIX=""
+if [[ "${1:-}" == "--root" && -n "${2:-}" ]]; then
+    ROOT_PREFIX="${2%/}"
+fi
+
+OS_RELEASE_SRC="${ROOT_PREFIX}/usr/lib/zethropol/os-release"
+OS_RELEASE_DST="${ROOT_PREFIX}/etc/os-release"
+ISSUE_SRC="${ROOT_PREFIX}/usr/lib/zethropol/issue"
+ISSUE_DST="${ROOT_PREFIX}/etc/issue"
+
+if [[ -f "${OS_RELEASE_SRC}" ]]; then
+    mkdir -p "${ROOT_PREFIX}/etc"
+    ln -sfn /usr/lib/zethropol/os-release "${OS_RELEASE_DST}"
+fi
+
+if [[ -f "${ISSUE_SRC}" ]]; then
+    mkdir -p "${ROOT_PREFIX}/etc"
+    cp -f "${ISSUE_SRC}" "${ISSUE_DST}"
+fi
+
+# Rebrand Limine boot menu entry titles (only /^\/+.*Arch Linux/ lines; never touch paths/cmdline)
+for cfg in \
+    "${ROOT_PREFIX}/boot/EFI/arch-limine/limine.conf" \
+    "${ROOT_PREFIX}/boot/EFI/limine/limine.conf" \
+    "${ROOT_PREFIX}/boot/limine.conf"; do
+    if [[ -f "${cfg}" && -w "${cfg}" ]]; then
+        sed -i -E '/^[[:space:]]*\/+/ s/Arch Linux/Zethropol OS/g' "${cfg}"
+    fi
+done

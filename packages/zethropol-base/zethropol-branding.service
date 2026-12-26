@@ -1,0 +1,12 @@
+[Unit]
+Description=Apply Zethropol OS identity and Limine boot menu branding
+After=local-fs.target boot.mount
+ConditionPathExists=/usr/bin/zethropol-brand-system
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/zethropol-brand-system
+RemainAfterExit=yes
+
+[Install]
+WantedBy=zethropol.target

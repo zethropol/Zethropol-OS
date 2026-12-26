@@ -1,0 +1,51 @@
+pkgname=zethropol-base
+pkgver=0.1.0
+pkgrel=2
+pkgdesc="Zethropol OS base identity (Arch Linux foundation) and core service lifecycle target"
+url="https://github.com/zethropol/Zethropol-OS"
+arch=("any")
+license=("MIT")
+depends=(
+    "filesystem"
+    "systemd"
+    "pacman"
+    "btrfs-progs"
+    "snapper"
+    "snap-pac"
+)
+optdepends=(
+    "zethropol-hardware: Hardware intelligence D-Bus service"
+    "zethropol-monitoring: Runtime monitoring D-Bus service"
+    "zethropol-security: Security and policy D-Bus service"
+    "zethropol-performance: Performance profile D-Bus service"
+    "zethropol-power: Power management D-Bus service"
+    "zethropol-recovery: Btrfs/Snapper recovery D-Bus service"
+    "zethropol-control-center: Zethropol OS Control Center UI"
+)
+source=(
+    "os-release"
+    "issue"
+    "zethropol.target"
+    "zethropol-brand-system"
+    "95-zethropol-branding.hook"
+    "zethropol-branding.service"
+)
+sha256sums=(
+    "SKIP"
+    "SKIP"
+    "SKIP"
+    "SKIP"
+    "SKIP"
+    "SKIP"
+)
+
+package() {
+    install -Dm644 "$srcdir/os-release" "$pkgdir/usr/lib/zethropol/os-release"
+    install -Dm644 "$srcdir/issue" "$pkgdir/usr/lib/zethropol/issue"
+    install -Dm644 "$srcdir/zethropol.target" "$pkgdir/usr/lib/systemd/system/zethropol.target"
+    install -Dm755 "$srcdir/zethropol-brand-system" "$pkgdir/usr/bin/zethropol-brand-system"
+    install -Dm644 "$srcdir/95-zethropol-branding.hook" "$pkgdir/usr/share/libalpm/hooks/95-zethropol-branding.hook"
+    install -Dm644 "$srcdir/zethropol-branding.service" "$pkgdir/usr/lib/systemd/system/zethropol-branding.service"
+    install -dm755 "$pkgdir/usr/lib/systemd/system/zethropol.target.wants"
+    ln -s ../zethropol-branding.service "$pkgdir/usr/lib/systemd/system/zethropol.target.wants/zethropol-branding.service"
+}

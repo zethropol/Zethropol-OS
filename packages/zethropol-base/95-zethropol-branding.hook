@@ -1,0 +1,13 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = filesystem
+Target = limine
+Target = linux
+Target = zethropol-base
+
+[Action]
+Description = Applying Zethropol OS identity and Limine boot menu branding...
+When = PostTransaction
+Exec = /usr/bin/zethropol-brand-system
