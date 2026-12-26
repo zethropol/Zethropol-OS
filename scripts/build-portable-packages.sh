@@ -56,7 +56,7 @@ scan_non_portable() {
         mkdir -p "${tmp_scan}/p"
         bsdtar -xf "$pkg" -C "${tmp_scan}/p"
         local hits
-        hits="$(find "${tmp_scan}/p" -type f -executable -exec sh -c 'for f; do if LC_ALL=C readelf -n "$f" 2>/dev/null | grep -q "x86 ISA needed:"; then echo "$f"; fi; done' _ {} +)"
+        hits="$(find "${tmp_scan}/p" -type f -executable -exec sh -c 'for f; do if LC_ALL=C readelf -n "$f" 2>/dev/null | grep -Eq "x86 ISA needed:.*x86-64-v[234]"; then echo "$f"; fi; done' _ {} +)"
         if [[ -n "$hits" ]]; then
             local pkgname
             pkgname="$(LC_ALL=C pacman -Qip "$pkg" 2>/dev/null | awk -F': ' '$1 ~ /^Name[[:space:]]*$/ {print $2; exit}')"
@@ -140,8 +140,8 @@ else
     arch-chroot "${CHROOT_DIR}" pacman -Syu --noconfirm --needed "${CHROOT_PKGS[@]}"
 fi
 
-# Verify chroot Scrt1.o has ZERO x86-64-v2/v3/v4 ISA stamp
-if readelf -n "${CHROOT_DIR}/usr/lib/Scrt1.o" 2>/dev/null | grep -q "x86 ISA needed:"; then
+# Verify chroot Scrt1.o has ZERO x86-64-v2/v3/v4 ISA stamp (x86-64-baseline is OK)
+if LC_ALL=C readelf -n "${CHROOT_DIR}/usr/lib/Scrt1.o" 2>/dev/null | grep -Eq "x86 ISA needed:.*x86-64-v[234]"; then
     echo "ERROR: Chroot /usr/lib/Scrt1.o still has non-baseline ISA stamp!" >&2
     exit 1
 fi
