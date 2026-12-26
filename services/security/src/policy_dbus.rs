@@ -133,6 +133,7 @@ pub struct PolicyDbusService {
     engine: Mutex<PolicyEngine>,
     pkcheck_bin: PathBuf,
     active_network_profile: Mutex<crate::firewall_profiles::FirewallProfile>,
+    app_network_rules: Mutex<std::collections::BTreeMap<String, crate::netwatch::AppNetworkPolicyRule>>,
 }
 
 impl PolicyDbusService {
@@ -141,6 +142,7 @@ impl PolicyDbusService {
             engine: Mutex::new(PolicyEngine::with_config(config)),
             pkcheck_bin,
             active_network_profile: Mutex::new(crate::firewall_profiles::FirewallProfile::Standard),
+            app_network_rules: Mutex::new(std::collections::BTreeMap::new()),
         }
     }
 }
@@ -630,15 +632,97 @@ impl PolicyDbusService {
         serde_json::to_string(&result).unwrap_or_else(|_| "{}".to_string())
     }
 
-    /// Stage 04 Phase 1 — Returns a live NetWatch snapshot (policy, interface traffic, active connections, per-app summary, unknown flags).
+    /// Stage 04 Phase 1 & 2 — Returns a live NetWatch snapshot (policy, interface traffic, active connections, per-app summary, cgroup v2 rules).
     fn get_netwatch_snapshot(&self) -> String {
         let current = self
             .active_network_profile
             .lock()
             .map(|g| *g)
             .unwrap_or(crate::firewall_profiles::FirewallProfile::Standard);
-        let snapshot = crate::netwatch::collect_live_netwatch_snapshot(current);
+        let rules = self
+            .app_network_rules
+            .lock()
+            .map(|g| g.clone())
+            .unwrap_or_default();
+        let snapshot = crate::netwatch::collect_live_netwatch_snapshot(current, &rules);
         serde_json::to_string(&snapshot).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    /// Stage 04 Phase 2 — Polkit-gated per-application network rule (allow | block) with cgroup v2 nftables preview.
+    async fn set_app_network_rule(
+        &self,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        process_name: String,
+        action: String,
+        cgroup_v2_path: String,
+    ) -> String {
+        let sender = match header.sender() {
+            Some(s) => s.to_string(),
+            None => {
+                let res = crate::netwatch::AppNetworkRuleResult {
+                    ok: false,
+                    process_name,
+                    action,
+                    nftables_rule_preview: String::new(),
+                    apply_execution_enabled: false,
+                    message: "D-Bus çağrı kimliği doğrulanamadı.".to_string(),
+                };
+                return serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string());
+            }
+        };
+
+        let pkcheck_bin = self.pkcheck_bin.clone();
+        let polkit_ok = tokio::task::spawn_blocking(move || {
+            Command::new(&pkcheck_bin)
+                .args([
+                    "--action-id",
+                    POLKIT_ACTION_POLICY_ADMIN,
+                    "--system-bus-name",
+                    &sender,
+                    "--allow-user-interaction",
+                ])
+                .status()
+                .map(|status| status.success())
+                .unwrap_or(false)
+        })
+        .await
+        .unwrap_or(false);
+
+        if !polkit_ok {
+            let res = crate::netwatch::AppNetworkRuleResult {
+                ok: false,
+                process_name,
+                action,
+                nftables_rule_preview: String::new(),
+                apply_execution_enabled: false,
+                message: "Polkit yönetici yetkilendirmesi reddedildi veya iptal edildi.".to_string(),
+            };
+            return serde_json::to_string(&res).unwrap_or_else(|_| "{}".to_string());
+        }
+
+        let cg_opt = if cgroup_v2_path.trim().is_empty() {
+            None
+        } else {
+            Some(cgroup_v2_path.as_str())
+        };
+        let (rule_opt, result) =
+            crate::netwatch::build_app_network_rule(&process_name, &action, cg_opt);
+        if let Some(rule) = rule_opt {
+            if let Ok(mut guard) = self.app_network_rules.lock() {
+                guard.insert(rule.process_name.clone(), rule);
+            }
+        }
+        serde_json::to_string(&result).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    /// Stage 04 Phase 2 — Lists currently registered per-application network rules.
+    fn list_app_network_rules(&self) -> String {
+        let rules: Vec<crate::netwatch::AppNetworkPolicyRule> = self
+            .app_network_rules
+            .lock()
+            .map(|g| g.values().cloned().collect())
+            .unwrap_or_default();
+        serde_json::to_string(&rules).unwrap_or_else(|_| "[]".to_string())
     }
 
     #[zbus(signal)]

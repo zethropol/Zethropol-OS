@@ -57,12 +57,35 @@ pub struct ActiveConnection {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AppNetworkPolicyRule {
+    pub process_name: String,
+    pub action: String, // "allow" | "block"
+    pub cgroup_v2_path: Option<String>,
+    pub nftables_rule_preview: String,
+    pub apply_execution_enabled: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AppNetworkRuleResult {
+    pub ok: bool,
+    pub process_name: String,
+    pub action: String,
+    pub nftables_rule_preview: String,
+    pub apply_execution_enabled: bool,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppNetworkSummary {
     pub process_name: String,
     pub binary_path: Option<String>,
+    pub cgroup_v2_path: Option<String>,
     pub connection_count: usize,
     pub external_count: usize,
     pub unknown_count: usize,
+    pub rx_bytes: u64,
+    pub tx_bytes: u64,
+    pub blocked: bool,
     pub pids: Vec<u32>,
 }
 
@@ -72,8 +95,10 @@ pub struct NetWatchSnapshot {
     pub interfaces: Vec<InterfaceTraffic>,
     pub total_rx_bytes: u64,
     pub total_tx_bytes: u64,
+    pub ebpf_telemetry_active: bool,
     pub connections: Vec<ActiveConnection>,
     pub apps: Vec<AppNetworkSummary>,
+    pub app_rules: Vec<AppNetworkPolicyRule>,
     pub total_connection_count: usize,
     pub unknown_connection_count: usize,
 }
@@ -410,7 +435,109 @@ pub fn parse_ss_output(output: &str, resolve_exe: bool) -> Vec<ActiveConnection>
     connections
 }
 
-pub fn summarize_apps(connections: &[ActiveConnection]) -> Vec<AppNetworkSummary> {
+pub fn parse_proc_cgroup_v2(content: &str) -> Option<String> {
+    for line in content.lines() {
+        if let Some(path) = line.strip_prefix("0::") {
+            let trimmed = path.trim().trim_start_matches('/');
+            if !trimmed.is_empty() {
+                return Some(trimmed.to_string());
+            }
+        }
+    }
+    None
+}
+
+pub fn render_cgroup_v2_nft_rule(
+    process_name: &str,
+    action: &str,
+    cgroup_v2_path: Option<&str>,
+) -> Result<String, String> {
+    let act = action.trim().to_ascii_lowercase();
+    if act != "allow" && act != "block" {
+        return Err(format!(
+            "Geçersiz kural aksiyonu '{}'. Desteklenenler: allow, block.",
+            action
+        ));
+    }
+    if process_name.trim().is_empty()
+        || !process_name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+    {
+        return Err("Geçersiz süreç adı (yalnızca güvenli ASCII karakterler kabul edilir).".to_string());
+    }
+
+    if let Some(cg) = cgroup_v2_path {
+        let clean = cg.trim().trim_start_matches('/');
+        if clean.is_empty()
+            || !clean
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '-' | '_' | '.' | '@' | ':'))
+        {
+            return Err("Geçersiz cgroup v2 yolu (enjekte karakter engellendi).".to_string());
+        }
+        let level = clean.split('/').count();
+        let verdict = if act == "block" { "drop" } else { "accept" };
+        return Ok(format!(
+            "table inet zethropol_netwatch {{ chain output {{ type filter hook output priority 0; policy accept; socket cgroupv2 level {} \"{}\" {} comment \"zethropol-app:{}\"; }} }}",
+            level, clean, verdict, process_name
+        ));
+    }
+
+    let verdict = if act == "block" { "drop" } else { "accept" };
+    Ok(format!(
+        "# cgroup v2 yolu mevcut değil; S3 bwrap --unshare-net veya cgroup scope bekleniyor ({} -> {})",
+        process_name, verdict
+    ))
+}
+
+pub fn build_app_network_rule(
+    process_name: &str,
+    action: &str,
+    cgroup_v2_path: Option<&str>,
+) -> (Option<AppNetworkPolicyRule>, AppNetworkRuleResult) {
+    let act = action.trim().to_ascii_lowercase();
+    match render_cgroup_v2_nft_rule(process_name, &act, cgroup_v2_path) {
+        Ok(preview) => {
+            let rule = AppNetworkPolicyRule {
+                process_name: process_name.to_string(),
+                action: act.clone(),
+                cgroup_v2_path: cgroup_v2_path.map(|s| s.to_string()),
+                nftables_rule_preview: preview.clone(),
+                apply_execution_enabled: false,
+            };
+            let res = AppNetworkRuleResult {
+                ok: true,
+                process_name: process_name.to_string(),
+                action: act.clone(),
+                nftables_rule_preview: preview,
+                apply_execution_enabled: false,
+                message: format!(
+                    "'{}' için '{}' kuralı kaydedildi (canlı nftables uygulaması güvenli kilit altında).",
+                    process_name, act
+                ),
+            };
+            (Some(rule), res)
+        }
+        Err(err) => (
+            None,
+            AppNetworkRuleResult {
+                ok: false,
+                process_name: process_name.to_string(),
+                action: act,
+                nftables_rule_preview: String::new(),
+                apply_execution_enabled: false,
+                message: err,
+            },
+        ),
+    }
+}
+
+pub fn summarize_apps(
+    connections: &[ActiveConnection],
+    rules: &BTreeMap<String, AppNetworkPolicyRule>,
+    resolve_proc_meta: bool,
+) -> Vec<AppNetworkSummary> {
     let mut grouped: BTreeMap<String, (Option<String>, usize, usize, usize, BTreeSet<u32>)> =
         BTreeMap::new();
 
@@ -437,13 +564,30 @@ pub fn summarize_apps(connections: &[ActiveConnection]) -> Vec<AppNetworkSummary
         .into_iter()
         .map(
             |(process_name, (binary_path, connection_count, external_count, unknown_count, pids))| {
+                let pid_vec: Vec<u32> = pids.into_iter().collect();
+                let cgroup_v2_path = if resolve_proc_meta {
+                    pid_vec
+                        .first()
+                        .and_then(|p| std::fs::read_to_string(format!("/proc/{}/cgroup", p)).ok())
+                        .and_then(|raw| parse_proc_cgroup_v2(&raw))
+                } else {
+                    None
+                };
+                let blocked = rules
+                    .get(&process_name)
+                    .map(|r| r.action == "block")
+                    .unwrap_or(false);
                 AppNetworkSummary {
                     process_name,
                     binary_path,
+                    cgroup_v2_path,
                     connection_count,
                     external_count,
                     unknown_count,
-                    pids: pids.into_iter().collect(),
+                    rx_bytes: 0,
+                    tx_bytes: 0,
+                    blocked,
+                    pids: pid_vec,
                 }
             },
         )
@@ -473,7 +617,10 @@ pub fn collect_live_network_policy_status(active_profile: FirewallProfile) -> Ne
     build_network_policy_status(active_profile, &conn_name, &conn_type, wifi_sec.as_deref())
 }
 
-pub fn collect_live_netwatch_snapshot(active_profile: FirewallProfile) -> NetWatchSnapshot {
+pub fn collect_live_netwatch_snapshot(
+    active_profile: FirewallProfile,
+    rules: &BTreeMap<String, AppNetworkPolicyRule>,
+) -> NetWatchSnapshot {
     let policy = collect_live_network_policy_status(active_profile);
 
     let interfaces = std::fs::read_to_string("/proc/net/dev")
@@ -498,7 +645,7 @@ pub fn collect_live_netwatch_snapshot(active_profile: FirewallProfile) -> NetWat
         .unwrap_or_default();
 
     let connections = parse_ss_output(&ss_raw, true);
-    let apps = summarize_apps(&connections);
+    let apps = summarize_apps(&connections, rules, true);
     let total_connection_count = connections.len();
     let unknown_connection_count = connections.iter().filter(|c| c.is_unknown).count();
 
@@ -507,8 +654,10 @@ pub fn collect_live_netwatch_snapshot(active_profile: FirewallProfile) -> NetWat
         interfaces,
         total_rx_bytes,
         total_tx_bytes,
+        ebpf_telemetry_active: false,
         connections,
         apps,
+        app_rules: rules.values().cloned().collect(),
         total_connection_count,
         unknown_connection_count,
     }
@@ -580,8 +729,28 @@ tcp LISTEN 0 128 0.0.0.0:22 0.0.0.0:* users:((\"sshd\",pid=500,fd=3))
         assert!(conns[2].is_unknown);
         assert!(conns[2].risk_reason.is_some());
 
-        let apps = summarize_apps(&conns);
+        let apps = summarize_apps(&conns, &BTreeMap::new(), false);
         assert_eq!(apps.len(), 3);
+    }
+
+    #[test]
+    fn cgroup_v2_parser_and_nft_rule_builder_block_injection() {
+        let sample = "0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-firefox-123.scope\n";
+        let cg = parse_proc_cgroup_v2(sample).expect("cgroup v2 path");
+        assert!(cg.ends_with("app-firefox-123.scope"));
+
+        let (rule, res) = build_app_network_rule("firefox", "block", Some(&cg));
+        assert!(res.ok);
+        assert!(!res.apply_execution_enabled);
+        let r = rule.expect("rule");
+        assert!(r.nftables_rule_preview.contains("socket cgroupv2 level 5"));
+        assert!(r.nftables_rule_preview.contains("drop"));
+
+        // Injection attempt in cgroup path must fail closed
+        let (bad_rule, bad_res) =
+            build_app_network_rule("firefox", "block", Some("user.slice; flush ruleset"));
+        assert!(bad_rule.is_none());
+        assert!(!bad_res.ok);
     }
 
     #[test]

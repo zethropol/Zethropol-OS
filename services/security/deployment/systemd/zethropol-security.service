@@ -2,6 +2,7 @@
 Description=Zethropol Security & ZCI Policy D-Bus Service
 After=dbus.socket
 BindsTo=dbus.socket
+PartOf=zethropol.target
 
 [Service]
 Type=dbus
@@ -21,7 +22,7 @@ PrivateDevices=true
 ProtectKernelModules=true
 ProtectControlGroups=true
 NoNewPrivileges=true
-RestrictAddressFamilies=AF_UNIX
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
 RestrictNamespaces=true
 RestrictRealtime=true
 LockPersonality=true
