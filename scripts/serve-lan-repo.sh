@@ -6,9 +6,10 @@ REPO_DIR="${REPO_ROOT}/packages/repo/x86_64"
 PORT="8080"
 BIND_ADDR="0.0.0.0"
 DRY_RUN=0
+INSTALL_SERVICE=0
 
 usage() {
-    echo "Usage: $0 [--port <port>] [--bind <addr>] [--dry-run]"
+    echo "Usage: $0 [--port <port>] [--bind <addr>] [--dry-run] [--install-user-service]"
 }
 
 while [[ $# -gt 0 ]]; do
@@ -23,6 +24,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --dry-run)
             DRY_RUN=1
+            shift
+            ;;
+        --install-user-service)
+            INSTALL_SERVICE=1
             shift
             ;;
         -h|--help)
@@ -71,6 +76,18 @@ echo "  Güncelleme için Asus'ta: sudo pacman -Syu"
 echo "  Not: Güvenlik duvarı (ufw/nftables) açıksa ${PORT}/tcp portuna"
 echo "       yerel ağdan izin verilmesi gerekebilir."
 echo "============================================================"
+
+if [[ "${INSTALL_SERVICE}" -eq 1 ]]; then
+    UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+    UNIT_FILE="${UNIT_DIR}/zethropol-lan-repo.service"
+    mkdir -p "${UNIT_DIR}"
+    printf '[Unit]\nDescription=Zethropol OS Home LAN Pacman Repository (port %s)\nAfter=network-online.target\n\n[Service]\nType=simple\nWorkingDirectory=%s\nExecStart=/usr/bin/python3 -m http.server %s --bind %s --directory %s\nRestart=on-failure\nRestartSec=5\n\n[Install]\nWantedBy=default.target\n' \
+        "${PORT}" "${REPO_ROOT}" "${PORT}" "${BIND_ADDR}" "${REPO_DIR}" > "${UNIT_FILE}"
+    systemctl --user daemon-reload
+    systemctl --user enable --now zethropol-lan-repo.service
+    systemctl --user status zethropol-lan-repo.service --no-pager
+    exit 0
+fi
 
 if [[ "${DRY_RUN}" -eq 1 ]]; then
     echo "DRY-RUN OK: url=http://${LAN_IP}:${PORT} pkgs=${PKG_COUNT}"
