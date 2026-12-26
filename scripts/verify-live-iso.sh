@@ -93,7 +93,9 @@ if [[ "${RUN_BOOT_INSTALLED}" -eq 1 ]]; then
     release_test_disk_lock "${TEST_DISK}"
     KVM_ARGS=()
     if [[ -r /dev/kvm && -w /dev/kvm ]]; then
-        KVM_ARGS+=("-enable-kvm")
+        KVM_ARGS+=("-enable-kvm" "-cpu" "host")
+    else
+        KVM_ARGS+=("-cpu" "max")
     fi
     UEFI_ARGS=()
     if [[ "${USE_UEFI}" -eq 1 ]]; then
@@ -159,7 +161,9 @@ echo "ISO STRUCTURE OK: kernel, airootfs.sfs, UEFI boot verified (sha256=${ISO_S
 if [[ "${RUN_BOOT}" -eq 1 ]]; then
     KVM_ARGS=()
     if [[ -r /dev/kvm && -w /dev/kvm ]]; then
-        KVM_ARGS+=("-enable-kvm")
+        KVM_ARGS+=("-enable-kvm" "-cpu" "host")
+    else
+        KVM_ARGS+=("-cpu" "max")
     fi
     UEFI_ARGS=()
     if [[ "${USE_UEFI}" -eq 1 ]]; then
