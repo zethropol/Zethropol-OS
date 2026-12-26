@@ -50,6 +50,21 @@ build_uefi_args() {
     )
 }
 
+build_display_args() {
+    local disp_help
+    disp_help="$(qemu-system-x86_64 -display help 2>/dev/null || true)"
+    if printf '%s\n' "${disp_help}" | grep -Fxq "gtk"; then
+        DISPLAY_ARGS=(-display gtk)
+    elif printf '%s\n' "${disp_help}" | grep -Fxq "sdl"; then
+        DISPLAY_ARGS=(-display sdl)
+    else
+        DISPLAY_ARGS=(-vnc 127.0.0.1:0)
+        echo "INFO: QEMU pencere eklentisi (qemu-ui-gtk) kurulu değil; ekran VNC 127.0.0.1:5900 üzerinde açıldı." >&2
+        echo "      Görüntülemek için yeni bir terminalde: vncviewer 127.0.0.1:5900" >&2
+        echo "      (Veya doğrudan pencere için bir kez: sudo pacman -S qemu-ui-gtk)" >&2
+    fi
+}
+
 release_test_disk_lock() {
     local disk="$1"
     if [[ ! -f "${disk}" ]] || ! command -v fuser >/dev/null 2>&1; then
@@ -84,7 +99,9 @@ if [[ "${RUN_BOOT_INSTALLED}" -eq 1 ]]; then
     if [[ "${USE_UEFI}" -eq 1 ]]; then
         build_uefi_args
     fi
-    exec qemu-system-x86_64 "${KVM_ARGS[@]}" "${UEFI_ARGS[@]}" -m 4096 -smp 2 \
+    DISPLAY_ARGS=()
+    build_display_args
+    exec qemu-system-x86_64 "${KVM_ARGS[@]}" "${UEFI_ARGS[@]}" "${DISPLAY_ARGS[@]}" -m 4096 -smp 2 \
         -nic user,model=virtio-net-pci \
         -drive "file=${TEST_DISK},format=qcow2,if=virtio" \
         -boot c
@@ -148,6 +165,8 @@ if [[ "${RUN_BOOT}" -eq 1 ]]; then
     if [[ "${USE_UEFI}" -eq 1 ]]; then
         build_uefi_args
     fi
+    DISPLAY_ARGS=()
+    build_display_args
     if [[ ! -f "${TEST_DISK}" ]]; then
         qemu-img create -f qcow2 "${TEST_DISK}" 30G >/dev/null
     else
@@ -162,7 +181,7 @@ if [[ "${RUN_BOOT}" -eq 1 ]]; then
             echo '         sudo sysctl -w net.ipv4.ping_group_range="0 2147483647"' >&2
         fi
     fi
-    exec qemu-system-x86_64 "${KVM_ARGS[@]}" "${UEFI_ARGS[@]}" -m 4096 -smp 2 \
+    exec qemu-system-x86_64 "${KVM_ARGS[@]}" "${UEFI_ARGS[@]}" "${DISPLAY_ARGS[@]}" -m 4096 -smp 2 \
         -nic user,model=virtio-net-pci \
         -drive "file=${TEST_DISK},format=qcow2,if=virtio" \
         -cdrom "${ISO_PATH}" -boot d
