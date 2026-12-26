@@ -143,17 +143,21 @@ elif command -v qdbus >/dev/null 2>&1; then
     QDBUS_BIN="qdbus"
 fi
 
-PLASMA_JS="var ps = panels(); for (var i = 0; i < ps.length; i++) { var p = ps[i]; if (p.location == 'bottom' || p.location == 'top') { p.height = ${PANEL_HEIGHT}; } var ws = p.widgets(); for (var j = 0; j < ws.length; j++) { var w = ws[j]; if (w.type == 'org.kde.plasma.kickoff' || w.type == 'org.kde.plasma.kicker' || w.type == 'org.kde.plasma.kickerdash') { w.currentConfigGroup = ['General']; w.writeConfig('icon', '${START_LOGO}'); } } }"
+PLASMA_JS="var ps = panels(); for (var i = 0; i < ps.length; i++) { var p = ps[i]; if (p.location == 'bottom' || p.location == 'top') { p.height = ${PANEL_HEIGHT}; } var ws = p.widgets(); for (var j = 0; j < ws.length; j++) { var w = ws[j]; if (w.type == 'org.kde.plasma.kickoff' || w.type == 'org.kde.plasma.kicker' || w.type == 'org.kde.plasma.kickerdash') { w.currentConfigGroup = ['General']; w.writeConfig('icon', '${START_LOGO}'); w.writeConfig('useCustomButtonImage', true); w.writeConfig('customButtonImage', '${START_LOGO}'); } } }"
 
 if [[ "$DRY_RUN" -eq 1 ]]; then
     echo "[DRY-RUN] plasma-panel-config height=${PANEL_HEIGHT} start_logo=${START_LOGO}"
 elif [[ -n "$QDBUS_BIN" ]]; then
     "$QDBUS_BIN" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$PLASMA_JS" >/dev/null 2>&1 || true
+elif command -v gdbus >/dev/null 2>&1; then
+    gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript "$PLASMA_JS" >/dev/null 2>&1 || true
 fi
 
 # 8. KWin pencere yöneticisi yeniden yapılandırması (Wayland / X11)
 if [[ -n "$QDBUS_BIN" ]]; then
     run_cmd "$QDBUS_BIN" org.kde.KWin /KWin reconfigure
+elif command -v gdbus >/dev/null 2>&1; then
+    run_cmd gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure
 elif [[ "$DRY_RUN" -eq 1 ]]; then
     echo "[DRY-RUN] qdbus6 org.kde.KWin /KWin reconfigure"
 fi
