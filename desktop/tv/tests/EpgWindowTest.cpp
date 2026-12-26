@@ -196,7 +196,7 @@ private slots:
                      qPrintable(QStringLiteral("Missing 2-hour upcoming programs for %1").arg(id)));
         }
 
-        // Newly added Doğuş & Demirören TV & Radio channels must have built-in EPG schedules
+        // Newly added Doğuş, Demirören & Can Medya TV & Radio channels must have built-in EPG schedules
         for (const DefaultChannelRef &ref : {
                  DefaultChannelRef{"EuroStar.tr", "Euro Star"},
                  DefaultChannelRef{"NTVRadyo.tr", "NTV Radyo"},
@@ -205,6 +205,11 @@ private slots:
                  DefaultChannelRef{"EuroD.tr", "Euro D"},
                  DefaultChannelRef{"RadyoD.tr", "Radyo D"},
                  DefaultChannelRef{"CNNTurkRadyo.tr", "CNN Türk Radyo"},
+                 DefaultChannelRef{"HTSpor.tr", "HT Spor"},
+                 DefaultChannelRef{"ShowTurk.tr", "Show Türk"},
+                 DefaultChannelRef{"ShowMax.tr", "Show Max"},
+                 DefaultChannelRef{"HaberturkRadyo.tr", "Habertürk Radyo"},
+                 DefaultChannelRef{"BloombergHTRadyo.tr", "Bloomberg HT Radyo"},
              }) {
             const QString id = QString::fromUtf8(ref.tvgId);
             const QString name = QString::fromUtf8(ref.name);

@@ -279,6 +279,9 @@ QString EpgManager::resolveChannelKey(const QString &tvgId, const QString &chann
             {QStringLiteral("trtspor2.tr"), {QStringLiteral("TRT.3.-..SPOR.tr"), QStringLiteral("trt 3 -  spor")}},
             {QStringLiteral("eurostar.tr"), {QStringLiteral("EURO.STAR.tr"), QStringLiteral("EuroStar.tr"), QStringLiteral("euro star"), QStringLiteral("eurostar")}},
             {QStringLiteral("eurod.tr"), {QStringLiteral("EURO.D.tr"), QStringLiteral("EuroD.tr"), QStringLiteral("euro d"), QStringLiteral("eurod")}},
+            {QStringLiteral("htspor.tr"), {QStringLiteral("HTSporTV.tr"), QStringLiteral("HT.SPOR.tr"), QStringLiteral("ht spor")}},
+            {QStringLiteral("showturk.tr"), {QStringLiteral("SHOW.TURK.tr"), QStringLiteral("show türk"), QStringLiteral("show turk")}},
+            {QStringLiteral("showmax.tr"), {QStringLiteral("SHOW.MAX.tr"), QStringLiteral("show max"), QStringLiteral("showmax")}},
         };
         const auto aliasIt = kTvgIdAliases.constFind(tvgId.toLower());
         if (aliasIt != kTvgIdAliases.constEnd()) {
@@ -942,6 +945,27 @@ void EpgManager::loadDemoSchedule()
         {150, 60, "Euro D Sinema", "Gecenin seçme sinema kuşağı.", "Sinema"},
     });
 
+    registerChannel(QStringLiteral("HTSpor.tr"), QStringLiteral("HT Spor"), {
+        {0, 45, "HT Spor Gündemi", "Süper Lig, Avrupa ligleri ve son dakika spor haberleri.", "Spor"},
+        {45, 50, "Maç Analizi ve Stüdyo", "Uzman yorumcularla haftanın karşılaşmaları.", "Spor"},
+        {95, 55, "Transfer ve Futbol Dosyası", "Güncel transfer haberleri ve teknik analiz.", "Spor"},
+        {150, 60, "HT Spor Gece", "Günün spor özeti ve maç istatistikleri.", "Spor"},
+    });
+
+    registerChannel(QStringLiteral("ShowTurk.tr"), QStringLiteral("Show Türk"), {
+        {0, 45, "Show Ana Haber", "Türkiye ve Avrupa'dan günün sıcak gelişmeleri.", "Haber"},
+        {45, 50, "Avrupa'da Yaşam", "Yurt dışı Türk toplumu, kültür ve ekonomi dosyaları.", "Yaşam"},
+        {95, 55, "Show Türk Dizi Kuşağı", "Sevilen yerli dizilerin özel bölümleri.", "Dizi"},
+        {150, 60, "Gece Sineması", "Türk sinemasından seçkin yapımlar.", "Sinema"},
+    });
+
+    registerChannel(QStringLiteral("ShowMax.tr"), QStringLiteral("Show Max"), {
+        {0, 45, "Güldür Güldür Show Özel", "Komedi ve sahne skeçlerinden seçme bölümler.", "Eğlence"},
+        {45, 50, "Efsane Dizi Kuşağı", "Show TV arşivinden unutulmaz yerli diziler.", "Dizi"},
+        {95, 55, "Show Max Drama", "Aksiyon ve dram dizisi özel bölümü.", "Dizi"},
+        {150, 60, "Gece Eğlencesi", "Kesintisiz dizi ve eğlence kuşağı.", "Eğlence"},
+    });
+
     // --- Radyo Kanalları Yayın Akışları (2 Saatlik Pencere) ---
     registerChannel(QStringLiteral("JoyTurk.tr"), QStringLiteral("Joy Türk"), {
         {0, 60, "Joy Türk Akşam Kuşağı", "En sevilen Türkçe slow ve akustik şarkılar.", "Radyo"},
@@ -1127,6 +1151,18 @@ void EpgManager::loadDemoSchedule()
         {0, 60, "CNN Türk Radyo Haber", "Saat başı haber bülteni ve canlı bağlantılar.", "Haber"},
         {60, 60, "Ekonomi ve Gündem", "Piyasalar, siyaset ve uzman yorumları.", "Ekonomi"},
         {120, 60, "CNN Türk Gece Bülteni", "Günün kapsamlı haber ve spor özeti.", "Haber"},
+    });
+
+    registerChannel(QStringLiteral("HaberturkRadyo.tr"), QStringLiteral("Habertürk Radyo"), {
+        {0, 60, "Habertürk Radyo Gündem", "Anlık haber akışı, siyaset ve dosya başlıkları.", "Haber"},
+        {60, 60, "Dünya ve Ekonomi", "Küresel gelişmeler, piyasa yorumları ve analizler.", "Haber"},
+        {120, 60, "Habertürk Gece Yayını", "Günün özeti ve kültür-tarih sohbetleri.", "Haber"},
+    });
+
+    registerChannel(QStringLiteral("BloombergHTRadyo.tr"), QStringLiteral("Bloomberg HT Radyo"), {
+        {0, 60, "Piyasa ve Finans Hattı", "Borsa İstanbul, döviz, faiz ve emtia analizleri.", "Ekonomi"},
+        {60, 60, "İş Dünyası ve Yatırım", "Reel sektör, girişimcilik ve portföy stratejileri.", "Ekonomi"},
+        {120, 60, "Küresel Piyasalar Gece", "ABD ve Avrupa piyasaları kapanış değerlendirmesi.", "Ekonomi"},
     });
 }
 

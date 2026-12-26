@@ -45,7 +45,7 @@ QString extractM3uAttribute(const QString &extinfHeader, const QString &attrName
     return match.hasMatch() ? match.captured(1) : QString();
 }
 
-constexpr int kStateSchemaVersion = 18;
+constexpr int kStateSchemaVersion = 19;
 
 QString inferMediaType(const QString &explicitType, const QString &group, const QString &streamUrl)
 {
@@ -889,6 +889,36 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "",
             "",
         },
+        {
+            "HTSpor.tr",
+            "HT Spor",
+            "Spor",
+            "https://ciner.daioncdn.net/ht-spor/ht-spor.m3u8?app=web",
+            "https://www.htspor.com/canli-yayin",
+            "",
+            "",
+            "",
+        },
+        {
+            "ShowTurk.tr",
+            "Show Türk",
+            "Ulusal",
+            "https://ciner.daioncdn.net/showturk/showturk.m3u8?app=web",
+            "https://www.showturk.com.tr/canli-yayin/showturk",
+            "",
+            "",
+            "",
+        },
+        {
+            "ShowMax.tr",
+            "Show Max",
+            "Ulusal",
+            "https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/showmax/showmax.m3u8",
+            "https://www.showmax.com.tr/canliyayin",
+            "",
+            "",
+            "",
+        },
         // --- Radyo Kanalları (61-86, canlı doğrulanmış HTTPS uçları) ---
         {
             "JoyTurk.tr",
@@ -1198,6 +1228,26 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "https://moondigitaledge2.radyotvonline.net/cnnturk/playlist.m3u8",
             "https://www.cnnturk.com/radyo",
             "https://moondigitaledge2.radyotvonline.net/cnnturkradyo/playlist.m3u8",
+            "",
+            "",
+        },
+        {
+            "HaberturkRadyo.tr",
+            "Habertürk Radyo",
+            "Radyo",
+            "https://haberturkradyo.radyotvonline.net/haberturkradyoaac",
+            "https://www.haberturkradyo.com.tr/",
+            "https://haberturkradyo.radyotvonline.net/haberturkradyo",
+            "",
+            "",
+        },
+        {
+            "BloombergHTRadyo.tr",
+            "Bloomberg HT Radyo",
+            "Radyo",
+            "https://ciner-live.ercdn.net/bloombergradyo/bloombergradyo.m3u8",
+            "https://www.bloomberght.com/tv",
+            "https://ciner-live.ercdn.net/bloombergradyo/bloombergradyo_1.m3u8",
             "",
             "",
         },
@@ -2077,7 +2127,7 @@ void ChannelManager::loadDefaultChannels()
     emit totalChannelCountChanged();
     rebuildCategories();
     rebuildFilter();
-    setStatusMessage(QStringLiteral("92 kanallı (61 TV + 31 Radyo) resmi açık yayın listesi yüklendi."));
+    setStatusMessage(QStringLiteral("97 kanallı (64 TV + 33 Radyo) resmi açık yayın listesi yüklendi."));
 }
 
 void ChannelManager::resetToDefaultChannels()
@@ -2330,7 +2380,7 @@ void ChannelManager::loadPersistedState()
                     }
                 }
             }
-            setStatusMessage(QStringLiteral("92 kanallı (61 TV + 31 Radyo) varsayılan listeye yükseltildi."));
+            setStatusMessage(QStringLiteral("97 kanallı (64 TV + 33 Radyo) varsayılan listeye yükseltildi."));
             savePersistedState();
             return;
         }

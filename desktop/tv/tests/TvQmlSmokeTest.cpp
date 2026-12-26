@@ -205,7 +205,7 @@ private slots:
         QTest::mouseClick(win, Qt::LeftButton, Qt::NoModifier, radioTabPt.toPoint());
         QCoreApplication::processEvents();
         QCOMPARE(channels.selectedMediaType(), QStringLiteral("radio"));
-        QCOMPARE(channels.filteredChannelCount(), 31);
+        QCOMPARE(channels.filteredChannelCount(), 33);
 
         // Verify windowed-mode OSD stays within bounds without right-edge overflow
         QCOMPARE(osdBar->clip(), true);

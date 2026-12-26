@@ -210,7 +210,7 @@ private slots:
         }
         {
             ChannelManager migrated(migrateDir.path());
-            QCOMPARE(migrated.totalChannelCount(), 92);
+            QCOMPARE(migrated.totalChannelCount(), 97);
             QVERIFY(migrated.selectChannel(0));
             QCOMPARE(migrated.currentChannelName(), QStringLiteral("TRT 1"));
             QCOMPARE(migrated.currentChannelTvgId(), QStringLiteral("TRT1.tr"));
@@ -219,7 +219,7 @@ private slots:
             QFile upgradedFile(migrated.stateFilePath());
             QVERIFY(upgradedFile.open(QIODevice::ReadOnly));
             const QJsonObject upgradedObj = QJsonDocument::fromJson(upgradedFile.readAll()).object();
-            QCOMPARE(upgradedObj.value(QStringLiteral("version")).toInt(), 18);
+            QCOMPARE(upgradedObj.value(QStringLiteral("version")).toInt(), 19);
         }
     }
 
@@ -229,10 +229,10 @@ private slots:
         QVERIFY(tempDir.isValid());
 
         ChannelManager mgr(tempDir.path());
-        QCOMPARE(mgr.totalChannelCount(), 92);
-        QCOMPARE(mgr.tvChannelCount(), 61);
-        QCOMPARE(mgr.radioChannelCount(), 31);
-        QCOMPARE(mgr.filteredChannelCount(), 92);
+        QCOMPARE(mgr.totalChannelCount(), 97);
+        QCOMPARE(mgr.tvChannelCount(), 64);
+        QCOMPARE(mgr.radioChannelCount(), 33);
+        QCOMPARE(mgr.filteredChannelCount(), 97);
 
         struct ExpectedChannel {
             int number;
@@ -240,7 +240,7 @@ private slots:
             const char *group;
             const char *tvgId;
         };
-        static const ExpectedChannel kExpected[92] = {
+        static const ExpectedChannel kExpected[97] = {
             {1, "TRT 1", "Ulusal", "TRT1.tr"},
             {2, "ATV", "Ulusal", "ATV.tr"},
             {3, "Show TV", "Ulusal", "ShowTV.tr"},
@@ -302,37 +302,42 @@ private slots:
             {59, "360 TV", "Ulusal", "360TV.tr"},
             {60, "TGRT Belgesel", "Belgesel", "TGRTBelgesel.tr"},
             {61, "Euro D", "Ulusal", "EuroD.tr"},
-            {62, "Joy Türk", "Radyo", "JoyTurk.tr"},
-            {63, "Süper FM", "Radyo", "SuperFM.tr"},
-            {64, "Pop TR", "Radyo", "PopTR.tr"},
-            {65, "Mydonose Türk", "Radyo", "MydonoseTurk.tr"},
-            {66, "Radio Mydonose", "Radyo", "RadioMydonose.tr"},
-            {67, "Dance Hits", "Radyo", "DanceHits.tr"},
-            {68, "Alem FM", "Radyo", "AlemFM.tr"},
-            {69, "Radyo Viva", "Radyo", "RadyoViva.tr"},
-            {70, "Pal Station", "Radyo", "PalStation.tr"},
-            {71, "Pal FM", "Radyo", "PalFM.tr"},
-            {72, "Pal Nostalji", "Radyo", "PalNostalji.tr"},
-            {73, "Metro FM", "Radyo", "MetroFM.tr"},
-            {74, "Virgin Radio Türkiye", "Radyo", "VirginRadioTR.tr"},
-            {75, "Joy FM", "Radyo", "JoyFM.tr"},
-            {76, "Joy Türk Akustik", "Radyo", "JoyTurkAkustik.tr"},
-            {77, "Joy Türk Rock", "Radyo", "JoyTurkRock.tr"},
-            {78, "Pal Doğa", "Radyo", "PalDoga.tr"},
-            {79, "Pal Slow", "Radyo", "PalSlow.tr"},
-            {80, "Lig Radyo", "Radyo", "LigRadyo.tr"},
-            {81, "TRT FM", "Radyo", "TRTFM.tr"},
-            {82, "TRT Radyo 1", "Radyo", "TRTRadyo1.tr"},
-            {83, "TRT Radyo 3", "Radyo", "TRTRadyo3.tr"},
-            {84, "TRT Nağme", "Radyo", "TRTNagme.tr"},
-            {85, "TRT Türkü", "Radyo", "TRTTurku.tr"},
-            {86, "Kral FM", "Radyo", "KralFM.tr"},
-            {87, "Kral Pop Radyo", "Radyo", "KralPopRadyo.tr"},
-            {88, "NTV Radyo", "Radyo", "NTVRadyo.tr"},
-            {89, "Radyo Eksen", "Radyo", "RadyoEksen.tr"},
-            {90, "Radyo Voyage", "Radyo", "RadyoVoyage.tr"},
-            {91, "Radyo D", "Radyo", "RadyoD.tr"},
-            {92, "CNN Türk Radyo", "Radyo", "CNNTurkRadyo.tr"},
+            {62, "HT Spor", "Spor", "HTSpor.tr"},
+            {63, "Show Türk", "Ulusal", "ShowTurk.tr"},
+            {64, "Show Max", "Ulusal", "ShowMax.tr"},
+            {65, "Joy Türk", "Radyo", "JoyTurk.tr"},
+            {66, "Süper FM", "Radyo", "SuperFM.tr"},
+            {67, "Pop TR", "Radyo", "PopTR.tr"},
+            {68, "Mydonose Türk", "Radyo", "MydonoseTurk.tr"},
+            {69, "Radio Mydonose", "Radyo", "RadioMydonose.tr"},
+            {70, "Dance Hits", "Radyo", "DanceHits.tr"},
+            {71, "Alem FM", "Radyo", "AlemFM.tr"},
+            {72, "Radyo Viva", "Radyo", "RadyoViva.tr"},
+            {73, "Pal Station", "Radyo", "PalStation.tr"},
+            {74, "Pal FM", "Radyo", "PalFM.tr"},
+            {75, "Pal Nostalji", "Radyo", "PalNostalji.tr"},
+            {76, "Metro FM", "Radyo", "MetroFM.tr"},
+            {77, "Virgin Radio Türkiye", "Radyo", "VirginRadioTR.tr"},
+            {78, "Joy FM", "Radyo", "JoyFM.tr"},
+            {79, "Joy Türk Akustik", "Radyo", "JoyTurkAkustik.tr"},
+            {80, "Joy Türk Rock", "Radyo", "JoyTurkRock.tr"},
+            {81, "Pal Doğa", "Radyo", "PalDoga.tr"},
+            {82, "Pal Slow", "Radyo", "PalSlow.tr"},
+            {83, "Lig Radyo", "Radyo", "LigRadyo.tr"},
+            {84, "TRT FM", "Radyo", "TRTFM.tr"},
+            {85, "TRT Radyo 1", "Radyo", "TRTRadyo1.tr"},
+            {86, "TRT Radyo 3", "Radyo", "TRTRadyo3.tr"},
+            {87, "TRT Nağme", "Radyo", "TRTNagme.tr"},
+            {88, "TRT Türkü", "Radyo", "TRTTurku.tr"},
+            {89, "Kral FM", "Radyo", "KralFM.tr"},
+            {90, "Kral Pop Radyo", "Radyo", "KralPopRadyo.tr"},
+            {91, "NTV Radyo", "Radyo", "NTVRadyo.tr"},
+            {92, "Radyo Eksen", "Radyo", "RadyoEksen.tr"},
+            {93, "Radyo Voyage", "Radyo", "RadyoVoyage.tr"},
+            {94, "Radyo D", "Radyo", "RadyoD.tr"},
+            {95, "CNN Türk Radyo", "Radyo", "CNNTurkRadyo.tr"},
+            {96, "Habertürk Radyo", "Radyo", "HaberturkRadyo.tr"},
+            {97, "Bloomberg HT Radyo", "Radyo", "BloombergHTRadyo.tr"},
         };
 
         const QStringList removedChannels = {
@@ -358,7 +363,7 @@ private slots:
         };
 
         QHash<QString, int> categoryCounts;
-        for (int i = 0; i < 92; ++i) {
+        for (int i = 0; i < 97; ++i) {
             const QModelIndex idx = mgr.index(i, 0);
             const int num = mgr.data(idx, ChannelManager::NumberRole).toInt();
             const QString name = mgr.data(idx, ChannelManager::NameRole).toString();
@@ -372,7 +377,7 @@ private slots:
             QCOMPARE(name, QString::fromUtf8(kExpected[i].name));
             QCOMPARE(group, QString::fromUtf8(kExpected[i].group));
             QCOMPARE(tvgId, QString::fromUtf8(kExpected[i].tvgId));
-            QCOMPARE(mediaType, i >= 61 ? QStringLiteral("radio") : QStringLiteral("tv"));
+            QCOMPARE(mediaType, i >= 64 ? QStringLiteral("radio") : QStringLiteral("tv"));
             QVERIFY2(!removedChannels.contains(name), qPrintable(name));
             QVERIFY2(!removedTvgIds.contains(tvgId), qPrintable(tvgId));
             categoryCounts[group] += 1;
@@ -394,16 +399,16 @@ private slots:
             }
         }
 
-        // Exact category distribution across 92 channels (61 TV + 31 Radio)
-        QCOMPARE(categoryCounts.value(QStringLiteral("Ulusal")), 16);
+        // Exact category distribution across 97 channels (64 TV + 33 Radio)
+        QCOMPARE(categoryCounts.value(QStringLiteral("Ulusal")), 18);
         QCOMPARE(categoryCounts.value(QStringLiteral("Haber")), 15);
-        QCOMPARE(categoryCounts.value(QStringLiteral("Spor")), 9);
+        QCOMPARE(categoryCounts.value(QStringLiteral("Spor")), 10);
         QCOMPARE(categoryCounts.value(QStringLiteral("Bilim ve Teknoloji")), 4);
         QCOMPARE(categoryCounts.value(QStringLiteral("Belgesel")), 4);
         QCOMPARE(categoryCounts.value(QStringLiteral("Çocuk")), 3);
         QCOMPARE(categoryCounts.value(QStringLiteral("Müzik")), 7);
         QCOMPARE(categoryCounts.value(QStringLiteral("Kültür")), 3);
-        QCOMPARE(categoryCounts.value(QStringLiteral("Radyo")), 31);
+        QCOMPARE(categoryCounts.value(QStringLiteral("Radyo")), 33);
 
         const QStringList expectedCategories = {
             QStringLiteral("Tümü"),
@@ -427,7 +432,7 @@ private slots:
         QCOMPARE(mgr.data(mgr.index(3, 0), ChannelManager::NameRole).toString(), QStringLiteral("DonanımHaber"));
 
         mgr.setSelectedCategory(QStringLiteral("Spor"));
-        QCOMPARE(mgr.filteredChannelCount(), 9);
+        QCOMPARE(mgr.filteredChannelCount(), 10);
         QCOMPARE(mgr.data(mgr.index(2, 0), ChannelManager::NameRole).toString(), QStringLiteral("Red Bull TV"));
         QCOMPARE(mgr.data(mgr.index(3, 0), ChannelManager::NameRole).toString(), QStringLiteral("FIFA+"));
         QCOMPARE(mgr.data(mgr.index(4, 0), ChannelManager::NameRole).toString(), QStringLiteral("GS TV"));
@@ -463,13 +468,13 @@ private slots:
         QCOMPARE(mgr.data(mgr.index(4, 0), ChannelManager::NameRole).toString(), QStringLiteral("Number1 TV"));
 
         mgr.setSelectedCategory(QStringLiteral("Radyo"));
-        QCOMPARE(mgr.filteredChannelCount(), 31);
+        QCOMPARE(mgr.filteredChannelCount(), 33);
         QCOMPARE(mgr.data(mgr.index(0, 0), ChannelManager::NameRole).toString(), QStringLiteral("Joy Türk"));
         QCOMPARE(mgr.data(mgr.index(9, 0), ChannelManager::NameRole).toString(), QStringLiteral("Pal FM"));
         QCOMPARE(mgr.data(mgr.index(10, 0), ChannelManager::NameRole).toString(), QStringLiteral("Pal Nostalji"));
 
         mgr.setSelectedCategory(QStringLiteral("Tümü"));
-        QCOMPARE(mgr.filteredChannelCount(), 92);
+        QCOMPARE(mgr.filteredChannelCount(), 97);
     }
 
     void stateJsonV2ToV3MigrationPreservesCustomChannelsAndFavorites()
@@ -513,7 +518,7 @@ private slots:
 
         ChannelManager upgraded(tempDir.path());
         // 51 v7 defaults (41 TV + 10 Radio) + 1 preserved custom channel = 52
-        QCOMPARE(upgraded.totalChannelCount(), 93);
+        QCOMPARE(upgraded.totalChannelCount(), 98);
         // Removed foreign channel (TRT World) should not remain dangling as currentChannelId
         QVERIFY(!upgraded.currentChannelId().isEmpty());
 
@@ -523,9 +528,9 @@ private slots:
         QCOMPARE(upgraded.data(upgraded.index(10, 0), ChannelManager::NameRole).toString(), QStringLiteral("a2 TV"));
         QCOMPARE(upgraded.data(upgraded.index(11, 0), ChannelManager::NameRole).toString(), QStringLiteral("TRT Haber"));
         QCOMPARE(upgraded.data(upgraded.index(11, 0), ChannelManager::FavoriteRole).toBool(), true);
-        QCOMPARE(upgraded.data(upgraded.index(92, 0), ChannelManager::NameRole).toString(), QStringLiteral("Özel Yerel TV"));
-        QCOMPARE(upgraded.data(upgraded.index(92, 0), ChannelManager::NumberRole).toInt(), 93);
-        QCOMPARE(upgraded.data(upgraded.index(92, 0), ChannelManager::FavoriteRole).toBool(), true);
+        QCOMPARE(upgraded.data(upgraded.index(97, 0), ChannelManager::NameRole).toString(), QStringLiteral("Özel Yerel TV"));
+        QCOMPARE(upgraded.data(upgraded.index(97, 0), ChannelManager::NumberRole).toInt(), 98);
+        QCOMPARE(upgraded.data(upgraded.index(97, 0), ChannelManager::FavoriteRole).toBool(), true);
 
         // Ensure zero removed legacy channels survived migration
         for (int i = 0; i < upgraded.rowCount(); ++i) {
@@ -542,7 +547,7 @@ private slots:
         QFile stateFile(upgraded.stateFilePath());
         QVERIFY(stateFile.open(QIODevice::ReadOnly));
         const QJsonObject root = QJsonDocument::fromJson(stateFile.readAll()).object();
-        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 18);
+        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 19);
     }
 
     void stateJsonV3ToV4MigrationRepairsEndpointsAndPreservesCustomChannels()
@@ -576,8 +581,8 @@ private slots:
         }
 
         ChannelManager upgraded(tempDir.path());
-        // 92 repaired defaults + 1 custom channel = 93
-        QCOMPARE(upgraded.totalChannelCount(), 93);
+        // 97 repaired defaults + 1 custom channel = 98
+        QCOMPARE(upgraded.totalChannelCount(), 98);
 
         // ATV (index 1) upgraded from broken 404 daioncdn URL to Turkuvaz official page + token API fallback
         QCOMPARE(upgraded.data(upgraded.index(1, 0), ChannelManager::NameRole).toString(), QStringLiteral("ATV"));
@@ -594,15 +599,15 @@ private slots:
                     .toString()
                     .contains(QStringLiteral("ciner.daioncdn.net/showtv/showtv.m3u8?ce=3&app=")));
 
-        // Custom channel preserved at #93 with its favorite flag intact
-        QCOMPARE(upgraded.data(upgraded.index(92, 0), ChannelManager::NameRole).toString(),
+        // Custom channel preserved at #98 with its favorite flag intact
+        QCOMPARE(upgraded.data(upgraded.index(97, 0), ChannelManager::NameRole).toString(),
                  QStringLiteral("Benim Özel Kanalım"));
-        QCOMPARE(upgraded.data(upgraded.index(92, 0), ChannelManager::FavoriteRole).toBool(), true);
+        QCOMPARE(upgraded.data(upgraded.index(97, 0), ChannelManager::FavoriteRole).toBool(), true);
 
         QFile stateFile(upgraded.stateFilePath());
         QVERIFY(stateFile.open(QIODevice::ReadOnly));
         const QJsonObject root = QJsonDocument::fromJson(stateFile.readAll()).object();
-        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 18);
+        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 19);
     }
 
     void stateJsonV4ToV6MigrationPreservesCustomAndUpgradesCategories()
@@ -633,8 +638,8 @@ private slots:
         }
 
         ChannelManager upgraded(tempDir.path());
-        // 92 defaults + 1 preserved custom channel = 93
-        QCOMPARE(upgraded.totalChannelCount(), 93);
+        // 97 defaults + 1 preserved custom channel = 98
+        QCOMPARE(upgraded.totalChannelCount(), 98);
         QCOMPARE(upgraded.currentChannelName(), QStringLiteral("NTV"));
         QCOMPARE(upgraded.data(upgraded.index(12, 0), ChannelManager::FavoriteRole).toBool(), true);
 
@@ -644,14 +649,14 @@ private slots:
         QCOMPARE(upgraded.data(upgraded.index(37, 0), ChannelManager::NameRole).toString(), QStringLiteral("MinikaGO"));
         QCOMPARE(upgraded.data(upgraded.index(38, 0), ChannelManager::NameRole).toString(), QStringLiteral("MinikaÇOCUK"));
 
-        // Custom channel preserved at #93 with favorite intact
-        QCOMPARE(upgraded.data(upgraded.index(92, 0), ChannelManager::NameRole).toString(), QStringLiteral("Özel Belgesel"));
-        QCOMPARE(upgraded.data(upgraded.index(92, 0), ChannelManager::FavoriteRole).toBool(), true);
+        // Custom channel preserved at #98 with favorite intact
+        QCOMPARE(upgraded.data(upgraded.index(97, 0), ChannelManager::NameRole).toString(), QStringLiteral("Özel Belgesel"));
+        QCOMPARE(upgraded.data(upgraded.index(97, 0), ChannelManager::FavoriteRole).toBool(), true);
 
         QFile stateFile(upgraded.stateFilePath());
         QVERIFY(stateFile.open(QIODevice::ReadOnly));
         const QJsonObject root = QJsonDocument::fromJson(stateFile.readAll()).object();
-        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 18);
+        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 19);
     }
 
     void stateJsonV5ToV6MigrationRemovesThreeChannelsAndAddsThirteenNewChannels()
@@ -685,15 +690,15 @@ private slots:
         }
 
         ChannelManager upgraded(tempDir.path());
-        // 92 defaults + 1 preserved custom channel = 93
-        QCOMPARE(upgraded.totalChannelCount(), 93);
+        // 97 defaults + 1 preserved custom channel = 98
+        QCOMPARE(upgraded.totalChannelCount(), 98);
         // Removed channel (Sözcü TV) must not remain dangling as active channel
         QVERIFY(upgraded.currentChannelId().isEmpty());
         // TRT 1 and custom channel favorites preserved
         QCOMPARE(upgraded.data(upgraded.index(0, 0), ChannelManager::FavoriteRole).toBool(), true);
-        QCOMPARE(upgraded.data(upgraded.index(92, 0), ChannelManager::NameRole).toString(),
+        QCOMPARE(upgraded.data(upgraded.index(97, 0), ChannelManager::NameRole).toString(),
                  QStringLiteral("Benim Özel Bilim Kanalım"));
-        QCOMPARE(upgraded.data(upgraded.index(92, 0), ChannelManager::FavoriteRole).toBool(), true);
+        QCOMPARE(upgraded.data(upgraded.index(97, 0), ChannelManager::FavoriteRole).toBool(), true);
 
         QSet<QString> names;
         for (int i = 0; i < upgraded.rowCount(); ++i) {
@@ -742,7 +747,7 @@ private slots:
         QFile stateFile(upgraded.stateFilePath());
         QVERIFY(stateFile.open(QIODevice::ReadOnly));
         const QJsonObject root = QJsonDocument::fromJson(stateFile.readAll()).object();
-        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 18);
+        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 19);
     }
 
     void channelRemovalPersistsForCustomAndDefaultChannelsAndRestoresCleanly()
@@ -754,20 +759,20 @@ private slots:
         QString removedCustomId;
         {
             ChannelManager mgr(tempDir.path());
-            QCOMPARE(mgr.totalChannelCount(), 92);
+            QCOMPARE(mgr.totalChannelCount(), 97);
             QCOMPARE(mgr.hiddenChannelCount(), 0);
 
             // Add a custom channel (automatically becomes current)
             QVERIFY(mgr.addSingleChannel(QStringLiteral("Test Özel Kanal"),
                                          QStringLiteral("https://example.org/test-custom.m3u8"),
                                          QStringLiteral("Özel")));
-            QCOMPARE(mgr.totalChannelCount(), 93);
+            QCOMPARE(mgr.totalChannelCount(), 98);
             removedCustomId = mgr.currentChannelId();
             QVERIFY(!removedCustomId.isEmpty());
 
-            // Remove the active custom channel -> currentChannelId cleared, count drops to 92
+            // Remove the active custom channel -> currentChannelId cleared, count drops to 97
             QVERIFY(mgr.removeChannel(removedCustomId));
-            QCOMPARE(mgr.totalChannelCount(), 92);
+            QCOMPARE(mgr.totalChannelCount(), 97);
             QVERIFY(mgr.currentChannelId().isEmpty());
             QCOMPARE(mgr.hiddenChannelCount(), 0);
 
@@ -775,7 +780,7 @@ private slots:
             removedDefaultId = mgr.data(mgr.index(1, 0), ChannelManager::ChannelIdRole).toString();
             QCOMPARE(mgr.data(mgr.index(1, 0), ChannelManager::NameRole).toString(), QStringLiteral("ATV"));
             QVERIFY(mgr.removeChannel(removedDefaultId));
-            QCOMPARE(mgr.totalChannelCount(), 91);
+            QCOMPARE(mgr.totalChannelCount(), 96);
             QCOMPARE(mgr.hiddenChannelCount(), 1);
             QCOMPARE(mgr.data(mgr.index(1, 0), ChannelManager::NameRole).toString(), QStringLiteral("Show TV"));
         }
@@ -783,7 +788,7 @@ private slots:
         // Reload from disk -> both removals must persist
         {
             ChannelManager reloaded(tempDir.path());
-            QCOMPARE(reloaded.totalChannelCount(), 91);
+            QCOMPARE(reloaded.totalChannelCount(), 96);
             QCOMPARE(reloaded.hiddenChannelCount(), 1);
             for (int i = 0; i < reloaded.rowCount(); ++i) {
                 const QString id = reloaded.data(reloaded.index(i, 0), ChannelManager::ChannelIdRole).toString();
@@ -793,7 +798,7 @@ private slots:
 
             // Restore hidden default channels -> ATV comes back, hiddenChannelCount returns to 0
             reloaded.restoreHiddenChannels();
-            QCOMPARE(reloaded.totalChannelCount(), 92);
+            QCOMPARE(reloaded.totalChannelCount(), 97);
             QCOMPARE(reloaded.hiddenChannelCount(), 0);
         }
     }
@@ -804,15 +809,15 @@ private slots:
         QVERIFY(tempDir.isValid());
 
         ChannelManager mgr(tempDir.path());
-        QCOMPARE(mgr.tvChannelCount(), 61);
-        QCOMPARE(mgr.radioChannelCount(), 31);
+        QCOMPARE(mgr.tvChannelCount(), 64);
+        QCOMPARE(mgr.radioChannelCount(), 33);
 
         mgr.setSelectedMediaType(QStringLiteral("tv"));
-        QCOMPARE(mgr.filteredChannelCount(), 61);
+        QCOMPARE(mgr.filteredChannelCount(), 64);
         QVERIFY(!mgr.categories().contains(QStringLiteral("Radyo")));
 
         mgr.setSelectedMediaType(QStringLiteral("radio"));
-        QCOMPARE(mgr.filteredChannelCount(), 31);
+        QCOMPARE(mgr.filteredChannelCount(), 33);
         QCOMPARE(mgr.categories(), QStringList({QStringLiteral("Tümü"), QStringLiteral("Favoriler"), QStringLiteral("Radyo")}));
 
         QVERIFY(mgr.selectChannel(0));
@@ -829,7 +834,7 @@ private slots:
         QVERIFY(mgr.previousRadioChannel());
         QCOMPARE(mgr.currentChannelName(), QStringLiteral("Joy Türk"));
         QVERIFY(mgr.previousRadioChannel());
-        QCOMPARE(mgr.currentChannelName(), QStringLiteral("CNN Türk Radyo"));
+        QCOMPARE(mgr.currentChannelName(), QStringLiteral("Bloomberg HT Radyo"));
     }
 
     void stateJsonV7ToV8MigrationRepairsKarnavalAndAlemFmRadioUrls()
@@ -867,9 +872,9 @@ private slots:
         }
 
         ChannelManager upgraded(tempDir.path());
-        QCOMPARE(upgraded.totalChannelCount(), 92);
+        QCOMPARE(upgraded.totalChannelCount(), 97);
         upgraded.setSelectedMediaType(QStringLiteral("radio"));
-        QCOMPARE(upgraded.filteredChannelCount(), 31);
+        QCOMPARE(upgraded.filteredChannelCount(), 33);
 
         QHash<QString, QString> radioStreams;
         for (int i = 0; i < upgraded.rowCount(); ++i) {
@@ -891,7 +896,7 @@ private slots:
         QFile stateFile(upgraded.stateFilePath());
         QVERIFY(stateFile.open(QIODevice::ReadOnly));
         const QJsonObject root = QJsonDocument::fromJson(stateFile.readAll()).object();
-        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 18);
+        QCOMPARE(root.value(QStringLiteral("version")).toInt(), 19);
     }
 
     void stateJsonV8ToV9MigrationAddsPalNostaljiAndPreservesUserData()
@@ -925,20 +930,20 @@ private slots:
         QString persistedSelectedId;
         {
             ChannelManager upgraded(tempDir.path());
-            QCOMPARE(upgraded.totalChannelCount(), 93); // 92 defaults + 1 preserved custom
-            QCOMPARE(upgraded.radioChannelCount(), 31);
+            QCOMPARE(upgraded.totalChannelCount(), 98); // 97 defaults + 1 preserved custom
+            QCOMPARE(upgraded.radioChannelCount(), 33);
             persistedSelectedId = upgraded.currentChannelId();
             QVERIFY(!persistedSelectedId.isEmpty());
             QCOMPARE(upgraded.currentChannelName(), QStringLiteral("Özel V8 Kanalım"));
 
             // Verify custom channel and favorite preserved
-            QCOMPARE(upgraded.data(upgraded.index(92, 0), ChannelManager::NameRole).toString(),
+            QCOMPARE(upgraded.data(upgraded.index(97, 0), ChannelManager::NameRole).toString(),
                      QStringLiteral("Özel V8 Kanalım"));
-            QCOMPARE(upgraded.data(upgraded.index(92, 0), ChannelManager::FavoriteRole).toBool(), true);
+            QCOMPARE(upgraded.data(upgraded.index(97, 0), ChannelManager::FavoriteRole).toBool(), true);
 
             // Verify Pal Nostalji appears in Radio filter with verified HLS URL
             upgraded.setSelectedMediaType(QStringLiteral("radio"));
-            QCOMPARE(upgraded.filteredChannelCount(), 31);
+            QCOMPARE(upgraded.filteredChannelCount(), 33);
             int palNostaljiCount = 0;
             QString palNostaljiUrl;
             for (int i = 0; i < upgraded.rowCount(); ++i) {
@@ -957,18 +962,18 @@ private slots:
             QFile stateFile(upgraded.stateFilePath());
             QVERIFY(stateFile.open(QIODevice::ReadOnly));
             const QJsonObject root = QJsonDocument::fromJson(stateFile.readAll()).object();
-            QCOMPARE(root.value(QStringLiteral("version")).toInt(), 18);
+            QCOMPARE(root.value(QStringLiteral("version")).toInt(), 19);
         }
 
         // Second load: idempotent (no duplicate Pal Nostalji, counts unchanged)
         {
             ChannelManager reloaded(tempDir.path());
-            QCOMPARE(reloaded.totalChannelCount(), 93);
-            QCOMPARE(reloaded.radioChannelCount(), 31);
+            QCOMPARE(reloaded.totalChannelCount(), 98);
+            QCOMPARE(reloaded.radioChannelCount(), 33);
             QCOMPARE(reloaded.currentChannelId(), persistedSelectedId);
             QCOMPARE(reloaded.currentChannelName(), QStringLiteral("Özel V8 Kanalım"));
             reloaded.setSelectedMediaType(QStringLiteral("radio"));
-            QCOMPARE(reloaded.filteredChannelCount(), 31);
+            QCOMPARE(reloaded.filteredChannelCount(), 33);
             int palNostaljiCount = 0;
             for (int i = 0; i < reloaded.rowCount(); ++i) {
                 if (reloaded.data(reloaded.index(i, 0), ChannelManager::NameRole).toString()
@@ -1026,7 +1031,7 @@ private slots:
         }
 
         ChannelManager upgraded(tempDir.path());
-        QCOMPARE(upgraded.totalChannelCount(), 92);
+        QCOMPARE(upgraded.totalChannelCount(), 97);
 
         int a2Count = 0;
         int tv100Count = 0;
@@ -1047,7 +1052,7 @@ private slots:
         QVERIFY(a2Favorited);
 
         ChannelManager reloaded(tempDir.path());
-        QCOMPARE(reloaded.totalChannelCount(), 92);
+        QCOMPARE(reloaded.totalChannelCount(), 97);
     }
 };
 
