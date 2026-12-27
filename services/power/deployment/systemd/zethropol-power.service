@@ -1,7 +1,9 @@
 [Unit]
 Description=Zethropol Power D-Bus Service
-After=dbus.socket
+After=dbus.socket zethropol-hardware.service
+Wants=zethropol-hardware.service
 BindsTo=dbus.socket
+PartOf=zethropol.target
 
 [Service]
 Type=dbus
@@ -11,7 +13,7 @@ Restart=on-failure
 RestartSec=2s
 PrivateTmp=true
 ProtectSystem=strict
-ReadWritePaths=/sys/devices/system/cpu/cpufreq
+ReadWritePaths=-/sys/devices/system/cpu/cpufreq
 ProtectHome=true
 PrivateDevices=true
 ProtectKernelModules=true

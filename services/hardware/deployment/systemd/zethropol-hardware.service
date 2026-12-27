@@ -2,6 +2,7 @@
 Description=Zethropol Hardware D-Bus Service
 After=dbus.socket
 BindsTo=dbus.socket
+PartOf=zethropol.target
 
 [Service]
 Type=dbus

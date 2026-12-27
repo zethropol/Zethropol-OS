@@ -1,7 +1,9 @@
 [Unit]
 Description=Zethropol Performance D-Bus Service
-After=dbus.socket
+After=dbus.socket zethropol-hardware.service zethropol-power.service
+Wants=zethropol-hardware.service zethropol-power.service
 BindsTo=dbus.socket
+PartOf=zethropol.target
 
 [Service]
 Type=dbus

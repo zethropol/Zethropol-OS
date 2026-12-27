@@ -1,6 +1,6 @@
 pkgname=zethropol-power
 pkgver=0.1.0
-pkgrel=3
+pkgrel=4
 pkgdesc="Zethropol Power D-Bus service"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -8,7 +8,7 @@ license=("MIT")
 depends=("glibc" "dbus" "systemd" "polkit" "power-profiles-daemon")
 makedepends=("cargo")
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("58016e28feea74ac9ca88f12d5f598d99b5503299a41351e39538d17dac33185")
+sha256sums=("af521eaa81f088944b812f71ffcfb143270247cdc337efd6be4990a30a21aa3f")
 
 build() {
     cd "$srcdir/${pkgname}-${pkgver}/services/power"

@@ -1,7 +1,9 @@
 [Unit]
 Description=Zethropol Monitoring Service
-After=dbus.socket
+After=dbus.socket zethropol-hardware.service
+Wants=zethropol-hardware.service
 BindsTo=dbus.socket
+PartOf=zethropol.target
 
 [Service]
 Type=dbus

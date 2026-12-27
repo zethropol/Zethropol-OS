@@ -1,7 +1,9 @@
 [Unit]
 Description=Zethropol Diagnostics D-Bus Service
-After=dbus.socket
+After=dbus.socket zethropol-hardware.service zethropol-monitoring.service
+Wants=zethropol-hardware.service zethropol-monitoring.service
 BindsTo=dbus.socket
+PartOf=zethropol.target
 
 [Service]
 Type=dbus

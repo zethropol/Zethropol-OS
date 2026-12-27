@@ -1,6 +1,6 @@
 pkgname=zethropol-performance
 pkgver=0.1.0
-pkgrel=5
+pkgrel=6
 pkgdesc="Zethropol Performance D-Bus service (profiles, thermal guard, gaming readiness)"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -17,7 +17,7 @@ optdepends=(
 )
 makedepends=("cargo")
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("d8df4fe8ae9e337d6ad0a7b2789325467b32275583bf213ae87ce6199e047033")
+sha256sums=("1b38c139b3473410a4e652f0a8b8ec0975192f3289662a5941dca5d2b8edbb0b")
 
 build() {
     cd "$srcdir/${pkgname}-${pkgver}/services/performance"

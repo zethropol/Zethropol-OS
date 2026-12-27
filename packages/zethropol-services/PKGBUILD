@@ -1,6 +1,6 @@
 pkgname=zethropol-services
 pkgver=0.1.0
-pkgrel=4
+pkgrel=5
 pkgdesc="Zethropol Services D-Bus service"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -8,7 +8,7 @@ license=("MIT")
 depends=("glibc" "gcc-libs" "dbus" "systemd" "polkit")
 makedepends=("cargo")
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("bdf9f6cea31a4f046b9b05af8edf427ccb471f7d2ee4607fc2351a74d2e0aaf1")
+sha256sums=("1b5ade0dd1d632ac0b12da8e9b338e7df6985835cea48280e2a7fba7c7276af1")
 
 build() {
     cd "$srcdir/${pkgname}-${pkgver}/services/services"

@@ -1,7 +1,9 @@
 [Unit]
 Description=Zethropol Recovery D-Bus Service
-After=dbus.socket
+After=dbus.socket zethropol-configuration.service
+Wants=zethropol-configuration.service
 BindsTo=dbus.socket
+PartOf=zethropol.target
 
 [Service]
 Type=dbus
