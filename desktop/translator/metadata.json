@@ -8,7 +8,7 @@
         ],
         "Category": "Utilities",
         "Description": "Zethropol Mini Masaüstü Tercüman Widget'ı (Hibrit Yerel + Çevrimiçi, TTS destekli)",
-        "Icon": "accessories-dictionary",
+        "Icon": "zethropol-translator",
         "Id": "org.zethropol.plasma.translator",
         "License": "GPL-3.0-or-later",
         "Name": "Zethropol Mini Tercüman",

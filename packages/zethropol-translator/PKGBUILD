@@ -1,7 +1,7 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-translator
 pkgver=0.1.0
-pkgrel=3
+pkgrel=4
 pkgdesc="Zethropol OS Plasma 6 Mini Desktop Translator widget (Hybrid Local + Online with TTS)"
 arch=('any')
 url="https://github.com/zethropol/Zethropol-OS"
@@ -21,4 +21,8 @@ package() {
     install -Dm644 "${_src}/metadata.json" "${_dest}/metadata.json"
     cp -r "${_src}/contents" "${_dest}/"
     install -Dm755 "${_src}/bin/zethropol-translator-tts" "${pkgdir}/usr/bin/zethropol-translator-tts"
+    install -Dm644 "${_src}/icons/zethropol-translator.png" "${pkgdir}/usr/share/icons/hicolor/512x512/apps/zethropol-translator.png"
+    install -Dm644 "${_src}/icons/zethropol-translator-256.png" "${pkgdir}/usr/share/icons/hicolor/256x256/apps/zethropol-translator.png"
+    install -Dm644 "${_src}/icons/zethropol-translator-128.png" "${pkgdir}/usr/share/icons/hicolor/128x128/apps/zethropol-translator.png"
+    install -Dm644 "${_src}/icons/zethropol-translator-64.png" "${pkgdir}/usr/share/icons/hicolor/64x64/apps/zethropol-translator.png"
 }
