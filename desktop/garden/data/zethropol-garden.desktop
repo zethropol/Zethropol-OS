@@ -3,6 +3,6 @@ Type=Application
 Name=Zethropol Garden
 Comment=Bitki bakımı, sulama takibi, özellik ve fotoğraf ile tür tanıma
 Exec=zethropol-garden
-Icon=preferences-desktop-wallpaper
+Icon=zethropol-garden
 Terminal=false
 Categories=Utility;Education;

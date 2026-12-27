@@ -21,6 +21,13 @@ qt_add_qml_module(zethropol-garden
         qml/Main.qml
 )
 
+qt_add_resources(zethropol-garden "garden_icons"
+    PREFIX "/icons"
+    BASE "data"
+    FILES
+        data/zethropol-garden.png
+)
+
 target_link_libraries(zethropol-garden PRIVATE
     Qt6::Core
     Qt6::Gui
@@ -30,6 +37,7 @@ target_link_libraries(zethropol-garden PRIVATE
 
 install(TARGETS zethropol-garden RUNTIME DESTINATION bin)
 install(FILES data/zethropol-garden.desktop DESTINATION share/applications)
+install(FILES data/zethropol-garden.png DESTINATION share/icons/hicolor/256x256/apps)
 
 include(CTest)
 if(BUILD_TESTING)

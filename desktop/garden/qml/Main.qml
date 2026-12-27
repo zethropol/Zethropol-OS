@@ -75,6 +75,14 @@ ApplicationWindow {
                 anchors.margins: 14
                 spacing: 12
 
+                Image {
+                    source: "qrc:/icons/zethropol-garden.png"
+                    Layout.preferredWidth: 44
+                    Layout.preferredHeight: 44
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                }
+
                 ColumnLayout {
                     spacing: 2
                     Text { text: "Zethropol Garden"; color: "#F8FAFC"; font.pixelSize: 20; font.bold: true }

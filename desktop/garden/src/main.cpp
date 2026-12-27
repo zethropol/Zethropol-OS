@@ -1,6 +1,7 @@
 #include "GardenEngine.h"
 
 #include <QGuiApplication>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 
@@ -9,6 +10,7 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("Zethropol Garden"));
     app.setOrganizationName(QStringLiteral("Zethropol OS"));
+    app.setWindowIcon(QIcon(QStringLiteral(":/icons/zethropol-garden.png")));
 
     GardenEngine garden;
 

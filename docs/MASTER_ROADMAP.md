@@ -90,6 +90,6 @@
 ### Sıradaki Adımlar
 - [ ] **12 (1.0 Final Hazırlık):** Yeni paketleri `sudo ./scripts/build-portable-packages.sh` ile `%100 x86-64-v1` eşitle → GPG imzalı 1.0 final ISO üretimi → uzun süreli Asus D515DA kararlılık/uyku/kurtarma doğrulaması → `v1.0.0` sürüm etiketi
 - [ ] **Web & Uzak Depo:** Web sitesi açıldığında HTTPS uzak `pacman` deposu (`SigLevel = Required DatabaseRequired`) yayına alma
-- [ ] **Opsiyonel / İleri Cila:** Eksik uygulama logoları (`RecipeBook`, `Garden`, `PetCare`) ve `docs/showcase/` web tanıtım yazıları
+- [ ] **Opsiyonel / İleri Cila:** Eksik uygulama logoları (`RecipeBook`, `PetCare`) ve `docs/showcase/` web tanıtım yazıları
 - [ ] **Mobil (İleri Adım):** `Zethropol PetCare` Android (Google Play Store) sürümü planlaması (`schema_version: 1` uyumlu)
 
