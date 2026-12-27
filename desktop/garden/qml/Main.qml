@@ -333,4 +333,72 @@ ApplicationWindow {
 
         Text { text: Garden.statusMessage; color: "#34D399"; font.pixelSize: 12 }
     }
+
+    // Startup Logo Splash Overlay
+    Rectangle {
+        id: splashOverlay
+        anchors.fill: parent
+        z: 9999
+        color: "#0B1020"
+        visible: opacity > 0.01
+        opacity: 1.0
+
+        ColumnLayout {
+            anchors.centerIn: parent
+            spacing: 16
+
+            Image {
+                id: splashLogo
+                source: "qrc:/icons/zethropol-garden.png"
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: 260
+                Layout.preferredHeight: 260
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
+                scale: 0.90
+                opacity: 0.0
+            }
+
+            Text {
+                id: splashTitle
+                text: "Zethropol Garden"
+                color: "#F8FAFC"
+                font.pixelSize: 26
+                font.bold: true
+                Layout.alignment: Qt.AlignHCenter
+                opacity: 0.0
+            }
+
+            Text {
+                id: splashSubtitle
+                text: "Bitki Bakımı · Sulama Takibi · Tür Tanıma"
+                color: "#94A3B8"
+                font.pixelSize: 13
+                Layout.alignment: Qt.AlignHCenter
+                opacity: 0.0
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {
+                splashSequence.stop()
+                splashOverlay.opacity = 0.0
+            }
+        }
+
+        SequentialAnimation {
+            id: splashSequence
+            running: true
+            ParallelAnimation {
+                NumberAnimation { target: splashLogo; property: "opacity"; from: 0.0; to: 1.0; duration: 320; easing.type: Easing.OutCubic }
+                NumberAnimation { target: splashLogo; property: "scale"; from: 0.90; to: 1.0; duration: 360; easing.type: Easing.OutCubic }
+                NumberAnimation { target: splashTitle; property: "opacity"; from: 0.0; to: 1.0; duration: 360; easing.type: Easing.OutCubic }
+                NumberAnimation { target: splashSubtitle; property: "opacity"; from: 0.0; to: 1.0; duration: 400; easing.type: Easing.OutCubic }
+            }
+            PauseAnimation { duration: 1000 }
+            NumberAnimation { target: splashOverlay; property: "opacity"; from: 1.0; to: 0.0; duration: 380; easing.type: Easing.InOutQuad }
+        }
+    }
 }
