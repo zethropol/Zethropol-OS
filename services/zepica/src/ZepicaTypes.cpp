@@ -142,7 +142,7 @@ QVector<StyleProfile> builtinStyleProfiles()
             QStringLiteral("3D Logo — Orbit Chrome & Neon"),
             StyleMode::Photorealistic,
             QStringLiteral("ZCI tarzı simetrik, metalik krom ve neon ışıklı 3D uygulama logosu profili"),
-            QStringLiteral("ultra detailed 3d emblem logo, brushed orbit chrome metallic surface, neon navy and electric cyan glow, centered symmetric circular badge, studio specular reflections, clean isolated dark background"),
+            QStringLiteral("ultra detailed 3d emblem logo, brushed orbit chrome metallic surface, neon navy and electric cyan glow, centered symmetric circular badge, studio specular reflections, clean isolated dark background, purely graphical icon symbol with no text, no letters, no words, no typography"),
             QStringLiteral("text, letters, watermark, blurry, asymmetrical, flat 2d clipart, cluttered background, lowres, jpeg artifacts"),
             32,
             6.5,

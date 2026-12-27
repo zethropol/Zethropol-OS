@@ -412,9 +412,29 @@ QString ZepicaPipelineRouter::translateTurkishOfflineFallback(const QString &tex
 
 QString ZepicaPipelineRouter::translatePromptForClip(const QString &prompt, bool allowNetwork)
 {
+    auto refineForVisualModels = [](QString text) -> QString {
+        // Strip literal "ZCI" style phrases so text-capable models (e.g. FLUX T5-XXL)
+        // don't render the letters "ZCI" inside the emblem when the user asked for the visual style.
+        static const QRegularExpression kZciStyleRx(
+            QStringLiteral("\\b(?:in\\s+the\\s+)?zci[\\s-]*(?:style|tarz[ıi]nda|tarz[ıi])\\b"),
+            QRegularExpression::CaseInsensitiveOption);
+        text.replace(kZciStyleRx, QStringLiteral("Orbit Chrome futuristic circular metallic emblem style"));
+
+        // Make "cookbook" / "recipe book" visually unambiguous so models draw an open book instead of a pot.
+        static const QRegularExpression kCookbookRx(
+            QStringLiteral("\\b(?:open\\s+)?(?:cook\\s*book|recipe\\s+book)\\b(?!\\s+with\\s+visible\\s+pages)"),
+            QRegularExpression::CaseInsensitiveOption);
+        text.replace(kCookbookRx, QStringLiteral("open recipe book with visible pages"));
+
+        return text.simplified();
+    };
+
     const QString trimmed = prompt.trimmed();
-    if (trimmed.isEmpty() || !looksLikeTurkish(trimmed)) {
+    if (trimmed.isEmpty()) {
         return trimmed;
+    }
+    if (!looksLikeTurkish(trimmed)) {
+        return refineForVisualModels(trimmed);
     }
 
     if (allowNetwork) {
@@ -456,7 +476,7 @@ QString ZepicaPipelineRouter::translatePromptForClip(const QString &prompt, bool
                 }
                 const QString translated = parts.join(QLatin1Char(' ')).simplified();
                 if (!translated.isEmpty()) {
-                    return translated;
+                    return refineForVisualModels(translated);
                 }
             }
         } else {
@@ -464,7 +484,7 @@ QString ZepicaPipelineRouter::translatePromptForClip(const QString &prompt, bool
         }
     }
 
-    return translateTurkishOfflineFallback(trimmed);
+    return refineForVisualModels(translateTurkishOfflineFallback(trimmed));
 }
 
 } // namespace zethropol::zepica
