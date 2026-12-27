@@ -142,6 +142,8 @@ QVector<ModelCatalogEntry> ZepicaModelManager::builtinCandidateCatalog()
     fluxSchnell.source = QStringLiteral("https://huggingface.co/city96/FLUX.1-schnell-gguf");
     fluxSchnell.licenseId = QStringLiteral("Apache-2.0");
     fluxSchnell.licenseUrl = QStringLiteral("https://huggingface.co/black-forest-labs/FLUX.1-schnell/blob/main/LICENSE.md");
+    fluxSchnell.licenseFile = QStringLiteral("apache-2.0-license.txt");
+    fluxSchnell.licenseSha256 = QStringLiteral("074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff");
     fluxSchnell.licenseVerificationStatus = LicenseVerificationStatus::Verified;
     fluxSchnell.commercialUseStatus = CommercialUseStatus::Allowed;
     fluxSchnell.expectedFiles = {
@@ -161,25 +163,29 @@ QVector<ModelCatalogEntry> ZepicaModelManager::builtinCandidateCatalog()
             QStringLiteral("flux1-schnell-unet"), QStringLiteral("diffusion-model"),
             QStringLiteral("flux1-schnell-Q4_K_S.gguf"), 0, 0,
             QStringLiteral("4fd16477b3a5296d0cf722c4b92a9fd7f30d09ac7495826e4465d8de9c9fd973"), {},
-            QStringLiteral("Apache-2.0"), {}, LicenseVerificationStatus::Verified, CommercialUseStatus::Allowed, true, false, false
+            QStringLiteral("Apache-2.0"), QStringLiteral("apache-2.0-license.txt"),
+            LicenseVerificationStatus::Verified, CommercialUseStatus::Allowed, true, false, false
         },
         ModelComponentRecord{
             QStringLiteral("flux1-t5xxl"), QStringLiteral("t5xxl"),
             QStringLiteral("t5-v1_1-xxl-encoder-Q4_K_M.gguf"), 0, 0,
             QStringLiteral("6be2b0b7e2de7cf2919340c88cb802a103a997ce46c53131cec91958c1db1af4"), {},
-            QStringLiteral("Apache-2.0"), {}, LicenseVerificationStatus::Verified, CommercialUseStatus::Allowed, true, false, false
+            QStringLiteral("Apache-2.0"), QStringLiteral("apache-2.0-license.txt"),
+            LicenseVerificationStatus::Verified, CommercialUseStatus::Allowed, true, false, false
         },
         ModelComponentRecord{
             QStringLiteral("flux1-clip-l"), QStringLiteral("clip_l"),
             QStringLiteral("clip_l.safetensors"), 0, 0,
             QStringLiteral("660c6f5b1abae9dc498ac2d21e1347d2abdb0cf6c0c0c8576cd796491d9a6cdd"), {},
-            QStringLiteral("MIT"), {}, LicenseVerificationStatus::Verified, CommercialUseStatus::Allowed, true, false, false
+            QStringLiteral("MIT"), QStringLiteral("mit-license.txt"),
+            LicenseVerificationStatus::Verified, CommercialUseStatus::Allowed, true, false, false
         },
         ModelComponentRecord{
             QStringLiteral("flux1-vae"), QStringLiteral("vae"),
             QStringLiteral("ae.safetensors"), 0, 0,
             QStringLiteral("afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38"), {},
-            QStringLiteral("Apache-2.0"), {}, LicenseVerificationStatus::Verified, CommercialUseStatus::Allowed, true, false, false
+            QStringLiteral("Apache-2.0"), QStringLiteral("apache-2.0-license.txt"),
+            LicenseVerificationStatus::Verified, CommercialUseStatus::Allowed, true, false, false
         }
     };
 

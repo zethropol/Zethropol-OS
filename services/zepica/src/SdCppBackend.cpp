@@ -1657,7 +1657,7 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
 
     const bool isFluxSchnell = model.modelId.contains(QStringLiteral("schnell"), Qt::CaseInsensitive);
     const int effectiveSteps = (isFluxSchnell && request.autoRouted && request.steps > 8)
-        ? 6
+        ? 4
         : request.steps;
     const double effectiveCfg = (isFluxSchnell && request.autoRouted)
         ? 1.0
@@ -1752,16 +1752,24 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
         outArgs << QStringLiteral("--vae-tiling");
     }
 
-    if (vaeDecision.useCpuVae && snap.cli.hasBackendFlag) {
-        outArgs << QStringLiteral("--backend")
-                << QStringLiteral("%1,vae=cpu").arg(matchedCliDeviceName);
+    const bool offloadTextEncoderToCpu =
+        (model.modelFamily.compare(QStringLiteral("flux"), Qt::CaseInsensitive) == 0)
+        && (plan.offloadPolicy() == OffloadPolicy::HybridCpuOffload);
+
+    if (snap.cli.hasBackendFlag) {
+        QString backendSpec = matchedCliDeviceName;
+        if (offloadTextEncoderToCpu) {
+            backendSpec += QStringLiteral(",te=cpu");
+        }
+        if (vaeDecision.useCpuVae) {
+            backendSpec += QStringLiteral(",vae=cpu");
+        }
+        outArgs << QStringLiteral("--backend") << backendSpec;
     } else {
         if (vaeDecision.useCpuVae && snap.cli.hasVaeOnCpuFlag) {
             outArgs << QStringLiteral("--vae-on-cpu");
         }
-        if (snap.cli.hasBackendFlag) {
-            outArgs << QStringLiteral("--backend") << matchedCliDeviceName;
-        } else if (gpuCount > 1 || plan.device().sessionDeviceIndex > 0) {
+        if (gpuCount > 1 || plan.device().sessionDeviceIndex > 0) {
             if (errorOut) *errorOut = QStringLiteral("CLI çoklu cihaz için --backend seçeneğini desteklemiyor.");
             return false;
         }
