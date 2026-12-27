@@ -59,6 +59,37 @@ private slots:
         QVERIFY(parsedMicro.value(QStringLiteral("steps")).toString().contains(QStringLiteral("1. Bisküvileri")));
         QVERIFY(parsedMicro.value(QStringLiteral("steps")).toString().contains(QStringLiteral("2. 160 derece")));
 
+        // Pakmaya-style empty JSON-LD Recipe skeleton + HTML headings + VideoObject
+        const QString pakmayaHtml =
+            QStringLiteral("<html><head>")
+            + QStringLiteral("<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Recipe\",\"name\":\"AY ÇEKİRDEKLİ PANİNİ EKMEĞİ TARİFİ\",\"recipeInstructions\":[]}</script>")
+            + QStringLiteral("<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"VideoObject\",\"contentUrl\":\"https://www.youtube.com/watch/?v=9NSqboXphPs\"}</script>")
+            + QStringLiteral("</head><body>")
+            + QStringLiteral("<h2>MALZEMELER</h2></div><ul><li>1 kg Çok Tahıllı Ekmek Karışımı</li><li>600 g su</li></ul>")
+            + QStringLiteral("<h2>HAZIRLANIŞI</h2></div><ul><li>Malzemeleri miksere aktarın.</li><li>230 derecede 15-20 dakika pişirin.</li></ul>")
+            + QStringLiteral("</body></html>");
+        const QVariantMap parsedPakmaya = RecipeBookEngine::parseRecipeFromHtml(
+            pakmayaHtml, QStringLiteral("https://www.pakmayaprofesyonellerdunyasi.com/tarif/ay-cekirdekli-panini-ekmegi-tarifi"));
+        QCOMPARE(parsedPakmaya.value(QStringLiteral("title")).toString(), QStringLiteral("AY ÇEKİRDEKLİ PANİNİ EKMEĞİ TARİFİ"));
+        QCOMPARE(parsedPakmaya.value(QStringLiteral("ingredients")).toList().size(), 2);
+        QVERIFY(parsedPakmaya.value(QStringLiteral("steps")).toString().contains(QStringLiteral("230 derecede")));
+        QCOMPARE(parsedPakmaya.value(QStringLiteral("videoUrl")).toString(), QStringLiteral("https://www.youtube.com/watch?v=9NSqboXphPs"));
+
+        // Edit & Delete verification
+        const int beforeCount = book.recipes().size();
+        QVERIFY(book.addRecipe(QStringLiteral("Test Tarifi"), QStringLiteral("Tatlı"), 4,
+                               QStringLiteral("Un | 2 | su bardağı"), QStringLiteral("1. Karıştır."),
+                               QStringLiteral("https://www.youtube.com/watch?v=abc12345")));
+        book.setSelectedIndex(book.recipes().size() - 1);
+        QVERIFY(book.formatSelectedIngredientsForEdit().contains(QStringLiteral("Un | 2 | su bardağı")));
+        QVERIFY(book.updateSelectedRecipe(QStringLiteral("Test Tarifi (Düzenlendi)"), QStringLiteral("Ana Yemek"), 6,
+                                          QStringLiteral("Un | 3 | su bardağı"), QStringLiteral("1. Pişir."),
+                                          QStringLiteral("https://www.youtube.com/watch?v=xyz98765")));
+        QCOMPARE(book.selectedRecipe().value(QStringLiteral("title")).toString(), QStringLiteral("Test Tarifi (Düzenlendi)"));
+        QCOMPARE(book.selectedRecipe().value(QStringLiteral("videoUrl")).toString(), QStringLiteral("https://www.youtube.com/watch?v=xyz98765"));
+        book.deleteSelectedRecipe();
+        QCOMPARE(book.recipes().size(), beforeCount);
+
         const QString bookSample = QStringLiteral(
             "## Matcha Latte\n"
             "Malzemeler:\n"

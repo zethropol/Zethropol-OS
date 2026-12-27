@@ -43,7 +43,15 @@ public:
                                const QString &category,
                                int baseServings,
                                const QString &ingredientsMultiline,
-                               const QString &steps);
+                               const QString &steps,
+                               const QString &videoUrl = QString());
+    Q_INVOKABLE bool updateSelectedRecipe(const QString &title,
+                                          const QString &category,
+                                          int baseServings,
+                                          const QString &ingredientsMultiline,
+                                          const QString &steps,
+                                          const QString &videoUrl = QString());
+    Q_INVOKABLE QString formatSelectedIngredientsForEdit() const;
     Q_INVOKABLE void deleteSelectedRecipe();
     Q_INVOKABLE void addSelectedToShoppingList();
     Q_INVOKABLE void toggleShoppingItem(int index);

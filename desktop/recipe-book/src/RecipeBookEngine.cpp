@@ -228,7 +228,8 @@ bool RecipeBookEngine::addRecipe(const QString &title,
                                  const QString &category,
                                  int baseServings,
                                  const QString &ingredientsMultiline,
-                                 const QString &steps)
+                                 const QString &steps,
+                                 const QString &videoUrl)
 {
     if (title.trimmed().isEmpty()) {
         setStatus(QStringLiteral("Tarif adı boş olamaz."));
@@ -241,6 +242,9 @@ bool RecipeBookEngine::addRecipe(const QString &title,
     rec.insert(QStringLiteral("servings"), qBound(1, baseServings, 24));
     rec.insert(QStringLiteral("ingredients"), parseIngredientsText(ingredientsMultiline));
     rec.insert(QStringLiteral("steps"), steps.trimmed());
+    if (!videoUrl.trimmed().isEmpty()) {
+        rec.insert(QStringLiteral("videoUrl"), videoUrl.trimmed());
+    }
 
     m_allRecipes.append(rec);
     saveToDisk();
@@ -248,6 +252,65 @@ bool RecipeBookEngine::addRecipe(const QString &title,
     emit selectionChanged();
     setStatus(QStringLiteral("Tarif eklendi: %1").arg(title.trimmed()));
     return true;
+}
+
+bool RecipeBookEngine::updateSelectedRecipe(const QString &title,
+                                            const QString &category,
+                                            int baseServings,
+                                            const QString &ingredientsMultiline,
+                                            const QString &steps,
+                                            const QString &videoUrl)
+{
+    if (title.trimmed().isEmpty()) {
+        setStatus(QStringLiteral("Tarif adı boş olamaz."));
+        return false;
+    }
+    const QVariantMap sel = selectedRecipe();
+    if (sel.isEmpty()) {
+        setStatus(QStringLiteral("Düzenlenecek tarif seçili değil."));
+        return false;
+    }
+    const QString id = sel.value(QStringLiteral("id")).toString();
+    for (int i = 0; i < m_allRecipes.size(); ++i) {
+        QVariantMap rec = m_allRecipes.at(i).toMap();
+        if (rec.value(QStringLiteral("id")).toString() == id) {
+            rec.insert(QStringLiteral("title"), title.trimmed());
+            rec.insert(QStringLiteral("category"), category.trimmed().isEmpty() ? QStringLiteral("Ana Yemek") : category.trimmed());
+            rec.insert(QStringLiteral("servings"), qBound(1, baseServings, 24));
+            rec.insert(QStringLiteral("ingredients"), parseIngredientsText(ingredientsMultiline));
+            rec.insert(QStringLiteral("steps"), steps.trimmed());
+            if (videoUrl.trimmed().isEmpty()) {
+                rec.remove(QStringLiteral("videoUrl"));
+            } else {
+                rec.insert(QStringLiteral("videoUrl"), videoUrl.trimmed());
+            }
+            m_allRecipes[i] = rec;
+            m_targetServings = qBound(1, baseServings, 24);
+            saveToDisk();
+            emit recipesChanged();
+            emit selectionChanged();
+            setStatus(QStringLiteral("Tarif güncellendi: %1").arg(title.trimmed()));
+            return true;
+        }
+    }
+    return false;
+}
+
+QString RecipeBookEngine::formatSelectedIngredientsForEdit() const
+{
+    const QVariantMap sel = selectedRecipe();
+    if (sel.isEmpty()) {
+        return {};
+    }
+    QStringList lines;
+    for (const QVariant &v : sel.value(QStringLiteral("ingredients")).toList()) {
+        const QVariantMap ing = v.toMap();
+        lines << QStringLiteral("%1 | %2 | %3")
+                     .arg(ing.value(QStringLiteral("name")).toString(),
+                          QString::number(ing.value(QStringLiteral("amount")).toDouble()),
+                          ing.value(QStringLiteral("unit")).toString());
+    }
+    return lines.join(QLatin1Char('\n'));
 }
 
 void RecipeBookEngine::deleteSelectedRecipe()
@@ -574,8 +637,178 @@ static QVariantMap parseMicrodataRecipeFromHtml(const QString &html, const QStri
     return out;
 }
 
+static QString normalizeVideoUrl(QString url)
+{
+    url = decodeHtmlEntities(url).trimmed();
+    if (url.startsWith(QStringLiteral("//"))) {
+        url = QStringLiteral("https:") + url;
+    }
+    if (!url.startsWith(QStringLiteral("http://")) && !url.startsWith(QStringLiteral("https://"))) {
+        return {};
+    }
+    // Normalize youtube embed or watch/?v= to standard watch?v= URL
+    const QRegularExpression ytEmbedRe(QStringLiteral("youtube\\.com/embed/([A-Za-z0-9_-]{6,})"));
+    const auto em = ytEmbedRe.match(url);
+    if (em.hasMatch()) {
+        return QStringLiteral("https://www.youtube.com/watch?v=%1").arg(em.captured(1));
+    }
+    const QRegularExpression ytWatchSlashRe(QStringLiteral("youtube\\.com/watch/\\?v=([A-Za-z0-9_-]{6,})"));
+    const auto wm = ytWatchSlashRe.match(url);
+    if (wm.hasMatch()) {
+        return QStringLiteral("https://www.youtube.com/watch?v=%1").arg(wm.captured(1));
+    }
+    return url;
+}
+
+static QString extractVideoUrlFromJsonValue(const QJsonValue &val)
+{
+    if (val.isString()) {
+        return normalizeVideoUrl(val.toString());
+    }
+    if (val.isObject()) {
+        const QJsonObject obj = val.toObject();
+        const QString c = normalizeVideoUrl(obj.value(QStringLiteral("contentUrl")).toString());
+        if (!c.isEmpty()) return c;
+        const QString e = normalizeVideoUrl(obj.value(QStringLiteral("embedUrl")).toString());
+        if (!e.isEmpty()) return e;
+        const QString u = normalizeVideoUrl(obj.value(QStringLiteral("url")).toString());
+        if (!u.isEmpty()) return u;
+    }
+    if (val.isArray()) {
+        for (const QJsonValue &item : val.toArray()) {
+            const QString found = extractVideoUrlFromJsonValue(item);
+            if (!found.isEmpty()) return found;
+        }
+    }
+    return {};
+}
+
+static QString extractVideoUrlFromHtml(const QString &html)
+{
+    // 1. Check JSON-LD VideoObject or Recipe.video
+    const QRegularExpression scriptRe(
+        QStringLiteral("<script[^>]*type=[\"']application/ld\\+json[\"'][^>]*>(.*?)</script>"),
+        QRegularExpression::DotMatchesEverythingOption | QRegularExpression::CaseInsensitiveOption);
+    auto sit = scriptRe.globalMatch(html);
+    while (sit.hasNext()) {
+        const QJsonDocument doc = QJsonDocument::fromJson(sit.next().captured(1).trimmed().toUtf8());
+        if (doc.isNull()) continue;
+        const auto checkObj = [](const QJsonObject &o) -> QString {
+            const QString t = o.value(QStringLiteral("@type")).toString();
+            if (t.compare(QStringLiteral("VideoObject"), Qt::CaseInsensitive) == 0) {
+                return extractVideoUrlFromJsonValue(o);
+            }
+            if (o.contains(QStringLiteral("video"))) {
+                return extractVideoUrlFromJsonValue(o.value(QStringLiteral("video")));
+            }
+            return {};
+        };
+        if (doc.isObject()) {
+            const QString v = checkObj(doc.object());
+            if (!v.isEmpty()) return v;
+            if (doc.object().contains(QStringLiteral("@graph"))) {
+                for (const QJsonValue &gv : doc.object().value(QStringLiteral("@graph")).toArray()) {
+                    const QString gvUrl = checkObj(gv.toObject());
+                    if (!gvUrl.isEmpty()) return gvUrl;
+                }
+            }
+        }
+    }
+
+    // 2. Fallback: embedded YouTube / Vimeo iframe or direct watch URL
+    const QRegularExpression iframeRe(
+        QStringLiteral("(?:https?:)?//(?:www\\.)?(?:youtube\\.com/(?:embed/|watch/?\\?v=)[A-Za-z0-9_-]{6,}|youtu\\.be/[A-Za-z0-9_-]{6,}|player\\.vimeo\\.com/video/\\d+)"),
+        QRegularExpression::CaseInsensitiveOption);
+    const auto im = iframeRe.match(html);
+    if (im.hasMatch()) {
+        return normalizeVideoUrl(im.captured(0));
+    }
+    return {};
+}
+
+static QStringList extractListItemsAfterHeading(const QString &html, const QString &headingPattern)
+{
+    const QRegularExpression headingRe(
+        QStringLiteral("<h[1-6][^>]*>[^<]*(?:%1)[^<]*</h[1-6]>").arg(headingPattern),
+        QRegularExpression::CaseInsensitiveOption);
+    const auto hm = headingRe.match(html);
+    if (!hm.hasMatch()) {
+        return {};
+    }
+    const QString after = html.mid(hm.capturedEnd(), 8000);
+    const QRegularExpression listRe(
+        QStringLiteral("<(?:ul|ol)[^>]*>(.*?)</(?:ul|ol)>"),
+        QRegularExpression::DotMatchesEverythingOption | QRegularExpression::CaseInsensitiveOption);
+    const auto lm = listRe.match(after);
+    if (!lm.hasMatch()) {
+        return {};
+    }
+    QStringList items;
+    const QRegularExpression liRe(
+        QStringLiteral("<li[^>]*>(.*?)</li>"),
+        QRegularExpression::DotMatchesEverythingOption | QRegularExpression::CaseInsensitiveOption);
+    auto it = liRe.globalMatch(lm.captured(1));
+    while (it.hasNext()) {
+        const QString txt = stripHtmlTags(it.next().captured(1));
+        if (!txt.isEmpty()) {
+            items << txt;
+        }
+    }
+    return items;
+}
+
+static QVariantMap parseHeadingFallbackRecipeFromHtml(const QString &html, const QString &sourceUrl)
+{
+    const QStringList rawIngs = extractListItemsAfterHeading(
+        html, QStringLiteral("MALZEMELER|Malzemeler|İÇİNDEKİLER|İçindekiler|INGREDIENTS|Ingredients"));
+    const QStringList rawSteps = extractListItemsAfterHeading(
+        html, QStringLiteral("HAZIRLANIŞI|Hazırlanışı|YAPILIŞI|Yapılışı|NASIL YAPILIR|Nasıl Yapılır|INSTRUCTIONS|Instructions"));
+    if (rawIngs.isEmpty() && rawSteps.isEmpty()) {
+        return {};
+    }
+
+    QString title;
+    const QRegularExpression h1Re(
+        QStringLiteral("<h1[^>]*>(.*?)</h1>"),
+        QRegularExpression::DotMatchesEverythingOption | QRegularExpression::CaseInsensitiveOption);
+    const auto h1m = h1Re.match(html);
+    if (h1m.hasMatch()) {
+        title = stripHtmlTags(h1m.captured(1));
+    }
+    if (title.isEmpty()) {
+        return {};
+    }
+
+    QVariantList ingredients;
+    for (const QString &line : rawIngs) {
+        ingredients.append(RecipeBookEngine::parseSingleIngredientLine(line));
+    }
+    QStringList stepsList;
+    int stepNo = 1;
+    for (const QString &s : rawSteps) {
+        stepsList << QStringLiteral("%1. %2").arg(stepNo++).arg(s);
+    }
+
+    QVariantMap out;
+    out.insert(QStringLiteral("id"), QUuid::createUuid().toString(QUuid::WithoutBraces));
+    out.insert(QStringLiteral("title"), title);
+    out.insert(QStringLiteral("category"), mapRecipeCategory(title));
+    out.insert(QStringLiteral("servings"), 4);
+    out.insert(QStringLiteral("ingredients"), ingredients);
+    out.insert(QStringLiteral("steps"), stepsList.join(QLatin1Char('\n')));
+    if (!sourceUrl.isEmpty()) {
+        out.insert(QStringLiteral("sourceUrl"), sourceUrl);
+    }
+    const QString videoUrl = extractVideoUrlFromHtml(html);
+    if (!videoUrl.isEmpty()) {
+        out.insert(QStringLiteral("videoUrl"), videoUrl);
+    }
+    return out;
+}
+
 QVariantMap RecipeBookEngine::parseRecipeFromHtml(const QString &html, const QString &sourceUrl)
 {
+    const QString pageVideoUrl = extractVideoUrlFromHtml(html);
     const QRegularExpression scriptRe(
         QStringLiteral("<script[^>]*type=[\"']application/ld\\+json[\"'][^>]*>(.*?)</script>"),
         QRegularExpression::DotMatchesEverythingOption | QRegularExpression::CaseInsensitiveOption);
@@ -617,11 +850,22 @@ QVariantMap RecipeBookEngine::parseRecipeFromHtml(const QString &html, const QSt
                 ingredients.append(parseSingleIngredientLine(line));
             }
         }
+        // Fallback: some sites (e.g. Pakmaya) emit an empty JSON-LD Recipe skeleton while real lists are under HTML headings
+        if (ingredients.isEmpty()) {
+            const QStringList htmlIngs = extractListItemsAfterHeading(
+                html, QStringLiteral("MALZEMELER|Malzemeler|İÇİNDEKİLER|İçindekiler|INGREDIENTS|Ingredients"));
+            for (const QString &line : htmlIngs) {
+                ingredients.append(parseSingleIngredientLine(line));
+            }
+        }
 
         QStringList stepsList;
         const QJsonValue instrVal = recObj.value(QStringLiteral("recipeInstructions"));
         if (instrVal.isString()) {
-            stepsList << decodeHtmlEntities(instrVal.toString()).trimmed();
+            const QString t = decodeHtmlEntities(instrVal.toString()).trimmed();
+            if (!t.isEmpty()) {
+                stepsList << t;
+            }
         } else if (instrVal.isArray()) {
             int stepNo = 1;
             for (const QJsonValue &sv : instrVal.toArray()) {
@@ -650,6 +894,18 @@ QVariantMap RecipeBookEngine::parseRecipeFromHtml(const QString &html, const QSt
                 }
             }
         }
+        if (stepsList.isEmpty()) {
+            const QStringList htmlSteps = extractListItemsAfterHeading(
+                html, QStringLiteral("HAZIRLANIŞI|Hazırlanışı|YAPILIŞI|Yapılışı|NASIL YAPILIR|Nasıl Yapılır|INSTRUCTIONS|Instructions"));
+            int stepNo = 1;
+            for (const QString &s : htmlSteps) {
+                stepsList << QStringLiteral("%1. %2").arg(stepNo++).arg(s);
+            }
+        }
+
+        if (ingredients.isEmpty() && stepsList.isEmpty()) {
+            continue;
+        }
 
         QVariantMap out;
         out.insert(QStringLiteral("id"), QUuid::createUuid().toString(QUuid::WithoutBraces));
@@ -662,10 +918,23 @@ QVariantMap RecipeBookEngine::parseRecipeFromHtml(const QString &html, const QSt
         if (!sourceUrl.isEmpty()) {
             out.insert(QStringLiteral("sourceUrl"), sourceUrl);
         }
+        const QString recVideo = extractVideoUrlFromJsonValue(recObj.value(QStringLiteral("video")));
+        const QString finalVideo = !recVideo.isEmpty() ? recVideo : pageVideoUrl;
+        if (!finalVideo.isEmpty()) {
+            out.insert(QStringLiteral("videoUrl"), finalVideo);
+        }
         return out;
     }
 
-    return parseMicrodataRecipeFromHtml(html, sourceUrl);
+    QVariantMap micro = parseMicrodataRecipeFromHtml(html, sourceUrl);
+    if (!micro.isEmpty()) {
+        if (!pageVideoUrl.isEmpty() && !micro.contains(QStringLiteral("videoUrl"))) {
+            micro.insert(QStringLiteral("videoUrl"), pageVideoUrl);
+        }
+        return micro;
+    }
+
+    return parseHeadingFallbackRecipeFromHtml(html, sourceUrl);
 }
 
 void RecipeBookEngine::importFromUrl(const QString &urlText)

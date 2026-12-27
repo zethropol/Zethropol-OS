@@ -65,10 +65,11 @@ ApplicationWindow {
         width: 480
         standardButtons: Dialog.Ok | Dialog.Cancel
         onAccepted: {
-            RecipeBook.addRecipe(titleField.text, catField.currentText, servingsSpin.value, ingArea.text, stepsArea.text)
+            RecipeBook.addRecipe(titleField.text, catField.currentText, servingsSpin.value, ingArea.text, stepsArea.text, videoUrlField.text)
             titleField.text = ""
             ingArea.text = ""
             stepsArea.text = ""
+            videoUrlField.text = ""
         }
 
         ColumnLayout {
@@ -80,8 +81,51 @@ ApplicationWindow {
                 ComboBox { id: catField; model: ["Kahve & İçecek", "Tatlı", "Atıştırmalık", "Çorba", "Ana Yemek", "Kahvaltı", "Salata"]; Layout.fillWidth: true }
                 SpinBox { id: servingsSpin; from: 1; to: 24; value: 4 }
             }
+            TextField { id: videoUrlField; Layout.fillWidth: true; placeholderText: "Video bağlantısı (isteğe bağlı, örn. https://youtube.com/...)" }
             TextArea { id: ingArea; Layout.fillWidth: true; Layout.preferredHeight: 90; placeholderText: "Malzemeler (her satır: Ad | Miktar | Birim)" }
             TextArea { id: stepsArea; Layout.fillWidth: true; Layout.preferredHeight: 90; placeholderText: "Hazırlanış adımları..." }
+        }
+    }
+
+    Dialog {
+        id: editDialog
+        title: "Tarifi Düzenle"
+        modal: true
+        anchors.centerIn: parent
+        width: 500
+        standardButtons: Dialog.Save | Dialog.Cancel
+        onAccepted: {
+            RecipeBook.updateSelectedRecipe(editTitleField.text, editCatField.currentText, editServingsSpin.value, editIngArea.text, editStepsArea.text, editVideoUrlField.text)
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 8
+            TextField { id: editTitleField; Layout.fillWidth: true; placeholderText: "Tarif adı" }
+            RowLayout {
+                Layout.fillWidth: true
+                ComboBox { id: editCatField; model: ["Kahve & İçecek", "Tatlı", "Atıştırmalık", "Çorba", "Ana Yemek", "Kahvaltı", "Salata"]; Layout.fillWidth: true }
+                SpinBox { id: editServingsSpin; from: 1; to: 24; value: 4 }
+            }
+            TextField { id: editVideoUrlField; Layout.fillWidth: true; placeholderText: "Video bağlantısı (isteğe bağlı)" }
+            TextArea { id: editIngArea; Layout.fillWidth: true; Layout.preferredHeight: 100; placeholderText: "Malzemeler (her satır: Ad | Miktar | Birim)" }
+            TextArea { id: editStepsArea; Layout.fillWidth: true; Layout.preferredHeight: 110; placeholderText: "Hazırlanış adımları..." }
+        }
+    }
+
+    Dialog {
+        id: deleteConfirmDialog
+        title: "Tarifi Sil"
+        modal: true
+        anchors.centerIn: parent
+        width: 380
+        standardButtons: Dialog.Yes | Dialog.No
+        onAccepted: RecipeBook.deleteSelectedRecipe()
+
+        Text {
+            text: "\"" + (RecipeBook.selectedRecipe.title || "") + "\" tarifini kalıcı olarak silmek istiyor musunuz?"
+            wrapMode: Text.Wrap
+            width: parent.width
         }
     }
 
@@ -200,7 +244,11 @@ ApplicationWindow {
                                 anchors.margins: 10
                                 spacing: 2
                                 Text { text: modelData.title; color: "#F8FAFC"; font.bold: true; font.pixelSize: 13; elide: Text.ElideRight; Layout.fillWidth: true }
-                                Text { text: modelData.category + " · " + modelData.servings + " kişilik"; color: "#94A3B8"; font.pixelSize: 11 }
+                                Text {
+                                    text: modelData.category + " · " + modelData.servings + " kişilik" + (modelData.videoUrl ? " · ▶ Video" : "")
+                                    color: modelData.videoUrl ? "#38BDF8" : "#94A3B8"
+                                    font.pixelSize: 11
+                                }
                             }
                         }
                     }
@@ -239,6 +287,32 @@ ApplicationWindow {
                         }
 
                         Item { Layout.fillWidth: true }
+
+                        Button {
+                            visible: root.rightTab === 0 && RecipeBook.selectedRecipe.title !== undefined
+                            text: "Düzenle"
+                            onClicked: {
+                                var rec = RecipeBook.selectedRecipe
+                                editTitleField.text = rec.title || ""
+                                var idx = editCatField.find(rec.category || "Ana Yemek")
+                                editCatField.currentIndex = idx >= 0 ? idx : 4
+                                editServingsSpin.value = rec.servings || 4
+                                editVideoUrlField.text = rec.videoUrl || ""
+                                editIngArea.text = RecipeBook.formatSelectedIngredientsForEdit()
+                                editStepsArea.text = rec.steps || ""
+                                editDialog.open()
+                            }
+                            background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#38BDF8" }
+                            contentItem: Text { text: parent.text; color: "#38BDF8"; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                        }
+
+                        Button {
+                            visible: root.rightTab === 0 && RecipeBook.selectedRecipe.title !== undefined
+                            text: "Sil"
+                            onClicked: deleteConfirmDialog.open()
+                            background: Rectangle { radius: 8; color: "#450A0A"; border.color: "#EF4444" }
+                            contentItem: Text { text: parent.text; color: "#FCA5A5"; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                        }
 
                         Button {
                             visible: root.rightTab === 0 && RecipeBook.selectedRecipe.title !== undefined
@@ -281,6 +355,42 @@ ApplicationWindow {
                                 text: "+"
                                 implicitWidth: 30
                                 onClicked: RecipeBook.targetServings = RecipeBook.targetServings + 1
+                            }
+                        }
+
+                        // Video Banner (shown when recipe has an associated video)
+                        Rectangle {
+                            visible: Boolean(RecipeBook.selectedRecipe.videoUrl)
+                            Layout.fillWidth: true
+                            implicitHeight: 48
+                            radius: 8
+                            color: "#0F1E3A"
+                            border.color: "#2563EB"
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.margins: 10
+                                spacing: 10
+
+                                Text {
+                                    text: "▶ Videolu Tarif"
+                                    color: "#38BDF8"
+                                    font.bold: true
+                                    font.pixelSize: 12
+                                }
+                                Text {
+                                    text: RecipeBook.selectedRecipe.videoUrl || ""
+                                    color: "#94A3B8"
+                                    font.pixelSize: 11
+                                    elide: Text.ElideMiddle
+                                    Layout.fillWidth: true
+                                }
+                                Button {
+                                    text: "Videoyu İzle"
+                                    onClicked: Qt.openUrlExternally(RecipeBook.selectedRecipe.videoUrl)
+                                    background: Rectangle { radius: 6; color: "#DC2626"; border.color: "#F87171" }
+                                    contentItem: Text { text: parent.text; color: "#FFFFFF"; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                }
                             }
                         }
 
