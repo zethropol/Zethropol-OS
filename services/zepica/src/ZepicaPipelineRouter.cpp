@@ -57,9 +57,9 @@ QStringList preferredModelsForIntent(PipelineIntent intent)
     switch (intent) {
     case PipelineIntent::Logo3DBrand:
         return {
+            QStringLiteral("flux1-schnell"),
             QStringLiteral("juggernaut-xl-ragnarok"),
             QStringLiteral("flux-kontext-dev-gguf"),
-            QStringLiteral("flux1-schnell"),
             QStringLiteral("flux2-klein-4b"),
             QStringLiteral("qwen-image"),
             QStringLiteral("illustrious-xl-v2.0")

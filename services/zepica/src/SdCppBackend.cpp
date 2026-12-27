@@ -1655,8 +1655,16 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
         ? profile.defaultNegativePrompt
         : (profile.defaultNegativePrompt + QStringLiteral(", ") + request.negativePrompt.trimmed());
 
+    const bool isFluxSchnell = model.modelId.contains(QStringLiteral("schnell"), Qt::CaseInsensitive);
+    const int effectiveSteps = (isFluxSchnell && request.autoRouted && request.steps > 8)
+        ? 6
+        : request.steps;
+    const double effectiveCfg = (isFluxSchnell && request.autoRouted)
+        ? 1.0
+        : request.cfgScale;
+
     outArgs << QStringLiteral("--prompt") << effectivePrompt;
-    if (!effectiveNeg.trimmed().isEmpty()) {
+    if (!effectiveNeg.trimmed().isEmpty() && !(isFluxSchnell && effectiveCfg <= 1.01)) {
         if (!snap.cli.hasNegativePromptFlag) {
             if (errorOut) *errorOut = QStringLiteral("CLI --negative-prompt seçeneğini desteklemiyor.");
             return false;
@@ -1695,10 +1703,10 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
 
     outArgs << QStringLiteral("-W") << QString::number(request.width)
             << QStringLiteral("-H") << QString::number(request.height)
-            << QStringLiteral("--steps") << QString::number(request.steps);
+            << QStringLiteral("--steps") << QString::number(effectiveSteps);
 
     if (snap.cli.hasCfgScaleFlag) {
-        outArgs << QStringLiteral("--cfg-scale") << QString::number(request.cfgScale, 'f', 2);
+        outArgs << QStringLiteral("--cfg-scale") << QString::number(effectiveCfg, 'f', 2);
     } else {
         if (errorOut) *errorOut = QStringLiteral("CLI --cfg-scale seçeneğini desteklemiyor.");
         return false;
@@ -1710,6 +1718,10 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
         }
         if (snap.cli.hasSchedulerFlag) {
             outArgs << QStringLiteral("--scheduler") << QStringLiteral("karras");
+        }
+    } else if (model.modelFamily.compare(QStringLiteral("flux"), Qt::CaseInsensitive) == 0) {
+        if (snap.cli.hasSamplingMethodFlag) {
+            outArgs << QStringLiteral("--sampling-method") << QStringLiteral("euler");
         }
     }
 

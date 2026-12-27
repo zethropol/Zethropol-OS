@@ -136,21 +136,52 @@ QVector<ModelCatalogEntry> ZepicaModelManager::builtinCandidateCatalog()
 
     ModelCatalogEntry fluxSchnell;
     fluxSchnell.modelId = QStringLiteral("flux1-schnell");
-    fluxSchnell.displayName = QStringLiteral("FLUX.1 [schnell] (Fotogerçekçi/Genel Aday)");
+    fluxSchnell.displayName = QStringLiteral("FLUX.1 [schnell] GGUF (3D Logo & Fotogerçekçi — Apache 2.0)");
     fluxSchnell.modelFamily = QStringLiteral("flux");
-    fluxSchnell.modelVersion = QStringLiteral("1.0-schnell");
-    fluxSchnell.source = QStringLiteral("https://huggingface.co/black-forest-labs/FLUX.1-schnell");
+    fluxSchnell.modelVersion = QStringLiteral("1.0-schnell-q4ks");
+    fluxSchnell.source = QStringLiteral("https://huggingface.co/city96/FLUX.1-schnell-gguf");
     fluxSchnell.licenseId = QStringLiteral("Apache-2.0");
     fluxSchnell.licenseUrl = QStringLiteral("https://huggingface.co/black-forest-labs/FLUX.1-schnell/blob/main/LICENSE.md");
-    fluxSchnell.licenseVerificationStatus = LicenseVerificationStatus::PendingReview;
-    fluxSchnell.commercialUseStatus = CommercialUseStatus::Unknown;
-    fluxSchnell.expectedFiles = {QStringLiteral("flux1-schnell.safetensors")};
-    fluxSchnell.expectedSizeBytes = 23800000000LL;
-    fluxSchnell.backendRequirements = {QStringLiteral("sdcpp-vulkan"), QStringLiteral("http-worker")};
+    fluxSchnell.licenseVerificationStatus = LicenseVerificationStatus::Verified;
+    fluxSchnell.commercialUseStatus = CommercialUseStatus::Allowed;
+    fluxSchnell.expectedFiles = {
+        QStringLiteral("flux1-schnell-Q4_K_S.gguf"),
+        QStringLiteral("t5-v1_1-xxl-encoder-Q4_K_M.gguf"),
+        QStringLiteral("clip_l.safetensors"),
+        QStringLiteral("ae.safetensors")
+    };
+    fluxSchnell.expectedSizeBytes = 10256800000LL;
+    fluxSchnell.backendRequirements = {QStringLiteral("sdcpp"), QStringLiteral("http-worker")};
     fluxSchnell.minimumRamMb = 16384;
-    fluxSchnell.minimumVramMb = 8192;
-    fluxSchnell.supportedTaskTypes = {QStringLiteral("txt2img")};
+    fluxSchnell.minimumVramMb = 4096;
+    fluxSchnell.supportedTaskTypes = {QStringLiteral("txt2img"), QStringLiteral("img2img"), QStringLiteral("logo_3d")};
     fluxSchnell.installationStatus = ModelInstallationStatus::NotInstalled;
+    fluxSchnell.components = {
+        ModelComponentRecord{
+            QStringLiteral("flux1-schnell-unet"), QStringLiteral("diffusion-model"),
+            QStringLiteral("flux1-schnell-Q4_K_S.gguf"), 0, 0,
+            QStringLiteral("4fd16477b3a5296d0cf722c4b92a9fd7f30d09ac7495826e4465d8de9c9fd973"), {},
+            QStringLiteral("Apache-2.0"), {}, LicenseVerificationStatus::Verified, CommercialUseStatus::Allowed, true, false, false
+        },
+        ModelComponentRecord{
+            QStringLiteral("flux1-t5xxl"), QStringLiteral("t5xxl"),
+            QStringLiteral("t5-v1_1-xxl-encoder-Q4_K_M.gguf"), 0, 0,
+            QStringLiteral("6be2b0b7e2de7cf2919340c88cb802a103a997ce46c53131cec91958c1db1af4"), {},
+            QStringLiteral("Apache-2.0"), {}, LicenseVerificationStatus::Verified, CommercialUseStatus::Allowed, true, false, false
+        },
+        ModelComponentRecord{
+            QStringLiteral("flux1-clip-l"), QStringLiteral("clip_l"),
+            QStringLiteral("clip_l.safetensors"), 0, 0,
+            QStringLiteral("660c6f5b1abae9dc498ac2d21e1347d2abdb0cf6c0c0c8576cd796491d9a6cdd"), {},
+            QStringLiteral("MIT"), {}, LicenseVerificationStatus::Verified, CommercialUseStatus::Allowed, true, false, false
+        },
+        ModelComponentRecord{
+            QStringLiteral("flux1-vae"), QStringLiteral("vae"),
+            QStringLiteral("ae.safetensors"), 0, 0,
+            QStringLiteral("afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38"), {},
+            QStringLiteral("Apache-2.0"), {}, LicenseVerificationStatus::Verified, CommercialUseStatus::Allowed, true, false, false
+        }
+    };
 
     ModelCatalogEntry flux2Klein;
     flux2Klein.modelId = QStringLiteral("flux2-klein-4b");
