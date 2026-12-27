@@ -209,7 +209,7 @@ int main(int argc, char *argv[])
     QCoreApplication::setApplicationName(QStringLiteral("ZCI Chatbot"));
     QCoreApplication::setApplicationVersion(QStringLiteral("0.1.0"));
     QGuiApplication::setDesktopFileName(QStringLiteral("zci-chat"));
-    app.setWindowIcon(QIcon(QStringLiteral(":/icons/zethropol-zci-chat.svg")));
+    app.setWindowIcon(QIcon(QStringLiteral(":/icons/zethropol-zci-chat-256.png")));
 
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
         QQuickStyle::setStyle(QStringLiteral("Basic"));

@@ -48,6 +48,7 @@ qt_add_qml_module(zci-chat
 
 set(ZCI_CHARACTER_ASSETS
     data/zethropol-zci-chat.svg
+    data/zethropol-zci-chat-256.png
     data/orbit.png
     data/auron.png
     data/amber.png
@@ -70,8 +71,21 @@ install(TARGETS zci-chat
 install(FILES data/zci-chat.desktop
     DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
 )
-install(FILES data/zethropol-zci-chat.svg
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
+install(FILES data/zethropol-zci-chat-512.png
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps
+    RENAME zethropol-zci-chat.png
+)
+install(FILES data/zethropol-zci-chat-256.png
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
+    RENAME zethropol-zci-chat.png
+)
+install(FILES data/zethropol-zci-chat-128.png
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/128x128/apps
+    RENAME zethropol-zci-chat.png
+)
+install(FILES data/zethropol-zci-chat-64.png
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/64x64/apps
+    RENAME zethropol-zci-chat.png
 )
 
 include(CTest)

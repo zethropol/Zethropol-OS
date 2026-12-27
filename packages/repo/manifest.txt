@@ -15,7 +15,7 @@ zethropol-tv-0.1.0-26-x86_64.pkg.tar.zst packages/zethropol-tv/zethropol-tv-0.1.
 zethropol-weather-0.2.0-4-x86_64.pkg.tar.zst packages/zethropol-weather/zethropol-weather-0.2.0-4-x86_64.pkg.tar.zst
 zethropol-zci-daemon-0.1.0-2-x86_64.pkg.tar.zst packages/zethropol-zci-daemon/zethropol-zci-daemon-0.1.0-2-x86_64.pkg.tar.zst
 zethropol-zci-runtime-0.1.0-5-x86_64.pkg.tar.zst packages/zethropol-zci-runtime/zethropol-zci-runtime-0.1.0-5-x86_64.pkg.tar.zst
-zethropol-zci-chat-0.1.0-7-x86_64.pkg.tar.zst packages/zethropol-zci-chat/zethropol-zci-chat-0.1.0-7-x86_64.pkg.tar.zst
+zethropol-zci-chat-0.1.0-8-x86_64.pkg.tar.zst packages/zethropol-zci-chat/zethropol-zci-chat-0.1.0-8-x86_64.pkg.tar.zst
 zethropol-zci-agent-0.1.0-4-x86_64.pkg.tar.zst packages/zethropol-zci-agent/zethropol-zci-agent-0.1.0-4-x86_64.pkg.tar.zst
 zethropol-market-widget-0.2.0-2-any.pkg.tar.zst packages/zethropol-market-widget/zethropol-market-widget-0.2.0-2-any.pkg.tar.zst
 zethropol-clock-widget-0.1.0-5-any.pkg.tar.zst packages/zethropol-clock-widget/zethropol-clock-widget-0.1.0-5-any.pkg.tar.zst
