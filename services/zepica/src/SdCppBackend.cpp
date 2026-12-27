@@ -2181,9 +2181,19 @@ BackendExecutionResult SdCppBackend::executePlan(const GenerationExecutionPlan &
         QImage origMask;
         if (origInit.load(request.initImagePath.trimmed()) && !origInit.isNull()
             && origMask.load(request.maskImagePath.trimmed()) && !origMask.isNull()) {
+            const QString maskName = QFileInfo(request.maskImagePath.trimmed()).fileName();
             const bool fitIntoMask =
-                QFileInfo(request.maskImagePath.trimmed()).fileName().startsWith(QStringLiteral("center_circle_mask_"), Qt::CaseInsensitive);
-            const QImage composited = applyMaskedOuterPreservation(decoded, origInit, origMask, fitIntoMask);
+                maskName.startsWith(QStringLiteral("center_circle_mask_"), Qt::CaseInsensitive);
+            int overlayPct = 64;
+            if (fitIntoMask) {
+                static const QRegularExpression kPctRx(QStringLiteral("center_circle_mask_(\\d+)pct\\.png"),
+                                                       QRegularExpression::CaseInsensitiveOption);
+                const QRegularExpressionMatch m = kPctRx.match(maskName);
+                if (m.hasMatch()) {
+                    overlayPct = qBound(40, m.captured(1).toInt(), 80);
+                }
+            }
+            const QImage composited = applyMaskedOuterPreservation(decoded, origInit, origMask, fitIntoMask, overlayPct);
             QByteArray reencoded;
             QBuffer buf(&reencoded);
             if (buf.open(QIODevice::WriteOnly) && composited.save(&buf, "PNG") && reencoded.startsWith("\x89PNG")) {
@@ -2256,7 +2266,8 @@ BackendExecutionResult SdCppBackend::executePlan(const GenerationExecutionPlan &
 QImage SdCppBackend::applyMaskedOuterPreservation(const QImage &generated,
                                                   const QImage &initImage,
                                                   const QImage &maskImage,
-                                                  bool fitGeneratedIntoMaskBounds)
+                                                  bool fitGeneratedIntoMaskBounds,
+                                                  int overlayScalePct)
 {
     if (generated.isNull() || initImage.isNull() || maskImage.isNull()) {
         return generated;
@@ -2377,9 +2388,10 @@ QImage SdCppBackend::applyMaskedOuterPreservation(const QImage &generated,
             fgLayer = fgLayer.copy(rx, ry, rw, rh);
         }
 
-        // Layer 3: Scale foreground icon to ~54% of logo width (~2x linear / 4x area) and alpha-composite seamlessly over base logo
+        // Layer 3: Scale foreground icon to user-selected overlayScalePct (default 64%, range 40..80%) and alpha-composite seamlessly over base logo
+        const int clampedScalePct = qBound(40, overlayScalePct, 80);
         const int baseMinDim = qMin(targetSize.width(), targetSize.height());
-        const int iconBox = qMax(32, static_cast<int>(baseMinDim * 0.54));
+        const int iconBox = qMax(32, static_cast<int>(baseMinDim * (clampedScalePct / 100.0)));
         const QImage fittedFg = fgLayer.scaled(iconBox, iconBox, Qt::KeepAspectRatio, Qt::SmoothTransformation)
                                        .convertToFormat(QImage::Format_ARGB32_Premultiplied);
         const int drawX = (targetSize.width() - fittedFg.width()) / 2;

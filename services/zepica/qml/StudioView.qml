@@ -21,6 +21,7 @@ Item {
     property string maskImageSummary: ""
     property string imageUploadError: ""
     property int denoiseStrengthPct: 75
+    property int overlayScalePct: 64
 
     readonly property real adaptivePromptMaxHeight: Math.max(140, Math.min(360, height * 0.36))
     readonly property real adaptivePromptHeight: Math.max(
@@ -74,13 +75,13 @@ Item {
 
     function applyCenterCircleMask() {
         imageUploadError = ""
-        const res = ZepicaBridge.createCenterCircleMask(studio.initImagePath, 32)
+        const res = ZepicaBridge.createCenterCircleMask(studio.initImagePath, studio.overlayScalePct)
         if (!res || !res.ok) {
             imageUploadError = (res && res.error) ? res.error : "Merkez maskesi oluşturulamadı."
             return false
         }
         maskImagePath = res.path
-        maskImageSummary = "Merkez Maskesi (%" + res.diameterPct + " iç daire — dış halka kilitli)"
+        maskImageSummary = "Katman Modu (Ön Sembol %" + res.diameterPct + " — taban logo kilitli)"
         denoiseStrengthPct = 85
         return true
     }
@@ -813,6 +814,33 @@ Item {
                                             text: "Maskeyi Kaldır"
                                             enabled: !ZepicaBridge.busy
                                             onClicked: studio.clearMaskImage()
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        visible: studio.initImagePath.length > 0
+                                        Layout.fillWidth: true
+                                        spacing: 8
+
+                                        Label {
+                                            text: "Katman Boyutu (%)"
+                                            color: ZepicaTheme.textSecondary
+                                            font.pixelSize: 10
+                                        }
+
+                                        ZepicaSpinBox {
+                                            id: overlayScaleSpin
+                                            objectName: "zepicaOverlayScaleSpin"
+                                            Layout.preferredWidth: 96
+                                            enabled: !ZepicaBridge.busy
+                                            from: 40; to: 80; stepSize: 2
+                                            value: studio.overlayScalePct
+                                            onValueModified: {
+                                                studio.overlayScalePct = value
+                                                if (studio.maskImagePath.indexOf("center_circle_mask_") >= 0) {
+                                                    studio.applyCenterCircleMask()
+                                                }
+                                            }
                                         }
                                     }
 

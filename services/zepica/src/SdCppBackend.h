@@ -274,7 +274,8 @@ public:
     static QImage applyMaskedOuterPreservation(const QImage &generated,
                                                const QImage &initImage,
                                                const QImage &maskImage,
-                                               bool fitGeneratedIntoMaskBounds = false);
+                                               bool fitGeneratedIntoMaskBounds = false,
+                                               int overlayScalePct = 64);
     static VaeSafetyDecision evaluateVaeSafetyDecision(const ModelCatalogEntry &model,
                                                        const GenerationRequest &request,
                                                        const GenerationExecutionPlan &plan,

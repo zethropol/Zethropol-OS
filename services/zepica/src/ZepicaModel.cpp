@@ -1045,7 +1045,7 @@ QVariantMap ZepicaModel::createCenterCircleMask(const QString &initImagePath, in
         return out;
     }
 
-    const int clampedPct = qBound(16, diameterPct, 85);
+    const int clampedPct = qBound(40, diameterPct, 80);
     const int w = qBound(256, validated.value(QStringLiteral("width")).toInt(), 2048);
     const int h = qBound(256, validated.value(QStringLiteral("height")).toInt(), 2048);
 
