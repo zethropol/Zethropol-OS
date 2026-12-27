@@ -68,6 +68,13 @@ ApplicationWindow {
             Layout.fillWidth: true; implicitHeight: 68; radius: 12; color: "#131B2E"; border.color: "#1E293B"
             RowLayout {
                 anchors.fill: parent; anchors.margins: 14; spacing: 10
+                Image {
+                    source: "qrc:/icons/zethropol-pet-care.png"
+                    Layout.preferredWidth: 44
+                    Layout.preferredHeight: 44
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                }
                 ColumnLayout {
                     spacing: 2
                     Text { text: "Zethropol PetCare"; color: "#F8FAFC"; font.pixelSize: 20; font.bold: true }

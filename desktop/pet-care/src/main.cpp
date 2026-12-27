@@ -1,6 +1,7 @@
 #include "PetCareEngine.h"
 
 #include <QGuiApplication>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 
@@ -9,6 +10,7 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("Zethropol PetCare"));
     app.setOrganizationName(QStringLiteral("Zethropol OS"));
+    app.setWindowIcon(QIcon(QStringLiteral(":/icons/zethropol-pet-care.png")));
 
     PetCareEngine engineObj;
 

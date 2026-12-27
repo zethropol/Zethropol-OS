@@ -21,6 +21,13 @@ qt_add_qml_module(zethropol-pet-care
         qml/Main.qml
 )
 
+qt_add_resources(zethropol-pet-care "pet_care_icons"
+    PREFIX "/icons"
+    BASE "data"
+    FILES
+        data/zethropol-pet-care.png
+)
+
 target_link_libraries(zethropol-pet-care PRIVATE
     Qt6::Core
     Qt6::Gui
@@ -30,6 +37,7 @@ target_link_libraries(zethropol-pet-care PRIVATE
 
 install(TARGETS zethropol-pet-care RUNTIME DESTINATION bin)
 install(FILES data/zethropol-pet-care.desktop DESTINATION share/applications)
+install(FILES data/zethropol-pet-care.png DESTINATION share/icons/hicolor/256x256/apps)
 
 include(CTest)
 if(BUILD_TESTING)
