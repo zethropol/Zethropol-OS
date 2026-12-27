@@ -8,7 +8,7 @@
         ],
         "Category": "Utilities",
         "Description": "Her gün İstanbul saatiyle 19.00'da kelime kökeni, tarihte bugün veya astronomi alanında tek bir bilgi kartı sunar",
-        "Icon": "help-about",
+        "Icon": "zethropol-daily-info",
         "Id": "org.zethropol.plasma.dailyinfo",
         "License": "MIT",
         "Name": "Zethropol Günlük Bilgi",

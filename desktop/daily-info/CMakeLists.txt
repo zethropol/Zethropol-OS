@@ -45,6 +45,10 @@ set(ZETHROPOL_QML_INSTALL_DIR "lib/qt6/qml"
     CACHE PATH "Qt6 QML module installation directory")
 
 install(FILES metadata.json DESTINATION "${ZETHROPOL_PLASMOID_INSTALL_DIR}")
+install(FILES icons/zethropol-daily-info.png DESTINATION share/icons/hicolor/512x512/apps)
+install(FILES icons/zethropol-daily-info-256.png DESTINATION share/icons/hicolor/256x256/apps RENAME zethropol-daily-info.png)
+install(FILES icons/zethropol-daily-info-128.png DESTINATION share/icons/hicolor/128x128/apps RENAME zethropol-daily-info.png)
+install(FILES icons/zethropol-daily-info-64.png DESTINATION share/icons/hicolor/64x64/apps RENAME zethropol-daily-info.png)
 install(FILES
     contents/config/config.qml
     contents/config/main.xml
