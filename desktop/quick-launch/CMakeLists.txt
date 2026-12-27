@@ -76,8 +76,20 @@ install(FILES
     contents/ui/configGeneral.qml
     DESTINATION "${ZETHROPOL_PLASMOID_INSTALL_DIR}/contents/ui"
 )
-install(FILES data/zethropol-quick-launch-widget.svg
-    DESTINATION "share/icons/hicolor/scalable/apps"
+install(FILES data/zethropol-quick-launch-widget.png
+    DESTINATION "share/icons/hicolor/512x512/apps"
+)
+install(FILES data/zethropol-quick-launch-widget-256.png
+    DESTINATION "share/icons/hicolor/256x256/apps"
+    RENAME zethropol-quick-launch-widget.png
+)
+install(FILES data/zethropol-quick-launch-widget-128.png
+    DESTINATION "share/icons/hicolor/128x128/apps"
+    RENAME zethropol-quick-launch-widget.png
+)
+install(FILES data/zethropol-quick-launch-widget-64.png
+    DESTINATION "share/icons/hicolor/64x64/apps"
+    RENAME zethropol-quick-launch-widget.png
 )
 install(TARGETS zethropol_quicklaunch_qml
     LIBRARY DESTINATION "${ZETHROPOL_QML_INSTALL_DIR}/org/zethropol/quicklaunch"
