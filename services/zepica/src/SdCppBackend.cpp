@@ -1656,9 +1656,9 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
     // Put the user's subject FIRST so SDXL CLIP / FLUX T5 gives maximum attention weight to the requested emblem/scene
     QString effectivePrompt;
     if (isCenterEmblemMask) {
-        // Generate the requested center icon cleanly at full resolution on deep dark navy (no old center ghost, no duplicate outer ring)
+        // Generate the requested foreground icon cleanly on pure flat black for crisp alpha extraction (Layer 2)
         effectivePrompt = clipPrompt
-            + QStringLiteral(", centered 3d glowing icon emblem isolated on deep dark navy background, glossy metallic and neon cyan highlights, clean studio lighting, icon only");
+            + QStringLiteral(", centered 3d glossy icon object isolated on solid pure flat black background, crisp sharp edges, no vignette, no fog, no floor, no background glow, studio rim lighting, icon only");
     } else {
         effectivePrompt = profile.promptPrefix.trimmed().isEmpty()
             ? clipPrompt
@@ -2273,103 +2273,136 @@ QImage SdCppBackend::applyMaskedOuterPreservation(const QImage &generated,
                    .convertToFormat(QImage::Format_Grayscale8);
 
     if (fitGeneratedIntoMaskBounds) {
-        int minX = targetSize.width(), minY = targetSize.height();
-        int maxX = -1, maxY = -1;
-        for (int y = 0; y < targetSize.height(); ++y) {
-            const uchar *row = maskScaled.constScanLine(y);
-            for (int x = 0; x < targetSize.width(); ++x) {
-                if (row[x] > 16) {
-                    if (x < minX) minX = x;
-                    if (x > maxX) maxX = x;
-                    if (y < minY) minY = y;
-                    if (y > maxY) maxY = y;
-                }
-            }
-        }
-
-        // Layer 1: Original locked outer logo with a clean radial dark-navy core replacing only the old center symbol
+        // Layer 1: Keep the locked base logo 100% untouched (preserve center circuit lines, glass orb, chrome rings, and outer alpha)
         QImage result = initScaled.copy();
-        if (maxX > minX && maxY > minY) {
-            const int bw = maxX - minX + 1;
-            const int bh = maxY - minY + 1;
-            const qreal cx = minX + bw * 0.5;
-            const qreal cy = minY + bh * 0.5;
-            const qreal coreRadius = qMin(bw, bh) * 0.5;
 
-            QImage cleanCore(targetSize, QImage::Format_ARGB32);
-            cleanCore.fill(Qt::transparent);
-            {
-                QRadialGradient coreGrad(cx, cy, coreRadius);
-                coreGrad.setColorAt(0.0, QColor(8, 22, 68, 255));
-                coreGrad.setColorAt(0.70, QColor(4, 12, 44, 255));
-                coreGrad.setColorAt(1.0, QColor(2, 6, 26, 255));
-                QPainter p(&cleanCore);
-                p.setRenderHint(QPainter::Antialiasing, true);
-                p.setPen(Qt::NoPen);
-                p.setBrush(coreGrad);
-                p.drawEllipse(QPointF(cx, cy), coreRadius, coreRadius);
+        // Layer 2: Extract a clean transparent foreground icon from `generated` (stronger border flood-fill + dark-fringe cleanup)
+        QImage fgLayer = generated.convertToFormat(QImage::Format_ARGB32);
+        const int gw = fgLayer.width();
+        const int gh = fgLayer.height();
+        if (gw >= 4 && gh >= 4) {
+            const QRgb c0 = fgLayer.pixel(0, 0);
+            const QRgb c1 = fgLayer.pixel(gw - 1, 0);
+            const QRgb c2 = fgLayer.pixel(0, gh - 1);
+            const QRgb c3 = fgLayer.pixel(gw - 1, gh - 1);
+            const int bgR = (qRed(c0) + qRed(c1) + qRed(c2) + qRed(c3)) / 4;
+            const int bgG = (qGreen(c0) + qGreen(c1) + qGreen(c2) + qGreen(c3)) / 4;
+            const int bgB = (qBlue(c0) + qBlue(c1) + qBlue(c2) + qBlue(c3)) / 4;
+
+            constexpr int kHardDistSq = 54 * 54;
+            constexpr int kSoftDistSq = 110 * 110;
+            auto distSq = [&](QRgb px) -> int {
+                const int dr = qRed(px) - bgR;
+                const int dg = qGreen(px) - bgG;
+                const int db = qBlue(px) - bgB;
+                return dr * dr + dg * dg + db * db;
+            };
+
+            std::vector<uint8_t> visited(static_cast<size_t>(gw) * static_cast<size_t>(gh), 0);
+            QQueue<QPoint> q;
+            auto enqueueIfBg = [&](int x, int y) {
+                const size_t idx = static_cast<size_t>(y) * static_cast<size_t>(gw) + static_cast<size_t>(x);
+                if (visited[idx]) return;
+                if (distSq(fgLayer.pixel(x, y)) <= kSoftDistSq) {
+                    visited[idx] = 1;
+                    q.enqueue(QPoint(x, y));
+                }
+            };
+            for (int x = 0; x < gw; ++x) {
+                enqueueIfBg(x, 0);
+                enqueueIfBg(x, gh - 1);
+            }
+            for (int y = 0; y < gh; ++y) {
+                enqueueIfBg(0, y);
+                enqueueIfBg(gw - 1, y);
             }
 
-            for (int y = minY; y <= maxY; ++y) {
-                const QRgb *coreRow = reinterpret_cast<const QRgb *>(cleanCore.constScanLine(y));
-                const QRgb *initRow = reinterpret_cast<const QRgb *>(initScaled.constScanLine(y));
-                const uchar *maskRow = maskScaled.constScanLine(y);
-                QRgb *outRow = reinterpret_cast<QRgb *>(result.scanLine(y));
-                for (int x = minX; x <= maxX; ++x) {
-                    const int m = static_cast<int>(maskRow[x]);
-                    if (m <= 2) continue;
-                    if (m >= 253) {
-                        outRow[x] = coreRow[x];
-                    } else {
-                        const double t = static_cast<double>(m) / 255.0;
-                        const double inv = 1.0 - t;
-                        const int r = qBound(0, static_cast<int>(qRed(initRow[x]) * inv + qRed(coreRow[x]) * t + 0.5), 255);
-                        const int g = qBound(0, static_cast<int>(qGreen(initRow[x]) * inv + qGreen(coreRow[x]) * t + 0.5), 255);
-                        const int b = qBound(0, static_cast<int>(qBlue(initRow[x]) * inv + qBlue(coreRow[x]) * t + 0.5), 255);
-                        const int a = qBound(0, static_cast<int>(qAlpha(initRow[x]) * inv + qAlpha(coreRow[x]) * t + 0.5), 255);
-                        outRow[x] = qRgba(r, g, b, a);
-                    }
+            while (!q.isEmpty()) {
+                const QPoint pt = q.dequeue();
+                const QRgb px = fgLayer.pixel(pt);
+                const int d2 = distSq(px);
+                int newAlpha = 0;
+                if (d2 > kHardDistSq) {
+                    const double ratio = static_cast<double>(d2 - kHardDistSq) / static_cast<double>(kSoftDistSq - kHardDistSq);
+                    // Smoothstep curve for crisp, halo-free edge feathering
+                    const double smooth = ratio * ratio * (3.0 - 2.0 * ratio);
+                    newAlpha = std::clamp(static_cast<int>(smooth * 255.0), 0, 255);
+                }
+                fgLayer.setPixel(pt, qRgba(qRed(px), qGreen(px), qBlue(px), newAlpha));
+                if (d2 <= kHardDistSq) {
+                    if (pt.x() > 0) enqueueIfBg(pt.x() - 1, pt.y());
+                    if (pt.x() + 1 < gw) enqueueIfBg(pt.x() + 1, pt.y());
+                    if (pt.y() > 0) enqueueIfBg(pt.x(), pt.y() - 1);
+                    if (pt.y() + 1 < gh) enqueueIfBg(pt.x(), pt.y() + 1);
                 }
             }
 
-            // Layer 2: Extract clean transparent foreground emblem (remove background first, then auto-trim empty margins)
-            QImage fgLayer = applyBorderConnectedBgRemoval(generated);
-            int fgMinX = fgLayer.width(), fgMinY = fgLayer.height();
-            int fgMaxX = -1, fgMaxY = -1;
-            for (int y = 0; y < fgLayer.height(); ++y) {
-                const QRgb *row = reinterpret_cast<const QRgb *>(fgLayer.constScanLine(y));
-                for (int x = 0; x < fgLayer.width(); ++x) {
-                    if (qAlpha(row[x]) > 28) {
-                        if (x < fgMinX) fgMinX = x;
-                        if (x > fgMaxX) fgMaxX = x;
-                        if (y < fgMinY) fgMinY = y;
-                        if (y > fgMaxY) fgMaxY = y;
+            // Defringe: gently suppress residual dark semi-transparent pixels touching transparent background
+            QImage alphaCopy = fgLayer.copy();
+            for (int y = 1; y < gh - 1; ++y) {
+                for (int x = 1; x < gw - 1; ++x) {
+                    const QRgb px = alphaCopy.pixel(x, y);
+                    const int a = qAlpha(px);
+                    if (a == 0) continue;
+                    const bool touchesTransparent =
+                        qAlpha(alphaCopy.pixel(x - 1, y)) < 32 || qAlpha(alphaCopy.pixel(x + 1, y)) < 32
+                        || qAlpha(alphaCopy.pixel(x, y - 1)) < 32 || qAlpha(alphaCopy.pixel(x, y + 1)) < 32;
+                    if (touchesTransparent && distSq(px) < kSoftDistSq) {
+                        fgLayer.setPixel(x, y, qRgba(qRed(px), qGreen(px), qBlue(px), a / 3));
                     }
                 }
             }
-            if (fgMaxX > fgMinX && fgMaxY > fgMinY) {
-                const int pad = 2;
-                const int rx = qMax(0, fgMinX - pad);
-                const int ry = qMax(0, fgMinY - pad);
-                const int rw = qMin(fgLayer.width() - rx, (fgMaxX - fgMinX + 1) + pad * 2);
-                const int rh = qMin(fgLayer.height() - ry, (fgMaxY - fgMinY + 1) + pad * 2);
-                fgLayer = fgLayer.copy(rx, ry, rw, rh);
-            }
-
-            // Layer 3: Alpha-over composite the trimmed foreground emblem cleanly centered inside the inner circle
-            const int iconBox = qMax(16, static_cast<int>(qMin(bw, bh) * 0.84));
-            const QImage fittedFg = fgLayer.scaled(iconBox, iconBox, Qt::KeepAspectRatio, Qt::SmoothTransformation)
-                                           .convertToFormat(QImage::Format_ARGB32_Premultiplied);
-            const int drawX = static_cast<int>(cx - fittedFg.width() * 0.5 + 0.5);
-            const int drawY = static_cast<int>(cy - fittedFg.height() * 0.5 + 0.5);
-
-            QPainter comp(&result);
-            comp.setRenderHint(QPainter::Antialiasing, true);
-            comp.setRenderHint(QPainter::SmoothPixmapTransform, true);
-            comp.setCompositionMode(QPainter::CompositionMode_SourceOver);
-            comp.drawImage(drawX, drawY, fittedFg);
-            comp.end();
         }
+
+        // Auto-trim tightly around the non-transparent foreground icon
+        int fgMinX = fgLayer.width(), fgMinY = fgLayer.height();
+        int fgMaxX = -1, fgMaxY = -1;
+        for (int y = 0; y < fgLayer.height(); ++y) {
+            const QRgb *row = reinterpret_cast<const QRgb *>(fgLayer.constScanLine(y));
+            for (int x = 0; x < fgLayer.width(); ++x) {
+                if (qAlpha(row[x]) > 48) {
+                    if (x < fgMinX) fgMinX = x;
+                    if (x > fgMaxX) fgMaxX = x;
+                    if (y < fgMinY) fgMinY = y;
+                    if (y > fgMaxY) fgMaxY = y;
+                }
+            }
+        }
+        if (fgMaxX > fgMinX && fgMaxY > fgMinY) {
+            const int pad = 2;
+            const int rx = qMax(0, fgMinX - pad);
+            const int ry = qMax(0, fgMinY - pad);
+            const int rw = qMin(fgLayer.width() - rx, (fgMaxX - fgMinX + 1) + pad * 2);
+            const int rh = qMin(fgLayer.height() - ry, (fgMaxY - fgMinY + 1) + pad * 2);
+            fgLayer = fgLayer.copy(rx, ry, rw, rh);
+        }
+
+        // Layer 3: Scale foreground icon to ~54% of logo width (~2x linear / 4x area) and alpha-composite seamlessly over base logo
+        const int baseMinDim = qMin(targetSize.width(), targetSize.height());
+        const int iconBox = qMax(32, static_cast<int>(baseMinDim * 0.54));
+        const QImage fittedFg = fgLayer.scaled(iconBox, iconBox, Qt::KeepAspectRatio, Qt::SmoothTransformation)
+                                       .convertToFormat(QImage::Format_ARGB32_Premultiplied);
+        const int drawX = (targetSize.width() - fittedFg.width()) / 2;
+        const int drawY = (targetSize.height() - fittedFg.height()) / 2;
+
+        // Subtle seated drop-shadow from foreground silhouette so the two layers fuse as a single 3D emblem
+        QImage shadow(fittedFg.size(), QImage::Format_ARGB32_Premultiplied);
+        shadow.fill(Qt::transparent);
+        {
+            QPainter sp(&shadow);
+            sp.drawImage(0, 0, fittedFg);
+            sp.setCompositionMode(QPainter::CompositionMode_SourceIn);
+            sp.fillRect(shadow.rect(), QColor(2, 6, 22, 130));
+        }
+
+        QPainter comp(&result);
+        comp.setRenderHint(QPainter::Antialiasing, true);
+        comp.setRenderHint(QPainter::SmoothPixmapTransform, true);
+        comp.setCompositionMode(QPainter::CompositionMode_SourceOver);
+        const int shadowOffset = qMax(2, baseMinDim / 140);
+        comp.drawImage(drawX, drawY + shadowOffset, shadow);
+        comp.drawImage(drawX, drawY, fittedFg);
+        comp.end();
         return result;
     }
 
