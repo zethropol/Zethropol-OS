@@ -18,6 +18,7 @@ namespace {
 
 constexpr const char *kSubcommandApplyOfficial = "apply-official";
 constexpr const char *kSubcommandRemoveOrphans = "remove-orphans";
+constexpr const char *kSubcommandCleanCache = "clean-cache";
 
 const std::unordered_set<std::string> &protectedExactPackages()
 {
@@ -586,17 +587,50 @@ int runRemoveOrphans(const HelperConfig &config, std::ostream &out, std::ostream
     return kExitOk;
 }
 
+int runCleanCache(const HelperConfig &config, std::ostream &out, std::ostream &err)
+{
+    if (!isExecutableFile(config.paccacheBin)) {
+        emitMarker(out, "STAGE=cache-cleanup STATUS=skipped");
+        emitMarker(out, "STAGE=complete STATUS=failed");
+        err << "zethropol-update-helper: paccache executable missing at " << config.paccacheBin << '\n';
+        err.flush();
+        return kExitPacmanFailed;
+    }
+
+    emitMarker(out, "STAGE=cache-cleanup STATUS=starting");
+    const CommandResult keepRes = runSanitizedCommand(config.paccacheBin, {"-r", "-k", "2"}, &out);
+    const CommandResult uninstalledRes = runSanitizedCommand(config.paccacheBin, {"-r", "-u", "-k", "0"}, &out);
+    const bool keepOk = keepRes.started && keepRes.exitCode == 0;
+    const bool uninstalledOk = uninstalledRes.started && uninstalledRes.exitCode == 0;
+    if (keepOk && uninstalledOk) {
+        emitMarker(out, "STAGE=cache-cleanup STATUS=ok");
+        emitMarker(out, "STAGE=complete STATUS=ok");
+        return kExitOk;
+    }
+
+    const int warnExit = !keepOk ? keepRes.exitCode : uninstalledRes.exitCode;
+    emitMarker(out,
+               "STAGE=cache-cleanup STATUS=warning EXIT_CODE="
+                   + std::to_string(warnExit));
+    emitMarker(out, "STAGE=complete STATUS=failed");
+    err << "zethropol-update-helper: paccache failed with exit code " << warnExit << '\n';
+    err.flush();
+    return kExitPacmanFailed;
+}
+
 } // namespace
 
 bool validateArgs(int argc, const char *const *argv, std::string *errorOut)
 {
     if (argc != 2 || argv == nullptr || argv[1] == nullptr) {
         if (errorOut)
-            *errorOut = "usage: zethropol-update-helper <apply-official|remove-orphans>";
+            *errorOut = "usage: zethropol-update-helper <apply-official|remove-orphans|clean-cache>";
         return false;
     }
     const std::string subcommand(argv[1]);
-    if (subcommand != kSubcommandApplyOfficial && subcommand != kSubcommandRemoveOrphans) {
+    if (subcommand != kSubcommandApplyOfficial
+        && subcommand != kSubcommandRemoveOrphans
+        && subcommand != kSubcommandCleanCache) {
         if (errorOut)
             *errorOut = "unsupported subcommand or unexpected flags";
         return false;
@@ -820,6 +854,12 @@ int runHelper(int argc,
         return kExitPacmanLocked;
     }
 
+    const std::string subcommand(argv[1]);
+    if (subcommand == kSubcommandCleanCache) {
+        emitMarker(out, "STAGE=preflight STATUS=ok");
+        return runCleanCache(config, out, err);
+    }
+
     if (!isExecutableFile(config.snapperBin)) {
         emitMarker(out, "STAGE=pre-snapshot STATUS=failed REASON=snapper-missing");
         err << "zethropol-update-helper: snapper executable missing at " << config.snapperBin << '\n';
@@ -836,7 +876,6 @@ int runHelper(int argc,
 
     emitMarker(out, "STAGE=preflight STATUS=ok");
 
-    const std::string subcommand(argv[1]);
     if (subcommand == kSubcommandRemoveOrphans)
         return runRemoveOrphans(config, out, err);
     return runApplyOfficial(config, out, err);

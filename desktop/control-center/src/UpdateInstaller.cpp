@@ -288,16 +288,31 @@ PostUpdateHealthEvidence runDefaultPostUpdateHealthProbe(
             const QVariantMap pfData = UpdateInstaller::decodeRecoveryEnvelopeData(pfReply);
             const QString pfOverall = pfData.value(QStringLiteral("overallStatus")).toString();
             const bool pfCanProceed = pfData.value(QStringLiteral("canProceed")).toBool();
-            if (pfOverall == QStringLiteral("ready") && pfCanProceed) {
+            bool snapshotExistsPassed = false;
+            bool anyCheckBlocked = false;
+            const QVariantList pfChecks = pfData.value(QStringLiteral("checks")).toList();
+            for (const QVariant &chkVar : pfChecks) {
+                const QVariantMap chk = chkVar.toMap();
+                const QString chkId = chk.value(QStringLiteral("id")).toString();
+                const QString chkStatus = chk.value(QStringLiteral("status")).toString();
+                if (chkId == QStringLiteral("snapshot_exists") && chkStatus == QStringLiteral("pass"))
+                    snapshotExistsPassed = true;
+                if (chkStatus == QStringLiteral("blocked"))
+                    anyCheckBlocked = true;
+            }
+            if ((pfOverall == QStringLiteral("ready") && pfCanProceed)
+                || (pfOverall == QStringLiteral("unknown") && snapshotExistsPassed && !anyCheckBlocked)) {
                 ev.recoverySnapshotVerified = true;
                 ev.bootVerified = true;
                 ev.bootDegraded = false;
                 if (sessionStatus == QStringLiteral("finished") && realLocalHealthOk) {
                     ev.recoveryAssessmentStatus = QStringLiteral("healthy");
                     ev.recoveryRecommendedLevel = QStringLiteral("none");
-                    ev.recoveryAssessmentSummary = QStringLiteral(
-                        "Recovery ön kontrolü (PreflightRollback #%1) ve önyükleyici bütünlüğü doğrulandı.")
-                        .arg(snapshotId);
+                    ev.recoveryAssessmentSummary = (pfOverall == QStringLiteral("ready"))
+                        ? QStringLiteral("Recovery ön kontrolü (PreflightRollback #%1) ve önyükleyici bütünlüğü doğrulandı.")
+                              .arg(snapshotId)
+                        : QStringLiteral("Snapshot #%1 ve yerel sistem sağlığı doğrulandı (isteğe bağlı limine-snapper-sync kurulu değil).")
+                              .arg(snapshotId);
                 } else {
                     ev.recoveryAssessmentStatus = QStringLiteral("recovery-recommended");
                     ev.recoveryRecommendedLevel = QStringLiteral("guided-recovery");
@@ -417,6 +432,11 @@ bool UpdateInstaller::flatpakUpdatesAvailable() const
 bool UpdateInstaller::orphanCleanupAvailable() const
 {
     return m_scanner && m_scanner->removableOrphanCount() > 0;
+}
+
+bool UpdateInstaller::cacheCleanupAvailable() const
+{
+    return !m_busy && m_officialUpdateSucceeded && !m_cacheCleanupCompleted && !m_pacmanLockBlocked;
 }
 
 bool UpdateInstaller::isOfficialRepoScanComplete(const UpdateScanner *scanner, QString *reason)
@@ -549,7 +569,8 @@ UpdateInstaller::UpdateInstaller(UpdateScanner *scanner, QObject *parent)
         if (!m_busy)
             return;
         const bool isOrphanScope = (m_activeScope == QStringLiteral("orphans"));
-        const bool isHelperScope = (m_activeScope == QStringLiteral("official") || isOrphanScope);
+        const bool isCacheScope = (m_activeScope == QStringLiteral("cache"));
+        const bool isHelperScope = (m_activeScope == QStringLiteral("official") || isOrphanScope || isCacheScope);
         if (state != QProcess::NormalExit) {
             finish("unknown", isOrphanScope
                 ? QStringLiteral("Yetim paket temizliği beklenmedik biçimde sonlandı. Bazı paketler değişmiş olabilir; işlem çıktısını ve yenilenen raporu inceleyin.")
@@ -1086,6 +1107,10 @@ void UpdateInstaller::startScoped(const QString &scope, const QStringList &selec
     }
 
     m_activeScope = normScope;
+    if (normScope == QStringLiteral("official")) {
+        m_officialUpdateSucceeded = false;
+        m_cacheCleanupCompleted = false;
+    }
     m_updateOperationId = QUuid::createUuid().toString(QUuid::WithoutBraces);
     m_verifiedSnapshotId = 0;
     m_postSnapshotId = 0;
@@ -1340,6 +1365,111 @@ void UpdateInstaller::launchPreparedProcess(bool usePrivilegedHelper,
     m_process.start();
 }
 
+void UpdateInstaller::startCacheCleanup(bool userConfirmed)
+{
+    if (m_busy)
+        return;
+
+    if (!userConfirmed) {
+        m_status = QStringLiteral("error");
+        m_progressStage = QStringLiteral("error");
+        m_progressPercent = 0;
+        m_message = QStringLiteral("Önbellek temizliği için açık kullanıcı onayı gereklidir.");
+        emit changed();
+        emit sessionFinished();
+        return;
+    }
+
+    if (!m_scanner || m_scanner->busy())
+        return;
+
+    if (!cacheCleanupAvailable()) {
+        m_status = QStringLiteral("error");
+        m_progressStage = QStringLiteral("error");
+        m_progressPercent = 0;
+        m_message = QStringLiteral("Önbellek temizliği yalnızca resmî depo güncellemesi tamamlandıktan sonra ve otomatik temizlik çalışmadıysa kullanılabilir.");
+        emit changed();
+        emit sessionFinished();
+        return;
+    }
+
+    if (!m_pacmanLockPath.isEmpty() && QFile::exists(m_pacmanLockPath)) {
+        m_activeScope = QStringLiteral("cache");
+        m_pacmanLockBlocked = true;
+        m_status = QStringLiteral("blocked");
+        m_progressStage = QStringLiteral("blocked");
+        m_progressPercent = 0;
+        m_cleanupStatus = QStringLiteral("blocked");
+        m_cleanupSummary = QStringLiteral("Aktif pacman kilidi (%1) nedeniyle önbellek temizliği güvenle ertelendi.")
+                               .arg(m_pacmanLockPath);
+        m_message = QStringLiteral("Aktif pacman kilidi (%1) tespit edildi; başka bir paket işlemi sürerken önbellek temizliği güvenle ertelendi.")
+                        .arg(m_pacmanLockPath);
+        emit changed();
+        emit sessionFinished();
+        return;
+    }
+
+    const QString pkexecBin = QStandardPaths::findExecutable(QStringLiteral("pkexec"));
+    const QFileInfo helperInfo(m_updateHelperPath);
+    if (pkexecBin.isEmpty()) {
+        m_status = QStringLiteral("error");
+        m_progressStage = QStringLiteral("error");
+        m_message = QStringLiteral("Önbellek temizliği için pkexec bulunamadı.");
+        emit changed();
+        emit sessionFinished();
+        return;
+    }
+    if (!helperInfo.exists() || !helperInfo.isExecutable()) {
+        m_status = QStringLiteral("error");
+        m_progressStage = QStringLiteral("error");
+        m_message = QStringLiteral("Yetkili güncelleme yardımcısı (%1) bulunamadı veya çalıştırılabilir değil.")
+                        .arg(m_updateHelperPath);
+        emit changed();
+        emit sessionFinished();
+        return;
+    }
+
+    m_activeScope = QStringLiteral("cache");
+    m_updateOperationId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    m_pacmanLockBlocked = false;
+    m_usedRecoveryGate = false;
+    m_progressStage = QStringLiteral("preflight");
+    m_progressPercent = 10;
+    m_lastErrorDetail.clear();
+    m_lastCommandSummary = pkexecBin + QLatin1Char(' ') + m_updateHelperPath + QStringLiteral(" clean-cache");
+
+    if (!m_liveExecutionEnabled) {
+        m_status = QStringLiteral("blocked");
+        m_progressStage = QStringLiteral("blocked");
+        m_progressPercent = 0;
+        m_message = QStringLiteral("Canlı önbellek temizliği yürütmesi şu anda kapalıdır.");
+        emit changed();
+        emit sessionFinished();
+        return;
+    }
+
+    m_rawOutput.clear();
+    m_output.clear();
+    m_decoder = QStringDecoder(QStringDecoder::Utf8);
+    emit outputChanged();
+
+    auto environment = QProcessEnvironment::systemEnvironment();
+    environment.insert(QStringLiteral("TERM"), QStringLiteral("dumb"));
+    environment.insert(QStringLiteral("NO_COLOR"), QStringLiteral("1"));
+    m_process.setProcessEnvironment(environment);
+
+    m_interactiveSession = false;
+    m_process.setProgram(pkexecBin);
+    m_process.setArguments({m_updateHelperPath, QStringLiteral("clean-cache")});
+    m_message = QStringLiteral("Yönetici onayı (Polkit) ve pacman önbellek temizliği bekleniyor…");
+
+    m_busy = true;
+    m_scanner->m_installationRunning = true;
+    m_status = QStringLiteral("running");
+    emit changed();
+    m_process.start();
+}
+
 void UpdateInstaller::startOrphanCleanup(bool userConfirmed)
 {
     if (m_busy)
@@ -1498,7 +1628,8 @@ void UpdateInstaller::readOutput()
     emit outputChanged();
 
     const bool isHelperScope = (m_activeScope == QStringLiteral("official")
-                                || m_activeScope == QStringLiteral("orphans"));
+                                || m_activeScope == QStringLiteral("orphans")
+                                || m_activeScope == QStringLiteral("cache"));
     if (isHelperScope) {
         parseHelperMarkers(text);
     }
@@ -1686,6 +1817,21 @@ void UpdateInstaller::parseHelperMarkers(const QString &text)
                                      : QStringLiteral("Güncelleme sonrası Snapper anlık görüntüsü (#%1) oluşturuldu."))
                                     .arg(m_postSnapshotId));
                 }
+            } else if (stage == QStringLiteral("cache-cleanup")) {
+                if (status == QStringLiteral("starting")) {
+                    updateStage(QStringLiteral("cache-cleanup"), 92,
+                                QStringLiteral("Pacman önbelleği temizleniyor (paccache)…"));
+                } else if (status == QStringLiteral("ok")) {
+                    if (!m_cacheCleanupCompleted) {
+                        m_cacheCleanupCompleted = true;
+                        stateChanged = true;
+                    }
+                    updateStage(QStringLiteral("cache-cleanup"), 98,
+                                QStringLiteral("Pacman önbelleği temizlendi (son 2 sürüm korundu)."));
+                } else if (status == QStringLiteral("warning") || status == QStringLiteral("skipped")) {
+                    updateStage(m_progressStage, m_progressPercent,
+                                QStringLiteral("Otomatik önbellek temizliği tamamlanamadı; işlem sonrası önbellek temizleme butonuyla elle çalıştırabilirsiniz."));
+                }
             } else if (stage == QStringLiteral("limine-sync")) {
                 if (status == QStringLiteral("starting")) {
                     updateStage(QStringLiteral("limine-sync"), 92,
@@ -1773,6 +1919,10 @@ void UpdateInstaller::finish(const QString &status, const QString &message)
     if (status == QStringLiteral("finished")) {
         m_progressStage = QStringLiteral("done");
         m_progressPercent = 100;
+        if (m_activeScope == QStringLiteral("official"))
+            m_officialUpdateSucceeded = true;
+        else if (m_activeScope == QStringLiteral("cache"))
+            m_cacheCleanupCompleted = true;
     } else if (status == QStringLiteral("blocked")) {
         m_progressStage = QStringLiteral("blocked");
         m_progressPercent = 0;
@@ -1914,7 +2064,21 @@ void UpdateInstaller::evaluatePostUpdateState()
             : gaps.join(QStringLiteral(" "));
     }
 
-    if (m_activeScope == QStringLiteral("orphans")) {
+    if (m_activeScope == QStringLiteral("cache")) {
+        if (m_status == QStringLiteral("blocked")) {
+            m_cleanupStatus = QStringLiteral("blocked");
+            m_cleanupSummary = QStringLiteral(
+                "Aktif pacman kilidi veya güvenlik engeli nedeniyle önbellek temizliği güvenle ertelendi.");
+        } else if (m_status != QStringLiteral("finished")) {
+            m_cleanupStatus = QStringLiteral("failed");
+            m_cleanupSummary = QStringLiteral(
+                "Pacman önbellek temizliği hatayla veya kesintiyle sonlandı; paket önbelleği korundu.");
+        } else {
+            m_cleanupStatus = QStringLiteral("completed");
+            m_cleanupSummary = QStringLiteral(
+                "Resmî depo güncellemesi sonrası pacman önbelleği temizlendi (kurulu paketlerin son 2 sürümü korundu, kaldırılmış paket önbellekleri silindi).");
+        }
+    } else if (m_activeScope == QStringLiteral("orphans")) {
         if (m_status == QStringLiteral("blocked")) {
             m_cleanupStatus = QStringLiteral("blocked");
             m_cleanupSummary = QStringLiteral(
