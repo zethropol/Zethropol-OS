@@ -5,6 +5,7 @@
 #include <QApplication>
 #include <QCommandLineOption>
 #include <QCommandLineParser>
+#include <QIcon>
 #include <QTextStream>
 
 using namespace zethropol::converter;
@@ -13,6 +14,7 @@ int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("zethropol-quick-converter"));
     app.setApplicationVersion(QStringLiteral("0.1.0"));
+    app.setWindowIcon(QIcon(QStringLiteral(":/icons/zethropol-quick-converter.png")));
     app.setQuitOnLastWindowClosed(true);
 
     QCommandLineParser parser;
