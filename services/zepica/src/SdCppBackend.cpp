@@ -1688,22 +1688,6 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
         }
     }
 
-    // Optional ESRGAN upscaler stage when planned by ZepicaPipelineRouter and model file is present
-    if (request.pipelineStages.contains(QStringLiteral("upscale"), Qt::CaseInsensitive)
-        && snap.cli.hasUpscaleModelFlag) {
-        const QStringList upscalerCandidates = {
-            QDir(m_modelsDir).filePath(QStringLiteral("RealESRGAN_x4plus.pth")),
-            QDir(m_modelsDir).filePath(QStringLiteral("upscalers/RealESRGAN_x4plus.pth"))
-        };
-        for (const QString &cand : upscalerCandidates) {
-            const QFileInfo ufi(cand);
-            if (ufi.exists() && ufi.isFile() && ufi.isReadable() && ufi.size() > 0) {
-                outArgs << QStringLiteral("--upscale-model") << ufi.absoluteFilePath();
-                break;
-            }
-        }
-    }
-
     outArgs << QStringLiteral("-W") << QString::number(request.width)
             << QStringLiteral("-H") << QString::number(request.height)
             << QStringLiteral("--steps") << QString::number(request.steps);
@@ -2095,16 +2079,7 @@ BackendExecutionResult SdCppBackend::executePlan(const GenerationExecutionPlan &
         return res;
     }
 
-    const bool upscaleRequested = args.contains(QStringLiteral("--upscale-model"));
-    const bool exactMatch = (decoded.width() == request.width && decoded.height() == request.height);
-    const bool upscaledMatch = upscaleRequested
-        && decoded.width() >= request.width
-        && decoded.height() >= request.height
-        && (decoded.width() % request.width == 0)
-        && (decoded.height() % request.height == 0)
-        && (decoded.width() / request.width == decoded.height() / request.height);
-
-    if (!exactMatch && !upscaledMatch) {
+    if (decoded.width() != request.width || decoded.height() != request.height) {
         res.pngArtifactValid = false;
         res.diagnostics.pngArtifactValid = false;
         finalizeDiagnostics(QStringLiteral("resolution_mismatch"));
@@ -2113,6 +2088,47 @@ BackendExecutionResult SdCppBackend::executePlan(const GenerationExecutionPlan &
                                .arg(decoded.width()).arg(decoded.height())
                                .arg(request.width).arg(request.height);
         return res;
+    }
+
+    // Optional Pass 2: Standalone Real-ESRGAN upscale (-M upscale) after SDXL VRAM is freed
+    if (request.pipelineStages.contains(QStringLiteral("upscale"), Qt::CaseInsensitive)
+        && snap.cli.hasUpscaleModelFlag
+        && !cancelRequested.load()) {
+        QString upscalerPath;
+        const QStringList upscalerCandidates = {
+            QDir(m_modelsDir).filePath(QStringLiteral("RealESRGAN_x4plus.pth")),
+            QDir(m_modelsDir).filePath(QStringLiteral("upscalers/RealESRGAN_x4plus.pth"))
+        };
+        for (const QString &cand : upscalerCandidates) {
+            const QFileInfo ufi(cand);
+            if (ufi.exists() && ufi.isFile() && ufi.isReadable() && ufi.size() > 0) {
+                upscalerPath = ufi.absoluteFilePath();
+                break;
+            }
+        }
+        if (!upscalerPath.isEmpty()) {
+            const QString upscaledPngPath = QFileInfo(outPngPath).dir().filePath(QStringLiteral("zepica_sdcpp_upscaled.png"));
+            QProcess upProc;
+            upProc.setProcessEnvironment(buildControlledProcessEnvironment());
+            upProc.setProcessChannelMode(QProcess::MergedChannels);
+            upProc.start(snap.executable.canonicalPath,
+                         {QStringLiteral("-M"), QStringLiteral("upscale"),
+                          QStringLiteral("--upscale-model"), upscalerPath,
+                          QStringLiteral("-i"), outPngPath,
+                          QStringLiteral("-o"), upscaledPngPath});
+            if (upProc.waitForStarted(3000) && upProc.waitForFinished(180000)
+                && upProc.exitStatus() == QProcess::NormalExit && upProc.exitCode() == 0) {
+                QFile upFile(upscaledPngPath);
+                if (upFile.exists() && upFile.open(QIODevice::ReadOnly) && upFile.size() > 0) {
+                    const QByteArray upBytes = upFile.readAll();
+                    QImage upDecoded;
+                    if (upBytes.startsWith("\x89PNG") && upDecoded.loadFromData(upBytes, "PNG") && !upDecoded.isNull()) {
+                        decoded = upDecoded;
+                        pngBytes = upBytes;
+                    }
+                }
+            }
+        }
     }
 
     // Optional border-connected transparent background post-process for logo/transparent PNG requests
