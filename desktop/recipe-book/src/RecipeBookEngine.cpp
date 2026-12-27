@@ -312,10 +312,10 @@ QVariantMap RecipeBookEngine::parseSingleIngredientLine(const QString &line)
 {
     const QString t = line.trimmed();
     QVariantMap ing;
-    const QRegularExpression re(QStringLiteral("^(\\d+(?:[.,/]\\d+)?)\\s+([A-Za-zÇĞİÖŞÜçğıöşü]+)?\\s*(.*)$"));
+    const QRegularExpression re(QStringLiteral("^(\\d+(?:\\s*[.,/]\\s*\\d+)?)\\s+([A-Za-zÇĞİÖŞÜçğıöşü]+)?\\s*(.*)$"));
     const auto m = re.match(t);
     if (m.hasMatch() && !m.captured(3).trimmed().isEmpty()) {
-        QString numStr = m.captured(1).replace(QLatin1Char(','), QLatin1Char('.'));
+        QString numStr = m.captured(1).simplified().remove(QLatin1Char(' ')).replace(QLatin1Char(','), QLatin1Char('.'));
         double amt = 1.0;
         if (numStr.contains(QLatin1Char('/'))) {
             const QStringList frac = numStr.split(QLatin1Char('/'));
@@ -368,6 +368,212 @@ static QJsonObject findRecipeObject(const QJsonValue &val)
     return {};
 }
 
+static QString decodeHtmlEntities(QString text)
+{
+    text.replace(QStringLiteral("&nbsp;"), QStringLiteral(" "));
+    text.replace(QStringLiteral("&amp;"), QStringLiteral("&"));
+    text.replace(QStringLiteral("&lt;"), QStringLiteral("<"));
+    text.replace(QStringLiteral("&gt;"), QStringLiteral(">"));
+    text.replace(QStringLiteral("&quot;"), QStringLiteral("\""));
+    text.replace(QStringLiteral("&#39;"), QStringLiteral("'"));
+    text.replace(QStringLiteral("&apos;"), QStringLiteral("'"));
+
+    const QRegularExpression decRe(QStringLiteral("&#(\\d+);"));
+    auto dit = decRe.globalMatch(text);
+    QList<QPair<QString, QString>> replacements;
+    while (dit.hasNext()) {
+        const auto m = dit.next();
+        const uint cp = m.captured(1).toUInt();
+        if (cp > 0 && cp <= 0x10FFFF) {
+            replacements.append({m.captured(0), QString::fromUcs4(reinterpret_cast<const char32_t *>(&cp), 1)});
+        }
+    }
+    const QRegularExpression hexRe(QStringLiteral("&#x([0-9a-fA-F]+);"));
+    auto hit = hexRe.globalMatch(text);
+    while (hit.hasNext()) {
+        const auto m = hit.next();
+        bool ok = false;
+        const uint cp = m.captured(1).toUInt(&ok, 16);
+        if (ok && cp > 0 && cp <= 0x10FFFF) {
+            replacements.append({m.captured(0), QString::fromUcs4(reinterpret_cast<const char32_t *>(&cp), 1)});
+        }
+    }
+    for (const auto &pair : replacements) {
+        text.replace(pair.first, pair.second);
+    }
+    return text;
+}
+
+static QString stripHtmlTags(const QString &raw)
+{
+    QString s = raw;
+    s.remove(QRegularExpression(QStringLiteral("<[^>]+>")));
+    return decodeHtmlEntities(s).simplified();
+}
+
+static QString mapRecipeCategory(const QString &rawCatInput)
+{
+    const QString rawCat = rawCatInput.toLower();
+    if (rawCat.contains(QStringLiteral("tatlı")) || rawCat.contains(QStringLiteral("dessert"))
+        || rawCat.contains(QStringLiteral("cake")) || rawCat.contains(QStringLiteral("pasta"))
+        || rawCat.contains(QStringLiteral("kek")) || rawCat.contains(QStringLiteral("kurabiye"))
+        || rawCat.contains(QStringLiteral("sütlü"))) {
+        return QStringLiteral("Tatlı");
+    }
+    if (rawCat.contains(QStringLiteral("çorba")) || rawCat.contains(QStringLiteral("soup"))) {
+        return QStringLiteral("Çorba");
+    }
+    if (rawCat.contains(QStringLiteral("kahvaltı")) || rawCat.contains(QStringLiteral("breakfast"))) {
+        return QStringLiteral("Kahvaltı");
+    }
+    if (rawCat.contains(QStringLiteral("salata")) || rawCat.contains(QStringLiteral("salad"))) {
+        return QStringLiteral("Salata");
+    }
+    if (rawCat.contains(QStringLiteral("drink")) || rawCat.contains(QStringLiteral("coffee"))
+        || rawCat.contains(QStringLiteral("içecek")) || rawCat.contains(QStringLiteral("kahve"))) {
+        return QStringLiteral("Kahve & İçecek");
+    }
+    return QStringLiteral("Ana Yemek");
+}
+
+static QString extractMicrodataMetaOrTag(const QString &html, const QString &propName)
+{
+    const QRegularExpression metaRe1(
+        QStringLiteral("<meta[^>]*itemprop=[\"']%1[\"'][^>]*content=[\"']([^\"']+)[\"'][^>]*>").arg(propName),
+        QRegularExpression::CaseInsensitiveOption);
+    const auto m1 = metaRe1.match(html);
+    if (m1.hasMatch()) {
+        return decodeHtmlEntities(m1.captured(1)).simplified();
+    }
+    const QRegularExpression metaRe2(
+        QStringLiteral("<meta[^>]*content=[\"']([^\"']+)[\"'][^>]*itemprop=[\"']%1[\"'][^>]*>").arg(propName),
+        QRegularExpression::CaseInsensitiveOption);
+    const auto m2 = metaRe2.match(html);
+    if (m2.hasMatch()) {
+        return decodeHtmlEntities(m2.captured(1)).simplified();
+    }
+    const QRegularExpression tagRe(
+        QStringLiteral("<([a-z0-9]+)[^>]*itemprop=[\"']%1[\"'][^>]*>(.*?)</\\1>").arg(propName),
+        QRegularExpression::DotMatchesEverythingOption | QRegularExpression::CaseInsensitiveOption);
+    const auto m3 = tagRe.match(html);
+    if (m3.hasMatch()) {
+        return stripHtmlTags(m3.captured(2));
+    }
+    return {};
+}
+
+static QVariantMap parseMicrodataRecipeFromHtml(const QString &html, const QString &sourceUrl)
+{
+    QVariantList ingredients;
+    const QRegularExpression ingRe(
+        QStringLiteral("<([a-z0-9]+)[^>]*itemprop=[\"'](?:recipeIngredient|ingredients)[\"'][^>]*>(.*?)</\\1>"),
+        QRegularExpression::DotMatchesEverythingOption | QRegularExpression::CaseInsensitiveOption);
+    auto ingIt = ingRe.globalMatch(html);
+    while (ingIt.hasNext()) {
+        const QString line = stripHtmlTags(ingIt.next().captured(2));
+        if (!line.isEmpty()) {
+            ingredients.append(RecipeBookEngine::parseSingleIngredientLine(line));
+        }
+    }
+
+    QStringList stepsList;
+    int stepNo = 1;
+    const QRegularExpression instrBlockRe(
+        QStringLiteral("<([a-z0-9]+)[^>]*itemprop=[\"']recipeInstructions[\"'][^>]*>(.*?)</\\1>"),
+        QRegularExpression::DotMatchesEverythingOption | QRegularExpression::CaseInsensitiveOption);
+    const QRegularExpression liRe(
+        QStringLiteral("<li[^>]*>(.*?)</li>"),
+        QRegularExpression::DotMatchesEverythingOption | QRegularExpression::CaseInsensitiveOption);
+    const QRegularExpression pRe(
+        QStringLiteral("<p[^>]*>(.*?)</p>"),
+        QRegularExpression::DotMatchesEverythingOption | QRegularExpression::CaseInsensitiveOption);
+
+    auto instrIt = instrBlockRe.globalMatch(html);
+    while (instrIt.hasNext()) {
+        const QString block = instrIt.next().captured(2);
+        bool addedFromInner = false;
+        auto liIt = liRe.globalMatch(block);
+        while (liIt.hasNext()) {
+            const QString text = stripHtmlTags(liIt.next().captured(1));
+            if (!text.isEmpty()) {
+                stepsList << QStringLiteral("%1. %2").arg(stepNo++).arg(text);
+                addedFromInner = true;
+            }
+        }
+        if (!addedFromInner) {
+            auto pIt = pRe.globalMatch(block);
+            while (pIt.hasNext()) {
+                const QString text = stripHtmlTags(pIt.next().captured(1));
+                if (!text.isEmpty()) {
+                    stepsList << QStringLiteral("%1. %2").arg(stepNo++).arg(text);
+                    addedFromInner = true;
+                }
+            }
+        }
+        if (!addedFromInner) {
+            const QString text = stripHtmlTags(block);
+            if (!text.isEmpty()) {
+                stepsList << QStringLiteral("%1. %2").arg(stepNo++).arg(text);
+            }
+        }
+    }
+
+    if (ingredients.isEmpty() && stepsList.isEmpty()) {
+        return {};
+    }
+
+    QString title;
+    const QRegularExpression h1Re(
+        QStringLiteral("<h1[^>]*>(.*?)</h1>"),
+        QRegularExpression::DotMatchesEverythingOption | QRegularExpression::CaseInsensitiveOption);
+    const auto h1Match = h1Re.match(html);
+    if (h1Match.hasMatch()) {
+        title = stripHtmlTags(h1Match.captured(1));
+    }
+    if (title.isEmpty()) {
+        const QRegularExpression ogTitleRe(
+            QStringLiteral("<meta[^>]*property=[\"']og:title[\"'][^>]*content=[\"']([^\"']+)[\"'][^>]*>"),
+            QRegularExpression::CaseInsensitiveOption);
+        const auto ogMatch = ogTitleRe.match(html);
+        if (ogMatch.hasMatch()) {
+            title = decodeHtmlEntities(ogMatch.captured(1)).simplified();
+        }
+    }
+    if (title.isEmpty()) {
+        const QRegularExpression titleTagRe(
+            QStringLiteral("<title[^>]*>(.*?)</title>"),
+            QRegularExpression::DotMatchesEverythingOption | QRegularExpression::CaseInsensitiveOption);
+        const auto tMatch = titleTagRe.match(html);
+        if (tMatch.hasMatch()) {
+            title = stripHtmlTags(tMatch.captured(1));
+        }
+    }
+    if (title.isEmpty()) {
+        return {};
+    }
+
+    int servings = 4;
+    const QString yieldStr = extractMicrodataMetaOrTag(html, QStringLiteral("recipeYield"));
+    const auto ym = QRegularExpression(QStringLiteral("(\\d+)")).match(yieldStr);
+    if (ym.hasMatch()) {
+        servings = qBound(1, ym.captured(1).toInt(), 24);
+    }
+
+    const QString rawCat = extractMicrodataMetaOrTag(html, QStringLiteral("recipeCategory"));
+
+    QVariantMap out;
+    out.insert(QStringLiteral("id"), QUuid::createUuid().toString(QUuid::WithoutBraces));
+    out.insert(QStringLiteral("title"), title);
+    out.insert(QStringLiteral("category"), mapRecipeCategory(rawCat + QLatin1Char(' ') + title));
+    out.insert(QStringLiteral("servings"), servings);
+    out.insert(QStringLiteral("ingredients"), ingredients);
+    out.insert(QStringLiteral("steps"), stepsList.join(QLatin1Char('\n')));
+    if (!sourceUrl.isEmpty()) {
+        out.insert(QStringLiteral("sourceUrl"), sourceUrl);
+    }
+    return out;
+}
+
 QVariantMap RecipeBookEngine::parseRecipeFromHtml(const QString &html, const QString &sourceUrl)
 {
     const QRegularExpression scriptRe(
@@ -386,7 +592,7 @@ QVariantMap RecipeBookEngine::parseRecipeFromHtml(const QString &html, const QSt
             continue;
         }
 
-        const QString title = recObj.value(QStringLiteral("name")).toString().trimmed();
+        const QString title = decodeHtmlEntities(recObj.value(QStringLiteral("name")).toString()).simplified();
         if (title.isEmpty()) {
             continue;
         }
@@ -406,7 +612,7 @@ QVariantMap RecipeBookEngine::parseRecipeFromHtml(const QString &html, const QSt
         QVariantList ingredients;
         const QJsonArray ingArr = recObj.value(QStringLiteral("recipeIngredient")).toArray();
         for (const QJsonValue &iv : ingArr) {
-            const QString line = iv.toString().trimmed();
+            const QString line = decodeHtmlEntities(iv.toString()).simplified();
             if (!line.isEmpty()) {
                 ingredients.append(parseSingleIngredientLine(line));
             }
@@ -415,18 +621,32 @@ QVariantMap RecipeBookEngine::parseRecipeFromHtml(const QString &html, const QSt
         QStringList stepsList;
         const QJsonValue instrVal = recObj.value(QStringLiteral("recipeInstructions"));
         if (instrVal.isString()) {
-            stepsList << instrVal.toString().trimmed();
+            stepsList << decodeHtmlEntities(instrVal.toString()).trimmed();
         } else if (instrVal.isArray()) {
             int stepNo = 1;
             for (const QJsonValue &sv : instrVal.toArray()) {
-                QString text;
                 if (sv.isString()) {
-                    text = sv.toString().trimmed();
+                    const QString text = decodeHtmlEntities(sv.toString()).simplified();
+                    if (!text.isEmpty()) {
+                        stepsList << QStringLiteral("%1. %2").arg(stepNo++).arg(text);
+                    }
                 } else if (sv.isObject()) {
-                    text = sv.toObject().value(QStringLiteral("text")).toString().trimmed();
-                }
-                if (!text.isEmpty()) {
-                    stepsList << QStringLiteral("%1. %2").arg(stepNo++).arg(text);
+                    const QJsonObject stepObj = sv.toObject();
+                    if (stepObj.contains(QStringLiteral("itemListElement"))) {
+                        for (const QJsonValue &sub : stepObj.value(QStringLiteral("itemListElement")).toArray()) {
+                            const QString subText = decodeHtmlEntities(
+                                sub.isString() ? sub.toString() : sub.toObject().value(QStringLiteral("text")).toString())
+                                                        .simplified();
+                            if (!subText.isEmpty()) {
+                                stepsList << QStringLiteral("%1. %2").arg(stepNo++).arg(subText);
+                            }
+                        }
+                    } else {
+                        const QString text = decodeHtmlEntities(stepObj.value(QStringLiteral("text")).toString()).simplified();
+                        if (!text.isEmpty()) {
+                            stepsList << QStringLiteral("%1. %2").arg(stepNo++).arg(text);
+                        }
+                    }
                 }
             }
         }
@@ -434,19 +654,8 @@ QVariantMap RecipeBookEngine::parseRecipeFromHtml(const QString &html, const QSt
         QVariantMap out;
         out.insert(QStringLiteral("id"), QUuid::createUuid().toString(QUuid::WithoutBraces));
         out.insert(QStringLiteral("title"), title);
-        out.insert(QStringLiteral("category"), QStringLiteral("Kahve & İçecek"));
-        const QString rawCat = recObj.value(QStringLiteral("recipeCategory")).toString().toLower();
-        if (rawCat.contains(QStringLiteral("tatlı")) || rawCat.contains(QStringLiteral("dessert")) || rawCat.contains(QStringLiteral("cake"))) {
-            out.insert(QStringLiteral("category"), QStringLiteral("Tatlı"));
-        } else if (rawCat.contains(QStringLiteral("çorba")) || rawCat.contains(QStringLiteral("soup"))) {
-            out.insert(QStringLiteral("category"), QStringLiteral("Çorba"));
-        } else if (rawCat.contains(QStringLiteral("kahvaltı")) || rawCat.contains(QStringLiteral("breakfast"))) {
-            out.insert(QStringLiteral("category"), QStringLiteral("Kahvaltı"));
-        } else if (rawCat.contains(QStringLiteral("salata")) || rawCat.contains(QStringLiteral("salad"))) {
-            out.insert(QStringLiteral("category"), QStringLiteral("Salata"));
-        } else if (!rawCat.contains(QStringLiteral("drink")) && !rawCat.contains(QStringLiteral("coffee")) && !rawCat.contains(QStringLiteral("içecek"))) {
-            out.insert(QStringLiteral("category"), QStringLiteral("Ana Yemek"));
-        }
+        const QString rawCat = recObj.value(QStringLiteral("recipeCategory")).toString();
+        out.insert(QStringLiteral("category"), mapRecipeCategory(rawCat + QLatin1Char(' ') + title));
         out.insert(QStringLiteral("servings"), servings);
         out.insert(QStringLiteral("ingredients"), ingredients);
         out.insert(QStringLiteral("steps"), stepsList.join(QLatin1Char('\n')));
@@ -455,7 +664,8 @@ QVariantMap RecipeBookEngine::parseRecipeFromHtml(const QString &html, const QSt
         }
         return out;
     }
-    return {};
+
+    return parseMicrodataRecipeFromHtml(html, sourceUrl);
 }
 
 void RecipeBookEngine::importFromUrl(const QString &urlText)

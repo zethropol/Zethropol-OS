@@ -39,6 +39,26 @@ private slots:
         QCOMPARE(parsed.value(QStringLiteral("category")).toString(), QStringLiteral("Kahve & İçecek"));
         QCOMPARE(parsed.value(QStringLiteral("ingredients")).toList().size(), 3);
 
+        const QString microdataHtml =
+            QStringLiteral("<html><body><div itemscope itemtype=\"http://schema.org/Recipe\">")
+            + QStringLiteral("<h1 class=\"recipe-name\">Limonlu Cheesecake</h1>")
+            + QStringLiteral("<meta itemprop=\"recipeYield\" content=\"13\"/>")
+            + QStringLiteral("<meta itemprop=\"recipeCategory\" content=\"Pasta Tarifleri\"/>")
+            + QStringLiteral("<ul><li itemprop=\"recipeIngredient\">1, 5 paket Burçak bisküvi</li>")
+            + QStringLiteral("<li itemprop=\"recipeIngredient\">500 gram labne</li></ul>")
+            + QStringLiteral("<ol itemprop=\"recipeInstructions\">")
+            + QStringLiteral("<li>Bisküvileri rondoda çekip tereyağı ile karıştırın.</li>")
+            + QStringLiteral("<li>160 derece fırında 50 dakika pişirin.</li></ol></div></body></html>");
+        const QVariantMap parsedMicro = RecipeBookEngine::parseRecipeFromHtml(
+            microdataHtml, QStringLiteral("https://www.nefisyemektarifleri.com/limonlu-cheesecake-2910725/"));
+        QCOMPARE(parsedMicro.value(QStringLiteral("title")).toString(), QStringLiteral("Limonlu Cheesecake"));
+        QCOMPARE(parsedMicro.value(QStringLiteral("servings")).toInt(), 13);
+        QCOMPARE(parsedMicro.value(QStringLiteral("category")).toString(), QStringLiteral("Tatlı"));
+        QCOMPARE(parsedMicro.value(QStringLiteral("ingredients")).toList().size(), 2);
+        QCOMPARE(parsedMicro.value(QStringLiteral("ingredients")).toList().first().toMap().value(QStringLiteral("amount")).toDouble(), 1.5);
+        QVERIFY(parsedMicro.value(QStringLiteral("steps")).toString().contains(QStringLiteral("1. Bisküvileri")));
+        QVERIFY(parsedMicro.value(QStringLiteral("steps")).toString().contains(QStringLiteral("2. 160 derece")));
+
         const QString bookSample = QStringLiteral(
             "## Matcha Latte\n"
             "Malzemeler:\n"
