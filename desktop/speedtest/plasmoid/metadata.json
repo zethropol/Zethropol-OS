@@ -8,7 +8,7 @@
         ],
         "Category": "System Information",
         "Description": "Zethropol Hız Testi kompakt masaüstü kartı",
-        "Icon": "network-wireless",
+        "Icon": "zethropol-speedtest",
         "Id": "org.zethropol.plasma.speedtest",
         "License": "MIT",
         "Name": "Zethropol Hız Testi",
