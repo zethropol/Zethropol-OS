@@ -4,7 +4,7 @@
         "Authors": [{ "Name": "Zethropol OS" }],
         "Category": "Online Services",
         "Description": "Canlı döviz, altın, gümüş ve kripto kurları",
-        "Icon": "office-chart-line",
+        "Icon": "zethropol-market-widget",
         "Id": "org.zethropol.market",
         "License": "MIT",
         "Name": "Zethropol Piyasa Kurları",

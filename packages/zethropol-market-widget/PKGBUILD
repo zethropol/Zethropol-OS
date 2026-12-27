@@ -1,6 +1,6 @@
 pkgname=zethropol-market-widget
 pkgver=0.2.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Zethropol OS Plasma 6 market rates plasmoid (USD, EUR, GBP, gold, silver, BTC, ETH)"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("any")
@@ -13,5 +13,9 @@ package() {
     cp -r "$startdir/org.zethropol.market/." "$dest/"
     find "$dest" -type d -exec chmod 755 {} +
     find "$dest" -type f -exec chmod 644 {} +
+    install -Dm644 "$startdir/icons/zethropol-market-widget.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/zethropol-market-widget.png"
+    install -Dm644 "$startdir/icons/zethropol-market-widget-256.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/zethropol-market-widget.png"
+    install -Dm644 "$startdir/icons/zethropol-market-widget-128.png" "$pkgdir/usr/share/icons/hicolor/128x128/apps/zethropol-market-widget.png"
+    install -Dm644 "$startdir/icons/zethropol-market-widget-64.png" "$pkgdir/usr/share/icons/hicolor/64x64/apps/zethropol-market-widget.png"
     install -Dm644 "$startdir/../../LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }
