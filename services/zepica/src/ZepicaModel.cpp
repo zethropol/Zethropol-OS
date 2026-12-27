@@ -1,11 +1,16 @@
 #include "ZepicaModel.h"
 #include "LinuxHardwareProbe.h"
 #include "SdCppBackend.h"
+#include "ZepicaPipelineRouter.h"
 
 #include <QCryptographicHash>
 #include <QFile>
+#include <QFileInfo>
 #include <QImage>
+#include <QImageReader>
+#include <QUrl>
 #include <QVariantMap>
+#include <algorithm>
 
 namespace zethropol::zepica {
 
@@ -511,14 +516,57 @@ QString ZepicaModel::selectedModelId() const
 void ZepicaModel::setSelectedModelId(const QString &modelId)
 {
     const QString trimmed = modelId.trimmed();
-    if (trimmed.isEmpty() || trimmed == m_selectedModelId) {
+    if (trimmed.isEmpty()) {
+        return;
+    }
+    if (trimmed.compare(QStringLiteral("auto"), Qt::CaseInsensitive) == 0) {
+        setAutoModelRouting(true);
         return;
     }
     if (!m_modelManager.findModel(trimmed)) {
         return;
     }
+    if (m_autoModelRouting) {
+        m_autoModelRouting = false;
+        emit autoModelRoutingChanged();
+    }
+    if (trimmed == m_selectedModelId) {
+        return;
+    }
     m_selectedModelId = trimmed;
     emit selectedModelIdChanged();
+}
+
+bool ZepicaModel::autoModelRouting() const
+{
+    return m_autoModelRouting;
+}
+
+void ZepicaModel::setAutoModelRouting(bool enabled)
+{
+    if (m_autoModelRouting == enabled) {
+        return;
+    }
+    m_autoModelRouting = enabled;
+    emit autoModelRoutingChanged();
+}
+
+QVariantMap ZepicaModel::previewPipelineRoute(const QString &prompt,
+                                              const QString &mode,
+                                              const QString &initImagePath,
+                                              const QString &maskImagePath) const
+{
+    GenerationRequest probeReq;
+    probeReq.prompt = prompt;
+    bool modeOk = false;
+    probeReq.mode = styleModeFromString(mode, &modeOk);
+    if (!modeOk) {
+        probeReq.mode = StyleMode::Anime;
+    }
+    probeReq.initImagePath = initImagePath.trimmed();
+    probeReq.maskImagePath = maskImagePath.trimmed();
+    const PipelineRoutePlan plan = ZepicaPipelineRouter::route(probeReq, m_modelManager.catalog());
+    return plan.toVariantMap();
 }
 
 QVariantList ZepicaModel::modelCatalogEntries() const
@@ -932,6 +980,56 @@ void ZepicaModel::drainSdCppProbeQueue(const SdCppProbeSnapshot &snapshot)
     emit asyncTaskChanged();
 }
 
+QVariantMap ZepicaModel::validateInputImage(const QString &filePathOrUrl) const
+{
+    QVariantMap out;
+    out.insert(QStringLiteral("ok"), false);
+
+    QString localPath = filePathOrUrl.trimmed();
+    if (localPath.startsWith(QStringLiteral("file://"), Qt::CaseInsensitive)) {
+        localPath = QUrl(localPath).toLocalFile();
+    }
+    if (localPath.isEmpty()) {
+        out.insert(QStringLiteral("error"), QStringLiteral("Görsel dosyası seçilmedi."));
+        return out;
+    }
+
+    const QFileInfo fi(localPath);
+    if (!fi.exists() || !fi.isFile() || !fi.isReadable()) {
+        out.insert(QStringLiteral("error"), QStringLiteral("Görsel dosyası okunamadı."));
+        return out;
+    }
+
+    constexpr qint64 kMaxInputImageBytes = 25LL * 1024LL * 1024LL;
+    if (fi.size() <= 0 || fi.size() > kMaxInputImageBytes) {
+        out.insert(QStringLiteral("error"), QStringLiteral("Görsel boyutu 25 MB sınırını aşıyor veya boş."));
+        return out;
+    }
+
+    const QString ext = fi.suffix().toLower();
+    if (ext != QLatin1String("png") && ext != QLatin1String("jpg")
+        && ext != QLatin1String("jpeg") && ext != QLatin1String("webp")) {
+        out.insert(QStringLiteral("error"), QStringLiteral("Desteklenen biçimler: PNG, JPG, JPEG, WebP."));
+        return out;
+    }
+
+    QImageReader reader(fi.absoluteFilePath());
+    const QSize sz = reader.size();
+    if (!reader.canRead() || !sz.isValid() || sz.width() <= 0 || sz.height() <= 0) {
+        out.insert(QStringLiteral("error"), QStringLiteral("Geçersiz veya bozuk görsel dosyası."));
+        return out;
+    }
+
+    out.insert(QStringLiteral("ok"), true);
+    out.insert(QStringLiteral("path"), fi.absoluteFilePath());
+    out.insert(QStringLiteral("fileName"), fi.fileName());
+    out.insert(QStringLiteral("width"), sz.width());
+    out.insert(QStringLiteral("height"), sz.height());
+    out.insert(QStringLiteral("sizeBytes"), fi.size());
+    out.insert(QStringLiteral("format"), ext.toUpper());
+    return out;
+}
+
 QString ZepicaModel::submitAsyncGeneration(const QString &prompt,
                                            const QString &negativePrompt,
                                            const QString &mode,
@@ -944,7 +1042,10 @@ QString ZepicaModel::submitAsyncGeneration(const QString &prompt,
                                            const QString &modelId,
                                            const QString &preferredBackendId,
                                            bool allowCpuFallback,
-                                           int timeoutMs)
+                                           int timeoutMs,
+                                           const QString &initImagePath,
+                                           const QString &maskImagePath,
+                                           double strength)
 {
     GenerationRequest req;
     req.prompt = prompt;
@@ -959,8 +1060,27 @@ QString ZepicaModel::submitAsyncGeneration(const QString &prompt,
     req.cfgScale = cfgScale;
     req.seed = seed;
     req.modelId = modelId;
+    req.initImagePath = initImagePath.trimmed();
+    req.maskImagePath = maskImagePath.trimmed();
+    req.strength = std::clamp(strength, 0.05, 1.0);
 
-    const QString wantedModelId = modelId.trimmed();
+    QString wantedModelId = modelId.trimmed();
+    if (wantedModelId.compare(QStringLiteral("auto"), Qt::CaseInsensitive) == 0) {
+        const PipelineRoutePlan routePlan = ZepicaPipelineRouter::route(req, m_modelManager.catalog());
+        if (routePlan.selectedModelId.isEmpty()) {
+            setLastError(QStringLiteral("Otomatik yönlendirme için uygun model bulunamadı."));
+            return {};
+        }
+        wantedModelId = routePlan.selectedModelId;
+        req.modelId = wantedModelId;
+        req.autoRouted = true;
+        req.pipelineIntent = routePlan.intentId;
+        req.pipelineStages = routePlan.pipelineStages;
+        if (req.profileId.trimmed().isEmpty()) {
+            req.mode = routePlan.recommendedMode;
+            req.profileId = routePlan.recommendedProfileId;
+        }
+    }
     if (wantedModelId.isEmpty()) {
         setLastError(QStringLiteral("Asenkron üretim için geçerli bir model kimliği (modelId) zorunludur."));
         return {};

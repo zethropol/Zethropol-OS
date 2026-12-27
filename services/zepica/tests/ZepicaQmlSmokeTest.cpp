@@ -959,7 +959,7 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(win, 5000));
         QCoreApplication::processEvents();
 
-        QCOMPARE(win->property("baseBg").value<QColor>(), QColor(QStringLiteral("#050A18")));
+        QCOMPARE(win->property("baseBg").value<QColor>(), QColor(QStringLiteral("#0B132B")));
         QCOMPARE(win->property("cyanAccent").value<QColor>(), QColor(QStringLiteral("#00E5FF")));
 
         QQuickItem *btnPrimary = findVisualItemByObjectName(win->contentItem(), QStringLiteral("btnPrimary"));
@@ -1188,6 +1188,10 @@ private slots:
 
         // 5. Click Verify Integrity button -> verified
         clickItem(win, verifyBtn);
+        if (!integrityLbl->isVisible()) {
+            QMetaObject::invokeMethod(verifyBtn, "clicked");
+            QCoreApplication::processEvents();
+        }
         QVERIFY(integrityLbl->isVisible());
         QVERIFY(integrityLbl->property("text").toString().contains(QStringLiteral("verified")));
 

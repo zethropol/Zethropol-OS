@@ -188,7 +188,61 @@ QVector<ModelCatalogEntry> ZepicaModelManager::builtinCandidateCatalog()
     qwenImage.supportedTaskTypes = {QStringLiteral("txt2img")};
     qwenImage.installationStatus = ModelInstallationStatus::NotInstalled;
 
-    return {illustrious, flux2Klein, qwenImage, animagine, fluxSchnell};
+    ModelCatalogEntry juggernaut;
+    juggernaut.modelId = QStringLiteral("juggernaut-xl-ragnarok");
+    juggernaut.displayName = QStringLiteral("Juggernaut XL Ragnarok (3D Logo & Fotogerçekçi)");
+    juggernaut.modelFamily = QStringLiteral("sdxl");
+    juggernaut.modelVersion = QStringLiteral("ragnarok");
+    juggernaut.source = QStringLiteral("https://huggingface.co/RunDiffusion/Juggernaut-XL-v9");
+    juggernaut.licenseId = QStringLiteral("creativeml-openrail++-m");
+    juggernaut.licenseUrl = QStringLiteral("https://huggingface.co/RunDiffusion/Juggernaut-XL-v9");
+    juggernaut.licenseVerificationStatus = LicenseVerificationStatus::PendingReview;
+    juggernaut.commercialUseStatus = CommercialUseStatus::Unknown;
+    juggernaut.expectedFiles = {QStringLiteral("juggernaut-xl-ragnarok.safetensors")};
+    juggernaut.expectedSizeBytes = 7105348560LL;
+    juggernaut.backendRequirements = {QStringLiteral("sdcpp"), QStringLiteral("http-worker")};
+    juggernaut.minimumRamMb = 12288;
+    juggernaut.minimumVramMb = 4096;
+    juggernaut.supportedTaskTypes = {QStringLiteral("txt2img"), QStringLiteral("img2img"), QStringLiteral("inpaint"), QStringLiteral("logo_3d")};
+    juggernaut.installationStatus = ModelInstallationStatus::NotInstalled;
+
+    ModelCatalogEntry fluxKontext;
+    fluxKontext.modelId = QStringLiteral("flux-kontext-dev-gguf");
+    fluxKontext.displayName = QStringLiteral("FLUX.1 Kontext Dev GGUF (Referanslı Düzenleme)");
+    fluxKontext.modelFamily = QStringLiteral("flux");
+    fluxKontext.modelVersion = QStringLiteral("1.0-kontext-q4km");
+    fluxKontext.source = QStringLiteral("https://huggingface.co/black-forest-labs/FLUX.1-Kontext-dev");
+    fluxKontext.licenseId = QStringLiteral("flux-1-dev-non-commercial");
+    fluxKontext.licenseUrl = QStringLiteral("https://huggingface.co/black-forest-labs/FLUX.1-Kontext-dev/blob/main/LICENSE.md");
+    fluxKontext.licenseVerificationStatus = LicenseVerificationStatus::PendingReview;
+    fluxKontext.commercialUseStatus = CommercialUseStatus::NonCommercial;
+    fluxKontext.expectedFiles = {QStringLiteral("flux1-kontext-dev-Q4_K_M.gguf")};
+    fluxKontext.expectedSizeBytes = 6800000000LL;
+    fluxKontext.backendRequirements = {QStringLiteral("sdcpp"), QStringLiteral("http-worker")};
+    fluxKontext.minimumRamMb = 16384;
+    fluxKontext.minimumVramMb = 4096;
+    fluxKontext.supportedTaskTypes = {QStringLiteral("img2img"), QStringLiteral("reference_edit"), QStringLiteral("logo_3d")};
+    fluxKontext.installationStatus = ModelInstallationStatus::NotInstalled;
+
+    ModelCatalogEntry realEsrgan;
+    realEsrgan.modelId = QStringLiteral("realesrgan-x4plus");
+    realEsrgan.displayName = QStringLiteral("Real-ESRGAN x4+ (Kenar & Çözünürlük İyileştirici)");
+    realEsrgan.modelFamily = QStringLiteral("upscaler");
+    realEsrgan.modelVersion = QStringLiteral("4x-plus");
+    realEsrgan.source = QStringLiteral("https://github.com/xinntao/Real-ESRGAN");
+    realEsrgan.licenseId = QStringLiteral("BSD-3-Clause");
+    realEsrgan.licenseUrl = QStringLiteral("https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE");
+    realEsrgan.licenseVerificationStatus = LicenseVerificationStatus::PendingReview;
+    realEsrgan.commercialUseStatus = CommercialUseStatus::Allowed;
+    realEsrgan.expectedFiles = {QStringLiteral("RealESRGAN_x4plus.pth")};
+    realEsrgan.expectedSizeBytes = 67040989LL;
+    realEsrgan.backendRequirements = {QStringLiteral("sdcpp"), QStringLiteral("http-worker")};
+    realEsrgan.minimumRamMb = 4096;
+    realEsrgan.minimumVramMb = 2048;
+    realEsrgan.supportedTaskTypes = {QStringLiteral("upscale")};
+    realEsrgan.installationStatus = ModelInstallationStatus::NotInstalled;
+
+    return {illustrious, juggernaut, fluxKontext, flux2Klein, qwenImage, animagine, fluxSchnell, realEsrgan};
 }
 
 QString ZepicaModelManager::computeFileSha256(const QString &filePath, qint64 *sizeOut, QString *errorOut)

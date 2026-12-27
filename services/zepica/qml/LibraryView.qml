@@ -444,10 +444,10 @@ Item {
                         }
                     }
 
-                    // Large uncropped image viewer
+                    // Large uncropped image viewer (adaptive height so footer actions never overflow)
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 220
+                        Layout.preferredHeight: Math.max(120, Math.min(220, library.height * 0.24))
                         radius: ZepicaTheme.radiusSm
                         color: ZepicaTheme.bgInput
                         border.width: 1
@@ -480,6 +480,7 @@ Item {
                     ScrollView {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+                        Layout.minimumHeight: 0
                         clip: true
                         ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
@@ -637,35 +638,36 @@ Item {
                                     }
                                 }
                             }
+                        }
+                    }
 
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: ZepicaTheme.spacingXs
-                                ZethropolButton {
-                                    objectName: "libraryVerifyIntegrityButton"
-                                    text: "Bütünlüğü Doğrula (SHA-256)"
-                                    implicitHeight: 26
-                                    onClicked: {
-                                        if (library.selectedRecord) {
-                                            library.integrityResult = ZepicaBridge.verifyRecordIntegrity(library.selectedRecord.recordId)
-                                        }
-                                    }
-                                }
-                                Text {
-                                    objectName: "libraryIntegrityStatusLabel"
-                                    Layout.fillWidth: true
-                                    visible: library.integrityResult !== null
-                                    text: library.integrityResult
-                                          ? ("Bütünlük: " + library.integrityResult.status + " — " + library.integrityResult.detail)
-                                          : ""
-                                    textFormat: Text.PlainText
-                                    color: (library.integrityResult && library.integrityResult.status === "verified")
-                                           ? ZepicaTheme.accentPrimary
-                                           : ZepicaTheme.danger
-                                    font.pixelSize: 10
-                                    wrapMode: Text.WordWrap
+                    // Integrity verification action bar (pinned below ScrollView so it stays within window bounds)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: ZepicaTheme.spacingXs
+                        ZethropolButton {
+                            objectName: "libraryVerifyIntegrityButton"
+                            text: "Bütünlüğü Doğrula (SHA-256)"
+                            implicitHeight: 26
+                            onClicked: {
+                                if (library.selectedRecord) {
+                                    library.integrityResult = ZepicaBridge.verifyRecordIntegrity(library.selectedRecord.recordId)
                                 }
                             }
+                        }
+                        Text {
+                            objectName: "libraryIntegrityStatusLabel"
+                            Layout.fillWidth: true
+                            visible: library.integrityResult !== null
+                            text: library.integrityResult
+                                  ? ("Bütünlük: " + library.integrityResult.status + " — " + library.integrityResult.detail)
+                                  : ""
+                            textFormat: Text.PlainText
+                            color: (library.integrityResult && library.integrityResult.status === "verified")
+                                   ? ZepicaTheme.accentPrimary
+                                   : ZepicaTheme.danger
+                            font.pixelSize: 10
+                            wrapMode: Text.WordWrap
                         }
                     }
 

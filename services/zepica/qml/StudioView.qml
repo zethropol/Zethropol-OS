@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 
 Item {
@@ -12,6 +13,78 @@ Item {
     property bool advancedExpanded: false
     property bool allowCpuFallback: true
     property bool controlsDrawerOpen: true
+    property real promptUserHeight: -1
+    property real negativeUserHeight: -1
+    property string initImagePath: ""
+    property string initImageSummary: ""
+    property string maskImagePath: ""
+    property string maskImageSummary: ""
+    property string imageUploadError: ""
+    property int denoiseStrengthPct: 75
+
+    readonly property real adaptivePromptMaxHeight: Math.max(140, Math.min(360, height * 0.36))
+    readonly property real adaptivePromptHeight: Math.max(
+        72,
+        Math.min(adaptivePromptMaxHeight,
+                 promptUserHeight > 0 ? promptUserHeight : Math.round(Math.max(88, Math.min(180, height * 0.16))))
+    )
+    readonly property real adaptiveNegativeMaxHeight: Math.max(110, Math.min(260, height * 0.24))
+    readonly property real adaptiveNegativeHeight: Math.max(
+        52,
+        Math.min(adaptiveNegativeMaxHeight,
+                 negativeUserHeight > 0 ? negativeUserHeight : 68)
+    )
+
+    function loadInitImage(pathOrUrl) {
+        imageUploadError = ""
+        const res = ZepicaBridge.validateInputImage(pathOrUrl)
+        if (!res || !res.ok) {
+            imageUploadError = (res && res.error) ? res.error : "Görsel yüklenemedi."
+            return false
+        }
+        initImagePath = res.path
+        initImageSummary = res.fileName + " (" + res.width + "×" + res.height + ", " + res.format + ")"
+        return true
+    }
+
+    function clearInitImage() {
+        initImagePath = ""
+        initImageSummary = ""
+        maskImagePath = ""
+        maskImageSummary = ""
+        imageUploadError = ""
+    }
+
+    function loadMaskImage(pathOrUrl) {
+        imageUploadError = ""
+        const res = ZepicaBridge.validateInputImage(pathOrUrl)
+        if (!res || !res.ok) {
+            imageUploadError = (res && res.error) ? res.error : "Maske görseli yüklenemedi."
+            return false
+        }
+        maskImagePath = res.path
+        maskImageSummary = res.fileName + " (" + res.width + "×" + res.height + ")"
+        return true
+    }
+
+    function clearMaskImage() {
+        maskImagePath = ""
+        maskImageSummary = ""
+    }
+
+    FileDialog {
+        id: initImageDialog
+        title: "Kaynak Görsel Seç (PNG, JPG, WebP — maks. 25 MB)"
+        nameFilters: ["Görseller (*.png *.jpg *.jpeg *.webp)"]
+        onAccepted: studio.loadInitImage(selectedFile.toString())
+    }
+
+    FileDialog {
+        id: maskImageDialog
+        title: "Inpainting Maske Görseli Seç (Beyaz = düzenle, Siyah = koru)"
+        nameFilters: ["Görseller (*.png *.jpg *.jpeg *.webp)"]
+        onAccepted: studio.loadMaskImage(selectedFile.toString())
+    }
 
     signal openModelHubRequested()
 
@@ -60,10 +133,13 @@ Item {
                 stepsSpin.value,
                 finalCfg,
                 finalSeed,
-                ZepicaBridge.selectedModelId,
+                ZepicaBridge.autoModelRouting ? "auto" : ZepicaBridge.selectedModelId,
                 "auto",
                 studio.allowCpuFallback,
-                0
+                0,
+                studio.initImagePath,
+                studio.maskImagePath,
+                studio.denoiseStrengthPct / 100.0
             )
             return
         }
@@ -239,15 +315,30 @@ Item {
                                     anchors.fill: parent
                                     anchors.margins: 7
                                     spacing: 4
+                                    property var autoPlan: ZepicaBridge.previewPipelineRoute(
+                                        promptInput.text,
+                                        ZepicaBridge.activeMode,
+                                        studio.initImagePath,
+                                        studio.maskImagePath
+                                    )
                                     RowLayout {
                                         Layout.fillWidth: true
                                         Text {
                                             Layout.fillWidth: true
-                                            text: "Seçili Model"
+                                            text: ZepicaBridge.autoModelRouting ? "Otomatik Boru Hattı" : "Seçili Model (Manuel)"
                                             textFormat: Text.PlainText
-                                            color: ZepicaTheme.textSecondary
+                                            color: ZepicaBridge.autoModelRouting ? ZepicaTheme.accentPrimary : ZepicaTheme.textSecondary
                                             font.pixelSize: 11
                                             font.bold: true
+                                        }
+                                        ZethropolButton {
+                                            objectName: "studioAutoRouteToggleButton"
+                                            text: ZepicaBridge.autoModelRouting ? "Otomatik" : "Manuel"
+                                            implicitHeight: 24
+                                            leftPadding: 8
+                                            rightPadding: 8
+                                            enabled: !ZepicaBridge.busy
+                                            onClicked: ZepicaBridge.autoModelRouting = !ZepicaBridge.autoModelRouting
                                         }
                                         ZethropolButton {
                                             objectName: "studioOpenModelHubButton"
@@ -262,11 +353,25 @@ Item {
                                     Text {
                                         objectName: "studioSelectedModelLabel"
                                         Layout.fillWidth: true
-                                        text: ZepicaBridge.selectedModelId
+                                        text: ZepicaBridge.autoModelRouting
+                                            ? modelNoteCol.autoPlan.selectedModelId
+                                            : ZepicaBridge.selectedModelId
                                         textFormat: Text.PlainText
                                         color: ZepicaTheme.textPrimary
                                         font.pixelSize: 12
                                         font.bold: true
+                                        elide: Text.ElideRight
+                                    }
+                                    Text {
+                                        objectName: "studioAutoPipelineLabel"
+                                        visible: ZepicaBridge.autoModelRouting
+                                        Layout.fillWidth: true
+                                        text: modelNoteCol.autoPlan.intentLabelTr
+                                            + " · "
+                                            + (modelNoteCol.autoPlan.pipelineStages ? modelNoteCol.autoPlan.pipelineStages.join(" → ") : "txt2img")
+                                        textFormat: Text.PlainText
+                                        color: ZepicaTheme.textSecondary
+                                        font.pixelSize: 10
                                         elide: Text.ElideRight
                                     }
                                 }
@@ -279,15 +384,64 @@ Item {
                                 font.bold: true
                             }
 
-                            ZepicaTextArea {
-                                id: promptInput
-                                objectName: "zepicaPromptInput"
+                            Item {
+                                id: promptContainer
+                                objectName: "zepicaPromptContainer"
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 84
-                                enabled: !ZepicaBridge.busy
-                                placeholderText: ZepicaBridge.activeMode === "anime"
-                                    ? "Örn: Grafit gökyüzü altında fütüristik şehirde anime kahramanı..."
-                                    : "Örn: 85mm lens ile doğal gün ışığında stüdyo portresi..."
+                                Layout.minimumHeight: 72
+                                Layout.preferredHeight: studio.adaptivePromptHeight
+                                Layout.maximumHeight: studio.adaptivePromptMaxHeight
+
+                                Flickable {
+                                    id: promptScroll
+                                    anchors.fill: parent
+                                    clip: true
+                                    contentWidth: width
+                                    contentHeight: Math.max(height, promptInput.implicitHeight)
+                                    boundsBehavior: Flickable.StopAtBounds
+                                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+                                    ZepicaTextArea {
+                                        id: promptInput
+                                        objectName: "zepicaPromptInput"
+                                        width: promptScroll.width
+                                        height: Math.max(promptScroll.height, implicitHeight)
+                                        enabled: !ZepicaBridge.busy
+                                        placeholderText: ZepicaBridge.activeMode === "anime"
+                                            ? "Örn: Grafit gökyüzü altında fütüristik şehirde anime kahramanı..."
+                                            : "Örn: 85mm lens ile doğal gün ışığında stüdyo portresi..."
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                id: promptResizeHandle
+                                objectName: "zepicaPromptResizeHandle"
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 8
+                                radius: 4
+                                color: promptResizeMouse.containsMouse || promptResizeMouse.pressed
+                                    ? ZepicaTheme.borderFocus
+                                    : ZepicaTheme.bgSurfaceSecondary
+
+                                MouseArea {
+                                    id: promptResizeMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.SizeVerCursor
+                                    property real startY: 0
+                                    property real startH: 0
+                                    onPressed: function(mouse) {
+                                        startY = mapToGlobal(mouse.x, mouse.y).y
+                                        startH = promptContainer.height
+                                    }
+                                    onPositionChanged: function(mouse) {
+                                        if (pressed) {
+                                            const dy = mapToGlobal(mouse.x, mouse.y).y - startY
+                                            studio.promptUserHeight = Math.max(72, Math.min(studio.adaptivePromptMaxHeight, startH + dy))
+                                        }
+                                    }
+                                }
                             }
 
                             Label {
@@ -297,12 +451,62 @@ Item {
                                 font.bold: true
                             }
 
-                            ZepicaField {
-                                id: negativeInput
-                                objectName: "zepicaNegativeInput"
+                            Item {
+                                id: negativeContainer
+                                objectName: "zepicaNegativeContainer"
                                 Layout.fillWidth: true
-                                enabled: !ZepicaBridge.busy
-                                placeholderText: "Örn: bulanık, düşük çözünürlük, filigran..."
+                                Layout.minimumHeight: 52
+                                Layout.preferredHeight: studio.adaptiveNegativeHeight
+                                Layout.maximumHeight: studio.adaptiveNegativeMaxHeight
+
+                                Flickable {
+                                    id: negativeScroll
+                                    anchors.fill: parent
+                                    clip: true
+                                    contentWidth: width
+                                    contentHeight: Math.max(height, negativeInput.implicitHeight)
+                                    boundsBehavior: Flickable.StopAtBounds
+                                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+                                    ZepicaTextArea {
+                                        id: negativeInput
+                                        objectName: "zepicaNegativeInput"
+                                        width: negativeScroll.width
+                                        height: Math.max(negativeScroll.height, implicitHeight)
+                                        enabled: !ZepicaBridge.busy
+                                        placeholderText: "Örn: bulanık, düşük çözünürlük, filigran, bozuk anatomi..."
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                id: negativeResizeHandle
+                                objectName: "zepicaNegativeResizeHandle"
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 8
+                                radius: 4
+                                color: negativeResizeMouse.containsMouse || negativeResizeMouse.pressed
+                                    ? ZepicaTheme.borderFocus
+                                    : ZepicaTheme.bgSurfaceSecondary
+
+                                MouseArea {
+                                    id: negativeResizeMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.SizeVerCursor
+                                    property real startY: 0
+                                    property real startH: 0
+                                    onPressed: function(mouse) {
+                                        startY = mapToGlobal(mouse.x, mouse.y).y
+                                        startH = negativeContainer.height
+                                    }
+                                    onPositionChanged: function(mouse) {
+                                        if (pressed) {
+                                            const dy = mapToGlobal(mouse.x, mouse.y).y - startY
+                                            studio.negativeUserHeight = Math.max(52, Math.min(studio.adaptiveNegativeMaxHeight, startH + dy))
+                                        }
+                                    }
+                                }
                             }
 
                             GridLayout {
@@ -478,6 +682,136 @@ Item {
                                     Layout.fillWidth: true
                                     enabled: !ZepicaBridge.busy
                                     placeholderText: "ANCHA Uç Noktası (örn. http://192.168.1.50:8420)"
+                                }
+                            }
+
+                            Rectangle {
+                                id: imageEditCard
+                                objectName: "zepicaImageEditCard"
+                                Layout.fillWidth: true
+                                implicitHeight: imageEditCol.implicitHeight + 16
+                                radius: ZepicaTheme.radiusSm
+                                color: ZepicaTheme.bgSurfaceSecondary
+                                border.width: 1
+                                border.color: studio.initImagePath.length > 0 ? ZepicaTheme.borderFocus : ZepicaTheme.borderSubtle
+
+                                ColumnLayout {
+                                    id: imageEditCol
+                                    anchors.fill: parent
+                                    anchors.margins: 8
+                                    spacing: 6
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 6
+
+                                        Label {
+                                            Layout.fillWidth: true
+                                            text: studio.initImagePath.length > 0
+                                                ? (studio.maskImagePath.length > 0 ? "Görsel Düzenleme (Inpainting)" : "Görselden Görsel (Img2img)")
+                                                : "Görsel Yükle (Img2img / Inpainting)"
+                                            color: ZepicaTheme.textPrimary
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                            elide: Text.ElideRight
+                                        }
+
+                                        ZethropolButton {
+                                            id: uploadImageBtn
+                                            objectName: "zepicaUploadImageBtn"
+                                            text: studio.initImagePath.length > 0 ? "Değiştir" : "Görsel Seç"
+                                            enabled: !ZepicaBridge.busy
+                                            onClicked: initImageDialog.open()
+                                        }
+
+                                        ZethropolButton {
+                                            id: clearImageBtn
+                                            objectName: "zepicaClearImageBtn"
+                                            visible: studio.initImagePath.length > 0
+                                            text: "Kaldır"
+                                            enabled: !ZepicaBridge.busy
+                                            onClicked: studio.clearInitImage()
+                                        }
+                                    }
+
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: studio.initImagePath.length > 0
+                                            ? studio.initImageSummary
+                                            : "PNG, JPG, WebP (maks. 25 MB). İsteğe bağlıdır; boş bırakılırsa txt2img çalışır."
+                                        color: ZepicaTheme.textSecondary
+                                        font.pixelSize: 10
+                                        wrapMode: Text.WordWrap
+                                    }
+
+                                    Image {
+                                        id: initImagePreview
+                                        objectName: "zepicaInitImagePreview"
+                                        visible: studio.initImagePath.length > 0
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 96
+                                        fillMode: Image.PreserveAspectFit
+                                        asynchronous: true
+                                        cache: false
+                                        source: studio.initImagePath.length > 0 ? ("file://" + studio.initImagePath) : ""
+                                    }
+
+                                    RowLayout {
+                                        visible: studio.initImagePath.length > 0
+                                        Layout.fillWidth: true
+                                        spacing: 8
+
+                                        Label {
+                                            text: "Değişim Gücü (%)"
+                                            color: ZepicaTheme.textSecondary
+                                            font.pixelSize: 10
+                                        }
+
+                                        ZepicaSpinBox {
+                                            id: strengthSpin
+                                            objectName: "zepicaStrengthSpin"
+                                            Layout.preferredWidth: 96
+                                            enabled: !ZepicaBridge.busy
+                                            from: 10; to: 95; stepSize: 5
+                                            value: studio.denoiseStrengthPct
+                                            onValueModified: studio.denoiseStrengthPct = value
+                                        }
+
+                                        ZethropolButton {
+                                            id: uploadMaskBtn
+                                            objectName: "zepicaUploadMaskBtn"
+                                            text: studio.maskImagePath.length > 0 ? "Maskeyi Değiştir" : "Maske Ekle"
+                                            enabled: !ZepicaBridge.busy
+                                            onClicked: maskImageDialog.open()
+                                        }
+
+                                        ZethropolButton {
+                                            id: clearMaskBtn
+                                            objectName: "zepicaClearMaskBtn"
+                                            visible: studio.maskImagePath.length > 0
+                                            text: "Maskeyi Kaldır"
+                                            enabled: !ZepicaBridge.busy
+                                            onClicked: studio.clearMaskImage()
+                                        }
+                                    }
+
+                                    Label {
+                                        visible: studio.maskImagePath.length > 0
+                                        Layout.fillWidth: true
+                                        text: "Maske: " + studio.maskImageSummary + " (beyaz alan düzenlenir)"
+                                        color: ZepicaTheme.textSecondary
+                                        font.pixelSize: 10
+                                        wrapMode: Text.WordWrap
+                                    }
+
+                                    Label {
+                                        visible: studio.imageUploadError.length > 0
+                                        Layout.fillWidth: true
+                                        text: studio.imageUploadError
+                                        color: "#FF6B81"
+                                        font.pixelSize: 10
+                                        wrapMode: Text.WordWrap
+                                    }
                                 }
                             }
                         }

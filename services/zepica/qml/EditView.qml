@@ -33,7 +33,7 @@ Item {
 
                 Text {
                     Layout.fillWidth: true
-                    text: "Mevcut arka uç yalnızca metinden görsele (txt2img) üretimini destekler. Aşağıdaki düzenleme iş akışları henüz desteklenmemektedir."
+                    text: "Mevcut sd-cli + illustrious-xl-v2.0 altyapısı metinden görsele (txt2img), görselden görsele (img2img) ve maskeli düzenleme (inpainting) akışlarını destekler. Ek model gerektiren özellikler aşağıda açıkça belirtilmiştir."
                     textFormat: Text.PlainText
                     color: ZepicaTheme.textSecondary
                     font.pixelSize: 12
@@ -51,10 +51,10 @@ Item {
 
             Repeater {
                 model: [
-                    { title: "Img2img", desc: "Mevcut bir görseli rehber alarak yeni varyasyon üretme." },
-                    { title: "Inpainting", desc: "Maskelenmiş görsel bölgelerini yeniden oluşturma." },
-                    { title: "ControlNet", desc: "Poz, derinlik veya kenar haritası ile yapısal yönlendirme." },
-                    { title: "Referans Görsel", desc: "Stil veya karakter tutarlılığı için görsel referans bağlama." }
+                    { title: "Img2img (Görselden Görsel)", desc: "Mevcut bir görseli referans alarak (--init-img, --strength) yeni varyasyon üretme.", badge: "Studio'da aktif" },
+                    { title: "Inpainting (Maskeli Düzenleme)", desc: "Yüklenen maske görselindeki (--mask) beyaz bölgeleri yeniden oluşturma.", badge: "Studio'da aktif" },
+                    { title: "Outpainting (Görsel Genişletme)", desc: "Görsel sınırlarının dışına tuval genişletme ve kenar maskesi hattı gerektirir.", badge: "Henüz desteklenmiyor" },
+                    { title: "Kişi / Sanal Kıyafet & Kimlik Koruma", desc: "Yüz/kimlik koruma ve kıyafet deneme için IP-Adapter / InstantID / ControlNet yardımcı modeli gerektirir.", badge: "Henüz desteklenmiyor" }
                 ]
 
                 delegate: ZepicaSurfaceCard {
@@ -87,7 +87,7 @@ Item {
                             Text {
                                 id: badgeLbl
                                 anchors.centerIn: parent
-                                text: "Henüz desteklenmiyor"
+                                text: modelData.badge
                                 textFormat: Text.PlainText
                                 color: ZepicaTheme.textMuted
                                 font.pixelSize: 11

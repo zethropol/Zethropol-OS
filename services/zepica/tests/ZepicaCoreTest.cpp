@@ -2,6 +2,7 @@
 #include "ZepicaEngine.h"
 #include "ZepicaModelManager.h"
 #include "ZepicaModel.h"
+#include "ZepicaPipelineRouter.h"
 #include "ZepicaTypes.h"
 
 #include <QBuffer>
@@ -744,6 +745,59 @@ private slots:
         const QDir outDir(tmpDir.filePath(QStringLiteral("outputs")));
         const QStringList pngs = outDir.exists() ? outDir.entryList({QStringLiteral("*.png")}, QDir::Files) : QStringList{};
         QVERIFY2(pngs.isEmpty(), "Unexpected fallback PNG created in --strict mode");
+    }
+
+    void pipelineRouterAutoSelectsModelsAndStages()
+    {
+        QVector<ModelCatalogEntry> catalog = ZepicaModelManager::builtinCandidateCatalog();
+        for (ModelCatalogEntry &entry : catalog) {
+            if (entry.modelId == QStringLiteral("illustrious-xl-v2.0")
+                || entry.modelId == QStringLiteral("juggernaut-xl-ragnarok")
+                || entry.modelId == QStringLiteral("flux-kontext-dev-gguf")
+                || entry.modelId == QStringLiteral("realesrgan-x4plus")) {
+                entry.installationStatus = ModelInstallationStatus::Ready;
+            }
+        }
+
+        // 1. 3D metallic ZCI logo intent -> juggernaut-xl-ragnarok + upscale + bg_remove
+        GenerationRequest logoReq;
+        logoReq.prompt = QStringLiteral("ZCI tarzında metalik krom ve neon ışıklı 3D uygulama logosu");
+        const PipelineRoutePlan logoPlan = ZepicaPipelineRouter::route(logoReq, catalog);
+        QCOMPARE(logoPlan.intent, PipelineIntent::Logo3DBrand);
+        QCOMPARE(logoPlan.selectedModelId, QStringLiteral("juggernaut-xl-ragnarok"));
+        QCOMPARE(logoPlan.recommendedProfileId, QStringLiteral("photo-logo-3d"));
+        QVERIFY(logoPlan.pipelineStages.contains(QStringLiteral("txt2img")));
+        QVERIFY(logoPlan.pipelineStages.contains(QStringLiteral("upscale")));
+        QVERIFY(logoPlan.pipelineStages.contains(QStringLiteral("bg_remove")));
+        QVERIFY(logoPlan.upscalerReady);
+
+        // 2. Anime intent -> illustrious-xl-v2.0
+        GenerationRequest animeReq;
+        animeReq.prompt = QStringLiteral("Gece şehrinde yürüyen anime karakter");
+        const PipelineRoutePlan animePlan = ZepicaPipelineRouter::route(animeReq, catalog);
+        QCOMPARE(animePlan.intent, PipelineIntent::AnimeIllustration);
+        QCOMPARE(animePlan.selectedModelId, QStringLiteral("illustrious-xl-v2.0"));
+
+        // 3. Reference image edit -> flux-kontext-dev-gguf + img2img
+        GenerationRequest refReq;
+        refReq.prompt = QStringLiteral("Renk paletini daha sıcak yap");
+        refReq.initImagePath = QStringLiteral("/tmp/ref.png");
+        const PipelineRoutePlan refPlan = ZepicaPipelineRouter::route(refReq, catalog);
+        QCOMPARE(refPlan.intent, PipelineIntent::ReferenceEdit);
+        QCOMPARE(refPlan.selectedModelId, QStringLiteral("flux-kontext-dev-gguf"));
+        QVERIFY(refPlan.pipelineStages.contains(QStringLiteral("img2img")));
+
+        // 4. ANCHA job payload carries pipeline routing metadata
+        logoReq.modelId = logoPlan.selectedModelId;
+        logoReq.autoRouted = true;
+        logoReq.pipelineIntent = logoPlan.intentId;
+        logoReq.pipelineStages = logoPlan.pipelineStages;
+        const QJsonObject anchaJob = buildAnchaJobPayload(
+            logoReq, resolveStyleProfile(StyleMode::Photorealistic, QStringLiteral("photo-logo-3d")), 42);
+        const QJsonObject pipelineJson = anchaJob.value(QStringLiteral("parameters")).toObject()
+                                                 .value(QStringLiteral("pipeline")).toObject();
+        QCOMPARE(pipelineJson.value(QStringLiteral("autoRouted")).toBool(), true);
+        QCOMPARE(pipelineJson.value(QStringLiteral("intent")).toString(), QStringLiteral("logo_3d"));
     }
 };
 

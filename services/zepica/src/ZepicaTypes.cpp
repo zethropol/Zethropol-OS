@@ -136,6 +136,18 @@ QVector<StyleProfile> builtinStyleProfiles()
             5.5,
             896,
             512
+        },
+        {
+            QStringLiteral("photo-logo-3d"),
+            QStringLiteral("3D Logo — Orbit Chrome & Neon"),
+            StyleMode::Photorealistic,
+            QStringLiteral("ZCI tarzı simetrik, metalik krom ve neon ışıklı 3D uygulama logosu profili"),
+            QStringLiteral("ultra detailed 3d emblem logo, brushed orbit chrome metallic surface, neon navy and electric cyan glow, centered symmetric circular badge, studio specular reflections, clean isolated dark background"),
+            QStringLiteral("text, letters, watermark, blurry, asymmetrical, flat 2d clipart, cluttered background, lowres, jpeg artifacts"),
+            32,
+            6.5,
+            1024,
+            1024
         }
     };
 }
@@ -229,6 +241,16 @@ QJsonObject buildAnchaJobPayload(const GenerationRequest &req,
     params.insert(QStringLiteral("steps"), req.steps);
     params.insert(QStringLiteral("cfgScale"), req.cfgScale);
     params.insert(QStringLiteral("seed"), resolvedSeed);
+    if (!req.modelId.trimmed().isEmpty()) {
+        params.insert(QStringLiteral("modelId"), req.modelId.trimmed());
+    }
+    if (req.autoRouted || !req.pipelineIntent.trimmed().isEmpty() || !req.pipelineStages.isEmpty()) {
+        QJsonObject pipelineObj;
+        pipelineObj.insert(QStringLiteral("autoRouted"), req.autoRouted);
+        pipelineObj.insert(QStringLiteral("intent"), req.pipelineIntent);
+        pipelineObj.insert(QStringLiteral("stages"), QJsonArray::fromStringList(req.pipelineStages));
+        params.insert(QStringLiteral("pipeline"), pipelineObj);
+    }
 
     QJsonObject job;
     job.insert(QStringLiteral("schema"), QStringLiteral("zethropol.zepica.ancha-job.v1"));

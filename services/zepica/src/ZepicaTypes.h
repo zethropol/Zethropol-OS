@@ -45,6 +45,12 @@ struct GenerationRequest {
     QString modelId;
     bool strictMode = false;
     QString diagnosticLevel = QStringLiteral("normal");
+    QString initImagePath;
+    QString maskImagePath;
+    double strength = 0.75;
+    bool autoRouted = false;
+    QString pipelineIntent;
+    QStringList pipelineStages;
 };
 
 struct GenerationRecord {

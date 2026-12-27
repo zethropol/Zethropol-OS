@@ -20,6 +20,8 @@ add_library(zethropol_zepica_core STATIC
     src/ZepicaConfig.cpp
     src/ZepicaModelManager.h
     src/ZepicaModelManager.cpp
+    src/ZepicaPipelineRouter.h
+    src/ZepicaPipelineRouter.cpp
     src/IZepicaHardwareProbe.h
     src/LinuxHardwareProbe.h
     src/LinuxHardwareProbe.cpp

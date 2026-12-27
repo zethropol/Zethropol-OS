@@ -36,6 +36,7 @@ class ZepicaModel : public QAbstractListModel {
     Q_PROPERTY(QString activeTaskState READ activeTaskState NOTIFY asyncTaskChanged)
     Q_PROPERTY(int activeTaskProgress READ activeTaskProgress NOTIFY asyncTaskChanged)
     Q_PROPERTY(QString selectedModelId READ selectedModelId WRITE setSelectedModelId NOTIFY selectedModelIdChanged)
+    Q_PROPERTY(bool autoModelRouting READ autoModelRouting WRITE setAutoModelRouting NOTIFY autoModelRoutingChanged)
     Q_PROPERTY(bool modelCatalogVerifying READ modelCatalogVerifying NOTIFY modelCatalogVerifyingChanged)
     Q_PROPERTY(QString activeBackend READ activeBackend NOTIFY activeBackendChanged)
 
@@ -102,6 +103,14 @@ public:
     QString selectedModelId() const;
     void setSelectedModelId(const QString &modelId);
 
+    bool autoModelRouting() const;
+    void setAutoModelRouting(bool enabled);
+
+    Q_INVOKABLE QVariantMap previewPipelineRoute(const QString &prompt,
+                                                 const QString &mode,
+                                                 const QString &initImagePath = QString(),
+                                                 const QString &maskImagePath = QString()) const;
+
     ZepicaEngine &engine();
     ZepicaModelManager &modelManager();
 
@@ -133,6 +142,7 @@ public:
                                    qint64 seed,
                                    const QString &backend = QStringLiteral("local-dev"),
                                    const QString &anchaEndpoint = QString());
+    Q_INVOKABLE QVariantMap validateInputImage(const QString &filePathOrUrl) const;
     Q_INVOKABLE QString submitAsyncGeneration(const QString &prompt,
                                               const QString &negativePrompt,
                                               const QString &mode,
@@ -145,7 +155,10 @@ public:
                                               const QString &modelId = QString(),
                                               const QString &preferredBackendId = QStringLiteral("auto"),
                                               bool allowCpuFallback = false,
-                                              int timeoutMs = 0);
+                                              int timeoutMs = 0,
+                                              const QString &initImagePath = QString(),
+                                              const QString &maskImagePath = QString(),
+                                              double strength = 0.75);
     Q_INVOKABLE bool cancelActiveTask();
     Q_INVOKABLE bool deleteRecord(const QString &id);
     Q_INVOKABLE QString diagnosticFilePath(const QString &taskId) const;
@@ -162,6 +175,7 @@ signals:
     void lastGeneratedChanged();
     void asyncTaskChanged();
     void selectedModelIdChanged();
+    void autoModelRoutingChanged();
     void modelCatalogChanged();
     void modelCatalogVerifyingChanged();
     void activeBackendChanged();
@@ -205,6 +219,7 @@ private:
     QString m_activeTaskState;
     int m_activeTaskProgress = 0;
     QString m_selectedModelId = QStringLiteral("illustrious-xl-v2.0");
+    bool m_autoModelRouting = true;
     std::map<QString, PendingAsyncTask> m_pendingAsync;
     std::deque<PendingProbeRequest> m_pendingProbeRequests;
     bool m_sdCppProbeWaitActive = false;

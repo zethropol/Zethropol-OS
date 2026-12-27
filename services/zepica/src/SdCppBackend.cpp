@@ -1649,6 +1649,28 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
         outArgs << QStringLiteral("--negative-prompt") << effectiveNeg;
     }
 
+    const QString initPath = request.initImagePath.trimmed();
+    if (!initPath.isEmpty()) {
+        const QFileInfo initInfo(initPath);
+        if (!initInfo.exists() || !initInfo.isFile() || !initInfo.isReadable()) {
+            if (errorOut) *errorOut = QStringLiteral("Kaynak görsel okunamadı: %1").arg(initPath);
+            return false;
+        }
+        const double clampedStrength = std::clamp(request.strength, 0.05, 1.0);
+        outArgs << QStringLiteral("--init-img") << initInfo.absoluteFilePath()
+                << QStringLiteral("--strength") << QString::number(clampedStrength, 'f', 2);
+
+        const QString maskPath = request.maskImagePath.trimmed();
+        if (!maskPath.isEmpty()) {
+            const QFileInfo maskInfo(maskPath);
+            if (!maskInfo.exists() || !maskInfo.isFile() || !maskInfo.isReadable()) {
+                if (errorOut) *errorOut = QStringLiteral("Maske görseli okunamadı: %1").arg(maskPath);
+                return false;
+            }
+            outArgs << QStringLiteral("--mask") << maskInfo.absoluteFilePath();
+        }
+    }
+
     outArgs << QStringLiteral("-W") << QString::number(request.width)
             << QStringLiteral("-H") << QString::number(request.height)
             << QStringLiteral("--steps") << QString::number(request.steps);
