@@ -85,9 +85,6 @@ install(FILES data/zethropol-phone-bridge-512.png
     DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps
     RENAME zethropol-phone-bridge.png
 )
-install(FILES data/zethropol-phone-bridge.svg
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
-)
 install(FILES config/phone-bridge.conf.example
     DESTINATION ${CMAKE_INSTALL_DATADIR}/zethropol/phone-bridge
 )
