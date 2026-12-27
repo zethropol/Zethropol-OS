@@ -78,8 +78,20 @@ install(FILES
     contents/ui/configGeneral.qml
     DESTINATION "${ZETHROPOL_PLASMOID_INSTALL_DIR}/contents/ui"
 )
-install(FILES data/zethropol-quick-access-widget.svg
-    DESTINATION "share/icons/hicolor/scalable/apps"
+install(FILES data/zethropol-quick-access-widget.png
+    DESTINATION "share/icons/hicolor/512x512/apps"
+)
+install(FILES data/zethropol-quick-access-widget-256.png
+    DESTINATION "share/icons/hicolor/256x256/apps"
+    RENAME zethropol-quick-access-widget.png
+)
+install(FILES data/zethropol-quick-access-widget-128.png
+    DESTINATION "share/icons/hicolor/128x128/apps"
+    RENAME zethropol-quick-access-widget.png
+)
+install(FILES data/zethropol-quick-access-widget-64.png
+    DESTINATION "share/icons/hicolor/64x64/apps"
+    RENAME zethropol-quick-access-widget.png
 )
 install(TARGETS zethropol_quickaccess_qml
     LIBRARY DESTINATION "${ZETHROPOL_QML_INSTALL_DIR}/org/zethropol/quickaccess"
