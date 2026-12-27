@@ -646,8 +646,8 @@ static QString normalizeVideoUrl(QString url)
     if (!url.startsWith(QStringLiteral("http://")) && !url.startsWith(QStringLiteral("https://"))) {
         return {};
     }
-    // Normalize youtube embed or watch/?v= to standard watch?v= URL
-    const QRegularExpression ytEmbedRe(QStringLiteral("youtube\\.com/embed/([A-Za-z0-9_-]{6,})"));
+    // Normalize youtube/youtube-nocookie embed or watch/?v= to standard watch?v= URL
+    const QRegularExpression ytEmbedRe(QStringLiteral("youtube(?:-nocookie)?\\.com/embed/([A-Za-z0-9_-]{6,})"));
     const auto em = ytEmbedRe.match(url);
     if (em.hasMatch()) {
         return QStringLiteral("https://www.youtube.com/watch?v=%1").arg(em.captured(1));
@@ -656,6 +656,11 @@ static QString normalizeVideoUrl(QString url)
     const auto wm = ytWatchSlashRe.match(url);
     if (wm.hasMatch()) {
         return QStringLiteral("https://www.youtube.com/watch?v=%1").arg(wm.captured(1));
+    }
+    const QRegularExpression ytShortRe(QStringLiteral("youtu\\.be/([A-Za-z0-9_-]{6,})"));
+    const auto sm = ytShortRe.match(url);
+    if (sm.hasMatch()) {
+        return QStringLiteral("https://www.youtube.com/watch?v=%1").arg(sm.captured(1));
     }
     return url;
 }
@@ -715,13 +720,40 @@ static QString extractVideoUrlFromHtml(const QString &html)
         }
     }
 
-    // 2. Fallback: embedded YouTube / Vimeo iframe or direct watch URL
+    // 2. Check OpenGraph og:video meta tag
+    const QRegularExpression ogVideoRe(
+        QStringLiteral("<meta[^>]*property=[\"']og:video(?::url|:secure_url)?[\"'][^>]*content=[\"']([^\"']+)[\"'][^>]*>"),
+        QRegularExpression::CaseInsensitiveOption);
+    const auto ogm = ogVideoRe.match(html);
+    if (ogm.hasMatch()) {
+        const QString v = normalizeVideoUrl(ogm.captured(1));
+        if (!v.isEmpty()) return v;
+    }
+
+    // 3. Fallback: embedded YouTube / youtube-nocookie / Vimeo iframe or direct watch URL
     const QRegularExpression iframeRe(
-        QStringLiteral("(?:https?:)?//(?:www\\.)?(?:youtube\\.com/(?:embed/|watch/?\\?v=)[A-Za-z0-9_-]{6,}|youtu\\.be/[A-Za-z0-9_-]{6,}|player\\.vimeo\\.com/video/\\d+)"),
+        QStringLiteral("(?:https?:)?//(?:www\\.)?(?:youtube(?:-nocookie)?\\.com/(?:embed/|watch/?\\?v=)[A-Za-z0-9_-]{6,}|youtu\\.be/[A-Za-z0-9_-]{6,}|player\\.vimeo\\.com/video/\\d+)"),
         QRegularExpression::CaseInsensitiveOption);
     const auto im = iframeRe.match(html);
     if (im.hasMatch()) {
         return normalizeVideoUrl(im.captured(0));
+    }
+
+    // 4. Escaped JS/JSON YouTube embed or lazy-loaded YouTube thumbnail / data-video-id
+    const QRegularExpression escapedYtRe(
+        QStringLiteral("youtube(?:-nocookie)?\\.com\\\\/embed\\\\/([A-Za-z0-9_-]{6,})"),
+        QRegularExpression::CaseInsensitiveOption);
+    const auto eym = escapedYtRe.match(html);
+    if (eym.hasMatch()) {
+        return QStringLiteral("https://www.youtube.com/watch?v=%1").arg(eym.captured(1));
+    }
+
+    const QRegularExpression ytImgRe(
+        QStringLiteral("(?:i\\.ytimg\\.com/vi/|data-(?:youtube|video)-id=[\"'])([A-Za-z0-9_-]{11})"),
+        QRegularExpression::CaseInsensitiveOption);
+    const auto yim = ytImgRe.match(html);
+    if (yim.hasMatch()) {
+        return QStringLiteral("https://www.youtube.com/watch?v=%1").arg(yim.captured(1));
     }
     return {};
 }
@@ -949,9 +981,33 @@ void RecipeBookEngine::importFromUrl(const QString &urlText)
     tryImportCandidateUrls({url.toString()}, 0);
 }
 
-void RecipeBookEngine::tryImportCandidateUrls(const QStringList &urls, int idx)
+void RecipeBookEngine::tryImportCandidateUrls(const QStringList &urls,
+                                              int idx,
+                                              const QVariantMap &fallbackRecipe,
+                                              const QString &fallbackVideoUrl)
 {
+    auto commitRecipe = [this](QVariantMap rec, const QString &extraVideoUrl) {
+        if (!rec.contains(QStringLiteral("videoUrl")) && !extraVideoUrl.isEmpty()) {
+            rec.insert(QStringLiteral("videoUrl"), extraVideoUrl);
+        }
+        m_allRecipes.prepend(rec);
+        m_selectedIndex = 0;
+        m_targetServings = rec.value(QStringLiteral("servings"), 4).toInt();
+        saveToDisk();
+        setBusy(false);
+        emit recipesChanged();
+        emit selectionChanged();
+        const bool hasVideo = !rec.value(QStringLiteral("videoUrl")).toString().trimmed().isEmpty();
+        setStatus(hasVideo
+                      ? QStringLiteral("İnternetten videolu tarif eklendi: %1").arg(rec.value(QStringLiteral("title")).toString())
+                      : QStringLiteral("İnternetten eklendi: %1").arg(rec.value(QStringLiteral("title")).toString()));
+    };
+
     if (idx >= urls.size()) {
+        if (!fallbackRecipe.isEmpty()) {
+            commitRecipe(fallbackRecipe, fallbackVideoUrl);
+            return;
+        }
         setBusy(false);
         setStatus(QStringLiteral("Uygun schema.org/Recipe verisi içeren tarif sayfası bulunamadı."));
         return;
@@ -962,26 +1018,28 @@ void RecipeBookEngine::tryImportCandidateUrls(const QStringList &urls, int idx)
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
 
     QNetworkReply *reply = m_nam.get(req);
-    connect(reply, &QNetworkReply::finished, this, [this, reply, urls, idx]() {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, urls, idx, fallbackRecipe, fallbackVideoUrl, commitRecipe]() {
         const QString html = QString::fromUtf8(reply->readAll());
         const bool ok = (reply->error() == QNetworkReply::NoError);
         reply->deleteLater();
 
+        QVariantMap nextFallback = fallbackRecipe;
         if (ok) {
             const QVariantMap parsed = parseRecipeFromHtml(html, urls.at(idx));
             if (!parsed.isEmpty()) {
-                m_allRecipes.prepend(parsed);
-                m_selectedIndex = 0;
-                m_targetServings = parsed.value(QStringLiteral("servings"), 4).toInt();
-                saveToDisk();
-                setBusy(false);
-                emit recipesChanged();
-                emit selectionChanged();
-                setStatus(QStringLiteral("İnternetten eklendi: %1").arg(parsed.value(QStringLiteral("title")).toString()));
-                return;
+                const bool hasVideo = !parsed.value(QStringLiteral("videoUrl")).toString().trimmed().isEmpty();
+                // Single-URL direct import or a recipe that already includes a video: commit immediately.
+                if (urls.size() == 1 || hasVideo) {
+                    commitRecipe(parsed, fallbackVideoUrl);
+                    return;
+                }
+                // Multi-candidate search: keep first valid recipe as fallback while checking remaining results for a video recipe.
+                if (nextFallback.isEmpty()) {
+                    nextFallback = parsed;
+                }
             }
         }
-        tryImportCandidateUrls(urls, idx + 1);
+        tryImportCandidateUrls(urls, idx + 1, nextFallback, fallbackVideoUrl);
     });
 }
 
@@ -1020,13 +1078,23 @@ void RecipeBookEngine::searchAndImportRecipe(const QString &query)
         }
 
         QStringList candidates;
+        QString searchVideoUrl;
         const QRegularExpression uddgRe(QStringLiteral("uddg=([^&\"']+)"));
         auto it = uddgRe.globalMatch(html);
-        while (it.hasNext() && candidates.size() < 5) {
+        while (it.hasNext() && candidates.size() < 6) {
             const QString decoded = QUrl::fromPercentEncoding(it.next().captured(1).toUtf8());
-            if (decoded.startsWith(QStringLiteral("http"))) {
-                candidates.append(decoded);
+            if (!decoded.startsWith(QStringLiteral("http"))) {
+                continue;
             }
+            const QString lowerUrl = decoded.toLower();
+            if (lowerUrl.contains(QStringLiteral("youtube.com/watch"))
+                || lowerUrl.contains(QStringLiteral("youtu.be/"))) {
+                if (searchVideoUrl.isEmpty()) {
+                    searchVideoUrl = normalizeVideoUrl(decoded);
+                }
+                continue;
+            }
+            candidates.append(decoded);
         }
 
         if (candidates.isEmpty()) {
@@ -1034,7 +1102,7 @@ void RecipeBookEngine::searchAndImportRecipe(const QString &query)
             setStatus(QStringLiteral("Arama sonucu bulunamadı; doğrudan tarif URL'si yapıştırabilirsiniz."));
             return;
         }
-        tryImportCandidateUrls(candidates, 0);
+        tryImportCandidateUrls(candidates, 0, QVariantMap(), searchVideoUrl);
     });
 }
 

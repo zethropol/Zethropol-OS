@@ -77,7 +77,10 @@ signals:
 private:
     void setStatus(const QString &msg);
     void setBusy(bool b);
-    void tryImportCandidateUrls(const QStringList &urls, int idx);
+    void tryImportCandidateUrls(const QStringList &urls,
+                                int idx,
+                                const QVariantMap &fallbackRecipe = QVariantMap(),
+                                const QString &fallbackVideoUrl = QString());
     void seedDefaults();
     void loadFromDisk();
     void saveToDisk() const;

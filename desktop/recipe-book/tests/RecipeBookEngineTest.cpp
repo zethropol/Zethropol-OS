@@ -75,6 +75,13 @@ private slots:
         QVERIFY(parsedPakmaya.value(QStringLiteral("steps")).toString().contains(QStringLiteral("230 derecede")));
         QCOMPARE(parsedPakmaya.value(QStringLiteral("videoUrl")).toString(), QStringLiteral("https://www.youtube.com/watch?v=9NSqboXphPs"));
 
+        // Lazy-loaded YouTube data-video-id / og:video extraction
+        const QString lazyVideoHtml =
+            QStringLiteral("<html><head><meta property=\"og:video\" content=\"https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ\"/></head><body>")
+            + QStringLiteral("<h1>Tiramisu</h1><h2>MALZEMELER</h2><ul><li>200 g labne</li></ul><h2>HAZIRLANIŞI</h2><ul><li>Çırpın.</li></ul></body></html>");
+        const QVariantMap parsedLazy = RecipeBookEngine::parseRecipeFromHtml(lazyVideoHtml, QStringLiteral("https://example.org/tiramisu"));
+        QCOMPARE(parsedLazy.value(QStringLiteral("videoUrl")).toString(), QStringLiteral("https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
+
         // Edit & Delete verification
         const int beforeCount = book.recipes().size();
         QVERIFY(book.addRecipe(QStringLiteral("Test Tarifi"), QStringLiteral("Tatlı"), 4,
