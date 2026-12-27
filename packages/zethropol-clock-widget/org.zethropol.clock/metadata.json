@@ -4,7 +4,7 @@
         "Authors": [{ "Name": "Zethropol OS" }],
         "Category": "Date and Time",
         "Description": "Saat, takvim, alarm ve hatırlatıcılar",
-        "Icon": "clock",
+        "Icon": "zethropol-clock-widget",
         "Id": "org.zethropol.clock",
         "License": "MIT",
         "Name": "Zethropol Saat ve Takvim",
