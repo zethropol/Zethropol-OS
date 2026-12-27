@@ -38,7 +38,7 @@ zethropol-configuration-0.1.0-2-any.pkg.tar.zst packages/zethropol-configuration
 zethropol-update-0.1.0-1-any.pkg.tar.zst packages/zethropol-update/zethropol-update-0.1.0-1-any.pkg.tar.zst
 zethropol-applications-0.1.0-1-any.pkg.tar.zst packages/zethropol-applications/zethropol-applications-0.1.0-1-any.pkg.tar.zst
 
-zethropol-hub-0.1.0-3-x86_64.pkg.tar.zst packages/zethropol-hub/zethropol-hub-0.1.0-3-x86_64.pkg.tar.zst
+zethropol-hub-0.1.0-4-x86_64.pkg.tar.zst packages/zethropol-hub/zethropol-hub-0.1.0-4-x86_64.pkg.tar.zst
 zethropol-tekno-haber-1.0.0-4-x86_64.pkg.tar.zst packages/zethropol-tekno-haber/zethropol-tekno-haber-1.0.0-4-x86_64.pkg.tar.zst
 zethropol-translator-0.1.0-3-any.pkg.tar.zst packages/zethropol-translator/zethropol-translator-0.1.0-3-any.pkg.tar.zst
 zethropol-context-lens-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-context-lens/zethropol-context-lens-0.1.0-1-x86_64.pkg.tar.zst

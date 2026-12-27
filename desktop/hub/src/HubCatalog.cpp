@@ -231,8 +231,54 @@ QHash<QString, QString> HubCatalog::queryInstalledPackages() {
     return map;
 }
 
+QHash<QString, QString> HubCatalog::querySyncRepoPackages(const QString &repoName) {
+    QHash<QString, QString> map;
+
+    // 1. Read all packages currently indexed in [zethropol-local] (works offline/fast)
+    {
+        QProcess proc;
+        proc.start(QStringLiteral("pacman"), {QStringLiteral("-Sl"), repoName});
+        if (proc.waitForFinished(5000) && proc.exitCode() == 0) {
+            const QString output = QString::fromUtf8(proc.readAllStandardOutput());
+            const QStringList lines = output.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+            for (const QString &line : lines) {
+                // Format: "<repo> <pkgname> <version> [installed]"
+                const QStringList parts = line.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+                if (parts.size() >= 3 && parts[1].startsWith(QStringLiteral("zethropol-"))) {
+                    map.insert(parts[1], parts[2]);
+                }
+            }
+        }
+    }
+
+    // 2. Rootless live sync check via checkupdates (discovers brand-new LAN/HTTPS updates before sudo pacman -Sy)
+    {
+        QProcess proc;
+        proc.start(QStringLiteral("checkupdates"), {QStringLiteral("--nocolor")});
+        if (proc.waitForFinished(12000) && proc.exitCode() == 0) {
+            const QString output = QString::fromUtf8(proc.readAllStandardOutput());
+            const QStringList lines = output.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+            for (const QString &line : lines) {
+                // Format: "<pkgname> <oldver> -> <newver>"
+                const QStringList parts = line.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+                if (parts.size() >= 4 && parts[0].startsWith(QStringLiteral("zethropol-"))
+                    && parts[2] == QStringLiteral("->")) {
+                    const QString &name = parts[0];
+                    const QString &newVer = parts[3];
+                    if (!map.contains(name) || compareVersions(newVer, map.value(name)) > 0) {
+                        map.insert(name, newVer);
+                    }
+                }
+            }
+        }
+    }
+
+    return map;
+}
+
 QList<HubPackage> HubCatalog::loadPackages(const QString &repoDir,
-                                           const QHash<QString, QString> &installedMap) {
+                                           const QHash<QString, QString> &installedMap,
+                                           const QHash<QString, QString> &syncRepoMap) {
     QHash<QString, HubPackage> byName;
 
     QDir dir(repoDir);
@@ -257,6 +303,33 @@ QList<HubPackage> HubCatalog::loadPackages(const QString &repoDir,
             pkg.repoVersion = ver;
             pkg.arch = arch;
             pkg.packageFilePath = fi.absoluteFilePath();
+            pkg.fromSyncRepo = false;
+            byName.insert(name, pkg);
+        }
+    }
+
+    // Merge live [zethropol-local] sync repository packages (LAN HTTP / remote HTTPS)
+    for (auto it = syncRepoMap.cbegin(); it != syncRepoMap.cend(); ++it) {
+        const QString &name = it.key();
+        const QString &syncVer = it.value();
+        if (!name.startsWith(QStringLiteral("zethropol-")) || syncVer.isEmpty()) {
+            continue;
+        }
+        if (byName.contains(name)) {
+            if (compareVersions(syncVer, byName[name].repoVersion) > 0) {
+                byName[name].repoVersion = syncVer;
+                byName[name].fromSyncRepo = true;
+                byName[name].packageFilePath.clear();
+            }
+        } else {
+            HubPackage pkg;
+            pkg.name = name;
+            pkg.category = classifyPackage(name);
+            pkg.displayName = formatDisplayName(name);
+            pkg.description = defaultDescription(name, pkg.category);
+            pkg.repoVersion = syncVer;
+            pkg.arch = QStringLiteral("x86_64");
+            pkg.fromSyncRepo = true;
             byName.insert(name, pkg);
         }
     }

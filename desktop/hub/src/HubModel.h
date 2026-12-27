@@ -79,6 +79,7 @@ signals:
 private:
     void rebuildFiltered();
     void runPacmanInstall(const QStringList &pkgFiles, const QString &label);
+    void runPacmanSyncInstall(const QStringList &pkgNames, const QString &label);
     void appendLog(const QString &text);
     void setBusy(bool b);
     void setStatusMessage(const QString &msg);

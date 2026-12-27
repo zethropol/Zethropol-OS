@@ -39,7 +39,7 @@ QVariant HubModel::data(const QModelIndex &index, int role) const {
         }
         return QStringLiteral("not_installed");
     case CanInstallOrUpdateRole:
-        return !pkg.packageFilePath.isEmpty() && QFileInfo::exists(pkg.packageFilePath);
+        return pkg.fromSyncRepo || (!pkg.packageFilePath.isEmpty() && QFileInfo::exists(pkg.packageFilePath));
     }
     return {};
 }
@@ -83,7 +83,8 @@ void HubModel::setStatusFilter(const QString &filter) {
 void HubModel::refresh() {
     m_repoDir = HubCatalog::resolveRepoDirectory();
     const auto installed = HubCatalog::queryInstalledPackages();
-    m_allPackages = HubCatalog::loadPackages(m_repoDir, installed);
+    const auto syncRepo = HubCatalog::querySyncRepoPackages();
+    m_allPackages = HubCatalog::loadPackages(m_repoDir, installed, syncRepo);
 
     m_appsCount = 0;
     m_widgetsCount = 0;
@@ -95,7 +96,8 @@ void HubModel::refresh() {
         else if (pkg.category == PackageCategory::Widget) ++m_widgetsCount;
         else if (pkg.category == PackageCategory::Theme) ++m_themesCount;
 
-        if (pkg.state == InstallState::UpdateAvailable && !pkg.packageFilePath.isEmpty()) {
+        if (pkg.state == InstallState::UpdateAvailable
+            && (pkg.fromSyncRepo || !pkg.packageFilePath.isEmpty())) {
             ++m_updatesCount;
         }
     }
@@ -140,8 +142,12 @@ void HubModel::installOrUpdatePackage(const QString &pkgName) {
     if (m_busy) return;
     for (const HubPackage &pkg : m_allPackages) {
         if (pkg.name == pkgName) {
+            if (pkg.fromSyncRepo) {
+                runPacmanSyncInstall({pkg.name}, pkg.displayName);
+                return;
+            }
             if (pkg.packageFilePath.isEmpty() || !QFileInfo::exists(pkg.packageFilePath)) {
-                setStatusMessage(QStringLiteral("Yerel paket arşivi bulunamadı: %1").arg(pkgName));
+                setStatusMessage(QStringLiteral("Paket kaynağı bulunamadı: %1").arg(pkgName));
                 return;
             }
             runPacmanInstall({pkg.packageFilePath}, pkg.displayName);
@@ -152,18 +158,66 @@ void HubModel::installOrUpdatePackage(const QString &pkgName) {
 
 void HubModel::updateAllAvailable() {
     if (m_busy) return;
-    QStringList files;
+    QStringList syncNames;
+    QStringList localFiles;
     for (const HubPackage &pkg : m_allPackages) {
-        if (pkg.state == InstallState::UpdateAvailable && !pkg.packageFilePath.isEmpty() &&
-            QFileInfo::exists(pkg.packageFilePath)) {
-            files.append(pkg.packageFilePath);
+        if (pkg.state != InstallState::UpdateAvailable) {
+            continue;
+        }
+        if (pkg.fromSyncRepo) {
+            syncNames.append(pkg.name);
+        } else if (!pkg.packageFilePath.isEmpty() && QFileInfo::exists(pkg.packageFilePath)) {
+            localFiles.append(pkg.packageFilePath);
         }
     }
-    if (files.isEmpty()) {
+    if (!syncNames.isEmpty()) {
+        runPacmanSyncInstall(syncNames, QStringLiteral("%1 güncelleme").arg(syncNames.size()));
+        return;
+    }
+    if (localFiles.isEmpty()) {
         setStatusMessage(QStringLiteral("Tüm Zethropol paketleri zaten güncel."));
         return;
     }
-    runPacmanInstall(files, QStringLiteral("%1 güncelleme").arg(files.size()));
+    runPacmanInstall(localFiles, QStringLiteral("%1 güncelleme").arg(localFiles.size()));
+}
+
+void HubModel::runPacmanSyncInstall(const QStringList &pkgNames, const QString &label) {
+    if (m_process) {
+        m_process->deleteLater();
+        m_process = nullptr;
+    }
+
+    setBusy(true);
+    setStatusMessage(QStringLiteral("Depodan güncelleniyor: %1 (PolicyKit yetkilendirmesi bekleniyor)...").arg(label));
+    appendLog(QStringLiteral("\n==> pkexec pacman -Sy --needed --noconfirm %1\n").arg(pkgNames.join(QLatin1Char(' '))));
+
+    m_process = new QProcess(this);
+    m_process->setProcessChannelMode(QProcess::MergedChannels);
+
+    connect(m_process, &QProcess::readyReadStandardOutput, this, [this]() {
+        if (m_process) {
+            appendLog(QString::fromUtf8(m_process->readAllStandardOutput()));
+        }
+    });
+
+    connect(m_process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+            this, [this, label](int exitCode, QProcess::ExitStatus exitStatus) {
+        setBusy(false);
+        if (exitStatus == QProcess::NormalExit && exitCode == 0) {
+            appendLog(QStringLiteral("==> Tamamlandı: %1\n").arg(label));
+            refresh();
+            setStatusMessage(QStringLiteral("Başarıyla güncellendi: %1").arg(label));
+        } else {
+            appendLog(QStringLiteral("==> Hata (çıkış kodu: %1)\n").arg(exitCode));
+            setStatusMessage(QStringLiteral("İşlem iptal edildi veya hata oluştu (kod: %1)").arg(exitCode));
+        }
+    });
+
+    QStringList args;
+    args << QStringLiteral("pacman") << QStringLiteral("-Sy")
+         << QStringLiteral("--needed") << QStringLiteral("--noconfirm");
+    args.append(pkgNames);
+    m_process->start(QStringLiteral("pkexec"), args);
 }
 
 void HubModel::runPacmanInstall(const QStringList &pkgFiles, const QString &label) {

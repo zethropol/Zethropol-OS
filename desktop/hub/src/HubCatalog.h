@@ -28,9 +28,11 @@ public:
 
     static QString resolveRepoDirectory(const QString &overrideDir = {});
     static QHash<QString, QString> queryInstalledPackages();
+    static QHash<QString, QString> querySyncRepoPackages(const QString &repoName = QStringLiteral("zethropol-local"));
 
     static QList<HubPackage> loadPackages(const QString &repoDir,
-                                          const QHash<QString, QString> &installedMap);
+                                          const QHash<QString, QString> &installedMap,
+                                          const QHash<QString, QString> &syncRepoMap = {});
 };
 
 } // namespace zethropol::hub

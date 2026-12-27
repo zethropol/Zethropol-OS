@@ -79,6 +79,30 @@ private slots:
         QCOMPARE(pkgs[1].state, InstallState::NotInstalled);
         QCOMPARE(pkgs[2].name, QString("zethropol-clock-widget"));
         QCOMPARE(pkgs[2].state, InstallState::UpToDate);
+
+        // Sync repo newer version overrides stale local archive (e.g. Asus LAN repo)
+        QHash<QString, QString> syncRepo;
+        syncRepo.insert("zethropol-clock-widget", "0.1.0-6");
+        syncRepo.insert("zethropol-zepica", "0.1.0-15");
+        const auto merged = HubCatalog::loadPackages(tmp.path(), installed, syncRepo);
+        QCOMPARE(merged.size(), 4);
+        bool foundClockUpdate = false;
+        bool foundZepicaSync = false;
+        for (const auto &p : merged) {
+            if (p.name == "zethropol-clock-widget") {
+                QCOMPARE(p.state, InstallState::UpdateAvailable);
+                QCOMPARE(p.repoVersion, QString("0.1.0-6"));
+                QVERIFY(p.fromSyncRepo);
+                foundClockUpdate = true;
+            }
+            if (p.name == "zethropol-zepica") {
+                QCOMPARE(p.state, InstallState::NotInstalled);
+                QCOMPARE(p.repoVersion, QString("0.1.0-15"));
+                QVERIFY(p.fromSyncRepo);
+                foundZepicaSync = true;
+            }
+        }
+        QVERIFY(foundClockUpdate && foundZepicaSync);
     }
 };
 

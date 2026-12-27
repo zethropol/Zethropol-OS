@@ -25,6 +25,7 @@ struct HubPackage {
     QString installedVersion;
     QString packageFilePath;
     QString arch;
+    bool fromSyncRepo = false;
     PackageCategory category = PackageCategory::Application;
     InstallState state = InstallState::NotInstalled;
 };
