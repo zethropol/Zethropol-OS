@@ -3,6 +3,7 @@
 #include "ProcessExecutionOwner.h"
 #include "ZepicaResourcePlanner.h"
 
+#include <QBuffer>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
@@ -14,6 +15,7 @@
 #include <QJsonObject>
 #include <QMetaObject>
 #include <QProcessEnvironment>
+#include <QQueue>
 #include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QStandardPaths>
@@ -708,6 +710,8 @@ SdCppCliContract SdCppBackend::parseHelpOutput(const QString &helpText)
     c.hasCfgScaleFlag = containsFlagToken(helpText, QStringLiteral("--cfg-scale"));
     c.hasSeedFlag = containsFlagToken(helpText, QStringLiteral("--seed"))
                  || containsFlagToken(helpText, QStringLiteral("-s"));
+    c.hasRefImageFlag = containsFlagToken(helpText, QStringLiteral("--ref-image"));
+    c.hasUpscaleModelFlag = containsFlagToken(helpText, QStringLiteral("--upscale-model"));
     c.hasSamplingMethodFlag = containsFlagToken(helpText, QStringLiteral("--sampling-method"));
     c.hasSchedulerFlag = containsFlagToken(helpText, QStringLiteral("--scheduler"));
 
@@ -1538,10 +1542,16 @@ bool SdCppBackend::validateModelCompatibility(const ModelCatalogEntry &model,
         }
     }
 
-    if (!model.supportedTaskTypes.isEmpty()
-        && !model.supportedTaskTypes.contains(QStringLiteral("txt2img"), Qt::CaseInsensitive)) {
-        if (reasonOut) *reasonOut = QStringLiteral("SdCppBackend yalnızca txt2img görevlerini destekler.");
-        return false;
+    if (!model.supportedTaskTypes.isEmpty()) {
+        const bool supportsGen =
+            model.supportedTaskTypes.contains(QStringLiteral("txt2img"), Qt::CaseInsensitive)
+            || model.supportedTaskTypes.contains(QStringLiteral("img2img"), Qt::CaseInsensitive)
+            || model.supportedTaskTypes.contains(QStringLiteral("inpaint"), Qt::CaseInsensitive)
+            || model.supportedTaskTypes.contains(QStringLiteral("reference_edit"), Qt::CaseInsensitive);
+        if (!supportsGen) {
+            if (reasonOut) *reasonOut = QStringLiteral("SdCppBackend bu görev türünü desteklemiyor.");
+            return false;
+        }
     }
 
     if (!request.negativePrompt.trimmed().isEmpty() && !snap.cli.hasNegativePromptFlag) {
@@ -1656,18 +1666,41 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
             if (errorOut) *errorOut = QStringLiteral("Kaynak görsel okunamadı: %1").arg(initPath);
             return false;
         }
-        const double clampedStrength = std::clamp(request.strength, 0.05, 1.0);
-        outArgs << QStringLiteral("--init-img") << initInfo.absoluteFilePath()
-                << QStringLiteral("--strength") << QString::number(clampedStrength, 'f', 2);
-
         const QString maskPath = request.maskImagePath.trimmed();
-        if (!maskPath.isEmpty()) {
-            const QFileInfo maskInfo(maskPath);
-            if (!maskInfo.exists() || !maskInfo.isFile() || !maskInfo.isReadable()) {
-                if (errorOut) *errorOut = QStringLiteral("Maske görseli okunamadı: %1").arg(maskPath);
-                return false;
+        const bool useRefImage = maskPath.isEmpty()
+            && model.modelId.contains(QStringLiteral("kontext"), Qt::CaseInsensitive)
+            && snap.cli.hasRefImageFlag;
+        if (useRefImage) {
+            outArgs << QStringLiteral("--ref-image") << initInfo.absoluteFilePath();
+        } else {
+            const double clampedStrength = std::clamp(request.strength, 0.05, 1.0);
+            outArgs << QStringLiteral("--init-img") << initInfo.absoluteFilePath()
+                    << QStringLiteral("--strength") << QString::number(clampedStrength, 'f', 2);
+
+            if (!maskPath.isEmpty()) {
+                const QFileInfo maskInfo(maskPath);
+                if (!maskInfo.exists() || !maskInfo.isFile() || !maskInfo.isReadable()) {
+                    if (errorOut) *errorOut = QStringLiteral("Maske görseli okunamadı: %1").arg(maskPath);
+                    return false;
+                }
+                outArgs << QStringLiteral("--mask") << maskInfo.absoluteFilePath();
             }
-            outArgs << QStringLiteral("--mask") << maskInfo.absoluteFilePath();
+        }
+    }
+
+    // Optional ESRGAN upscaler stage when planned by ZepicaPipelineRouter and model file is present
+    if (request.pipelineStages.contains(QStringLiteral("upscale"), Qt::CaseInsensitive)
+        && snap.cli.hasUpscaleModelFlag) {
+        const QStringList upscalerCandidates = {
+            QDir(m_modelsDir).filePath(QStringLiteral("RealESRGAN_x4plus.pth")),
+            QDir(m_modelsDir).filePath(QStringLiteral("upscalers/RealESRGAN_x4plus.pth"))
+        };
+        for (const QString &cand : upscalerCandidates) {
+            const QFileInfo ufi(cand);
+            if (ufi.exists() && ufi.isFile() && ufi.isReadable() && ufi.size() > 0) {
+                outArgs << QStringLiteral("--upscale-model") << ufi.absoluteFilePath();
+                break;
+            }
         }
     }
 
@@ -2051,7 +2084,7 @@ BackendExecutionResult SdCppBackend::executePlan(const GenerationExecutionPlan &
         return res;
     }
 
-    const QByteArray pngBytes = outFile.readAll();
+    QByteArray pngBytes = outFile.readAll();
     QImage decoded;
     if (!pngBytes.startsWith("\x89PNG") || !decoded.loadFromData(pngBytes, "PNG") || decoded.isNull()) {
         res.pngArtifactValid = false;
@@ -2062,7 +2095,16 @@ BackendExecutionResult SdCppBackend::executePlan(const GenerationExecutionPlan &
         return res;
     }
 
-    if (decoded.width() != request.width || decoded.height() != request.height) {
+    const bool upscaleRequested = args.contains(QStringLiteral("--upscale-model"));
+    const bool exactMatch = (decoded.width() == request.width && decoded.height() == request.height);
+    const bool upscaledMatch = upscaleRequested
+        && decoded.width() >= request.width
+        && decoded.height() >= request.height
+        && (decoded.width() % request.width == 0)
+        && (decoded.height() % request.height == 0)
+        && (decoded.width() / request.width == decoded.height() / request.height);
+
+    if (!exactMatch && !upscaledMatch) {
         res.pngArtifactValid = false;
         res.diagnostics.pngArtifactValid = false;
         finalizeDiagnostics(QStringLiteral("resolution_mismatch"));
@@ -2071,6 +2113,17 @@ BackendExecutionResult SdCppBackend::executePlan(const GenerationExecutionPlan &
                                .arg(decoded.width()).arg(decoded.height())
                                .arg(request.width).arg(request.height);
         return res;
+    }
+
+    // Optional border-connected transparent background post-process for logo/transparent PNG requests
+    if (request.pipelineStages.contains(QStringLiteral("bg_remove"), Qt::CaseInsensitive)) {
+        const QImage transparent = applyBorderConnectedBgRemoval(decoded);
+        QByteArray reencoded;
+        QBuffer buf(&reencoded);
+        if (buf.open(QIODevice::WriteOnly) && transparent.save(&buf, "PNG") && reencoded.startsWith("\x89PNG")) {
+            decoded = transparent;
+            pngBytes = reencoded;
+        }
     }
 
     res.pngArtifactValid = true;
@@ -2118,6 +2171,75 @@ BackendExecutionResult SdCppBackend::executePlan(const GenerationExecutionPlan &
         && !res.modelVersion.isEmpty();
     res.image = decoded;
     return res;
+}
+
+QImage SdCppBackend::applyBorderConnectedBgRemoval(const QImage &source)
+{
+    if (source.isNull() || source.width() < 4 || source.height() < 4) {
+        return source;
+    }
+    QImage img = source.convertToFormat(QImage::Format_ARGB32);
+    const int w = img.width();
+    const int h = img.height();
+
+    // Average the 4 corner pixels as the background reference color
+    const QRgb c0 = img.pixel(0, 0);
+    const QRgb c1 = img.pixel(w - 1, 0);
+    const QRgb c2 = img.pixel(0, h - 1);
+    const QRgb c3 = img.pixel(w - 1, h - 1);
+    const int bgR = (qRed(c0) + qRed(c1) + qRed(c2) + qRed(c3)) / 4;
+    const int bgG = (qGreen(c0) + qGreen(c1) + qGreen(c2) + qGreen(c3)) / 4;
+    const int bgB = (qBlue(c0) + qBlue(c1) + qBlue(c2) + qBlue(c3)) / 4;
+
+    constexpr int kHardDistSq = 28 * 28;
+    constexpr int kSoftDistSq = 54 * 54;
+    auto colorDistSq = [&](QRgb px) -> int {
+        const int dr = qRed(px) - bgR;
+        const int dg = qGreen(px) - bgG;
+        const int db = qBlue(px) - bgB;
+        return dr * dr + dg * dg + db * db;
+    };
+
+    std::vector<uint8_t> visited(static_cast<size_t>(w) * static_cast<size_t>(h), 0);
+    QQueue<QPoint> q;
+    auto tryEnqueue = [&](int x, int y) {
+        const size_t idx = static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x);
+        if (visited[idx]) return;
+        const QRgb px = img.pixel(x, y);
+        if (colorDistSq(px) <= kSoftDistSq) {
+            visited[idx] = 1;
+            q.enqueue(QPoint(x, y));
+        }
+    };
+
+    for (int x = 0; x < w; ++x) {
+        tryEnqueue(x, 0);
+        tryEnqueue(x, h - 1);
+    }
+    for (int y = 0; y < h; ++y) {
+        tryEnqueue(0, y);
+        tryEnqueue(w - 1, y);
+    }
+
+    while (!q.isEmpty()) {
+        const QPoint pt = q.dequeue();
+        const QRgb px = img.pixel(pt);
+        const int distSq = colorDistSq(px);
+        int newAlpha = 0;
+        if (distSq > kHardDistSq) {
+            const double ratio = static_cast<double>(distSq - kHardDistSq) / static_cast<double>(kSoftDistSq - kHardDistSq);
+            newAlpha = std::clamp(static_cast<int>(ratio * 255.0), 0, 255);
+        }
+        img.setPixel(pt, qRgba(qRed(px), qGreen(px), qBlue(px), newAlpha));
+
+        if (distSq <= kHardDistSq) {
+            if (pt.x() > 0) tryEnqueue(pt.x() - 1, pt.y());
+            if (pt.x() + 1 < w) tryEnqueue(pt.x() + 1, pt.y());
+            if (pt.y() > 0) tryEnqueue(pt.x(), pt.y() - 1);
+            if (pt.y() + 1 < h) tryEnqueue(pt.x(), pt.y() + 1);
+        }
+    }
+    return img;
 }
 
 } // namespace zethropol::zepica

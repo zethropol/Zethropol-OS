@@ -1639,6 +1639,29 @@ private slots:
             QCOMPARE(res.diagnostics.terminalReason, QStringLiteral("succeeded"));
         }
     }
+
+    void borderConnectedBgRemovalPreservesCenterAndClearsCorners()
+    {
+        QImage img(64, 64, QImage::Format_ARGB32);
+        img.fill(QColor(10, 15, 30, 255)); // dark navy studio backdrop
+        // Draw bright metallic/cyan center badge with a dark interior core
+        for (int y = 16; y < 48; ++y) {
+            for (int x = 16; x < 48; ++x) {
+                img.setPixelColor(x, y, QColor(0, 229, 255, 255));
+            }
+        }
+        for (int y = 26; y < 38; ++y) {
+            for (int x = 26; x < 38; ++x) {
+                img.setPixelColor(x, y, QColor(10, 15, 30, 255)); // enclosed dark center must stay opaque!
+            }
+        }
+
+        const QImage out = SdCppBackend::applyBorderConnectedBgRemoval(img);
+        QCOMPARE(qAlpha(out.pixel(0, 0)), 0);
+        QCOMPARE(qAlpha(out.pixel(63, 63)), 0);
+        QCOMPARE(qAlpha(out.pixel(20, 20)), 255); // bright ring preserved
+        QCOMPARE(qAlpha(out.pixel(32, 32)), 255); // enclosed dark center preserved (not punched out)
+    }
 };
 
 QTEST_MAIN(SdCppBackendTest)

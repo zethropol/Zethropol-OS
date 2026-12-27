@@ -183,6 +183,8 @@ struct SdCppCliContract {
     bool hasStepsFlag = false;
     bool hasCfgScaleFlag = false;
     bool hasSeedFlag = false;
+    bool hasRefImageFlag = false;
+    bool hasUpscaleModelFlag = false;
     bool hasSamplingMethodFlag = false;
     bool hasSchedulerFlag = false;
     bool hasVaeFlag = false;
@@ -268,6 +270,7 @@ public:
     static bool verifyExecutableIdentityUnchanged(const ExecutableIdentity &expected, QString *errorOut = nullptr);
 
     static SdCppCliContract parseHelpOutput(const QString &helpText);
+    static QImage applyBorderConnectedBgRemoval(const QImage &source);
     static VaeSafetyDecision evaluateVaeSafetyDecision(const ModelCatalogEntry &model,
                                                        const GenerationRequest &request,
                                                        const GenerationExecutionPlan &plan,
