@@ -221,12 +221,24 @@ PipelineRoutePlan ZepicaPipelineRouter::route(const GenerationRequest &req,
         plan.recommendedProfileId = QStringLiteral("photo-studio");
         break;
     case PipelineIntent::ReferenceEdit:
-    case PipelineIntent::InpaintEdit:
-        plan.recommendedMode = req.mode;
-        plan.recommendedProfileId = req.profileId.trimmed().isEmpty()
-            ? (req.mode == StyleMode::Photorealistic ? QStringLiteral("photo-logo-3d") : QStringLiteral("anime-cel"))
-            : req.profileId.trimmed();
+    case PipelineIntent::InpaintEdit: {
+        const bool isCenterMaskOrLogo =
+            req.maskImagePath.contains(QStringLiteral("center_circle_mask_"), Qt::CaseInsensitive)
+            || req.prompt.contains(QStringLiteral("logo"), Qt::CaseInsensitive)
+            || req.prompt.contains(QStringLiteral("sembol"), Qt::CaseInsensitive)
+            || req.prompt.contains(QStringLiteral("ikon"), Qt::CaseInsensitive)
+            || req.prompt.contains(QStringLiteral("amblem"), Qt::CaseInsensitive);
+        if (isCenterMaskOrLogo) {
+            plan.recommendedMode = StyleMode::Photorealistic;
+            plan.recommendedProfileId = QStringLiteral("photo-logo-3d");
+        } else {
+            plan.recommendedMode = req.mode;
+            plan.recommendedProfileId = req.profileId.trimmed().isEmpty()
+                ? (req.mode == StyleMode::Photorealistic ? QStringLiteral("photo-logo-3d") : QStringLiteral("anime-cel"))
+                : req.profileId.trimmed();
+        }
         break;
+    }
     case PipelineIntent::AnimeIllustration:
         plan.recommendedMode = StyleMode::Anime;
         plan.recommendedProfileId = QStringLiteral("anime-cel");

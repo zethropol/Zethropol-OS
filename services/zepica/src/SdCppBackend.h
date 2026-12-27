@@ -273,7 +273,8 @@ public:
     static QImage applyBorderConnectedBgRemoval(const QImage &source);
     static QImage applyMaskedOuterPreservation(const QImage &generated,
                                                const QImage &initImage,
-                                               const QImage &maskImage);
+                                               const QImage &maskImage,
+                                               bool fitGeneratedIntoMaskBounds = false);
     static VaeSafetyDecision evaluateVaeSafetyDecision(const ModelCatalogEntry &model,
                                                        const GenerationRequest &request,
                                                        const GenerationExecutionPlan &plan,

@@ -1647,10 +1647,21 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
     const bool allowNetTranslate = !snap.version.contains(QStringLiteral("fixture"), Qt::CaseInsensitive)
         && !snap.executable.canonicalPath.contains(QStringLiteral("fake_sdcpp"), Qt::CaseInsensitive);
     const QString clipPrompt = ZepicaPipelineRouter::translatePromptForClip(request.prompt, allowNetTranslate);
-    // Put the user's subject FIRST so SDXL CLIP gives maximum attention weight to the requested emblem/scene
-    const QString effectivePrompt = profile.promptPrefix.trimmed().isEmpty()
-        ? clipPrompt
-        : (clipPrompt + QStringLiteral(", ") + profile.promptPrefix);
+    const bool isCenterEmblemMask =
+        !request.initImagePath.trimmed().isEmpty()
+        && QFileInfo(request.maskImagePath.trimmed()).fileName().startsWith(QStringLiteral("center_circle_mask_"), Qt::CaseInsensitive);
+
+    // Put the user's subject FIRST so SDXL CLIP / FLUX T5 gives maximum attention weight to the requested emblem/scene
+    QString effectivePrompt;
+    if (isCenterEmblemMask) {
+        // Generate the requested center icon cleanly at full resolution on deep dark navy (no old center ghost, no duplicate outer ring)
+        effectivePrompt = clipPrompt
+            + QStringLiteral(", centered isolated 3d glowing icon emblem on solid deep dark navy background, no outer ring, no circular frame, no border, purely graphical symbol with no text, no letters, no words, no typography");
+    } else {
+        effectivePrompt = profile.promptPrefix.trimmed().isEmpty()
+            ? clipPrompt
+            : (clipPrompt + QStringLiteral(", ") + profile.promptPrefix);
+    }
     const QString effectiveNeg = request.negativePrompt.trimmed().isEmpty()
         ? profile.defaultNegativePrompt
         : (profile.defaultNegativePrompt + QStringLiteral(", ") + request.negativePrompt.trimmed());
@@ -1673,7 +1684,7 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
     }
 
     const QString initPath = request.initImagePath.trimmed();
-    if (!initPath.isEmpty()) {
+    if (!initPath.isEmpty() && !isCenterEmblemMask) {
         const QFileInfo initInfo(initPath);
         if (!initInfo.exists() || !initInfo.isFile() || !initInfo.isReadable()) {
             if (errorOut) *errorOut = QStringLiteral("Kaynak görsel okunamadı: %1").arg(initPath);
@@ -2164,7 +2175,9 @@ BackendExecutionResult SdCppBackend::executePlan(const GenerationExecutionPlan &
         QImage origMask;
         if (origInit.load(request.initImagePath.trimmed()) && !origInit.isNull()
             && origMask.load(request.maskImagePath.trimmed()) && !origMask.isNull()) {
-            const QImage composited = applyMaskedOuterPreservation(decoded, origInit, origMask);
+            const bool fitIntoMask =
+                QFileInfo(request.maskImagePath.trimmed()).fileName().startsWith(QStringLiteral("center_circle_mask_"), Qt::CaseInsensitive);
+            const QImage composited = applyMaskedOuterPreservation(decoded, origInit, origMask, fitIntoMask);
             QByteArray reencoded;
             QBuffer buf(&reencoded);
             if (buf.open(QIODevice::WriteOnly) && composited.save(&buf, "PNG") && reencoded.startsWith("\x89PNG")) {
@@ -2236,14 +2249,14 @@ BackendExecutionResult SdCppBackend::executePlan(const GenerationExecutionPlan &
 
 QImage SdCppBackend::applyMaskedOuterPreservation(const QImage &generated,
                                                   const QImage &initImage,
-                                                  const QImage &maskImage)
+                                                  const QImage &maskImage,
+                                                  bool fitGeneratedIntoMaskBounds)
 {
     if (generated.isNull() || initImage.isNull() || maskImage.isNull()) {
         return generated;
     }
 
-    const QSize targetSize = generated.size();
-    const QImage genArgb = generated.convertToFormat(QImage::Format_ARGB32);
+    const QSize targetSize = fitGeneratedIntoMaskBounds ? initImage.size() : generated.size();
     const QImage initScaled = (initImage.size() == targetSize)
         ? initImage.convertToFormat(QImage::Format_ARGB32)
         : initImage.scaled(targetSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
@@ -2252,6 +2265,45 @@ QImage SdCppBackend::applyMaskedOuterPreservation(const QImage &generated,
         ? maskImage.convertToFormat(QImage::Format_Grayscale8)
         : maskImage.scaled(targetSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
                    .convertToFormat(QImage::Format_Grayscale8);
+
+    QImage genArgb;
+    if (fitGeneratedIntoMaskBounds) {
+        int minX = targetSize.width(), minY = targetSize.height();
+        int maxX = -1, maxY = -1;
+        for (int y = 0; y < targetSize.height(); ++y) {
+            const uchar *row = maskScaled.constScanLine(y);
+            for (int x = 0; x < targetSize.width(); ++x) {
+                if (row[x] > 16) {
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            }
+        }
+        genArgb = QImage(targetSize, QImage::Format_ARGB32);
+        genArgb.fill(QColor(4, 9, 40, 255));
+        if (maxX > minX && maxY > minY) {
+            const int bw = maxX - minX + 1;
+            const int bh = maxY - minY + 1;
+            const QImage fitted = generated.scaled(bw, bh, Qt::KeepAspectRatio, Qt::SmoothTransformation)
+                                           .convertToFormat(QImage::Format_ARGB32);
+            const int ox = minX + (bw - fitted.width()) / 2;
+            const int oy = minY + (bh - fitted.height()) / 2;
+            for (int y = 0; y < fitted.height(); ++y) {
+                const QRgb *srcRow = reinterpret_cast<const QRgb *>(fitted.constScanLine(y));
+                QRgb *dstRow = reinterpret_cast<QRgb *>(genArgb.scanLine(oy + y));
+                for (int x = 0; x < fitted.width(); ++x) {
+                    dstRow[ox + x] = srcRow[x];
+                }
+            }
+        }
+    } else {
+        genArgb = (generated.size() == targetSize)
+            ? generated.convertToFormat(QImage::Format_ARGB32)
+            : generated.scaled(targetSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+                       .convertToFormat(QImage::Format_ARGB32);
+    }
 
     QImage result(targetSize, QImage::Format_ARGB32);
     const int w = targetSize.width();
