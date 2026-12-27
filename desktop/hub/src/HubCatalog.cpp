@@ -316,7 +316,7 @@ QList<HubPackage> HubCatalog::loadPackages(const QString &repoDir,
             continue;
         }
         if (byName.contains(name)) {
-            if (compareVersions(syncVer, byName[name].repoVersion) > 0) {
+            if (compareVersions(syncVer, byName[name].repoVersion) >= 0) {
                 byName[name].repoVersion = syncVer;
                 byName[name].fromSyncRepo = true;
                 byName[name].packageFilePath.clear();
