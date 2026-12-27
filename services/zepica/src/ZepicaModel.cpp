@@ -1076,7 +1076,7 @@ QString ZepicaModel::submitAsyncGeneration(const QString &prompt,
         req.autoRouted = true;
         req.pipelineIntent = routePlan.intentId;
         req.pipelineStages = routePlan.pipelineStages;
-        if (req.profileId.trimmed().isEmpty()) {
+        if (!routePlan.recommendedProfileId.trimmed().isEmpty()) {
             req.mode = routePlan.recommendedMode;
             req.profileId = routePlan.recommendedProfileId;
         }
