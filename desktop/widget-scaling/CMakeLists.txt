@@ -78,9 +78,6 @@ install(FILES data/zethropol-widget-scaling-512.png
     DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps
     RENAME zethropol-widget-scaling.png
 )
-install(FILES data/zethropol-widget-scaling.svg
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
-)
 
 include(CTest)
 if(BUILD_TESTING)
