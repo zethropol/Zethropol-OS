@@ -41,6 +41,14 @@ ApplicationWindow {
                 anchors.margins: 14
                 spacing: 12
 
+                Image {
+                    source: "qrc:/icons/zethropol-device-doctor.png"
+                    Layout.preferredWidth: 46
+                    Layout.preferredHeight: 46
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                }
+
                 ColumnLayout {
                     spacing: 2
                     RowLayout {

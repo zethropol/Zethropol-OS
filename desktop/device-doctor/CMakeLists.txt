@@ -21,6 +21,13 @@ qt_add_qml_module(zethropol-device-doctor
         qml/Main.qml
 )
 
+qt_add_resources(zethropol-device-doctor "device_doctor_icons"
+    PREFIX "/icons"
+    BASE "data"
+    FILES
+        data/zethropol-device-doctor.png
+)
+
 target_link_libraries(zethropol-device-doctor PRIVATE
     Qt6::Core
     Qt6::Gui
@@ -30,6 +37,7 @@ target_link_libraries(zethropol-device-doctor PRIVATE
 
 install(TARGETS zethropol-device-doctor RUNTIME DESTINATION bin)
 install(FILES data/zethropol-device-doctor.desktop DESTINATION share/applications)
+install(FILES data/zethropol-device-doctor.png DESTINATION share/icons/hicolor/256x256/apps)
 
 include(CTest)
 if(BUILD_TESTING)
