@@ -21,6 +21,13 @@ qt_add_qml_module(zethropol-recipe-book
         qml/Main.qml
 )
 
+qt_add_resources(zethropol-recipe-book "recipe_book_icons"
+    PREFIX "/icons"
+    BASE "icons"
+    FILES
+        icons/zethropol-recipe-book.png
+)
+
 target_link_libraries(zethropol-recipe-book PRIVATE
     Qt6::Core
     Qt6::Gui
@@ -31,6 +38,10 @@ target_link_libraries(zethropol-recipe-book PRIVATE
 
 install(TARGETS zethropol-recipe-book RUNTIME DESTINATION bin)
 install(FILES data/zethropol-recipe-book.desktop DESTINATION share/applications)
+install(FILES icons/zethropol-recipe-book.png DESTINATION share/icons/hicolor/512x512/apps)
+install(FILES icons/zethropol-recipe-book-256.png DESTINATION share/icons/hicolor/256x256/apps RENAME zethropol-recipe-book.png)
+install(FILES icons/zethropol-recipe-book-128.png DESTINATION share/icons/hicolor/128x128/apps RENAME zethropol-recipe-book.png)
+install(FILES icons/zethropol-recipe-book-64.png DESTINATION share/icons/hicolor/64x64/apps RENAME zethropol-recipe-book.png)
 
 include(CTest)
 if(BUILD_TESTING)

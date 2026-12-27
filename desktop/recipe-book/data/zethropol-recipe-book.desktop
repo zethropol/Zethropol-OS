@@ -3,6 +3,6 @@ Type=Application
 Name=Zethropol RecipeBook
 Comment=Tarif, malzeme, porsiyon ölçekleme ve alışveriş listesi yönetimi
 Exec=zethropol-recipe-book
-Icon=accessories-text-editor
+Icon=zethropol-recipe-book
 Terminal=false
 Categories=Utility;Office;
