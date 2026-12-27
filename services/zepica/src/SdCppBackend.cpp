@@ -1656,7 +1656,7 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
     if (isCenterEmblemMask) {
         // Generate the requested center icon cleanly at full resolution on deep dark navy (no old center ghost, no duplicate outer ring)
         effectivePrompt = clipPrompt
-            + QStringLiteral(", centered isolated 3d glowing icon emblem on solid deep dark navy background, no outer ring, no circular frame, no border, purely graphical symbol with no text, no letters, no words, no typography");
+            + QStringLiteral(", centered 3d glowing icon emblem isolated on deep dark navy background, glossy metallic and neon cyan highlights, clean studio lighting, icon only");
     } else {
         effectivePrompt = profile.promptPrefix.trimmed().isEmpty()
             ? clipPrompt
@@ -1759,7 +1759,11 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
         if (errorOut) *errorOut = vaeDecision.reason;
         return false;
     }
-    if (vaeDecision.useVaeTiling) {
+    const bool forceFluxTiledVae =
+        (model.modelFamily.compare(QStringLiteral("flux"), Qt::CaseInsensitive) == 0)
+        && (plan.offloadPolicy() == OffloadPolicy::HybridCpuOffload)
+        && snap.cli.hasVaeTilingFlag;
+    if (vaeDecision.useVaeTiling || forceFluxTiledVae) {
         outArgs << QStringLiteral("--vae-tiling");
     }
 
