@@ -143,6 +143,7 @@ public:
                                    const QString &backend = QStringLiteral("local-dev"),
                                    const QString &anchaEndpoint = QString());
     Q_INVOKABLE QVariantMap validateInputImage(const QString &filePathOrUrl) const;
+    Q_INVOKABLE QVariantMap createCenterCircleMask(const QString &initImagePath, int diameterPct = 32) const;
     Q_INVOKABLE QString submitAsyncGeneration(const QString &prompt,
                                               const QString &negativePrompt,
                                               const QString &mode,

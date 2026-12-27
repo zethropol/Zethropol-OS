@@ -72,6 +72,19 @@ Item {
         maskImageSummary = ""
     }
 
+    function applyCenterCircleMask() {
+        imageUploadError = ""
+        const res = ZepicaBridge.createCenterCircleMask(studio.initImagePath, 32)
+        if (!res || !res.ok) {
+            imageUploadError = (res && res.error) ? res.error : "Merkez maskesi oluşturulamadı."
+            return false
+        }
+        maskImagePath = res.path
+        maskImageSummary = "Merkez Maskesi (%" + res.diameterPct + " iç daire — dış halka kilitli)"
+        denoiseStrengthPct = 85
+        return true
+    }
+
     FileDialog {
         id: initImageDialog
         title: "Kaynak Görsel Seç (PNG, JPG, WebP — maks. 25 MB)"
@@ -775,6 +788,14 @@ Item {
                                             from: 10; to: 95; stepSize: 5
                                             value: studio.denoiseStrengthPct
                                             onValueModified: studio.denoiseStrengthPct = value
+                                        }
+
+                                        ZethropolButton {
+                                            id: centerMaskBtn
+                                            objectName: "zepicaCenterMaskBtn"
+                                            text: "Dışı Kilitle (Merkez)"
+                                            enabled: !ZepicaBridge.busy
+                                            onClicked: studio.applyCenterCircleMask()
                                         }
 
                                         ZethropolButton {

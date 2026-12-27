@@ -2156,8 +2156,28 @@ BackendExecutionResult SdCppBackend::executePlan(const GenerationExecutionPlan &
         }
     }
 
+    // If masked inpainting was used, preserve the original init image pixel-for-pixel outside the white mask
+    // (including original transparent alpha channel), blending smoothly across any feathered mask rim.
+    bool preservedAlphaOuterFrame = false;
+    if (!request.initImagePath.trimmed().isEmpty() && !request.maskImagePath.trimmed().isEmpty()) {
+        QImage origInit;
+        QImage origMask;
+        if (origInit.load(request.initImagePath.trimmed()) && !origInit.isNull()
+            && origMask.load(request.maskImagePath.trimmed()) && !origMask.isNull()) {
+            const QImage composited = applyMaskedOuterPreservation(decoded, origInit, origMask);
+            QByteArray reencoded;
+            QBuffer buf(&reencoded);
+            if (buf.open(QIODevice::WriteOnly) && composited.save(&buf, "PNG") && reencoded.startsWith("\x89PNG")) {
+                decoded = composited;
+                pngBytes = reencoded;
+                preservedAlphaOuterFrame = origInit.hasAlphaChannel();
+            }
+        }
+    }
+
     // Optional border-connected transparent background post-process for logo/transparent PNG requests
-    if (request.pipelineStages.contains(QStringLiteral("bg_remove"), Qt::CaseInsensitive)) {
+    if (!preservedAlphaOuterFrame
+        && request.pipelineStages.contains(QStringLiteral("bg_remove"), Qt::CaseInsensitive)) {
         const QImage transparent = applyBorderConnectedBgRemoval(decoded);
         QByteArray reencoded;
         QBuffer buf(&reencoded);
@@ -2212,6 +2232,55 @@ BackendExecutionResult SdCppBackend::executePlan(const GenerationExecutionPlan &
         && !res.modelVersion.isEmpty();
     res.image = decoded;
     return res;
+}
+
+QImage SdCppBackend::applyMaskedOuterPreservation(const QImage &generated,
+                                                  const QImage &initImage,
+                                                  const QImage &maskImage)
+{
+    if (generated.isNull() || initImage.isNull() || maskImage.isNull()) {
+        return generated;
+    }
+
+    const QSize targetSize = generated.size();
+    const QImage genArgb = generated.convertToFormat(QImage::Format_ARGB32);
+    const QImage initScaled = (initImage.size() == targetSize)
+        ? initImage.convertToFormat(QImage::Format_ARGB32)
+        : initImage.scaled(targetSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+                   .convertToFormat(QImage::Format_ARGB32);
+    const QImage maskScaled = (maskImage.size() == targetSize)
+        ? maskImage.convertToFormat(QImage::Format_Grayscale8)
+        : maskImage.scaled(targetSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+                   .convertToFormat(QImage::Format_Grayscale8);
+
+    QImage result(targetSize, QImage::Format_ARGB32);
+    const int w = targetSize.width();
+    const int h = targetSize.height();
+
+    for (int y = 0; y < h; ++y) {
+        const QRgb *genRow = reinterpret_cast<const QRgb *>(genArgb.constScanLine(y));
+        const QRgb *initRow = reinterpret_cast<const QRgb *>(initScaled.constScanLine(y));
+        const uchar *maskRow = maskScaled.constScanLine(y);
+        QRgb *outRow = reinterpret_cast<QRgb *>(result.scanLine(y));
+
+        for (int x = 0; x < w; ++x) {
+            const int m = static_cast<int>(maskRow[x]);
+            if (m <= 2) {
+                outRow[x] = initRow[x];
+            } else if (m >= 253) {
+                outRow[x] = genRow[x];
+            } else {
+                const double t = static_cast<double>(m) / 255.0;
+                const double inv = 1.0 - t;
+                const int r = qBound(0, static_cast<int>(qRed(initRow[x]) * inv + qRed(genRow[x]) * t + 0.5), 255);
+                const int g = qBound(0, static_cast<int>(qGreen(initRow[x]) * inv + qGreen(genRow[x]) * t + 0.5), 255);
+                const int b = qBound(0, static_cast<int>(qBlue(initRow[x]) * inv + qBlue(genRow[x]) * t + 0.5), 255);
+                const int a = qBound(0, static_cast<int>(qAlpha(initRow[x]) * inv + qAlpha(genRow[x]) * t + 0.5), 255);
+                outRow[x] = qRgba(r, g, b, a);
+            }
+        }
+    }
+    return result;
 }
 
 QImage SdCppBackend::applyBorderConnectedBgRemoval(const QImage &source)

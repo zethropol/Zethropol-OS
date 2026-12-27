@@ -4,10 +4,13 @@
 #include "ZepicaPipelineRouter.h"
 
 #include <QCryptographicHash>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
 #include <QImageReader>
+#include <QPainter>
+#include <QRadialGradient>
 #include <QUrl>
 #include <QVariantMap>
 #include <algorithm>
@@ -1027,6 +1030,64 @@ QVariantMap ZepicaModel::validateInputImage(const QString &filePathOrUrl) const
     out.insert(QStringLiteral("height"), sz.height());
     out.insert(QStringLiteral("sizeBytes"), fi.size());
     out.insert(QStringLiteral("format"), ext.toUpper());
+    return out;
+}
+
+QVariantMap ZepicaModel::createCenterCircleMask(const QString &initImagePath, int diameterPct) const
+{
+    QVariantMap out;
+    out.insert(QStringLiteral("ok"), false);
+
+    const QVariantMap validated = validateInputImage(initImagePath);
+    if (!validated.value(QStringLiteral("ok")).toBool()) {
+        out.insert(QStringLiteral("error"),
+                   validated.value(QStringLiteral("error"), QStringLiteral("Önce geçerli bir kaynak görsel seçin.")).toString());
+        return out;
+    }
+
+    const int clampedPct = qBound(16, diameterPct, 85);
+    const int w = qBound(256, validated.value(QStringLiteral("width")).toInt(), 2048);
+    const int h = qBound(256, validated.value(QStringLiteral("height")).toInt(), 2048);
+
+    QImage mask(w, h, QImage::Format_Grayscale8);
+    mask.fill(Qt::black);
+
+    const qreal cx = w * 0.5;
+    const qreal cy = h * 0.5;
+    const qreal outerRadius = (qMin(w, h) * clampedPct) / 200.0;
+    const qreal featherRatio = 0.88; // inner 88% solid white, outer 12% smooth radial transition to black
+
+    QRadialGradient grad(cx, cy, outerRadius);
+    grad.setColorAt(0.0, Qt::white);
+    grad.setColorAt(featherRatio, Qt::white);
+    grad.setColorAt(1.0, Qt::black);
+
+    QPainter painter(&mask);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(grad);
+    painter.drawEllipse(QPointF(cx, cy), outerRadius, outerRadius);
+    painter.end();
+
+    QDir maskDir(m_engine.store().baseDataDir() + QStringLiteral("/masks"));
+    if (!maskDir.exists() && !maskDir.mkpath(QStringLiteral("."))) {
+        out.insert(QStringLiteral("error"), QStringLiteral("Maske dizini oluşturulamadı."));
+        return out;
+    }
+
+    const QString fileName = QStringLiteral("center_circle_mask_%1pct.png").arg(clampedPct);
+    const QString fullPath = maskDir.filePath(fileName);
+    if (!mask.save(fullPath, "PNG")) {
+        out.insert(QStringLiteral("error"), QStringLiteral("Merkez maskesi kaydedilemedi: %1").arg(fullPath));
+        return out;
+    }
+
+    out.insert(QStringLiteral("ok"), true);
+    out.insert(QStringLiteral("path"), fullPath);
+    out.insert(QStringLiteral("fileName"), fileName);
+    out.insert(QStringLiteral("width"), w);
+    out.insert(QStringLiteral("height"), h);
+    out.insert(QStringLiteral("diameterPct"), clampedPct);
     return out;
 }
 

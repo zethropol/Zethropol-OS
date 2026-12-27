@@ -271,6 +271,9 @@ public:
 
     static SdCppCliContract parseHelpOutput(const QString &helpText);
     static QImage applyBorderConnectedBgRemoval(const QImage &source);
+    static QImage applyMaskedOuterPreservation(const QImage &generated,
+                                               const QImage &initImage,
+                                               const QImage &maskImage);
     static VaeSafetyDecision evaluateVaeSafetyDecision(const ModelCatalogEntry &model,
                                                        const GenerationRequest &request,
                                                        const GenerationExecutionPlan &plan,

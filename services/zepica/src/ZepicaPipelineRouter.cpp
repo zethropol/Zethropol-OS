@@ -68,10 +68,10 @@ QStringList preferredModelsForIntent(PipelineIntent intent)
     case PipelineIntent::InpaintEdit:
         return {
             QStringLiteral("flux-kontext-dev-gguf"),
+            QStringLiteral("flux1-schnell"),
             QStringLiteral("juggernaut-xl-ragnarok"),
             QStringLiteral("flux2-klein-4b"),
-            QStringLiteral("illustrious-xl-v2.0"),
-            QStringLiteral("flux1-schnell")
+            QStringLiteral("illustrious-xl-v2.0")
         };
     case PipelineIntent::Photorealistic:
         return {
