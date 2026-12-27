@@ -1,6 +1,6 @@
 pkgname=zethropol-zepica
 pkgver=0.1.0
-pkgrel=26
+pkgrel=27
 pkgdesc="Zethropol OS ZEPICA modular anime and photorealistic visual generation subsystem (Qt6/QML studio, CLI, ANCHA-ready core)"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -20,7 +20,7 @@ optdepends=(
     "plasma-integration: KDE Plasma platform theme integration"
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("e930712ef89c15cc623abd1587332d9db1fc8fcc634abf427c2ca8b2d9ccbb3f")
+sha256sums=("05d7d16dd28a067cbb6956efc14e4d191b4006ed95d83c8f9f47d99fb17dffb3")
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"

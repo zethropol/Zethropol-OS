@@ -15,8 +15,10 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMetaObject>
+#include <QPainter>
 #include <QProcessEnvironment>
 #include <QQueue>
+#include <QRadialGradient>
 #include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QStandardPaths>
@@ -2270,7 +2272,6 @@ QImage SdCppBackend::applyMaskedOuterPreservation(const QImage &generated,
         : maskImage.scaled(targetSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
                    .convertToFormat(QImage::Format_Grayscale8);
 
-    QImage genArgb;
     if (fitGeneratedIntoMaskBounds) {
         int minX = targetSize.width(), minY = targetSize.height();
         int maxX = -1, maxY = -1;
@@ -2285,29 +2286,97 @@ QImage SdCppBackend::applyMaskedOuterPreservation(const QImage &generated,
                 }
             }
         }
-        genArgb = QImage(targetSize, QImage::Format_ARGB32);
-        genArgb.fill(QColor(4, 9, 40, 255));
+
+        // Layer 1: Original locked outer logo with a clean radial dark-navy core replacing only the old center symbol
+        QImage result = initScaled.copy();
         if (maxX > minX && maxY > minY) {
             const int bw = maxX - minX + 1;
             const int bh = maxY - minY + 1;
-            const QImage fitted = generated.scaled(bw, bh, Qt::KeepAspectRatio, Qt::SmoothTransformation)
-                                           .convertToFormat(QImage::Format_ARGB32);
-            const int ox = minX + (bw - fitted.width()) / 2;
-            const int oy = minY + (bh - fitted.height()) / 2;
-            for (int y = 0; y < fitted.height(); ++y) {
-                const QRgb *srcRow = reinterpret_cast<const QRgb *>(fitted.constScanLine(y));
-                QRgb *dstRow = reinterpret_cast<QRgb *>(genArgb.scanLine(oy + y));
-                for (int x = 0; x < fitted.width(); ++x) {
-                    dstRow[ox + x] = srcRow[x];
+            const qreal cx = minX + bw * 0.5;
+            const qreal cy = minY + bh * 0.5;
+            const qreal coreRadius = qMin(bw, bh) * 0.5;
+
+            QImage cleanCore(targetSize, QImage::Format_ARGB32);
+            cleanCore.fill(Qt::transparent);
+            {
+                QRadialGradient coreGrad(cx, cy, coreRadius);
+                coreGrad.setColorAt(0.0, QColor(8, 22, 68, 255));
+                coreGrad.setColorAt(0.70, QColor(4, 12, 44, 255));
+                coreGrad.setColorAt(1.0, QColor(2, 6, 26, 255));
+                QPainter p(&cleanCore);
+                p.setRenderHint(QPainter::Antialiasing, true);
+                p.setPen(Qt::NoPen);
+                p.setBrush(coreGrad);
+                p.drawEllipse(QPointF(cx, cy), coreRadius, coreRadius);
+            }
+
+            for (int y = minY; y <= maxY; ++y) {
+                const QRgb *coreRow = reinterpret_cast<const QRgb *>(cleanCore.constScanLine(y));
+                const QRgb *initRow = reinterpret_cast<const QRgb *>(initScaled.constScanLine(y));
+                const uchar *maskRow = maskScaled.constScanLine(y);
+                QRgb *outRow = reinterpret_cast<QRgb *>(result.scanLine(y));
+                for (int x = minX; x <= maxX; ++x) {
+                    const int m = static_cast<int>(maskRow[x]);
+                    if (m <= 2) continue;
+                    if (m >= 253) {
+                        outRow[x] = coreRow[x];
+                    } else {
+                        const double t = static_cast<double>(m) / 255.0;
+                        const double inv = 1.0 - t;
+                        const int r = qBound(0, static_cast<int>(qRed(initRow[x]) * inv + qRed(coreRow[x]) * t + 0.5), 255);
+                        const int g = qBound(0, static_cast<int>(qGreen(initRow[x]) * inv + qGreen(coreRow[x]) * t + 0.5), 255);
+                        const int b = qBound(0, static_cast<int>(qBlue(initRow[x]) * inv + qBlue(coreRow[x]) * t + 0.5), 255);
+                        const int a = qBound(0, static_cast<int>(qAlpha(initRow[x]) * inv + qAlpha(coreRow[x]) * t + 0.5), 255);
+                        outRow[x] = qRgba(r, g, b, a);
+                    }
                 }
             }
+
+            // Layer 2: Extract clean transparent foreground emblem (remove background first, then auto-trim empty margins)
+            QImage fgLayer = applyBorderConnectedBgRemoval(generated);
+            int fgMinX = fgLayer.width(), fgMinY = fgLayer.height();
+            int fgMaxX = -1, fgMaxY = -1;
+            for (int y = 0; y < fgLayer.height(); ++y) {
+                const QRgb *row = reinterpret_cast<const QRgb *>(fgLayer.constScanLine(y));
+                for (int x = 0; x < fgLayer.width(); ++x) {
+                    if (qAlpha(row[x]) > 28) {
+                        if (x < fgMinX) fgMinX = x;
+                        if (x > fgMaxX) fgMaxX = x;
+                        if (y < fgMinY) fgMinY = y;
+                        if (y > fgMaxY) fgMaxY = y;
+                    }
+                }
+            }
+            if (fgMaxX > fgMinX && fgMaxY > fgMinY) {
+                const int pad = 2;
+                const int rx = qMax(0, fgMinX - pad);
+                const int ry = qMax(0, fgMinY - pad);
+                const int rw = qMin(fgLayer.width() - rx, (fgMaxX - fgMinX + 1) + pad * 2);
+                const int rh = qMin(fgLayer.height() - ry, (fgMaxY - fgMinY + 1) + pad * 2);
+                fgLayer = fgLayer.copy(rx, ry, rw, rh);
+            }
+
+            // Layer 3: Alpha-over composite the trimmed foreground emblem cleanly centered inside the inner circle
+            const int iconBox = qMax(16, static_cast<int>(qMin(bw, bh) * 0.84));
+            const QImage fittedFg = fgLayer.scaled(iconBox, iconBox, Qt::KeepAspectRatio, Qt::SmoothTransformation)
+                                           .convertToFormat(QImage::Format_ARGB32_Premultiplied);
+            const int drawX = static_cast<int>(cx - fittedFg.width() * 0.5 + 0.5);
+            const int drawY = static_cast<int>(cy - fittedFg.height() * 0.5 + 0.5);
+
+            QPainter comp(&result);
+            comp.setRenderHint(QPainter::Antialiasing, true);
+            comp.setRenderHint(QPainter::SmoothPixmapTransform, true);
+            comp.setCompositionMode(QPainter::CompositionMode_SourceOver);
+            comp.drawImage(drawX, drawY, fittedFg);
+            comp.end();
         }
-    } else {
-        genArgb = (generated.size() == targetSize)
-            ? generated.convertToFormat(QImage::Format_ARGB32)
-            : generated.scaled(targetSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
-                       .convertToFormat(QImage::Format_ARGB32);
+        return result;
     }
+
+    QImage genArgb = (generated.size() == targetSize)
+        ? generated.convertToFormat(QImage::Format_ARGB32)
+        : generated.scaled(targetSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+                   .convertToFormat(QImage::Format_ARGB32);
 
     QImage result(targetSize, QImage::Format_ARGB32);
     const int w = targetSize.width();
