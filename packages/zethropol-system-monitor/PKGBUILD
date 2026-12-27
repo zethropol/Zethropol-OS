@@ -1,6 +1,6 @@
 pkgname=zethropol-system-monitor
 pkgver=0.1.0
-pkgrel=11
+pkgrel=12
 pkgdesc="Zethropol OS five-pod Plasma 6 system telemetry monitor (CPU, RAM, GPU, Network, Storage)"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -18,7 +18,7 @@ depends=(
 makedepends=("cmake")
 checkdepends=("dbus")
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("2db728261d15ea94a081f1aba68b8b719eb9a8f995eb3e7e639f0243e65a4a55")
+sha256sums=("73b3b1375f5231d3a880a8e69ab4e74ece50b1a544414b28ec54e3857f64dac8")
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"
@@ -49,6 +49,10 @@ package() {
 
     # Standard Plasma 6 KPackage Plasmoid files (production only)
     install -Dm644 "$_smroot/metadata.json" "$_plasmoid/metadata.json"
+    install -Dm644 "$_smroot/icons/zethropol-system-monitor.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/zethropol-system-monitor.png"
+    install -Dm644 "$_smroot/icons/zethropol-system-monitor-256.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/zethropol-system-monitor.png"
+    install -Dm644 "$_smroot/icons/zethropol-system-monitor-128.png" "$pkgdir/usr/share/icons/hicolor/128x128/apps/zethropol-system-monitor.png"
+    install -Dm644 "$_smroot/icons/zethropol-system-monitor-64.png" "$pkgdir/usr/share/icons/hicolor/64x64/apps/zethropol-system-monitor.png"
     install -Dm644 "$_smroot/contents/ui/main.qml" "$_plasmoid/contents/ui/main.qml"
     install -Dm644 "$_smroot/contents/ui/HardwareTopologyPanel.qml" "$_plasmoid/contents/ui/HardwareTopologyPanel.qml"
     install -Dm644 "$_smroot/contents/ui/config/Appearance.qml" "$_plasmoid/contents/ui/config/Appearance.qml"

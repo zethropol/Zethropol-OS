@@ -8,7 +8,7 @@
         ],
         "Category": "System Information",
         "Description": "Five-pod Zethropol OS system telemetry monitor for CPU, RAM, GPU, Network, and Storage",
-        "Icon": "utilities-system-monitor",
+        "Icon": "zethropol-system-monitor",
         "Id": "org.zethropol.systemmonitor",
         "License": "GPL-3.0-or-later",
         "Name": "Zethropol System Monitor",
