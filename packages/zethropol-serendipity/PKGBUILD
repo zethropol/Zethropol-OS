@@ -1,6 +1,6 @@
 pkgname=zethropol-serendipity
 pkgver=0.2.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Zethropol OS Plasma 6 Serendipity Map (Kör Uçuş) desktop widget with high-res Wikimedia photography, 100-location catalog, and 19:00 Europe/Istanbul daily cycle"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -17,7 +17,7 @@ makedepends=(
     "ninja"
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("63d67936a576380ab3cd3161fdcaf5cfb2f442fb5de6642acf48d8b2ab3397ef")
+sha256sums=("609d4bfbce878091afe866ac9362538e1106f92eb6c0e534a237728e18657da3")
 
 build() {
     cmake -S "$srcdir/${pkgname}-${pkgver}/desktop/serendipity" \

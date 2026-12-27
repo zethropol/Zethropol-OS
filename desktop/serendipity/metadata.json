@@ -8,7 +8,7 @@
         ],
         "Category": "Online Services",
         "Description": "Tek tuşla dünyanın ilginç, uzak veya tarihî bir noktasını uydu görüntüsü ve iki cümlelik açıklamasıyla keşfedin",
-        "Icon": "globe",
+        "Icon": "zethropol-serendipity",
         "Id": "org.zethropol.plasma.serendipity",
         "License": "MIT",
         "Name": "Zethropol Kör Uçuş",
