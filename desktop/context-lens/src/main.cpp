@@ -8,6 +8,7 @@
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QCursor>
+#include <QIcon>
 #include <QTimer>
 
 using namespace zethropol::lens;
@@ -41,6 +42,7 @@ int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("zethropol-context-lens"));
     app.setApplicationVersion(QStringLiteral("0.1.0"));
+    app.setWindowIcon(QIcon(QStringLiteral(":/icons/zethropol-context-lens.png")));
     app.setQuitOnLastWindowClosed(true);
 
     QCommandLineParser parser;

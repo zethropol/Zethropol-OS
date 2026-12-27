@@ -37,6 +37,13 @@ add_executable(zethropol-context-lens
     src/main.cpp
 )
 
+qt_add_resources(zethropol-context-lens "context_lens_icons"
+    PREFIX "/icons"
+    BASE "icons"
+    FILES
+        icons/zethropol-context-lens.png
+)
+
 target_link_libraries(zethropol-context-lens PRIVATE
     context_lens_core
 )
@@ -47,6 +54,22 @@ install(TARGETS zethropol-context-lens
 
 install(FILES packaging/org.zethropol.context-lens.desktop
     DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
+)
+
+install(FILES icons/zethropol-context-lens.png
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps
+)
+install(FILES icons/zethropol-context-lens-256.png
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
+    RENAME zethropol-context-lens.png
+)
+install(FILES icons/zethropol-context-lens-128.png
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/128x128/apps
+    RENAME zethropol-context-lens.png
+)
+install(FILES icons/zethropol-context-lens-64.png
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/64x64/apps
+    RENAME zethropol-context-lens.png
 )
 
 if(BUILD_TESTING)

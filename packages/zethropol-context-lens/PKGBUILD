@@ -1,7 +1,7 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-context-lens
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Zethropol OS Instant Context Lens (Anlık 'Bu Nedir?' Ekran Merceği) — QR, OCR, Hybrid Translation & Quick Definitions"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"
