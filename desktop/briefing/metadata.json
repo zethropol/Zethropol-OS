@@ -8,7 +8,7 @@
         ],
         "Category": "System Information",
         "Description": "Zethropol Günlük Brifing ve Bildirim Özet Merkezi (Orbit Chrome - Neon Navy)",
-        "Icon": "view-calendar-day",
+        "Icon": "zethropol-briefing",
         "Id": "org.zethropol.plasma.briefing",
         "License": "GPL-3.0-or-later",
         "Name": "Zethropol Günlük Brifing",

@@ -1,7 +1,7 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-briefing
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Zethropol OS Plasma 6 Daily Briefing and Notification Digest widget"
 arch=('any')
 url="https://github.com/zethropol/Zethropol-OS"
@@ -16,4 +16,8 @@ package() {
     install -Dm644 "${_src}/metadata.json" "${_dest}/metadata.json"
     cp -r "${_src}/contents" "${_dest}/"
     install -Dm755 "${_src}/bin/zethropol-briefing-snapshot" "${pkgdir}/usr/bin/zethropol-briefing-snapshot"
+    install -Dm644 "${_src}/icons/zethropol-briefing.png" "${pkgdir}/usr/share/icons/hicolor/512x512/apps/zethropol-briefing.png"
+    install -Dm644 "${_src}/icons/zethropol-briefing-256.png" "${pkgdir}/usr/share/icons/hicolor/256x256/apps/zethropol-briefing.png"
+    install -Dm644 "${_src}/icons/zethropol-briefing-128.png" "${pkgdir}/usr/share/icons/hicolor/128x128/apps/zethropol-briefing.png"
+    install -Dm644 "${_src}/icons/zethropol-briefing-64.png" "${pkgdir}/usr/share/icons/hicolor/64x64/apps/zethropol-briefing.png"
 }
