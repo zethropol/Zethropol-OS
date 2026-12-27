@@ -98,9 +98,6 @@ install(FILES data/zethropol-window-glow-512.png
     DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps
     RENAME zethropol-window-glow.png
 )
-install(FILES data/zethropol-window-glow.svg
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
-)
 # Install KWin 6 JavaScript geometry bridge script
 install(FILES kwin/zethropol_window_glow/metadata.json
     DESTINATION ${CMAKE_INSTALL_DATADIR}/kwin/scripts/zethropol_window_glow

@@ -230,6 +230,21 @@ bool WindowGlowController::applyToKWin(bool dryRun)
     ok = writeKey(QStringLiteral("Script-zethropol_window_glow"), QStringLiteral("accentColor"),
                   m_config.accentColor) && ok;
 
+    // Ensure the LayerShellQt overlay user daemon matches the enabled state (fixes fresh installs where the service was never started)
+    const QString systemctl = QStandardPaths::findExecutable(QStringLiteral("systemctl"));
+    if (!systemctl.isEmpty()) {
+        QProcess svc;
+        if (m_config.enabled) {
+            svc.start(systemctl, {QStringLiteral("--user"), QStringLiteral("enable"), QStringLiteral("--now"),
+                                  QStringLiteral("zethropol-window-glow.service")});
+            svc.waitForFinished(3000);
+        } else {
+            svc.start(systemctl, {QStringLiteral("--user"), QStringLiteral("stop"),
+                                  QStringLiteral("zethropol-window-glow.service")});
+            svc.waitForFinished(3000);
+        }
+    }
+
     const QString qdbus = QStandardPaths::findExecutable(QStringLiteral("qdbus6"));
     if (!qdbus.isEmpty()) {
         QProcess reload;
