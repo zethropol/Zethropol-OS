@@ -1,6 +1,15 @@
 #include "ZepicaPipelineRouter.h"
 
+#include <QEventLoop>
 #include <QJsonArray>
+#include <QJsonDocument>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QRegularExpression>
+#include <QTimer>
+#include <QUrl>
+#include <QUrlQuery>
 
 namespace zethropol::zepica {
 
@@ -326,6 +335,136 @@ PipelineRoutePlan ZepicaPipelineRouter::route(const GenerationRequest &req,
     }
 
     return plan;
+}
+
+bool ZepicaPipelineRouter::looksLikeTurkish(const QString &text)
+{
+    for (const QChar ch : text) {
+        if (ch == QChar(0x00E7) || ch == QChar(0x00C7) // ç Ç
+            || ch == QChar(0x011F) || ch == QChar(0x011E) // ğ Ğ
+            || ch == QChar(0x0131) || ch == QChar(0x0130) // ı İ
+            || ch == QChar(0x00F6) || ch == QChar(0x00D6) // ö Ö
+            || ch == QChar(0x015F) || ch == QChar(0x015E) // ş Ş
+            || ch == QChar(0x00FC) || ch == QChar(0x00DC)) { // ü Ü
+            return true;
+        }
+    }
+    const QString lower = QLatin1Char(' ') + text.toLower() + QLatin1Char(' ');
+    static const QStringList kTrWords = {
+        QStringLiteral(" ve "), QStringLiteral(" ile "), QStringLiteral(" bir "),
+        QStringLiteral(" merkezinde "), QStringLiteral(" ortasinda "), QStringLiteral(" tarzinda "),
+        QStringLiteral(" yemek "), QStringLiteral(" kitap "), QStringLiteral(" sapka "),
+        QStringLiteral(" kedi "), QStringLiteral(" kopek "), QStringLiteral(" cicek "),
+        QStringLiteral(" bitki "), QStringLiteral(" bahce "), QStringLiteral(" telefon "),
+        QStringLiteral(" ekran "), QStringLiteral(" hava "), QStringLiteral(" gece ")
+    };
+    return containsAnyKeyword(lower, kTrWords);
+}
+
+QString ZepicaPipelineRouter::translateTurkishOfflineFallback(const QString &text)
+{
+    QString out = text;
+    static const QVector<QPair<QString, QString>> kGlossary = {
+        {QStringLiteral("aşçı şapkası"), QStringLiteral("chef hat")},
+        {QStringLiteral("asci sapkasi"), QStringLiteral("chef hat")},
+        {QStringLiteral("yemek kitabı"), QStringLiteral("open recipe book")},
+        {QStringLiteral("yemek kitabi"), QStringLiteral("open recipe book")},
+        {QStringLiteral("yemek tarifleri"), QStringLiteral("recipe book")},
+        {QStringLiteral("uygulama logosu"), QStringLiteral("app icon logo")},
+        {QStringLiteral("ekran merceği"), QStringLiteral("magnifying glass lens")},
+        {QStringLiteral("hızlı hesap"), QStringLiteral("modern calculator")},
+        {QStringLiteral("merkezinde"), QStringLiteral("in the center")},
+        {QStringLiteral("ortasında"), QStringLiteral("in the center")},
+        {QStringLiteral("tarzında"), QStringLiteral("style")},
+        {QStringLiteral("metalik"), QStringLiteral("metallic chrome")},
+        {QStringLiteral("ışıklı"), QStringLiteral("glowing")},
+        {QStringLiteral("şeffaf"), QStringLiteral("transparent")},
+        {QStringLiteral("arka plan"), QStringLiteral("background")},
+        {QStringLiteral("dairesel"), QStringLiteral("circular")},
+        {QStringLiteral("yuvarlak"), QStringLiteral("circular")},
+        {QStringLiteral("kalkan"), QStringLiteral("shield")},
+        {QStringLiteral("kilit"), QStringLiteral("padlock")},
+        {QStringLiteral("büyüteç"), QStringLiteral("magnifying glass")},
+        {QStringLiteral("telefon"), QStringLiteral("smartphone")},
+        {QStringLiteral("köprü"), QStringLiteral("bridge")},
+        {QStringLiteral("sohbet"), QStringLiteral("chat bubble")},
+        {QStringLiteral("robot"), QStringLiteral("futuristic AI robot")},
+        {QStringLiteral("kedi"), QStringLiteral("cat")},
+        {QStringLiteral("köpek"), QStringLiteral("dog")},
+        {QStringLiteral("pati"), QStringLiteral("paw print")},
+        {QStringLiteral("bitki"), QStringLiteral("green plant leaf")},
+        {QStringLiteral("yaprak"), QStringLiteral("leaf")},
+        {QStringLiteral("çiçek"), QStringLiteral("flower")},
+        {QStringLiteral("müzik"), QStringLiteral("music note")},
+        {QStringLiteral("hava durumu"), QStringLiteral("weather sun and cloud")},
+        {QStringLiteral("uçak"), QStringLiteral("airplane")},
+        {QStringLiteral("radar"), QStringLiteral("radar")},
+        {QStringLiteral("gece"), QStringLiteral("night")},
+        {QStringLiteral("şehir"), QStringLiteral("city")},
+        {QStringLiteral(" ve "), QStringLiteral(" and ")},
+        {QStringLiteral(" ile "), QStringLiteral(" with ")}
+    };
+    for (const auto &entry : kGlossary) {
+        out.replace(entry.first, entry.second, Qt::CaseInsensitive);
+    }
+    return out.simplified();
+}
+
+QString ZepicaPipelineRouter::translatePromptForClip(const QString &prompt, bool allowNetwork)
+{
+    const QString trimmed = prompt.trimmed();
+    if (trimmed.isEmpty() || !looksLikeTurkish(trimmed)) {
+        return trimmed;
+    }
+
+    if (allowNetwork) {
+        QUrl url(QStringLiteral("https://translate.googleapis.com/translate_a/single"));
+        QUrlQuery q;
+        q.addQueryItem(QStringLiteral("client"), QStringLiteral("gtx"));
+        q.addQueryItem(QStringLiteral("sl"), QStringLiteral("tr"));
+        q.addQueryItem(QStringLiteral("tl"), QStringLiteral("en"));
+        q.addQueryItem(QStringLiteral("dt"), QStringLiteral("t"));
+        q.addQueryItem(QStringLiteral("q"), trimmed);
+        url.setQuery(q);
+
+        QNetworkAccessManager nam;
+        QNetworkRequest req(url);
+        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("ZethropolZepica/0.1"));
+        QEventLoop loop;
+        QTimer timer;
+        timer.setSingleShot(true);
+        QNetworkReply *reply = nam.get(req);
+        QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+        QObject::connect(&timer, &QTimer::timeout, reply, &QNetworkReply::abort);
+        QObject::connect(&timer, &QTimer::timeout, &loop, &QEventLoop::quit);
+        timer.start(2500);
+        loop.exec();
+        timer.stop();
+
+        if (reply->error() == QNetworkReply::NoError) {
+            const QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
+            reply->deleteLater();
+            if (doc.isArray() && !doc.array().isEmpty() && doc.array().at(0).isArray()) {
+                QStringList parts;
+                for (const QJsonValue &seg : doc.array().at(0).toArray()) {
+                    if (seg.isArray() && !seg.toArray().isEmpty()) {
+                        const QString piece = seg.toArray().at(0).toString().trimmed();
+                        if (!piece.isEmpty()) {
+                            parts << piece;
+                        }
+                    }
+                }
+                const QString translated = parts.join(QLatin1Char(' ')).simplified();
+                if (!translated.isEmpty()) {
+                    return translated;
+                }
+            }
+        } else {
+            reply->deleteLater();
+        }
+    }
+
+    return translateTurkishOfflineFallback(trimmed);
 }
 
 } // namespace zethropol::zepica

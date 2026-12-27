@@ -1,6 +1,7 @@
 #include "SdCppBackend.h"
 #include "LinuxHardwareProbe.h"
 #include "ProcessExecutionOwner.h"
+#include "ZepicaPipelineRouter.h"
 #include "ZepicaResourcePlanner.h"
 
 #include <QBuffer>
@@ -1643,9 +1644,13 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
     outArgs.append(extraComponentArgs);
 
     const StyleProfile profile = resolveStyleProfile(request.mode, request.profileId);
+    const bool allowNetTranslate = !snap.version.contains(QStringLiteral("fixture"), Qt::CaseInsensitive)
+        && !snap.executable.canonicalPath.contains(QStringLiteral("fake_sdcpp"), Qt::CaseInsensitive);
+    const QString clipPrompt = ZepicaPipelineRouter::translatePromptForClip(request.prompt, allowNetTranslate);
+    // Put the user's subject FIRST so SDXL CLIP gives maximum attention weight to the requested emblem/scene
     const QString effectivePrompt = profile.promptPrefix.trimmed().isEmpty()
-        ? request.prompt.trimmed()
-        : (profile.promptPrefix + QStringLiteral(", ") + request.prompt.trimmed());
+        ? clipPrompt
+        : (clipPrompt + QStringLiteral(", ") + profile.promptPrefix);
     const QString effectiveNeg = request.negativePrompt.trimmed().isEmpty()
         ? profile.defaultNegativePrompt
         : (profile.defaultNegativePrompt + QStringLiteral(", ") + request.negativePrompt.trimmed());
@@ -2207,8 +2212,8 @@ QImage SdCppBackend::applyBorderConnectedBgRemoval(const QImage &source)
     const int bgG = (qGreen(c0) + qGreen(c1) + qGreen(c2) + qGreen(c3)) / 4;
     const int bgB = (qBlue(c0) + qBlue(c1) + qBlue(c2) + qBlue(c3)) / 4;
 
-    constexpr int kHardDistSq = 28 * 28;
-    constexpr int kSoftDistSq = 54 * 54;
+    constexpr int kHardDistSq = 36 * 36;
+    constexpr int kSoftDistSq = 68 * 68;
     auto colorDistSq = [&](QRgb px) -> int {
         const int dr = qRed(px) - bgR;
         const int dg = qGreen(px) - bgG;

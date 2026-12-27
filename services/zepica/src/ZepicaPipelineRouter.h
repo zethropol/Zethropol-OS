@@ -45,6 +45,9 @@ public:
     static PipelineIntent detectIntent(const GenerationRequest &req);
     static PipelineRoutePlan route(const GenerationRequest &req,
                                    const QVector<ModelCatalogEntry> &catalog);
+    static bool looksLikeTurkish(const QString &text);
+    static QString translateTurkishOfflineFallback(const QString &text);
+    static QString translatePromptForClip(const QString &prompt, bool allowNetwork = true);
 };
 
 } // namespace zethropol::zepica

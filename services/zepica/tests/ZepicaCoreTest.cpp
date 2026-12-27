@@ -798,6 +798,13 @@ private slots:
                                                  .value(QStringLiteral("pipeline")).toObject();
         QCOMPARE(pipelineJson.value(QStringLiteral("autoRouted")).toBool(), true);
         QCOMPARE(pipelineJson.value(QStringLiteral("intent")).toString(), QStringLiteral("logo_3d"));
+
+        // 5. Offline Turkish -> English CLIP prompt translation
+        QVERIFY(ZepicaPipelineRouter::looksLikeTurkish(QStringLiteral("merkezinde aşçı şapkası ve yemek kitabı")));
+        const QString translated = ZepicaPipelineRouter::translatePromptForClip(
+            QStringLiteral("ZCI tarzında 3D metalik logo, merkezinde aşçı şapkası ve yemek kitabı"), false);
+        QVERIFY(translated.contains(QStringLiteral("chef hat"), Qt::CaseInsensitive));
+        QVERIFY(translated.contains(QStringLiteral("open recipe book"), Qt::CaseInsensitive));
     }
 };
 
