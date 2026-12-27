@@ -190,16 +190,19 @@ QVector<ModelCatalogEntry> ZepicaModelManager::builtinCandidateCatalog()
 
     ModelCatalogEntry juggernaut;
     juggernaut.modelId = QStringLiteral("juggernaut-xl-ragnarok");
-    juggernaut.displayName = QStringLiteral("Juggernaut XL Ragnarok (3D Logo & Fotogerçekçi)");
+    juggernaut.displayName = QStringLiteral("Juggernaut XL v9 / Ragnarok (3D Logo & Fotogerçekçi)");
     juggernaut.modelFamily = QStringLiteral("sdxl");
-    juggernaut.modelVersion = QStringLiteral("ragnarok");
+    juggernaut.modelVersion = QStringLiteral("v9-ragnarok");
     juggernaut.source = QStringLiteral("https://huggingface.co/RunDiffusion/Juggernaut-XL-v9");
-    juggernaut.licenseId = QStringLiteral("creativeml-openrail++-m");
+    juggernaut.licenseId = QStringLiteral("creativeml-openrail-m");
     juggernaut.licenseUrl = QStringLiteral("https://huggingface.co/RunDiffusion/Juggernaut-XL-v9");
-    juggernaut.licenseVerificationStatus = LicenseVerificationStatus::PendingReview;
-    juggernaut.commercialUseStatus = CommercialUseStatus::Unknown;
+    juggernaut.licenseFile = QStringLiteral("creativeml-openrail-m-license.txt");
+    juggernaut.licenseSha256 = QStringLiteral("be351ebe7ac01bcdbb018639aadcfd38f136b7dc3f2a3d4d3a24db51d1b210ef");
+    juggernaut.licenseVerificationStatus = LicenseVerificationStatus::Verified;
+    juggernaut.commercialUseStatus = CommercialUseStatus::AllowedWithRestrictions;
     juggernaut.expectedFiles = {QStringLiteral("juggernaut-xl-ragnarok.safetensors")};
-    juggernaut.expectedSizeBytes = 7105348560LL;
+    juggernaut.expectedSizeBytes = 7105348188LL;
+    juggernaut.sha256 = QStringLiteral("c9e3e68f89b8e38689e1097d4be4573cf308de4e3fd044c64ca697bdb4aa8bca");
     juggernaut.backendRequirements = {QStringLiteral("sdcpp"), QStringLiteral("http-worker")};
     juggernaut.minimumRamMb = 12288;
     juggernaut.minimumVramMb = 4096;
@@ -236,6 +239,7 @@ QVector<ModelCatalogEntry> ZepicaModelManager::builtinCandidateCatalog()
     realEsrgan.commercialUseStatus = CommercialUseStatus::Allowed;
     realEsrgan.expectedFiles = {QStringLiteral("RealESRGAN_x4plus.pth")};
     realEsrgan.expectedSizeBytes = 67040989LL;
+    realEsrgan.sha256 = QStringLiteral("4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1");
     realEsrgan.backendRequirements = {QStringLiteral("sdcpp"), QStringLiteral("http-worker")};
     realEsrgan.minimumRamMb = 4096;
     realEsrgan.minimumVramMb = 2048;
