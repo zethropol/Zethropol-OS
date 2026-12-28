@@ -42,6 +42,13 @@ class BabyCareEngine : public QObject
     Q_PROPERTY(QVariantList milestones READ milestones NOTIFY dataChanged)
     Q_PROPERTY(QVariantList vaccines READ vaccines NOTIFY dataChanged)
 
+    Q_PROPERTY(QString illnessQuery READ illnessQuery WRITE setIllnessQuery NOTIFY guideFilterChanged)
+    Q_PROPERTY(QString illnessCategory READ illnessCategory WRITE setIllnessCategory NOTIFY guideFilterChanged)
+    Q_PROPERTY(QStringList illnessCategories READ illnessCategories CONSTANT)
+    Q_PROPERTY(QVariantList illnessGuide READ illnessGuide NOTIFY guideFilterChanged)
+    Q_PROPERTY(QVariantList supplementGuide READ supplementGuide CONSTANT)
+    Q_PROPERTY(QStringList emergencyRedFlags READ emergencyRedFlags CONSTANT)
+
 public:
     explicit BabyCareEngine(const QString &customStorageDir = QString(), QObject *parent = nullptr);
 
@@ -76,6 +83,15 @@ public:
     QVariantList growthRecords() const;
     QVariantList milestones() const;
     QVariantList vaccines() const;
+
+    QString illnessQuery() const { return m_illnessQuery; }
+    void setIllnessQuery(const QString &query);
+    QString illnessCategory() const { return m_illnessCategory; }
+    void setIllnessCategory(const QString &category);
+    QStringList illnessCategories() const;
+    QVariantList illnessGuide() const;
+    QVariantList supplementGuide() const;
+    QStringList emergencyRedFlags() const;
 
     // Profile management
     Q_INVOKABLE QString addBabyProfile(const QString &name,
@@ -160,6 +176,7 @@ signals:
     void uiStateChanged();
     void statusChanged();
     void timerChanged();
+    void guideFilterChanged();
 
 private:
     struct BabyProfile {
@@ -240,6 +257,8 @@ private:
     QString m_sharedFolderPath;
     bool m_nightMode = false;
     QString m_statusMessage;
+    QString m_illnessQuery;
+    QString m_illnessCategory = QStringLiteral("Tümü");
 
     QList<BabyProfile> m_babies;
     QList<CareEvent> m_events;

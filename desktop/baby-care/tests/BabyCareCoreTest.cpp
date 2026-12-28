@@ -128,6 +128,25 @@ private slots:
         QVERIFY(html.contains(QStringLiteral("Zethropol BabyCare")));
         QVERIFY(html.contains(QStringLiteral("Ege")));
     }
+
+    void testIllnessAndSupplementGuideAndSearch()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        BabyCareEngine eng(dir.path());
+
+        QVERIFY(eng.illnessGuide().size() >= 12);
+        QVERIFY(eng.supplementGuide().size() >= 6);
+        QVERIFY(eng.emergencyRedFlags().size() >= 5);
+
+        eng.setIllnessCategory(QStringLiteral("Solunum"));
+        QCOMPARE(eng.illnessGuide().size(), 2);
+
+        eng.setIllnessCategory(QStringLiteral("Tümü"));
+        eng.setIllnessQuery(QStringLiteral("kolik"));
+        QCOMPARE(eng.illnessGuide().size(), 1);
+        QVERIFY(eng.illnessGuide().first().toMap().value(QStringLiteral("title")).toString().contains(QStringLiteral("Kolik")));
+    }
 };
 
 QTEST_MAIN(BabyCareCoreTest)

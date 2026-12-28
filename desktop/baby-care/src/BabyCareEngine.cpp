@@ -53,6 +53,181 @@ struct VaccineTemplate {
     const char *scheduleLabel;
 };
 
+struct IllnessGuideEntry {
+    const char *id;
+    const char *category;
+    const char *title;
+    const char *symptoms;
+    const char *homeSupport;
+    const char *redFlags;
+};
+
+constexpr IllnessGuideEntry kIllnessGuide[] = {
+    {
+        "ill_fever",
+        "Ateş & Enfeksiyon",
+        "Ateş Yüksekliği",
+        "Vücut sıcaklığının 38.0 °C ve üzerine çıkması, huzursuzluk, yanaklarda kızarıklık, hızlı kalp atımı veya halsizlik.",
+        "Odayı serin (20–22 °C) tutun, bebeği ince giydirin, sık emzirin/sıvı verin, ılık (soğuk değil) suyla pansuman yapın. Soğuk su, buz, sirke veya alkol kesinlikle kullanmayın.",
+        "0–3 ay bebekte ≥38.0 °C ateş ACİLDİR! 3 ay üstünde ateş 3 günden uzun sürüyorsa, bebek uyandırılamıyorsa, nöbet/morarma veya solmayan döküntü varsa derhal doktora başvurun."
+    },
+    {
+        "ill_colic",
+        "Sindirim",
+        "Gaz Sancısı (İnfantil Kolik)",
+        "Özellikle akşam saatlerinde yoğunlaşan ağlama nöbetleri, bacakları karına çekme, yumrukları sıkma ve karında gerginlik.",
+        "Saat yönünde nazik karın masajı, bisiklet hareketi, ılık banyo, ten tene temas, beyaz gürültü ve beslenme sonrası düzenli gaz çıkarma.",
+        "Fışkırır tarzda kusma, kanlı dışkı, ateş, kilo alamama veya ağlamanın gün boyu hiç sakinleşmemesi durumunda çocuk doktoruna başvurun."
+    },
+    {
+        "ill_rash",
+        "Cilt",
+        "Pişik (Bez Dermatiti)",
+        "Bez bölgesinde kızarıklık, hassasiyet, bazen küçük kırmızı noktalar veya parlak tahriş alanı.",
+        "Bezi sık değiştirin, ılık suyla nazikçe temizleyip kurulayın, günde birkaç kez bezsiz havalandırın, doktorun önerdiği çinko oksit bazlı bariyer krem kullanın.",
+        "Kızarıklık 3–4 günde geçmiyorsa, açık yara, su toplama, sarı akıntı veya ateş eşlik ediyorsa (mantar/bakteriyel enfeksiyon açısından) doktora gösterin."
+    },
+    {
+        "ill_thrush",
+        "Ağız & Diş",
+        "Pamukçuk (Ağız İçi Mantar)",
+        "Dil, yanak içi veya damakta süt kalıntısına benzeyen ama silinince kolayca çıkmayan beyaz plaklar; emerken huzursuzluk.",
+        "Emzik, biberon uçları ve göğüs ucu hijyenine özen gösterin. Beyaz plakları zorlayarak kazımayın.",
+        "Bebek emmeyi/beslenmeyi reddediyorsa, plaklar yayılıyorsa veya pişikle birlikte seyrediyorsa doktor değerlendirmesi ve uygun tedavi gerekir."
+    },
+    {
+        "ill_uri",
+        "Solunum",
+        "Üst Solunum Yolu Enfeksiyonu & Burun Tıkanıklığı",
+        "Burun akıntısı veya tıkanıklığı, hapşırma, hafif öksürük, emerken burundan nefes almakta zorlanma.",
+        "Beslenme ve uyku öncesi izotonik serum fizyolojik damla/sprey ile nazik burun temizliği, oda nemini %40–55 aralığında tutma, bol anne sütü/sıvı.",
+        "Nefes almada zorluk, burun kanatlarının açılıp kapanması, kaburga aralarında çekilme, beslenememe veya 38.0 °C üzeri ateş varsa acil değerlendirme gerekir."
+    },
+    {
+        "ill_bronchiolitis",
+        "Solunum",
+        "Bronşiolit / RSV",
+        "Burun akıntısıyla başlayıp artan öksürük, nefes verirken hışıltı/ıslık sesi, hızlı soluk alıp verme ve emmede yorulma.",
+        "Bebeği hafif dik pozisyonda tutma (uyanıkken), serum fizyolojikle burun açma, küçük ve sık beslenme aralıkları, sigara dumanından kesin uzak tutma.",
+        "Dakikada 60'tan hızlı nefes alma, kaburga/boyun çekilmesi, dudaklarda morarma, solunum duraklaması (apne) veya sıvı alımında ciddi azalma ACİL durumdur."
+    },
+    {
+        "ill_diarrhea",
+        "Sindirim",
+        "İshal, Kusma ve Sıvı Kaybı (Dehidrasyon)",
+        "Normalden çok daha sulu ve sık dışkılama, tekrarlayan kusma, halsizlik veya iştahsızlık.",
+        "Emzirmeye/sıvı desteğine sık aralıklarla devam edin. Doktorun önerdiği ağızdan sıvı tedavisi (ORS) dışında rastgele ishal kesici ilaç vermeyin.",
+        "6–8 saattir hiç ıslak bez olmaması, kuru ağız/dil, gözyaşsız ağlama, bıngıldakta çökme, kanlı/yeşil kusma veya dışkı ACİL doktor başvurusu gerektirir."
+    },
+    {
+        "ill_teething",
+        "Ağız & Diş",
+        "Diş Çıkarma",
+        "Salya artışı, diş etlerinde şişlik/kaşıntı, ellerini/nesneleri ısırma isteği, hafif huzursuzluk ve uyku düzensizliği.",
+        "Temiz ve buzdolabında soğutulmuş (dondurulmamış) diş kaşıyıcı, temiz parmakla nazik diş eti masajı, salya nedeniyle çene cildini kuru tutma.",
+        "38.5 °C üzeri ateş, şiddetli ishal veya kulak çekiştirme eşlik ediyorsa bunu sadece diş çıkarmaya bağlamayın; enfeksiyon açısından doktora başvurun."
+    },
+    {
+        "ill_cradle_cap",
+        "Cilt",
+        "Konak (Seboreik Dermatit)",
+        "Saçlı deride sarımsı-beyaz, yağlı görünümlü kabuklanma ve pullanma; genellikle kaşıntısız ve zararsızdır.",
+        "Banyo öncesi bebek yağı ile kabukları yumuşatıp yumuşak bebek fırçasıyla nazikçe tarayın ve bebek şampuanıyla yıkayın. Kabukları tırnakla soymayın.",
+        "Kızarıklık, sızıntı, kötü koku, yaygınlaşma veya bebeği rahatsız eden yoğun kaşıntı gelişirse doktora danışın."
+    },
+    {
+        "ill_roseola",
+        "Ateş & Enfeksiyon",
+        "Altıncı Hastalık (Roseola)",
+        "Genellikle 3 gün süren yüksek ateşin ardından ateşin aniden düşmesi ve gövdeden başlayıp yayılan pembe döküntülerin belirmesi.",
+        "Ateşli dönemde sıvı desteği, ince giydirme ve doktorun belirlediği ateş takibi. Döküntü çıktığında bebek genelde rahatlar ve birkaç günde kendiliğinden solar.",
+        "Ateşli havale, aşırı halsizlik, döküntülerin üzerine cam bardak bastırıldığında solmaması (peteşi) durumunda acilen sağlık kuruluşuna başvurun."
+    },
+    {
+        "ill_ear",
+        "Ateş & Enfeksiyon",
+        "Orta Kulak İltihabı (Otitis Media)",
+        "Özellikle yatınca artan ağlama/kulak ağrısı, kulağı çekiştirme, ateş, emerken huzursuzluk ve bazen kulaktan akıntı.",
+        "Bebeği rahatlatmak için dik kucakta sakinleştirme ve sıvı alımını destekleme. Kulağa doktor önerisi olmadan damla/yağ damlatmayın.",
+        "Kulaktan sıvı/kanlı akıntı, şiddetli ağrı, yüksek ateş veya 48 saat içinde düzelmeme halinde çocuk doktoru muayenesi şarttır."
+    },
+    {
+        "ill_allergy",
+        "Sindirim",
+        "Besin Alerjisi / İnek Sütü Proteini Alerjisi (İSPA)",
+        "Mukuslu veya kan çizgili dışkı, inatçı egzama/kurdeşen, şiddetli reflü/kusma veya ek gıda sonrası ani döküntü/şişlik.",
+        "Yeni ek gıdaları tek tek ve 3 gün kuralıyla deneyip BabyCare beslenme notlarına kaydedin. Kendi başınıza kapsamlı eliminasyon diyetine başlamayın.",
+        "Dudak/göz kapağı/dil şişmesi, yaygın kurdeşen, hırıltı veya nefes darlığı (anafilaksi belirtileri) durumunda DERHAL 112 acil yardım çağırın!"
+    }
+};
+
+struct SupplementGuideEntry {
+    const char *id;
+    const char *name;
+    const char *ageWindow;
+    const char *badge;
+    const char *purpose;
+    const char *doctorNote;
+    const char *careLogDetail;
+};
+
+constexpr SupplementGuideEntry kSupplementGuide[] = {
+    {
+        "sup_vitd",
+        "D Vitamini (Kolekalsiferol)",
+        "Doğumdan itibaren (ilk 1+ yıl)",
+        "Rutin Profilaksi · Doktor Kontrolünde",
+        "Kemik ve diş gelişimi ile bağışıklık sistemi için temel destek. T.C. Sağlık Bakanlığı programı kapsamında bebeklerde rutin olarak önerilir.",
+        "Günlük damla sayısı ve ürün seçimi çocuk doktoru tarafından belirlenir. Çift dozu önlemek için her gün aynı saatte verip BabyCare'e kaydedin.",
+        "D Vitamini"
+    },
+    {
+        "sup_iron",
+        "Demir Desteği (Damla)",
+        "Genellikle 4. aydan itibaren",
+        "Doktor Kontrolünde",
+        "Büyüme döneminde demir depolarını ve beyin/kan gelişimini desteklemek amacıyla profilaktik veya kan tahliline göre planlanır.",
+        "Doz mutlaka bebek kilosuna göre doktor tarafından belirlenmelidir. Kalsiyum/süt ürünleriyle aynı anda değil, doktorun önerdiği saatte verilmesi emilimi artırır.",
+        "Demir Damlası"
+    },
+    {
+        "sup_probiotic",
+        "Probiyotik Damla",
+        "Doktor endikasyonuna göre",
+        "İsteğe Bağlı · Doktor Önerisiyle",
+        "İnfantil kolik (gaz sancısı), antibiyotik kullanımı sonrası veya ishal dönemlerinde bağırsak florasını desteklemek için önerilebilir.",
+        "Her bebeğin rutin ihtiyacı değildir; özellikle prematüre veya bağışıklık hassasiyeti olan bebeklerde mutlaka çocuk doktoru onayıyla başlanmalıdır.",
+        "Probiyotik Damla"
+    },
+    {
+        "sup_omega3",
+        "Omega-3 / DHA Desteği",
+        "Ek gıda sonrası (6–12+ ay)",
+        "Doktor Önerisiyle",
+        "Beyin ve retina gelişimini destekler; düzenli balık tüketiminin olmadığı durumlarda doktor tarafından değerlendirilebilir.",
+        "Bebeklere uygun saflıkta ve A/D vitamini çakışması yapmayan formülasyon için çocuk doktoruna danışın.",
+        "Omega-3 / DHA"
+    },
+    {
+        "sup_saline",
+        "İzotonik Serum Fizyolojik",
+        "0+ ay (İlaçsız Destek)",
+        "Güvenli Günlük Destek",
+        "Burun tıkanıklığında mukusu yumuşatır, bebeğin daha rahat nefes almasına ve emmesine yardımcı olur.",
+        "İlaç içermez; tek kullanımlık flakon veya bebeklere uygun izotonik sprey tercih edin. Aspiratörü nazik ve aşırıya kaçmadan kullanın.",
+        "Serum Fizyolojik"
+    },
+    {
+        "sup_ors",
+        "Oral Rehidratasyon Sıvısı (ORS)",
+        "İshal / kusma durumunda",
+        "Doktor Yönlendirmesiyle",
+        "İshal ve kusma sırasında kaybedilen su ve elektrolitleri güvenli biçimde yerine koyarak dehidrasyonu önlemeye yardımcı olur.",
+        "Hazırlama oranı ve verilecek miktar yaşa/kiloya göre doktor veya eczacı tarifine tam uyarak hazırlanmalıdır.",
+        "ORS Sıvı Desteği"
+    }
+};
+
 // T.C. Sağlık Bakanlığı Çocukluk Çağı Aşı Takvimi Özeti (0-24 ay)
 constexpr VaccineTemplate kVaccines[] = {
     {"vac_hepB_1", 0, "Hepatit B (1. Doz)", "Doğumda"},
@@ -1645,4 +1820,95 @@ QString BabyCareEngine::defaultExportDirectory() const
 {
     const QString docs = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
     return docs.isEmpty() ? m_storageDir : docs;
+}
+
+void BabyCareEngine::setIllnessQuery(const QString &query)
+{
+    if (m_illnessQuery == query) return;
+    m_illnessQuery = query;
+    emit guideFilterChanged();
+}
+
+void BabyCareEngine::setIllnessCategory(const QString &category)
+{
+    const QString clean = category.trimmed().isEmpty() ? QStringLiteral("Tümü") : category.trimmed();
+    if (m_illnessCategory == clean) return;
+    m_illnessCategory = clean;
+    emit guideFilterChanged();
+}
+
+QStringList BabyCareEngine::illnessCategories() const
+{
+    return {
+        QStringLiteral("Tümü"),
+        QStringLiteral("Ateş & Enfeksiyon"),
+        QStringLiteral("Solunum"),
+        QStringLiteral("Sindirim"),
+        QStringLiteral("Cilt"),
+        QStringLiteral("Ağız & Diş")
+    };
+}
+
+QVariantList BabyCareEngine::illnessGuide() const
+{
+    const QString q = m_illnessQuery.trimmed().toLower();
+    const bool filterCat = !m_illnessCategory.isEmpty() && m_illnessCategory != QStringLiteral("Tümü");
+
+    QVariantList out;
+    for (const auto &e : kIllnessGuide) {
+        const QString cat = QString::fromUtf8(e.category);
+        if (filterCat && cat != m_illnessCategory) continue;
+
+        const QString title = QString::fromUtf8(e.title);
+        const QString symptoms = QString::fromUtf8(e.symptoms);
+        const QString home = QString::fromUtf8(e.homeSupport);
+        const QString red = QString::fromUtf8(e.redFlags);
+
+        if (!q.isEmpty()) {
+            const bool match = title.toLower().contains(q)
+                || cat.toLower().contains(q)
+                || symptoms.toLower().contains(q)
+                || home.toLower().contains(q);
+            if (!match) continue;
+        }
+
+        QVariantMap m;
+        m.insert(QStringLiteral("id"), QString::fromLatin1(e.id));
+        m.insert(QStringLiteral("category"), cat);
+        m.insert(QStringLiteral("title"), title);
+        m.insert(QStringLiteral("symptoms"), symptoms);
+        m.insert(QStringLiteral("homeSupport"), home);
+        m.insert(QStringLiteral("redFlags"), red);
+        out.append(m);
+    }
+    return out;
+}
+
+QVariantList BabyCareEngine::supplementGuide() const
+{
+    QVariantList out;
+    for (const auto &s : kSupplementGuide) {
+        QVariantMap m;
+        m.insert(QStringLiteral("id"), QString::fromLatin1(s.id));
+        m.insert(QStringLiteral("name"), QString::fromUtf8(s.name));
+        m.insert(QStringLiteral("ageWindow"), QString::fromUtf8(s.ageWindow));
+        m.insert(QStringLiteral("badge"), QString::fromUtf8(s.badge));
+        m.insert(QStringLiteral("purpose"), QString::fromUtf8(s.purpose));
+        m.insert(QStringLiteral("doctorNote"), QString::fromUtf8(s.doctorNote));
+        m.insert(QStringLiteral("careLogDetail"), QString::fromUtf8(s.careLogDetail));
+        out.append(m);
+    }
+    return out;
+}
+
+QStringList BabyCareEngine::emergencyRedFlags() const
+{
+    return {
+        QStringLiteral("0–3 ay bebekte 38.0 °C ve üzeri ateş (acil başvuru gerektirir)."),
+        QStringLiteral("Hızlı nefes alma, kaburga aralarında çekilme, hırıltı veya dudak/tırnaklarda morarma."),
+        QStringLiteral("Bebeğin aşırı halsiz olması, uyandırılamaması veya nöbet geçirmesi."),
+        QStringLiteral("6–8 saattir ıslak bez olmaması, gözyaşsız ağlama, kuru ağız veya bıngıldakta çökme."),
+        QStringLiteral("Üzerine cam bardak bastırıldığında solmayan mor/kırmızı döküntüler."),
+        QStringLiteral("1 YAŞ ALTI KESİN YASAKLAR: Bal (botulizm riski), rastgele bitki çayları ve aspirin (Reye sendromu).")
+    };
 }

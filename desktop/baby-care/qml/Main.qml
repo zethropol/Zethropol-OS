@@ -109,6 +109,7 @@ ApplicationWindow {
                     "Beslenme & Uyku",
                     "Büyüme & Gelişim",
                     "Aşı & Sağlık",
+                    "Bilgi & Takviye",
                     "Eşitleme & Rapor",
                     "Bebek Profili"
                 ]
@@ -809,7 +810,255 @@ ApplicationWindow {
                 }
             }
 
-            // ================= TAB 4: MULTI-CAREGIVER SYNC & DOCTOR REPORT =================
+            // ================= TAB 4: ILLNESS & SUPPLEMENT GUIDE =================
+            ColumnLayout {
+                spacing: 10
+
+                // Medical Disclaimer + Emergency Red Flags Banner
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 112
+                    radius: 10
+                    color: "#2C1018"
+                    border.color: root.dangerColor
+                    border.width: 1
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 10
+                        spacing: 4
+                        Text {
+                            text: "⚠ Tıbbi Bilgilendirme Sınırı & Acil Kırmızı Bayraklar (Tanı ve Tedavi Yerine Geçmez)"
+                            color: "#FCA5A5"
+                            font.pixelSize: 13
+                            font.bold: true
+                        }
+                        GridLayout {
+                            columns: 2
+                            columnSpacing: 14
+                            rowSpacing: 2
+                            Layout.fillWidth: true
+                            Repeater {
+                                model: BabyCare.emergencyRedFlags
+                                delegate: Text {
+                                    required property string modelData
+                                    text: "• " + modelData
+                                    color: "#FEE2E2"
+                                    font.pixelSize: 11
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                            }
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 12
+
+                    // Left: Baby Illnesses Guide (Searchable & Filterable)
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: 560
+                        radius: 10
+                        color: root.bgCard
+                        border.color: root.borderSubtle
+                        border.width: 1
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 12
+                            spacing: 8
+
+                            Text {
+                                text: "Bebek Hastalıkları & Yaygın Durumlar Rehberi (Çevrimdışı)"
+                                color: root.textPrimary
+                                font.pixelSize: 15
+                                font.bold: true
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                TextField {
+                                    placeholderText: "Hastalık veya belirti ara (ör. ateş, kolik, pişik, diş, RSV)..."
+                                    Layout.fillWidth: true
+                                    text: BabyCare.illnessQuery
+                                    onTextChanged: BabyCare.illnessQuery = text
+                                }
+                                ComboBox {
+                                    model: BabyCare.illnessCategories
+                                    Layout.preferredWidth: 160
+                                    onActivated: BabyCare.illnessCategory = currentText
+                                }
+                            }
+
+                            ListView {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                clip: true
+                                spacing: 8
+                                model: BabyCare.illnessGuide
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    width: ListView.view.width
+                                    implicitHeight: illCol.implicitHeight + 18
+                                    radius: 8
+                                    color: root.bgInput
+                                    border.color: root.borderSubtle
+                                    border.width: 1
+
+                                    ColumnLayout {
+                                        id: illCol
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        anchors.margins: 9
+                                        spacing: 4
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Text {
+                                                text: modelData.title
+                                                color: root.accentPrimary
+                                                font.pixelSize: 13
+                                                font.bold: true
+                                                Layout.fillWidth: true
+                                            }
+                                            Text {
+                                                text: modelData.category
+                                                color: root.textMuted
+                                                font.pixelSize: 11
+                                            }
+                                        }
+                                        Text {
+                                            text: "Belirtiler: " + modelData.symptoms
+                                            color: root.textPrimary
+                                            font.pixelSize: 11
+                                            wrapMode: Text.WordWrap
+                                            Layout.fillWidth: true
+                                        }
+                                        Text {
+                                            text: "Evde Güvenli Destek: " + modelData.homeSupport
+                                            color: "#A7F3D0"
+                                            font.pixelSize: 11
+                                            wrapMode: Text.WordWrap
+                                            Layout.fillWidth: true
+                                        }
+                                        Text {
+                                            text: "Ne Zaman Doktora / Acile?: " + modelData.redFlags
+                                            color: "#FCA5A5"
+                                            font.pixelSize: 11
+                                            wrapMode: Text.WordWrap
+                                            Layout.fillWidth: true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Right: Doctor-Supervised Supplements & Support Recommendations
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: 440
+                        radius: 10
+                        color: root.bgCard
+                        border.color: root.borderSubtle
+                        border.width: 1
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 12
+                            spacing: 8
+
+                            Text {
+                                text: "Doktor Kontrolünde Takviyeler & Destekler"
+                                color: root.textPrimary
+                                font.pixelSize: 15
+                                font.bold: true
+                            }
+                            Text {
+                                text: "Doz ve başlangıç zamanı her zaman çocuk doktoru tarafından belirlenir."
+                                color: root.warningColor
+                                font.pixelSize: 11
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+
+                            ListView {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                clip: true
+                                spacing: 8
+                                model: BabyCare.supplementGuide
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    width: ListView.view.width
+                                    implicitHeight: supCol.implicitHeight + 18
+                                    radius: 8
+                                    color: root.bgInput
+                                    border.color: root.borderSubtle
+                                    border.width: 1
+
+                                    ColumnLayout {
+                                        id: supCol
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        anchors.margins: 9
+                                        spacing: 4
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Text {
+                                                text: modelData.name
+                                                color: root.accentPrimary
+                                                font.pixelSize: 13
+                                                font.bold: true
+                                                Layout.fillWidth: true
+                                                elide: Text.ElideRight
+                                            }
+                                            Button {
+                                                text: "+ Kayda Ekle"
+                                                onClicked: {
+                                                    var k = modelData.id === "sup_vitd" ? "vitamin_d" : "medication"
+                                                    BabyCare.logCareRoutine(k, modelData.careLogDetail, 0, "Doktor önerisiyle")
+                                                }
+                                            }
+                                        }
+                                        Text {
+                                            text: modelData.ageWindow + "  •  " + modelData.badge
+                                            color: root.accentSecondary
+                                            font.pixelSize: 11
+                                        }
+                                        Text {
+                                            text: modelData.purpose
+                                            color: root.textPrimary
+                                            font.pixelSize: 11
+                                            wrapMode: Text.WordWrap
+                                            Layout.fillWidth: true
+                                        }
+                                        Text {
+                                            text: "Doktor Notu: " + modelData.doctorNote
+                                            color: root.textMuted
+                                            font.pixelSize: 11
+                                            wrapMode: Text.WordWrap
+                                            Layout.fillWidth: true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================= TAB 5: MULTI-CAREGIVER SYNC & DOCTOR REPORT =================
             ColumnLayout {
                 spacing: 12
 
