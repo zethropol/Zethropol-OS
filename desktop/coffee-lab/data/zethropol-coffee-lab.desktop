@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Zethropol CoffeeLab
+Comment=Kahve hazırlama, dial-in geliştirme, A/B demleme karşılaştırma ve yakın kahveci keşif stüdyosu
+Exec=zethropol-coffee-lab
+Icon=zethropol-coffee-lab
+Terminal=false
+Categories=Utility;
