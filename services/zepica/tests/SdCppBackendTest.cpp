@@ -1706,6 +1706,37 @@ private slots:
         QCOMPARE(qAlpha(out.pixel(108, 64)), 0);  // detached thin halo arc removed
     }
 
+    void testBorderBgRemovalClearsEnclosedWhitePocketsPreservingSpecularDot()
+    {
+        // Pure white studio backdrop with a closed metallic-blue ring (outer R=44, inner R=22)
+        // enclosing a trapped white negative-space pocket at the center, plus a tiny 2x2 white
+        // specular highlight dot on the ring itself at (64, 32).
+        QImage img(128, 128, QImage::Format_ARGB32);
+        img.fill(QColor(255, 255, 255, 255));
+
+        for (int y = 0; y < 128; ++y) {
+            for (int x = 0; x < 128; ++x) {
+                const int dx = x - 64;
+                const int dy = y - 64;
+                const int d2 = dx * dx + dy * dy;
+                if (d2 <= 44 * 44 && d2 >= 22 * 22) {
+                    img.setPixelColor(x, y, QColor(24, 96, 220, 255));
+                }
+            }
+        }
+        // Tiny 2x2 specular glare dot on the top arc of the ring (area = 4 < minPocketArea)
+        img.setPixelColor(64, 32, QColor(255, 255, 255, 255));
+        img.setPixelColor(65, 32, QColor(255, 255, 255, 255));
+        img.setPixelColor(64, 33, QColor(255, 255, 255, 255));
+        img.setPixelColor(65, 33, QColor(255, 255, 255, 255));
+
+        const QImage out = SdCppBackend::applyBorderConnectedBgRemoval(img);
+        QCOMPARE(qAlpha(out.pixel(4, 4)), 0);     // exterior white removed
+        QCOMPARE(qAlpha(out.pixel(64, 64)), 0);   // enclosed white pocket inside ring removed
+        QCOMPARE(qAlpha(out.pixel(64, 96)), 255); // blue ring preserved
+        QCOMPARE(qAlpha(out.pixel(64, 32)), 255); // tiny specular glare dot preserved
+    }
+
     void testZepicaDesignerSelectiveRecolorCompositeAndIconPack()
     {
         ZepicaDesigner designer;

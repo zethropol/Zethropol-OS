@@ -163,6 +163,9 @@ PipelineIntent ZepicaPipelineRouter::detectIntent(const GenerationRequest &req)
     if (hasMask) {
         return PipelineIntent::InpaintEdit;
     }
+    if (hasInit) {
+        return PipelineIntent::ReferenceEdit;
+    }
 
     static const QStringList kLogoKeywords = {
         QStringLiteral("logo"), QStringLiteral("ikon"), QStringLiteral("icon"),
@@ -187,9 +190,6 @@ PipelineIntent ZepicaPipelineRouter::detectIntent(const GenerationRequest &req)
 
     if (containsAnyKeyword(lower, kLogoKeywords)) {
         return PipelineIntent::Logo3DBrand;
-    }
-    if (hasInit) {
-        return PipelineIntent::ReferenceEdit;
     }
     if (containsAnyKeyword(lower, kAnimeKeywords)) {
         return PipelineIntent::AnimeIllustration;
@@ -326,6 +326,8 @@ PipelineRoutePlan ZepicaPipelineRouter::route(const GenerationRequest &req,
     }
 
     const bool wantsTransparent = (plan.intent == PipelineIntent::Logo3DBrand)
+        || (plan.intent == PipelineIntent::ReferenceEdit
+            && plan.recommendedProfileId == QStringLiteral("photo-logo-3d"))
         || containsAnyKeyword(lower, {QStringLiteral("şeffaf"), QStringLiteral("seffaf"),
                                       QStringLiteral("transparent"), QStringLiteral("arka plansız"),
                                       QStringLiteral("png")});

@@ -436,6 +436,23 @@ bool ZepicaModel::deleteRecord(const QString &id)
     return true;
 }
 
+QString ZepicaModel::builtinZciBaseLogoPath() const
+{
+    static const QStringList kCandidates = {
+        QStringLiteral("/usr/share/icons/hicolor/512x512/apps/zethropol-zci.png"),
+        QStringLiteral("/usr/share/icons/hicolor/256x256/apps/zethropol-zci.png"),
+        QStringLiteral("/usr/share/zethropol/zepica/zci-base.png"),
+        QStringLiteral("/usr/share/icons/hicolor/512x512/apps/zethropol-zepica.png"),
+        QStringLiteral("/usr/share/icons/hicolor/256x256/apps/zethropol-zepica.png")
+    };
+    for (const QString &path : kCandidates) {
+        if (QFileInfo::exists(path) && QFileInfo(path).isFile()) {
+            return path;
+        }
+    }
+    return {};
+}
+
 QString ZepicaModel::diagnosticFilePath(const QString &taskId) const
 {
     return m_engine.store().diagnosticPath(taskId);

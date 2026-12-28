@@ -248,7 +248,7 @@ QVector<ModelCatalogEntry> ZepicaModelManager::builtinCandidateCatalog()
 
     ModelCatalogEntry fluxKontext;
     fluxKontext.modelId = QStringLiteral("flux-kontext-dev-gguf");
-    fluxKontext.displayName = QStringLiteral("FLUX.1 Kontext Dev GGUF (Referanslı Düzenleme)");
+    fluxKontext.displayName = QStringLiteral("FLUX.1 Kontext Dev GGUF (Birleşik Referanslı 3D Logo & Düzenleme)");
     fluxKontext.modelFamily = QStringLiteral("flux");
     fluxKontext.modelVersion = QStringLiteral("1.0-kontext-q4km");
     fluxKontext.source = QStringLiteral("https://huggingface.co/black-forest-labs/FLUX.1-Kontext-dev");
@@ -256,13 +256,48 @@ QVector<ModelCatalogEntry> ZepicaModelManager::builtinCandidateCatalog()
     fluxKontext.licenseUrl = QStringLiteral("https://huggingface.co/black-forest-labs/FLUX.1-Kontext-dev/blob/main/LICENSE.md");
     fluxKontext.licenseVerificationStatus = LicenseVerificationStatus::PendingReview;
     fluxKontext.commercialUseStatus = CommercialUseStatus::NonCommercial;
-    fluxKontext.expectedFiles = {QStringLiteral("flux1-kontext-dev-Q4_K_M.gguf")};
-    fluxKontext.expectedSizeBytes = 6800000000LL;
+    fluxKontext.expectedFiles = {
+        QStringLiteral("flux1-kontext-dev-Q4_K_M.gguf"),
+        QStringLiteral("t5-v1_1-xxl-encoder-Q4_K_M.gguf"),
+        QStringLiteral("clip_l.safetensors"),
+        QStringLiteral("ae.safetensors")
+    };
+    fluxKontext.expectedSizeBytes = 10200000000LL;
     fluxKontext.backendRequirements = {QStringLiteral("sdcpp"), QStringLiteral("http-worker")};
     fluxKontext.minimumRamMb = 16384;
     fluxKontext.minimumVramMb = 4096;
     fluxKontext.supportedTaskTypes = {QStringLiteral("img2img"), QStringLiteral("reference_edit"), QStringLiteral("logo_3d")};
     fluxKontext.installationStatus = ModelInstallationStatus::NotInstalled;
+    fluxKontext.components = {
+        ModelComponentRecord{
+            QStringLiteral("flux1-kontext-unet"), QStringLiteral("diffusion-model"),
+            QStringLiteral("flux1-kontext-dev-Q4_K_M.gguf"), 0, 0,
+            {}, {},
+            QStringLiteral("flux-1-dev-non-commercial"), {},
+            LicenseVerificationStatus::PendingReview, CommercialUseStatus::NonCommercial, true, false, false
+        },
+        ModelComponentRecord{
+            QStringLiteral("flux1-kontext-t5xxl"), QStringLiteral("t5xxl"),
+            QStringLiteral("t5-v1_1-xxl-encoder-Q4_K_M.gguf"), 0, 0,
+            QStringLiteral("6be2b0b7e2de7cf2919340c88cb802a103a997ce46c53131cec91958c1db1af4"), {},
+            QStringLiteral("Apache-2.0"), QStringLiteral("apache-2.0-license.txt"),
+            LicenseVerificationStatus::Verified, CommercialUseStatus::Allowed, true, false, false
+        },
+        ModelComponentRecord{
+            QStringLiteral("flux1-kontext-clip-l"), QStringLiteral("clip_l"),
+            QStringLiteral("clip_l.safetensors"), 0, 0,
+            QStringLiteral("660c6f5b1abae9dc498ac2d21e1347d2abdb0cf6c0c0c8576cd796491d9a6cdd"), {},
+            QStringLiteral("MIT"), QStringLiteral("mit-license.txt"),
+            LicenseVerificationStatus::Verified, CommercialUseStatus::Allowed, true, false, false
+        },
+        ModelComponentRecord{
+            QStringLiteral("flux1-kontext-vae"), QStringLiteral("vae"),
+            QStringLiteral("ae.safetensors"), 0, 0,
+            QStringLiteral("afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38"), {},
+            QStringLiteral("Apache-2.0"), QStringLiteral("apache-2.0-license.txt"),
+            LicenseVerificationStatus::Verified, CommercialUseStatus::Allowed, true, false, false
+        }
+    };
 
     ModelCatalogEntry realEsrgan;
     realEsrgan.modelId = QStringLiteral("realesrgan-x4plus");

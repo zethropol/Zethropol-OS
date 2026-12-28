@@ -2389,6 +2389,83 @@ QImage extractCleanForegroundAlpha(const QImage &source,
         }
     }
 
+    // 2b) Enclosed bright-white pocket removal (for any logo with rings, handles, shield cutouts, or letter holes)
+    const int bgMax = std::max({bgR, bgG, bgB});
+    const int bgMin = std::min({bgR, bgG, bgB});
+    const bool isPureBrightWhiteBg = (bgR >= 220 && bgG >= 220 && bgB >= 220 && (bgMax - bgMin) <= 20);
+    if (isPureBrightWhiteBg) {
+        std::vector<uint8_t> pocketVisited(static_cast<size_t>(w) * static_cast<size_t>(h), 0);
+        const int minPocketArea = std::max(16, (w * h) / 2500);
+        auto isNearPureWhite = [&](QRgb px) -> bool {
+            if (qAlpha(px) < 200) return false;
+            const int r = qRed(px);
+            const int g = qGreen(px);
+            const int b = qBlue(px);
+            const int cmax = std::max({r, g, b});
+            const int cmin = std::min({r, g, b});
+            return r >= 228 && g >= 228 && b >= 228 && (cmax - cmin) <= 20 && colorDistSq(px) <= hardDistSq;
+        };
+
+        QQueue<QPoint> pq;
+        std::vector<QPoint> component;
+        for (int y = 1; y < h - 1; ++y) {
+            for (int x = 1; x < w - 1; ++x) {
+                const size_t idx = static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x);
+                if (visited[idx] || pocketVisited[idx]) continue;
+                if (!isNearPureWhite(img.pixel(x, y))) continue;
+
+                component.clear();
+                pocketVisited[idx] = 1;
+                pq.enqueue(QPoint(x, y));
+                while (!pq.isEmpty()) {
+                    const QPoint pt = pq.dequeue();
+                    component.push_back(pt);
+                    static const int kDx4[4] = {-1, 1, 0, 0};
+                    static const int kDy4[4] = {0, 0, -1, 1};
+                    for (int k = 0; k < 4; ++k) {
+                        const int nx = pt.x() + kDx4[k];
+                        const int ny = pt.y() + kDy4[k];
+                        if (nx <= 0 || nx >= w - 1 || ny <= 0 || ny >= h - 1) continue;
+                        const size_t nidx = static_cast<size_t>(ny) * static_cast<size_t>(w) + static_cast<size_t>(nx);
+                        if (visited[nidx] || pocketVisited[nidx]) continue;
+                        if (isNearPureWhite(img.pixel(nx, ny))) {
+                            pocketVisited[nidx] = 1;
+                            pq.enqueue(QPoint(nx, ny));
+                        }
+                    }
+                }
+
+                if (static_cast<int>(component.size()) >= minPocketArea) {
+                    // Clear the enclosed white pocket and softly feather its 1px inner rim
+                    for (const QPoint &pt : component) {
+                        img.setPixel(pt, qRgba(0, 0, 0, 0));
+                        visited[static_cast<size_t>(pt.y()) * static_cast<size_t>(w) + static_cast<size_t>(pt.x())] = 1;
+                    }
+                    for (const QPoint &pt : component) {
+                        static const int kDx4[4] = {-1, 1, 0, 0};
+                        static const int kDy4[4] = {0, 0, -1, 1};
+                        for (int k = 0; k < 4; ++k) {
+                            const int nx = pt.x() + kDx4[k];
+                            const int ny = pt.y() + kDy4[k];
+                            if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+                            const size_t nidx = static_cast<size_t>(ny) * static_cast<size_t>(w) + static_cast<size_t>(nx);
+                            if (visited[nidx]) continue;
+                            const QRgb npx = img.pixel(nx, ny);
+                            const int nd2 = colorDistSq(npx);
+                            if (nd2 <= softDistSq) {
+                                const double ratio = static_cast<double>(std::max(0, nd2 - hardDistSq))
+                                    / static_cast<double>(std::max(1, softDistSq - hardDistSq));
+                                const double smooth = ratio * ratio * (3.0 - 2.0 * ratio);
+                                const int newAlpha = std::clamp(static_cast<int>(smooth * 255.0), 0, 255);
+                                img.setPixel(nx, ny, qRgba(qRed(npx), qGreen(npx), qBlue(npx), newAlpha));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // 3) Connected-component pruning to eliminate detached stray speckles and thin floating halo arcs
     if (pruneDetachedHalos) {
         std::vector<int32_t> compId(static_cast<size_t>(w) * static_cast<size_t>(h), -1);

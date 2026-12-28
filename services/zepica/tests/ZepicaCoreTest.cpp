@@ -787,6 +787,27 @@ private slots:
         QCOMPARE(refPlan.selectedModelId, QStringLiteral("flux-kontext-dev-gguf"));
         QVERIFY(refPlan.pipelineStages.contains(QStringLiteral("img2img")));
 
+        // 3b. Reference base logo edit (any custom base + logo prompt) -> ReferenceEdit + flux-kontext + photo-logo-3d + bg_remove
+        GenerationRequest refLogoReq;
+        refLogoReq.prompt = QStringLiteral("Taban kalkan logosunun ortasına 3D kehribar amblem ekle");
+        refLogoReq.initImagePath = QStringLiteral("/tmp/custom_base_logo.png");
+        const PipelineRoutePlan refLogoPlan = ZepicaPipelineRouter::route(refLogoReq, catalog);
+        QCOMPARE(refLogoPlan.intent, PipelineIntent::ReferenceEdit);
+        QCOMPARE(refLogoPlan.selectedModelId, QStringLiteral("flux-kontext-dev-gguf"));
+        QCOMPARE(refLogoPlan.recommendedProfileId, QStringLiteral("photo-logo-3d"));
+        QVERIFY(refLogoPlan.pipelineStages.contains(QStringLiteral("bg_remove")));
+
+        // 3c. Verify FLUX.1 Kontext shares all 4 FLUX components (diffusion-model + t5xxl + clip_l + vae)
+        const ModelCatalogEntry *kontextEntry = nullptr;
+        for (const ModelCatalogEntry &entry : catalog) {
+            if (entry.modelId == QStringLiteral("flux-kontext-dev-gguf")) {
+                kontextEntry = &entry;
+                break;
+            }
+        }
+        QVERIFY(kontextEntry != nullptr);
+        QCOMPARE(kontextEntry->components.size(), 4);
+
         // 4. ANCHA job payload carries pipeline routing metadata
         logoReq.modelId = logoPlan.selectedModelId;
         logoReq.autoRouted = true;

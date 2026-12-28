@@ -101,6 +101,7 @@ Item {
     }
 
     signal openModelHubRequested()
+    signal openInDesignerRequested(string imagePath)
 
     readonly property bool compactLayout: width < 880
 
@@ -722,8 +723,8 @@ Item {
                                         Label {
                                             Layout.fillWidth: true
                                             text: studio.initImagePath.length > 0
-                                                ? (studio.maskImagePath.length > 0 ? "Görsel Düzenleme (Inpainting)" : "Görselden Görsel (Img2img)")
-                                                : "Görsel Yükle (Img2img / Inpainting)"
+                                                ? (studio.maskImagePath.length > 0 ? "Maskeli Düzenleme / Katman Modu" : "Birleşik Referans Tabanı (Kontext / Img2img)")
+                                                : "Taban / Referans Görsel (İsteğe Bağlı)"
                                             color: ZepicaTheme.textPrimary
                                             font.pixelSize: 11
                                             font.bold: true
@@ -731,9 +732,26 @@ Item {
                                         }
 
                                         ZethropolButton {
+                                            id: zciBasePresetBtn
+                                            objectName: "zepicaZciBasePresetBtn"
+                                            visible: ZepicaBridge.builtinZciBaseLogoPath().length > 0
+                                            text: "ZCI Tabanı"
+                                            tone: "tertiary"
+                                            enabled: !ZepicaBridge.busy
+                                            onClicked: {
+                                                const zciPath = ZepicaBridge.builtinZciBaseLogoPath()
+                                                if (zciPath.length > 0 && studio.loadInitImage(zciPath)) {
+                                                    studio.clearMaskImage()
+                                                    studio.syncModeProfiles("photorealistic")
+                                                    studio.selectedProfileId = "photo-logo-3d"
+                                                }
+                                            }
+                                        }
+
+                                        ZethropolButton {
                                             id: uploadImageBtn
                                             objectName: "zepicaUploadImageBtn"
-                                            text: studio.initImagePath.length > 0 ? "Değiştir" : "Görsel Seç"
+                                            text: studio.initImagePath.length > 0 ? "Değiştir" : "Özel Taban Seç"
                                             enabled: !ZepicaBridge.busy
                                             onClicked: initImageDialog.open()
                                         }
@@ -751,8 +769,10 @@ Item {
                                     Label {
                                         Layout.fillWidth: true
                                         text: studio.initImagePath.length > 0
-                                            ? studio.initImageSummary
-                                            : "PNG, JPG, WebP (maks. 25 MB). İsteğe bağlıdır; boş bırakılırsa txt2img çalışır."
+                                            ? (studio.initImageSummary + (studio.maskImagePath.length === 0
+                                                ? " • Birleşik Referans Modu (her türlü taban logo/görsel ile uyumlu; beyaz arka plan + iç cepler otomatik şeffaflaşır)"
+                                                : ""))
+                                            : "Herhangi bir taban logo (PNG/JPG/WebP) veya ZCI tabanı seçilebilir; boş bırakılırsa sıfırdan üretir."
                                         color: ZepicaTheme.textSecondary
                                         font.pixelSize: 10
                                         wrapMode: Text.WordWrap
@@ -961,21 +981,37 @@ Item {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
-                        height: 28
-                        visible: ZepicaBridge.lastGeneratedSummary.length > 0
-                        color: Qt.rgba(0.04, 0.05, 0.07, 0.85)
+                        height: 36
+                        visible: ZepicaBridge.lastGeneratedSummary.length > 0 || ZepicaBridge.lastGeneratedImagePath.length > 0
+                        color: Qt.rgba(0.04, 0.05, 0.07, 0.88)
 
-                        Text {
-                            objectName: "zepicaPreviewSummary"
+                        RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 10
-                            anchors.rightMargin: 10
-                            verticalAlignment: Text.AlignVCenter
-                            text: ZepicaBridge.lastGeneratedSummary
-                            textFormat: Text.PlainText
-                            color: ZepicaTheme.textPrimary
-                            font.pixelSize: 11
-                            elide: Text.ElideRight
+                            anchors.rightMargin: 8
+                            spacing: 8
+
+                            Text {
+                                objectName: "zepicaPreviewSummary"
+                                Layout.fillWidth: true
+                                verticalAlignment: Text.AlignVCenter
+                                text: ZepicaBridge.lastGeneratedSummary
+                                textFormat: Text.PlainText
+                                color: ZepicaTheme.textPrimary
+                                font.pixelSize: 11
+                                elide: Text.ElideRight
+                            }
+
+                            ZethropolButton {
+                                objectName: "zepicaOpenInDesignerBtn"
+                                visible: ZepicaBridge.lastGeneratedImagePath.length > 0
+                                text: "Designer'da Aç"
+                                tone: "primary"
+                                implicitHeight: 26
+                                leftPadding: 10
+                                rightPadding: 10
+                                onClicked: studio.openInDesignerRequested(ZepicaBridge.lastGeneratedImagePath)
+                            }
                         }
                     }
                 }
@@ -1045,6 +1081,7 @@ Item {
                                 required property int imgHeight
                                 required property var seed
                                 required property string status
+                                required property string imagePath
 
                                 width: historyListView.width
                                 implicitHeight: 46
@@ -1078,6 +1115,16 @@ Item {
                                             font.pixelSize: 10
                                             elide: Text.ElideRight
                                         }
+                                    }
+
+                                    ZethropolButton {
+                                        text: "Edit"
+                                        tone: "tertiary"
+                                        implicitHeight: 26
+                                        leftPadding: 8
+                                        rightPadding: 8
+                                        visible: imagePath.length > 0
+                                        onClicked: studio.openInDesignerRequested(imagePath)
                                     }
 
                                     ZethropolButton {

@@ -134,6 +134,12 @@ ApplicationWindow {
             StudioView {
                 id: studioView
                 onOpenModelHubRequested: root.activeTab = 1
+                onOpenInDesignerRequested: function(imagePath) {
+                    if (imagePath && imagePath.length > 0) {
+                        ZepicaBridge.designer.loadBaseLayer(imagePath)
+                    }
+                    root.activeTab = 3
+                }
             }
 
             ModelHubView {
