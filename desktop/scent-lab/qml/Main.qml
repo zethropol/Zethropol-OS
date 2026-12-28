@@ -1,0 +1,654 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+ApplicationWindow {
+    id: root
+    objectName: "scentLabMainWindow"
+    width: 1180
+    height: 780
+    minimumWidth: 940
+    minimumHeight: 640
+    visible: true
+    title: "Zethropol ScentLab — Parfüm Keşif, Koku DNA ve Davet Stilisti"
+
+    readonly property color bgBase: "#060B18"
+    readonly property color bgCard: "#0D1730"
+    readonly property color bgInput: "#111F40"
+    readonly property color borderSubtle: "#1D325E"
+    readonly property color accentPrimary: "#F59E0B"
+    readonly property color accentSecondary: "#00E5FF"
+    readonly property color textPrimary: "#F0F4FF"
+    readonly property color textMuted: "#8DA2C8"
+    readonly property color successColor: "#10B981"
+
+    color: bgBase
+    property int currentTab: 0
+
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: 16
+        spacing: 12
+
+        // Header
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 66
+            radius: 12
+            color: root.bgCard
+            border.color: root.borderSubtle
+            border.width: 1
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                spacing: 12
+
+                Image {
+                    source: "qrc:/icons/zethropol-scent-lab.png"
+                    Layout.preferredWidth: 44
+                    Layout.preferredHeight: 44
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    mipmap: true
+                }
+
+                ColumnLayout {
+                    spacing: 2
+                    Layout.fillWidth: true
+                    Text {
+                        text: "Zethropol ScentLab — Koku DNA & Davet Stilisti"
+                        color: root.textPrimary
+                        font.pixelSize: 17
+                        font.bold: true
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                    Text {
+                        text: "Favori Aileler: " + (ScentLab.scentDna.topFamilies || "—")
+                              + "  •  Koleksiyon: " + (ScentLab.scentDna.collectionCount || 0)
+                              + "  •  Kullanım: " + (ScentLab.scentDna.totalWears || 0) + " kez"
+                        color: root.accentPrimary
+                        font.pixelSize: 12
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                }
+
+                Text {
+                    text: "Kara Liste: " + (ScentLab.scentDna.blacklistCount || 0) + " nota"
+                    color: root.textMuted
+                    font.pixelSize: 12
+                }
+            }
+        }
+
+        // Navigation Tabs
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            Repeater {
+                model: [
+                    "Davet & Giyim Stilisti",
+                    "Koleksiyonum",
+                    "Akıllı Keşif",
+                    "Koku DNA'm",
+                    "Denenecekler (Decant)",
+                    "Rehber & Yedek"
+                ]
+                delegate: Button {
+                    required property int index
+                    required property string modelData
+                    text: modelData
+                    Layout.fillWidth: true
+                    highlighted: root.currentTab === index
+                    onClicked: root.currentTab = index
+                }
+            }
+        }
+
+        // Main Tab Stack
+        StackLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            currentIndex: root.currentTab
+
+            // ================= TAB 0: OCCASION & DRESS-CODE STYLIST =================
+            ColumnLayout {
+                id: stylistTabColumn
+                objectName: "stylistTabColumn"
+                spacing: 12
+
+                // Selector Bar
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 106
+                    radius: 10
+                    color: root.bgCard
+                    border.color: root.borderSubtle
+                    border.width: 1
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        spacing: 8
+                        Text { text: "Katılacağın Ortam, Giyim Tarzı ve Mevsimi Seç — Önerini Anında Rütuşlayalım"; color: root.textPrimary; font.pixelSize: 14; font.bold: true }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            ComboBox { id: occCombo; model: ScentLab.occasions; Layout.fillWidth: true }
+                            ComboBox { id: dressCombo; model: ScentLab.dressCodes; Layout.fillWidth: true }
+                            ComboBox { id: occSeasonCombo; model: ScentLab.seasons; Layout.preferredWidth: 165 }
+                            ComboBox { id: impactCombo; model: ScentLab.desiredImpacts; Layout.fillWidth: true }
+                        }
+                    }
+                }
+
+                // Live Stylist Result Cards (Own Collection First + Tailored Discovery)
+                RowLayout {
+                    id: stylistResultRow
+                    readonly property var rec: ScentLab.recommendForOccasion(occCombo.currentText, dressCombo.currentText, occSeasonCombo.currentText, impactCombo.currentText)
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 12
+
+                    // Card 1: Best Match from User's Own Collection
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        Layout.fillHeight: true
+                        radius: 10
+                        color: root.bgCard
+                        border.color: root.successColor
+                        border.width: 1
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 16
+                            spacing: 10
+
+                            Text { text: "1. KENDİ KOLEKSİYONUNDAN EN İYİ SEÇİM"; color: root.successColor; font.pixelSize: 12; font.bold: true }
+                            Text {
+                                text: stylistResultRow.rec.ownMatch && stylistResultRow.rec.ownMatch.name
+                                      ? (stylistResultRow.rec.ownMatch.name + " — " + stylistResultRow.rec.ownMatch.brand)
+                                      : "Koleksiyonunuzda henüz parfüm yok"
+                                color: root.textPrimary
+                                font.pixelSize: 20
+                                font.bold: true
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                visible: stylistResultRow.rec.ownMatch && stylistResultRow.rec.ownMatch.matchPct > 0
+                                text: "Ortam & Giyim Uyumu: %" + (stylistResultRow.rec.ownMatch.matchPct || 0) + "  ·  Aile: " + (stylistResultRow.rec.ownMatch.family || "")
+                                color: root.accentSecondary
+                                font.pixelSize: 13
+                                font.bold: true
+                            }
+                            Text {
+                                visible: stylistResultRow.rec.ownMatch && stylistResultRow.rec.ownMatch.notesSummary
+                                text: "Notalar: " + (stylistResultRow.rec.ownMatch.notesSummary || "")
+                                color: root.textMuted
+                                font.pixelSize: 12
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: ownSprayTxt.implicitHeight + 18
+                                radius: 8
+                                color: root.bgInput
+                                border.color: root.successColor
+                                border.width: 1
+                                Text {
+                                    id: ownSprayTxt
+                                    anchors.fill: parent
+                                    anchors.margins: 9
+                                    text: "✦ Uygulama & Fıs Rütuşu: " + (stylistResultRow.rec.ownMatch.sprayAdvice || "Koleksiyona parfüm ekledikçe ortam bazlı rütuş önerisi açılır.")
+                                    color: "#A7F3D0"
+                                    font.pixelSize: 12
+                                    wrapMode: Text.WordWrap
+                                }
+                            }
+                            Item { Layout.fillHeight: true }
+                        }
+                    }
+
+                    // Card 2: Tailored Discovery Match for this Occasion + Dress Code
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        Layout.fillHeight: true
+                        radius: 10
+                        color: root.bgCard
+                        border.color: root.accentPrimary
+                        border.width: 1
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 16
+                            spacing: 10
+
+                            Text { text: "2. BU ORTAM & GİYİM İÇİN KEŞİF ÖNERİSİ (KARA LİSTE HARİÇ)"; color: root.accentPrimary; font.pixelSize: 12; font.bold: true }
+                            Text {
+                                text: stylistResultRow.rec.discoveryMatch && stylistResultRow.rec.discoveryMatch.name
+                                      ? (stylistResultRow.rec.discoveryMatch.name + " — " + stylistResultRow.rec.discoveryMatch.brand)
+                                      : "Kara liste filtrelerine uyan keşif bulunamadı"
+                                color: root.textPrimary
+                                font.pixelSize: 20
+                                font.bold: true
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                visible: stylistResultRow.rec.discoveryMatch && stylistResultRow.rec.discoveryMatch.matchPct > 0
+                                text: "Eşleşme: %" + (stylistResultRow.rec.discoveryMatch.matchPct || 0)
+                                      + "  ·  " + (stylistResultRow.rec.discoveryMatch.concentration || "")
+                                      + "  ·  " + (stylistResultRow.rec.discoveryMatch.longevityHours || 0) + " sa"
+                                      + "  ·  " + (stylistResultRow.rec.discoveryMatch.priceTier || "")
+                                color: root.accentPrimary
+                                font.pixelSize: 13
+                                font.bold: true
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                text: stylistResultRow.rec.discoveryMatch.pyramid || ""
+                                color: root.textMuted
+                                font.pixelSize: 12
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                text: "Neden Uygun?: " + (stylistResultRow.rec.discoveryMatch.reason || "")
+                                color: root.accentSecondary
+                                font.pixelSize: 12
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: discSprayTxt.implicitHeight + 18
+                                radius: 8
+                                color: root.bgInput
+                                border.color: root.accentPrimary
+                                border.width: 1
+                                Text {
+                                    id: discSprayTxt
+                                    anchors.fill: parent
+                                    anchors.margins: 9
+                                    text: "✦ Uygulama Rütuşu: " + (stylistResultRow.rec.discoveryMatch.sprayAdvice || "")
+                                    color: "#FDE68A"
+                                    font.pixelSize: 12
+                                    wrapMode: Text.WordWrap
+                                }
+                            }
+                            Item { Layout.fillHeight: true }
+                            Button {
+                                text: "+ Önce Denenecekler (Decant) Listesine Ekle"
+                                highlighted: true
+                                Layout.fillWidth: true
+                                enabled: stylistResultRow.rec.discoveryMatch && stylistResultRow.rec.discoveryMatch.name
+                                onClicked: ScentLab.addToTestList(
+                                    stylistResultRow.rec.discoveryMatch.name,
+                                    stylistResultRow.rec.discoveryMatch.brand,
+                                    occCombo.currentText + " / " + dressCombo.currentText)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================= TAB 1: MY FRAGRANCE WARDROBE =================
+            RowLayout {
+                spacing: 12
+
+                // Add Perfume Form
+                Rectangle {
+                    Layout.preferredWidth: 370
+                    Layout.fillHeight: true
+                    radius: 10
+                    color: root.bgCard
+                    border.color: root.borderSubtle
+                    border.width: 1
+
+                    ScrollView {
+                        id: addPfScroll
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        clip: true
+                        contentWidth: availableWidth
+                        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
+                        ColumnLayout {
+                            width: Math.max(0, addPfScroll.availableWidth - 8)
+                            spacing: 7
+                            Text { text: "Koleksiyona Parfüm Ekle"; color: root.textPrimary; font.pixelSize: 15; font.bold: true }
+                            TextField { id: pfName; placeholderText: "Parfüm adı (ör. Terre d'Hermès)"; Layout.fillWidth: true }
+                            TextField { id: pfBrand; placeholderText: "Marka (ör. Hermès)"; Layout.fillWidth: true }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                ComboBox { id: pfConc; model: ScentLab.concentrations; currentIndex: 2; Layout.preferredWidth: 96 }
+                                ComboBox { id: pfFam; model: ScentLab.scentFamilies; Layout.fillWidth: true }
+                            }
+                            TextField { id: pfTop; placeholderText: "Üst notalar (ör. Bergamot, Greyfurt)"; Layout.fillWidth: true }
+                            TextField { id: pfHeart; placeholderText: "Kalp notaları (ör. İris, Lavanta, Gül)"; Layout.fillWidth: true }
+                            TextField { id: pfBase; placeholderText: "Dip notalar (ör. Sedir, Amber, Vetiver)"; Layout.fillWidth: true }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                ComboBox { id: pfSeason; model: ScentLab.seasons; Layout.fillWidth: true }
+                                ComboBox { id: pfSillage; model: ScentLab.sillageLevels; currentIndex: 1; Layout.preferredWidth: 100 }
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text { text: "Kalıcılık:"; color: root.textMuted; font.pixelSize: 11 }
+                                SpinBox { id: pfLong; from: 1; to: 18; value: 8; Layout.preferredWidth: 88 }
+                                Text { text: "sa  Puan:"; color: root.textMuted; font.pixelSize: 11 }
+                                TextField { id: pfRating; text: "8.5"; Layout.preferredWidth: 56 }
+                            }
+                            ComboBox { id: pfPrice; model: ["Ekonomik", "Orta / Designer", "Niş / Lüks"]; currentIndex: 1; Layout.fillWidth: true }
+                            TextField { id: pfNotes; placeholderText: "Kişisel notlar"; Layout.fillWidth: true }
+                            Button {
+                                text: "+ Koleksiyona Kaydet"
+                                highlighted: true
+                                Layout.fillWidth: true
+                                onClicked: {
+                                    if (ScentLab.addPerfume(pfName.text, pfBrand.text, pfConc.currentText, pfFam.currentText,
+                                                            pfTop.text, pfHeart.text, pfBase.text, pfSeason.currentText,
+                                                            pfLong.value, pfSillage.currentText, pfPrice.currentText,
+                                                            parseFloat(pfRating.text.replace(",", ".")) || 8.0, pfNotes.text).length > 0) {
+                                        pfName.text = ""; pfBrand.text = ""; pfTop.text = ""; pfHeart.text = ""; pfBase.text = ""; pfNotes.text = ""
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Collection List
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: 10
+                    color: root.bgCard
+                    border.color: root.borderSubtle
+                    border.width: 1
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        spacing: 8
+                        Text { text: "Parfüm Koleksiyonum (" + ScentLab.collection.length + ")"; color: root.textPrimary; font.pixelSize: 15; font.bold: true }
+                        ListView {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            clip: true
+                            spacing: 8
+                            model: ScentLab.collection
+                            delegate: Rectangle {
+                                required property var modelData
+                                width: ListView.view.width
+                                height: 86
+                                radius: 8
+                                color: root.bgInput
+                                border.color: root.borderSubtle
+                                border.width: 1
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 10
+                                    spacing: 10
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+                                        Text { text: modelData.name + " — " + modelData.brand + " (" + modelData.concentration + ")"; color: root.accentPrimary; font.pixelSize: 14; font.bold: true; elide: Text.ElideRight; Layout.fillWidth: true }
+                                        Text { text: modelData.family + " · " + modelData.season + " · " + modelData.longevityHours + " sa · " + modelData.sillage + " · Puan: " + Number(modelData.rating).toFixed(1) + "/10"; color: root.textPrimary; font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
+                                        Text { text: "Üst: " + modelData.topNotes + " | Dip: " + modelData.baseNotes + " · Kullanım: " + modelData.wearCount + " kez"; color: root.textMuted; font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
+                                    }
+                                    Button { text: "✦ Bugün Sıktım"; highlighted: true; onClicked: ScentLab.wearToday(modelData.id) }
+                                    Button { text: "Sil"; onClicked: ScentLab.deletePerfume(modelData.id) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================= TAB 2: ANTI-SPAM SMART DISCOVERY =================
+            Rectangle {
+                radius: 10
+                color: root.bgCard
+                border.color: root.borderSubtle
+                border.width: 1
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    spacing: 10
+                    Text { text: "Koku DNA'na Göre Özenle Seçilmiş Keşifler (Top 8 · Kara Liste Hariç)"; color: root.textPrimary; font.pixelSize: 15; font.bold: true }
+                    ListView {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+                        spacing: 8
+                        model: ScentLab.discoveryRecommendations
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: ListView.view.width
+                            height: 88
+                            radius: 8
+                            color: root.bgInput
+                            border.color: root.borderSubtle
+                            border.width: 1
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.margins: 10
+                                spacing: 10
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    RowLayout {
+                                        Text { text: "%" + modelData.matchPct; color: root.successColor; font.pixelSize: 14; font.bold: true }
+                                        Text { text: modelData.name + " — " + modelData.brand + " (" + modelData.concentration + ")"; color: root.accentPrimary; font.pixelSize: 14; font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
+                                        Text { text: modelData.priceTier + " · " + modelData.longevityHours + " sa"; color: root.textMuted; font.pixelSize: 11 }
+                                    }
+                                    Text { text: "Üst: " + modelData.topNotes + " | Kalp: " + modelData.heartNotes + " | Dip: " + modelData.baseNotes; color: root.textPrimary; font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
+                                    Text { text: "Neden?: " + modelData.reason; color: root.accentSecondary; font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
+                                }
+                                Button {
+                                    text: "+ Dene (Decant)"
+                                    highlighted: true
+                                    onClicked: ScentLab.addToTestList(modelData.name, modelData.brand, modelData.reason)
+                                }
+                                Button {
+                                    text: "+ Koleksiyona"
+                                    onClicked: ScentLab.addPerfume(modelData.name, modelData.brand, modelData.concentration, modelData.family,
+                                                                   modelData.topNotes, modelData.heartNotes, modelData.baseNotes, modelData.season,
+                                                                   modelData.longevityHours, modelData.sillage, modelData.priceTier, 8.5, "Keşiften eklendi")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================= TAB 3: LEARNED SCENT DNA & PREFERENCES =================
+            ColumnLayout {
+                spacing: 12
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 145
+                    radius: 10
+                    color: root.bgCard
+                    border.color: root.accentPrimary
+                    border.width: 1
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 14
+                        spacing: 6
+                        Text { text: "Zamanla Öğrenilen Koku DNA'm"; color: root.accentPrimary; font.pixelSize: 15; font.bold: true }
+                        Text { text: "En Sevdiğin Koku Aileleri: " + (ScentLab.scentDna.topFamilies || "—"); color: root.textPrimary; font.pixelSize: 13; font.bold: true }
+                        Text { text: "En Çok Tekrarlanan Favori Notalar: " + (ScentLab.scentDna.topNotes || "—"); color: root.accentSecondary; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                        Text { text: "Koleksiyon Ortalama Kalıcılık: " + (ScentLab.scentDna.avgLongevity || "0") + " saat  ·  Toplam Kullanım: " + (ScentLab.scentDna.totalWears || 0) + " kez"; color: root.textMuted; font.pixelSize: 12 }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 220
+                    radius: 10
+                    color: root.bgCard
+                    border.color: root.borderSubtle
+                    border.width: 1
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 14
+                        spacing: 10
+                        Text { text: "Keşif Filtreleri & Beğenmediğin Notalar (Kara Liste)"; color: root.textPrimary; font.pixelSize: 15; font.bold: true }
+                        GridLayout {
+                            columns: 2
+                            columnSpacing: 12
+                            rowSpacing: 8
+                            Layout.fillWidth: true
+
+                            Text { text: "Kara Liste (Virgülle ayır):"; color: root.textMuted }
+                            TextField {
+                                text: ScentLab.dislikedNotes
+                                placeholderText: "ör. vanilya, ud, lavanta, şeker (bu notaları içeren öneriler gizlenir)"
+                                Layout.fillWidth: true
+                                onEditingFinished: ScentLab.dislikedNotes = text
+                            }
+
+                            Text { text: "Tercih Edilen Mevsim:"; color: root.textMuted }
+                            ComboBox { model: ScentLab.seasons; currentIndex: Math.max(0, model.indexOf(ScentLab.preferredSeason)); Layout.fillWidth: true; onActivated: ScentLab.preferredSeason = currentText }
+
+                            Text { text: "Bütçe Segmenti:"; color: root.textMuted }
+                            ComboBox { model: ScentLab.priceTiers; currentIndex: Math.max(0, model.indexOf(ScentLab.budgetTier)); Layout.fillWidth: true; onActivated: ScentLab.budgetTier = currentText }
+
+                            Text { text: "Minimum Kalıcılık (Saat):"; color: root.textMuted }
+                            SpinBox { from: 2; to: 12; value: ScentLab.minLongevityHours; onValueModified: ScentLab.minLongevityHours = value }
+                        }
+                    }
+                }
+
+                Item { Layout.fillHeight: true }
+            }
+
+            // ================= TAB 4: DECANT / TEST LIST =================
+            Rectangle {
+                radius: 10
+                color: root.bgCard
+                border.color: root.borderSubtle
+                border.width: 1
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    spacing: 10
+                    Text { text: "Önce Denenecekler / Decant Listesi (" + ScentLab.testList.length + ")"; color: root.textPrimary; font.pixelSize: 15; font.bold: true }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        TextField { id: tstName; placeholderText: "Denenmek istenen parfüm"; Layout.fillWidth: true }
+                        TextField { id: tstBrand; placeholderText: "Marka"; Layout.preferredWidth: 160 }
+                        TextField { id: tstReason; placeholderText: "Not (ör. kışlık davet için)"; Layout.fillWidth: true }
+                        Button {
+                            text: "+ Listeye Ekle"
+                            highlighted: true
+                            onClicked: { if (ScentLab.addToTestList(tstName.text, tstBrand.text, tstReason.text)) { tstName.text = ""; tstBrand.text = ""; tstReason.text = "" } }
+                        }
+                    }
+                    ListView {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+                        spacing: 6
+                        model: ScentLab.testList
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: ListView.view.width
+                            height: 44
+                            radius: 8
+                            color: root.bgInput
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.margins: 8
+                                CheckBox { checked: modelData.tested; onClicked: ScentLab.toggleTestItem(modelData.id) }
+                                Text { text: modelData.name + " (" + modelData.brand + ")"; color: modelData.tested ? root.textMuted : root.accentPrimary; font.strikeout: modelData.tested; font.pixelSize: 13; font.bold: true; Layout.preferredWidth: 240; elide: Text.ElideRight }
+                                Text { text: modelData.reason; color: root.textPrimary; font.pixelSize: 12; Layout.fillWidth: true; elide: Text.ElideRight }
+                                Button { text: "×"; Layout.preferredWidth: 30; onClicked: ScentLab.deleteTestItem(modelData.id) }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================= TAB 5: SCENT GUIDE & BACKUP =================
+            ColumnLayout {
+                spacing: 12
+
+                ListView {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    spacing: 8
+                    model: ScentLab.scentGuide
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: ListView.view.width
+                        implicitHeight: sgCol.implicitHeight + 18
+                        radius: 10
+                        color: root.bgCard
+                        border.color: root.borderSubtle
+                        border.width: 1
+                        ColumnLayout {
+                            id: sgCol
+                            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                            anchors.margins: 10
+                            spacing: 4
+                            RowLayout {
+                                Text { text: modelData.title; color: root.accentPrimary; font.pixelSize: 14; font.bold: true; Layout.fillWidth: true }
+                                Text { text: modelData.badge; color: root.accentSecondary; font.pixelSize: 11 }
+                            }
+                            Text { text: modelData.body; color: root.textPrimary; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 112
+                    radius: 10
+                    color: root.bgCard
+                    border.color: root.borderSubtle
+                    border.width: 1
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        spacing: 8
+                        RowLayout {
+                            Layout.fillWidth: true
+                            TextField { id: slHtmlPath; text: ScentLab.defaultExportDirectory() + "/scentlab-koleksiyon.html"; Layout.fillWidth: true }
+                            Button { text: "HTML Koleksiyon Özeti"; highlighted: true; onClicked: ScentLab.exportCollectionHtml(slHtmlPath.text) }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            TextField { id: slBakPath; text: ScentLab.defaultExportDirectory() + "/scentlab-yedek.zsl-backup"; Layout.fillWidth: true }
+                            Button { text: "Yedek Al"; onClicked: ScentLab.exportBackupJson(slBakPath.text) }
+                            Button { text: "Geri Yükle"; onClicked: ScentLab.importBackupJson(slBakPath.text) }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Footer
+        Text {
+            text: ScentLab.statusMessage
+            color: root.accentPrimary
+            font.pixelSize: 12
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+        }
+    }
+}

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Zethropol ScentLab
+Comment=Parfüm koleksiyonu, öğrenen Koku DNA'sı, davet/giyim uyumlu koku stilisti ve keşif laboratuvarı
+Exec=zethropol-scent-lab
+Icon=zethropol-scent-lab
+Terminal=false
+Categories=Utility;
