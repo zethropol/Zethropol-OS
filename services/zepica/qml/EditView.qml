@@ -157,28 +157,39 @@ Item {
                 // Canvas Backdrop Switcher & Export Bar
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 96
+                    Layout.preferredHeight: bottomBarCol.implicitHeight + 20
                     radius: ZepicaTheme.radiusLg
                     color: ZepicaTheme.bgSurface
                     border.width: 1
                     border.color: ZepicaTheme.borderSubtle
 
                     ColumnLayout {
-                        anchors.fill: parent
+                        id: bottomBarCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
                         anchors.margins: 10
-                        spacing: 6
+                        spacing: 8
 
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 6
-                            Text { text: "Tuval:"; color: ZepicaTheme.textMuted; font.pixelSize: 11 }
+                            Text {
+                                text: "Tuval:"
+                                color: ZepicaTheme.textMuted
+                                font.pixelSize: 11
+                                Layout.alignment: Qt.AlignVCenter
+                            }
                             Repeater {
-                                model: ["Dama (Alfa)", "Lacivert", "Siyah", "Beyaz"]
-                                delegate: Button {
+                                model: ["Dama", "Lacivert", "Siyah", "Beyaz"]
+                                delegate: ZethropolButton {
                                     required property int index
                                     required property string modelData
                                     text: modelData
-                                    highlighted: editView.previewBgMode === index
+                                    checkable: true
+                                    checked: editView.previewBgMode === index
+                                    Layout.preferredHeight: 32
+                                    Layout.alignment: Qt.AlignVCenter
                                     onClicked: editView.previewBgMode = index
                                 }
                             }
@@ -186,6 +197,8 @@ Item {
                             ZethropolButton {
                                 text: "PNG Kaydet"
                                 highlighted: true
+                                Layout.preferredHeight: 32
+                                Layout.alignment: Qt.AlignVCenter
                                 enabled: designer.previewDataUrl.length > 0
                                 onClicked: exportPngDialog.open()
                             }
@@ -193,16 +206,25 @@ Item {
 
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 6
-                            Text { text: "İkon Seti Adı:"; color: ZepicaTheme.textMuted; font.pixelSize: 11 }
+                            spacing: 8
+                            Text {
+                                text: "İkon Adı:"
+                                color: ZepicaTheme.textMuted
+                                font.pixelSize: 11
+                                Layout.alignment: Qt.AlignVCenter
+                            }
                             TextField {
                                 id: iconBaseNameField
                                 text: "zethropol-icon"
                                 placeholderText: "ör. zethropol-my-app"
                                 Layout.fillWidth: true
+                                Layout.preferredHeight: 32
+                                Layout.alignment: Qt.AlignVCenter
                             }
                             ZethropolButton {
-                                text: "512/256/128/64 İkon Paketi Üret"
+                                text: "İkon Paketi (64–512)"
+                                Layout.preferredHeight: 32
+                                Layout.alignment: Qt.AlignVCenter
                                 enabled: designer.previewDataUrl.length > 0
                                 onClicked: iconPackFolderDialog.open()
                             }
