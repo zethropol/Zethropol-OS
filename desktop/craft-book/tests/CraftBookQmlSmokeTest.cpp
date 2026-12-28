@@ -1,0 +1,43 @@
+#include "CraftBookEngine.h"
+
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QTemporaryDir>
+#include <QUrl>
+#include <QtTest>
+
+class CraftBookQmlSmokeTest : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void testMainQmlLoadsCleanlyWithValidWidth()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        CraftBookEngine craftBook(dir.path());
+        QQmlApplicationEngine engine;
+        engine.rootContext()->setContextProperty(QStringLiteral("CraftBook"), &craftBook);
+
+        QStringList warnings;
+        QObject::connect(&engine, &QQmlApplicationEngine::warnings, this, [&](const QList<QQmlError> &errs) {
+            for (const auto &e : errs) {
+                warnings << e.toString();
+            }
+        });
+
+        engine.load(QUrl::fromLocalFile(QStringLiteral(CRAFTBOOK_QML_MAIN)));
+        QVERIFY2(!engine.rootObjects().isEmpty(), qPrintable(warnings.join(QStringLiteral("\n"))));
+        QObject *rootObj = engine.rootObjects().first();
+        QCOMPARE(rootObj->objectName(), QStringLiteral("craftBookMainWindow"));
+        QObject *studioCol = rootObj->findChild<QObject *>(QStringLiteral("studioTabColumn"));
+        QVERIFY(studioCol != nullptr);
+        QVERIFY2(studioCol->property("width").toReal() > 600.0,
+                 qPrintable(QStringLiteral("studioTabColumn collapsed: width=%1").arg(studioCol->property("width").toReal())));
+        QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join(QStringLiteral("\n"))));
+    }
+};
+
+QTEST_MAIN(CraftBookQmlSmokeTest)
+#include "CraftBookQmlSmokeTest.moc"

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Zethropol CraftBook
+Comment=El işi ve üretim rehberi — örgü, dikiş, nakış, seramik, ahşap proje yönetimi ve öğrenme kütüphanesi
+Exec=zethropol-craft-book
+Icon=zethropol-craft-book
+Terminal=false
+Categories=Utility;
