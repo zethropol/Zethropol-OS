@@ -1,6 +1,7 @@
 #include "CoffeeLabEngine.h"
 
 #include <QDate>
+#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -916,7 +917,11 @@ void CoffeeLabEngine::setSelectedCity(const QString &city)
     m_selectedCity = clean;
     const QStringList dists = districtsForCity(m_selectedCity);
     m_selectedDistrict = dists.isEmpty() ? QStringLiteral("Merkez") : dists.first();
+    m_neighborhoods = {QStringLiteral("Tüm İlçe")};
+    m_selectedNeighborhood = QStringLiteral("Tüm İlçe");
     emit locationChanged();
+    emit neighborhoodsChanged();
+    fetchNeighborhoodsForCurrentDistrict();
 }
 
 void CoffeeLabEngine::setSelectedDistrict(const QString &district)
@@ -924,7 +929,137 @@ void CoffeeLabEngine::setSelectedDistrict(const QString &district)
     const QString clean = district.trimmed();
     if (clean.isEmpty() || m_selectedDistrict == clean) return;
     m_selectedDistrict = clean;
+    m_neighborhoods = {QStringLiteral("Tüm İlçe")};
+    m_selectedNeighborhood = QStringLiteral("Tüm İlçe");
     emit locationChanged();
+    emit neighborhoodsChanged();
+    fetchNeighborhoodsForCurrentDistrict();
+}
+
+void CoffeeLabEngine::setSelectedNeighborhood(const QString &neighborhood)
+{
+    const QString clean = neighborhood.trimmed();
+    if (clean.isEmpty() || m_selectedNeighborhood == clean) return;
+    m_selectedNeighborhood = clean;
+    emit neighborhoodsChanged();
+}
+
+QStringList CoffeeLabEngine::parseOverpassNeighborhoodsJson(const QByteArray &jsonBytes)
+{
+    const QJsonDocument doc = QJsonDocument::fromJson(jsonBytes);
+    if (!doc.isObject()) return {QStringLiteral("Tüm İlçe")};
+    const QJsonArray elements = doc.object().value(QStringLiteral("elements")).toArray();
+
+    QStringList names;
+    for (const QJsonValue &v : elements) {
+        const QString n = v.toObject().value(QStringLiteral("tags")).toObject().value(QStringLiteral("name")).toString().trimmed();
+        if (!n.isEmpty() && !names.contains(n, Qt::CaseInsensitive)) {
+            names.append(n);
+        }
+    }
+    std::sort(names.begin(), names.end(), [](const QString &a, const QString &b) {
+        return QString::localeAwareCompare(a, b) < 0;
+    });
+    names.prepend(QStringLiteral("Tüm İlçe"));
+    return names;
+}
+
+void CoffeeLabEngine::fetchNeighborhoodsForCurrentDistrict()
+{
+    const QString city = m_selectedCity.trimmed();
+    const QString dist = m_selectedDistrict.trimmed();
+    if (city.isEmpty() || dist.isEmpty()) return;
+
+    m_neighborhoodsBusy = true;
+    emit neighborhoodsChanged();
+
+    const QString areaLabel = dist + QStringLiteral(", ") + city;
+    QUrl url(QStringLiteral("https://nominatim.openstreetmap.org/search"));
+    QUrlQuery q;
+    q.addQueryItem(QStringLiteral("q"), areaLabel + QStringLiteral(", Türkiye"));
+    q.addQueryItem(QStringLiteral("format"), QStringLiteral("json"));
+    q.addQueryItem(QStringLiteral("limit"), QStringLiteral("1"));
+    url.setQuery(q);
+
+    QNetworkRequest req(url);
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("ZethropolCoffeeLab/0.1.0 (Zethropol OS)"));
+    req.setTransferTimeout(10000);
+
+    QNetworkReply *reply = m_nam.get(req);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, city, dist]() {
+        reply->deleteLater();
+        if (m_selectedCity != city || m_selectedDistrict != dist) {
+            return; // selection changed while in-flight
+        }
+        if (reply->error() != QNetworkReply::NoError) {
+            m_neighborhoodsBusy = false;
+            emit neighborhoodsChanged();
+            return;
+        }
+        const QJsonArray arr = QJsonDocument::fromJson(reply->readAll()).array();
+        if (arr.isEmpty()) {
+            m_neighborhoodsBusy = false;
+            emit neighborhoodsChanged();
+            return;
+        }
+        const QJsonObject first = arr.first().toObject();
+        const double lat = first.value(QStringLiteral("lat")).toString().toDouble();
+        const double lon = first.value(QStringLiteral("lon")).toString().toDouble();
+
+        const QString ovQuery = QStringLiteral(
+            "[out:json][timeout:12];("
+            "node[\"place\"~\"neighbourhood|suburb|quarter\"](around:6000,%1,%2);"
+            "relation[\"admin_level\"=\"8\"](around:6000,%1,%2);"
+            ");out tags;")
+            .arg(QString::number(lat, 'f', 6))
+            .arg(QString::number(lon, 'f', 6));
+
+        QNetworkRequest ovReq(QUrl(QStringLiteral("https://overpass-api.de/api/interpreter")));
+        ovReq.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("ZethropolCoffeeLab/0.1.0 (Zethropol OS)"));
+        ovReq.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/x-www-form-urlencoded"));
+        ovReq.setTransferTimeout(12000);
+
+        QUrlQuery postData;
+        postData.addQueryItem(QStringLiteral("data"), ovQuery);
+        QNetworkReply *ovReply = m_nam.post(ovReq, postData.toString(QUrl::FullyEncoded).toUtf8());
+        connect(ovReply, &QNetworkReply::finished, this, [this, ovReply, city, dist]() {
+            ovReply->deleteLater();
+            if (m_selectedCity != city || m_selectedDistrict != dist) {
+                return;
+            }
+            m_neighborhoodsBusy = false;
+            if (ovReply->error() == QNetworkReply::NoError) {
+                m_neighborhoods = parseOverpassNeighborhoodsJson(ovReply->readAll());
+                if (!m_neighborhoods.contains(m_selectedNeighborhood)) {
+                    m_selectedNeighborhood = QStringLiteral("Tüm İlçe");
+                }
+            }
+            emit neighborhoodsChanged();
+        });
+    });
+}
+
+QString CoffeeLabEngine::buildCafeMapUrl(const QString &name, double lat, double lon)
+{
+    const QString coords = QStringLiteral("%1,%2")
+        .arg(QString::number(lat, 'f', 6))
+        .arg(QString::number(lon, 'f', 6));
+    QUrl url(QStringLiteral("https://www.google.com/maps/search/"));
+    QUrlQuery q;
+    q.addQueryItem(QStringLiteral("api"), QStringLiteral("1"));
+    const QString queryStr = name.trimmed().isEmpty()
+        ? coords
+        : (name.trimmed() + QStringLiteral(" ") + coords);
+    q.addQueryItem(QStringLiteral("query"), queryStr);
+    url.setQuery(q);
+    return url.toString();
+}
+
+void CoffeeLabEngine::openCafeInBrowser(const QString &name, double lat, double lon)
+{
+    const QString urlStr = buildCafeMapUrl(name, lat, lon);
+    QDesktopServices::openUrl(QUrl(urlStr));
+    setStatus(QStringLiteral("Tarayıcıda harita açılıyor: %1").arg(name.trimmed()));
 }
 
 // --- OpenStreetMap Nominatim + Overpass Nearby Cafes ---
@@ -994,18 +1129,22 @@ QVariantList CoffeeLabEngine::parseOverpassCafesJson(const QByteArray &jsonBytes
     return out;
 }
 
-void CoffeeLabEngine::searchNearbyCafes(const QString &city, const QString &district, int radiusMeters)
+void CoffeeLabEngine::searchNearbyCafes(const QString &city, const QString &district, const QString &neighborhood)
 {
     const QString c = city.trimmed();
     const QString d = district.trimmed();
+    const QString n = neighborhood.trimmed();
     if (c.isEmpty() && d.isEmpty()) {
-        m_cafeSearchStatus = QStringLiteral("Lütfen en azından bir İl veya İlçe adı girin.");
+        m_cafeSearchStatus = QStringLiteral("Lütfen bir İl ve İlçe seçin.");
         emit cafesChanged();
         return;
     }
 
-    const QString areaLabel = d.isEmpty() ? c : (d + QStringLiteral(", ") + c);
-    const int clampedRadius = std::clamp(radiusMeters, 500, 15000);
+    const bool hasNeighborhood = !n.isEmpty() && n != QStringLiteral("Tüm İlçe");
+    const QString areaLabel = hasNeighborhood
+        ? (n + QStringLiteral(", ") + d + QStringLiteral(", ") + c)
+        : (d.isEmpty() ? c : (d + QStringLiteral(", ") + c));
+    const int searchRadius = hasNeighborhood ? 1500 : 3000;
 
     m_cafeSearchBusy = true;
     m_cafeSearchStatus = QStringLiteral("'%1' konumu çözümleniyor (OpenStreetMap)...").arg(areaLabel);
@@ -1024,7 +1163,7 @@ void CoffeeLabEngine::searchNearbyCafes(const QString &city, const QString &dist
     req.setTransferTimeout(12000);
 
     QNetworkReply *reply = m_nam.get(req);
-    connect(reply, &QNetworkReply::finished, this, [this, reply, clampedRadius, areaLabel]() {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, searchRadius, areaLabel]() {
         reply->deleteLater();
         if (reply->error() != QNetworkReply::NoError) {
             m_cafeSearchBusy = false;
@@ -1036,14 +1175,14 @@ void CoffeeLabEngine::searchNearbyCafes(const QString &city, const QString &dist
         const QJsonArray arr = doc.array();
         if (arr.isEmpty()) {
             m_cafeSearchBusy = false;
-            m_cafeSearchStatus = QStringLiteral("'%1' için konum bulunamadı; il/ilçe yazımını kontrol edin.").arg(areaLabel);
+            m_cafeSearchStatus = QStringLiteral("'%1' için konum bulunamadı.").arg(areaLabel);
             emit cafesChanged();
             return;
         }
         const QJsonObject first = arr.first().toObject();
         const double lat = first.value(QStringLiteral("lat")).toString().toDouble();
         const double lon = first.value(QStringLiteral("lon")).toString().toDouble();
-        queryOverpassForCafes(lat, lon, clampedRadius, areaLabel);
+        queryOverpassForCafes(lat, lon, searchRadius, areaLabel);
     });
 }
 

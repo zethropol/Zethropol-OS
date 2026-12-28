@@ -104,6 +104,21 @@ private slots:
         QCOMPARE(eng.selectedCity(), QStringLiteral("Ankara"));
         QCOMPARE(eng.selectedDistrict(), QStringLiteral("Çankaya"));
         QVERIFY(eng.currentCityDistricts().contains(QStringLiteral("Yenimahalle")));
+
+        const QByteArray sampleNb = R"({
+            "elements": [
+                {"type":"node","tags":{"name":"Moda","place":"neighbourhood"}},
+                {"type":"node","tags":{"name":"Caferağa","place":"suburb"}}
+            ]
+        })";
+        const QStringList nbs = CoffeeLabEngine::parseOverpassNeighborhoodsJson(sampleNb);
+        QCOMPARE(nbs.first(), QStringLiteral("Tüm İlçe"));
+        QVERIFY(nbs.contains(QStringLiteral("Moda")));
+        QVERIFY(nbs.contains(QStringLiteral("Caferağa")));
+
+        const QString mapUrl = CoffeeLabEngine::buildCafeMapUrl(QStringLiteral("Moda Coffee"), 40.9850, 29.0250);
+        QVERIFY(mapUrl.startsWith(QStringLiteral("https://www.google.com/maps/search/")));
+        QVERIFY(mapUrl.contains(QStringLiteral("40.985000")));
     }
 };
 

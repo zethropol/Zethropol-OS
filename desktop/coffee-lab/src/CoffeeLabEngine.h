@@ -44,6 +44,9 @@ class CoffeeLabEngine : public QObject
     Q_PROPERTY(QString selectedCity READ selectedCity WRITE setSelectedCity NOTIFY locationChanged)
     Q_PROPERTY(QStringList currentCityDistricts READ currentCityDistricts NOTIFY locationChanged)
     Q_PROPERTY(QString selectedDistrict READ selectedDistrict WRITE setSelectedDistrict NOTIFY locationChanged)
+    Q_PROPERTY(QStringList currentDistrictNeighborhoods READ currentDistrictNeighborhoods NOTIFY neighborhoodsChanged)
+    Q_PROPERTY(QString selectedNeighborhood READ selectedNeighborhood WRITE setSelectedNeighborhood NOTIFY neighborhoodsChanged)
+    Q_PROPERTY(bool neighborhoodsBusy READ neighborhoodsBusy NOTIFY neighborhoodsChanged)
     Q_PROPERTY(bool cafeSearchBusy READ cafeSearchBusy NOTIFY cafesChanged)
     Q_PROPERTY(QString cafeSearchStatus READ cafeSearchStatus NOTIFY cafesChanged)
     Q_PROPERTY(QVariantList nearbyCafes READ nearbyCafes NOTIFY cafesChanged)
@@ -93,7 +96,15 @@ public:
     QStringList currentCityDistricts() const;
     QString selectedDistrict() const { return m_selectedDistrict; }
     void setSelectedDistrict(const QString &district);
+    QStringList currentDistrictNeighborhoods() const { return m_neighborhoods; }
+    QString selectedNeighborhood() const { return m_selectedNeighborhood; }
+    void setSelectedNeighborhood(const QString &neighborhood);
+    bool neighborhoodsBusy() const { return m_neighborhoodsBusy; }
     Q_INVOKABLE QStringList districtsForCity(const QString &city) const;
+    Q_INVOKABLE void fetchNeighborhoodsForCurrentDistrict();
+    Q_INVOKABLE void openCafeInBrowser(const QString &name, double lat, double lon);
+    Q_INVOKABLE static QString buildCafeMapUrl(const QString &name, double lat, double lon);
+    Q_INVOKABLE static QStringList parseOverpassNeighborhoodsJson(const QByteArray &jsonBytes);
 
     bool cafeSearchBusy() const { return m_cafeSearchBusy; }
     QString cafeSearchStatus() const { return m_cafeSearchStatus; }
@@ -161,7 +172,9 @@ public:
                                                       const QDate &referenceDate = QDate::currentDate());
 
     // Nearby Cafes (OSM Nominatim + Overpass) & Favorites
-    Q_INVOKABLE void searchNearbyCafes(const QString &city, const QString &district, int radiusMeters = 3000);
+    Q_INVOKABLE void searchNearbyCafes(const QString &city,
+                                       const QString &district,
+                                       const QString &neighborhood = QString());
     Q_INVOKABLE bool saveFavoriteCafe(const QString &name,
                                       const QString &address,
                                       const QString &cityDistrict,
@@ -185,6 +198,7 @@ signals:
     void compareChanged();
     void cafesChanged();
     void locationChanged();
+    void neighborhoodsChanged();
     void guideChanged();
     void statusChanged();
 
@@ -267,6 +281,9 @@ private:
     QNetworkAccessManager m_nam;
     QString m_selectedCity = QStringLiteral("İstanbul");
     QString m_selectedDistrict = QStringLiteral("Kadıköy");
+    QStringList m_neighborhoods = {QStringLiteral("Tüm İlçe")};
+    QString m_selectedNeighborhood = QStringLiteral("Tüm İlçe");
+    bool m_neighborhoodsBusy = false;
     bool m_cafeSearchBusy = false;
     QString m_cafeSearchStatus;
     QVariantList m_nearbyCafes;

@@ -610,7 +610,7 @@ ApplicationWindow {
                         anchors.margins: 14
                         spacing: 8
 
-                        Text { text: "İl & İlçeye Göre Yakın Kahveciler (OpenStreetMap)"; color: root.textPrimary; font.pixelSize: 15; font.bold: true }
+                        Text { text: "İl, İlçe & Mahalleye Göre Yakın Kahveciler (OpenStreetMap)"; color: root.textPrimary; font.pixelSize: 15; font.bold: true }
 
                         RowLayout {
                             Layout.fillWidth: true
@@ -630,26 +630,33 @@ ApplicationWindow {
                                 onActivated: CoffeeLab.selectedDistrict = currentText
                             }
                             ComboBox {
-                                id: radiusCombo
-                                model: [
-                                    { label: "1 km", val: 1000 },
-                                    { label: "3 km", val: 3000 },
-                                    { label: "5 km", val: 5000 }
-                                ]
-                                textRole: "label"
-                                currentIndex: 1
-                                Layout.preferredWidth: 86
+                                id: neighborhoodCombo
+                                model: CoffeeLab.currentDistrictNeighborhoods
+                                currentIndex: Math.max(0, model.indexOf(CoffeeLab.selectedNeighborhood))
+                                Layout.fillWidth: true
+                                enabled: !CoffeeLab.neighborhoodsBusy
+                                onActivated: CoffeeLab.selectedNeighborhood = currentText
+                            }
+                            Button {
+                                text: "↻"
+                                ToolTip.visible: hovered
+                                ToolTip.text: "Seçili ilçenin mahallelerini yükle"
+                                Layout.preferredWidth: 34
+                                enabled: !CoffeeLab.neighborhoodsBusy
+                                onClicked: CoffeeLab.fetchNeighborhoodsForCurrentDistrict()
                             }
                             Button {
                                 text: CoffeeLab.cafeSearchBusy ? "Aranıyor..." : "Kahvecileri Bul"
                                 enabled: !CoffeeLab.cafeSearchBusy
                                 highlighted: true
-                                onClicked: CoffeeLab.searchNearbyCafes(CoffeeLab.selectedCity, CoffeeLab.selectedDistrict, radiusCombo.model[radiusCombo.currentIndex].val)
+                                onClicked: CoffeeLab.searchNearbyCafes(CoffeeLab.selectedCity, CoffeeLab.selectedDistrict, CoffeeLab.selectedNeighborhood)
                             }
                         }
 
                         Text {
-                            text: CoffeeLab.cafeSearchStatus.length > 0 ? CoffeeLab.cafeSearchStatus : "İl ve ilçe seçip 'Kahvecileri Bul' butonuna basın."
+                            text: CoffeeLab.cafeSearchStatus.length > 0
+                                  ? CoffeeLab.cafeSearchStatus
+                                  : (CoffeeLab.neighborhoodsBusy ? "Mahalle listesi yükleniyor..." : "İl, ilçe ve mahalle seçip 'Kahvecileri Bul' butonuna basın. Mekanlara tıklayınca tarayıcıda konumu açılır.")
                             color: root.accentSecondary
                             font.pixelSize: 11
                             wrapMode: Text.WordWrap
@@ -665,9 +672,20 @@ ApplicationWindow {
                             delegate: Rectangle {
                                 required property var modelData
                                 width: ListView.view.width
-                                height: 56
+                                height: 58
                                 radius: 8
-                                color: root.bgInput
+                                color: cafeMouse.containsMouse ? "#182B54" : root.bgInput
+                                border.color: cafeMouse.containsMouse ? root.accentPrimary : "transparent"
+                                border.width: 1
+
+                                MouseArea {
+                                    id: cafeMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: CoffeeLab.openCafeInBrowser(modelData.name, modelData.lat, modelData.lon)
+                                }
+
                                 RowLayout {
                                     anchors.fill: parent
                                     anchors.margins: 8
@@ -675,11 +693,16 @@ ApplicationWindow {
                                     ColumnLayout {
                                         Layout.fillWidth: true
                                         spacing: 2
-                                        Text { text: modelData.name + "  (" + modelData.distanceText + ")"; color: root.accentPrimary; font.pixelSize: 13; font.bold: true; elide: Text.ElideRight; Layout.fillWidth: true }
+                                        Text { text: "📍 " + modelData.name + "  (" + modelData.distanceText + ")"; color: root.accentPrimary; font.pixelSize: 13; font.bold: true; elide: Text.ElideRight; Layout.fillWidth: true }
                                         Text { text: modelData.address + " · " + modelData.badges; color: root.textMuted; font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
                                     }
                                     Button {
-                                        text: "★ Favorile"
+                                        text: "Harita"
+                                        onClicked: CoffeeLab.openCafeInBrowser(modelData.name, modelData.lat, modelData.lon)
+                                    }
+                                    Button {
+                                        text: "★"
+                                        Layout.preferredWidth: 34
                                         onClicked: CoffeeLab.saveFavoriteCafe(modelData.name, modelData.address, CoffeeLab.selectedDistrict + ", " + CoffeeLab.selectedCity, modelData.lat, modelData.lon, "")
                                     }
                                 }
@@ -702,7 +725,19 @@ ApplicationWindow {
                                 RowLayout {
                                     anchors.fill: parent
                                     anchors.margins: 6
-                                    Text { text: "★ " + modelData.name + " (" + modelData.cityDistrict + ")"; color: root.textPrimary; font.pixelSize: 11; Layout.fillWidth: true; elide: Text.ElideRight }
+                                    Text {
+                                        text: "★ " + modelData.name + " (" + modelData.cityDistrict + ")"
+                                        color: root.textPrimary
+                                        font.pixelSize: 11
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: CoffeeLab.openCafeInBrowser(modelData.name, modelData.lat, modelData.lon)
+                                        }
+                                    }
+                                    Button { text: "📍"; Layout.preferredWidth: 30; onClicked: CoffeeLab.openCafeInBrowser(modelData.name, modelData.lat, modelData.lon) }
                                     Button { text: "×"; Layout.preferredWidth: 28; onClicked: CoffeeLab.deleteFavoriteCafe(modelData.id) }
                                 }
                             }

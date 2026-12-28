@@ -23,6 +23,7 @@ target_include_directories(zethropol_coffee_lab_core PUBLIC
 target_compile_options(zethropol_coffee_lab_core PRIVATE -Wall -Wextra)
 target_link_libraries(zethropol_coffee_lab_core PUBLIC
     Qt6::Core
+    Qt6::Gui
     Qt6::Network
 )
 
