@@ -115,10 +115,11 @@ ApplicationWindow {
 
                 Text {
                     Layout.fillWidth: true
-                    text: "Zethropol AI"
+                    text: "Zethropol Core Intelligence"
                     textFormat: Text.PlainText
                     color: ZepicaTheme.textMuted
                     font.pixelSize: 11
+                    wrapMode: Text.WordWrap
                     horizontalAlignment: Text.AlignHCenter
                 }
             }

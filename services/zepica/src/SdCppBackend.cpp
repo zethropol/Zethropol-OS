@@ -2263,6 +2263,275 @@ BackendExecutionResult SdCppBackend::executePlan(const GenerationExecutionPlan &
     return res;
 }
 
+namespace {
+
+QImage extractCleanForegroundAlpha(const QImage &source,
+                                   int baseHardDist,
+                                   int baseSoftDist,
+                                   bool pruneDetachedHalos)
+{
+    if (source.isNull() || source.width() < 4 || source.height() < 4) {
+        return source;
+    }
+
+    QImage img = source.convertToFormat(QImage::Format_ARGB32);
+    const int w = img.width();
+    const int h = img.height();
+
+    // 1) Robust border background estimation using median across sampled border pixels
+    std::vector<int> rs;
+    std::vector<int> gs;
+    std::vector<int> bs;
+    const int stepX = std::max(1, w / 32);
+    const int stepY = std::max(1, h / 32);
+    rs.reserve(140);
+    gs.reserve(140);
+    bs.reserve(140);
+    auto sampleBorder = [&](int x, int y) {
+        const QRgb p = img.pixel(x, y);
+        rs.push_back(qRed(p));
+        gs.push_back(qGreen(p));
+        bs.push_back(qBlue(p));
+    };
+    for (int x = 0; x < w; x += stepX) {
+        sampleBorder(x, 0);
+        sampleBorder(x, h - 1);
+    }
+    for (int y = 0; y < h; y += stepY) {
+        sampleBorder(0, y);
+        sampleBorder(w - 1, y);
+    }
+    std::sort(rs.begin(), rs.end());
+    std::sort(gs.begin(), gs.end());
+    std::sort(bs.begin(), bs.end());
+    const size_t mid = rs.size() / 2;
+    const int bgR = rs[mid];
+    const int bgG = gs[mid];
+    const int bgB = bs[mid];
+
+    // Adapt tolerance slightly to gentle studio vignette/gradient on the border (clamped to avoid leaking)
+    const size_t q25 = rs.size() / 4;
+    const size_t q75 = (rs.size() * 3) / 4;
+    const int iqr = std::max({rs[q75] - rs[q25], gs[q75] - gs[q25], bs[q75] - bs[q25]});
+    const int spreadBoost = std::clamp(iqr / 2, 0, 18);
+    const int hardDist = baseHardDist + spreadBoost;
+    const int softDist = baseSoftDist + spreadBoost;
+    const int hardDistSq = hardDist * hardDist;
+    const int softDistSq = softDist * softDist;
+    const int gradientStepSq = 28 * 28;
+
+    auto colorDistSq = [&](QRgb px) -> int {
+        const int dr = qRed(px) - bgR;
+        const int dg = qGreen(px) - bgG;
+        const int db = qBlue(px) - bgB;
+        return dr * dr + dg * dg + db * db;
+    };
+    auto pairDistSq = [](QRgb a, QRgb b) -> int {
+        const int dr = qRed(a) - qRed(b);
+        const int dg = qGreen(a) - qGreen(b);
+        const int db = qBlue(a) - qBlue(b);
+        return dr * dr + dg * dg + db * db;
+    };
+
+    // 2) Gradient-adaptive border-connected flood-fill with smoothstep edge feathering
+    std::vector<uint8_t> visited(static_cast<size_t>(w) * static_cast<size_t>(h), 0);
+    QQueue<QPoint> q;
+    auto tryEnqueueBorder = [&](int x, int y) {
+        const size_t idx = static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x);
+        if (visited[idx]) return;
+        if (colorDistSq(img.pixel(x, y)) <= softDistSq) {
+            visited[idx] = 1;
+            q.enqueue(QPoint(x, y));
+        }
+    };
+    for (int x = 0; x < w; ++x) {
+        tryEnqueueBorder(x, 0);
+        tryEnqueueBorder(x, h - 1);
+    }
+    for (int y = 0; y < h; ++y) {
+        tryEnqueueBorder(0, y);
+        tryEnqueueBorder(w - 1, y);
+    }
+
+    auto tryEnqueueNeighbor = [&](int nx, int ny, QRgb parentPx, bool parentIsHardBg) {
+        const size_t idx = static_cast<size_t>(ny) * static_cast<size_t>(w) + static_cast<size_t>(nx);
+        if (visited[idx]) return;
+        const QRgb npx = img.pixel(nx, ny);
+        const int nd2 = colorDistSq(npx);
+        if (parentIsHardBg && nd2 <= softDistSq) {
+            visited[idx] = 1;
+            q.enqueue(QPoint(nx, ny));
+        } else if (nd2 <= softDistSq && pairDistSq(npx, parentPx) <= gradientStepSq) {
+            // Gently follow smooth studio vignette / soft shadow gradients without crossing hard object edges
+            visited[idx] = 1;
+            q.enqueue(QPoint(nx, ny));
+        }
+    };
+
+    while (!q.isEmpty()) {
+        const QPoint pt = q.dequeue();
+        const QRgb px = img.pixel(pt);
+        const int d2 = colorDistSq(px);
+        int newAlpha = 0;
+        if (d2 > hardDistSq) {
+            const double ratio = static_cast<double>(d2 - hardDistSq) / static_cast<double>(std::max(1, softDistSq - hardDistSq));
+            const double smooth = ratio * ratio * (3.0 - 2.0 * ratio);
+            newAlpha = std::clamp(static_cast<int>(smooth * 255.0), 0, 255);
+        }
+        img.setPixel(pt, qRgba(qRed(px), qGreen(px), qBlue(px), newAlpha));
+
+        const bool isHardBg = (d2 <= hardDistSq);
+        if (isHardBg || newAlpha < 96) {
+            if (pt.x() > 0) tryEnqueueNeighbor(pt.x() - 1, pt.y(), px, isHardBg);
+            if (pt.x() + 1 < w) tryEnqueueNeighbor(pt.x() + 1, pt.y(), px, isHardBg);
+            if (pt.y() > 0) tryEnqueueNeighbor(pt.x(), pt.y() - 1, px, isHardBg);
+            if (pt.y() + 1 < h) tryEnqueueNeighbor(pt.x(), pt.y() + 1, px, isHardBg);
+        }
+    }
+
+    // 3) Connected-component pruning to eliminate detached stray speckles and thin floating halo arcs
+    if (pruneDetachedHalos) {
+        std::vector<int32_t> compId(static_cast<size_t>(w) * static_cast<size_t>(h), -1);
+        struct CompStats {
+            int area = 0;
+            int minX = 0;
+            int maxX = 0;
+            int minY = 0;
+            int maxY = 0;
+        };
+        std::vector<CompStats> comps;
+        QQueue<QPoint> cq;
+        int largestArea = 0;
+
+        for (int y = 0; y < h; ++y) {
+            const QRgb *row = reinterpret_cast<const QRgb *>(img.constScanLine(y));
+            for (int x = 0; x < w; ++x) {
+                const size_t startIdx = static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x);
+                if (compId[startIdx] >= 0 || qAlpha(row[x]) < 40) {
+                    continue;
+                }
+                const int32_t cid = static_cast<int32_t>(comps.size());
+                CompStats st{0, x, x, y, y};
+                compId[startIdx] = cid;
+                cq.enqueue(QPoint(x, y));
+
+                while (!cq.isEmpty()) {
+                    const QPoint p = cq.dequeue();
+                    ++st.area;
+                    if (p.x() < st.minX) st.minX = p.x();
+                    if (p.x() > st.maxX) st.maxX = p.x();
+                    if (p.y() < st.minY) st.minY = p.y();
+                    if (p.y() > st.maxY) st.maxY = p.y();
+
+                    static const int kDx[8] = {-1, 0, 1, -1, 1, -1, 0, 1};
+                    static const int kDy[8] = {-1, -1, -1, 0, 0, 1, 1, 1};
+                    for (int k = 0; k < 8; ++k) {
+                        const int nx = p.x() + kDx[k];
+                        const int ny = p.y() + kDy[k];
+                        if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+                        const size_t nidx = static_cast<size_t>(ny) * static_cast<size_t>(w) + static_cast<size_t>(nx);
+                        if (compId[nidx] >= 0) continue;
+                        if (qAlpha(img.pixel(nx, ny)) >= 40) {
+                            compId[nidx] = cid;
+                            cq.enqueue(QPoint(nx, ny));
+                        }
+                    }
+                }
+                if (st.area > largestArea) {
+                    largestArea = st.area;
+                }
+                comps.push_back(st);
+            }
+        }
+
+        if (largestArea > 0 && comps.size() > 1) {
+            std::vector<uint8_t> keepComp(comps.size(), 1);
+            const int minKeepArea = std::max(24, static_cast<int>(largestArea * 0.04));
+            const int thinCheckMaxArea = static_cast<int>(largestArea * 0.18);
+            for (size_t i = 0; i < comps.size(); ++i) {
+                const CompStats &st = comps[i];
+                if (st.area == largestArea) {
+                    keepComp[i] = 1;
+                    continue;
+                }
+                const int bw = std::max(1, st.maxX - st.minX + 1);
+                const int bh = std::max(1, st.maxY - st.minY + 1);
+                const double fillRatio = static_cast<double>(st.area) / static_cast<double>(bw * bh);
+                // Drop tiny disconnected islands or thin curved halo arcs (large bbox, sparse pixels)
+                if (st.area < minKeepArea || (st.area < thinCheckMaxArea && fillRatio < 0.24)) {
+                    keepComp[i] = 0;
+                }
+            }
+
+            for (int y = 0; y < h; ++y) {
+                QRgb *row = reinterpret_cast<QRgb *>(img.scanLine(y));
+                for (int x = 0; x < w; ++x) {
+                    const size_t idx = static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x);
+                    const int32_t cid = compId[idx];
+                    if (cid >= 0 && !keepComp[static_cast<size_t>(cid)]) {
+                        row[x] = qRgba(0, 0, 0, 0);
+                    } else if (cid < 0 && qAlpha(row[x]) < 40) {
+                        row[x] = qRgba(0, 0, 0, 0);
+                    }
+                }
+            }
+        }
+    }
+
+    // 4) 2-pass edge defringe + background color decontamination on semi-transparent edge pixels
+    for (int pass = 0; pass < 2; ++pass) {
+        const QImage snapshot = img.copy();
+        for (int y = 1; y < h - 1; ++y) {
+            QRgb *outRow = reinterpret_cast<QRgb *>(img.scanLine(y));
+            for (int x = 1; x < w - 1; ++x) {
+                const QRgb px = snapshot.pixel(x, y);
+                const int a = qAlpha(px);
+                if (a == 0 || a >= 245) continue;
+
+                const bool touchesTransparent =
+                    qAlpha(snapshot.pixel(x - 1, y)) < 32 || qAlpha(snapshot.pixel(x + 1, y)) < 32
+                    || qAlpha(snapshot.pixel(x, y - 1)) < 32 || qAlpha(snapshot.pixel(x, y + 1)) < 32;
+                if (!touchesTransparent) continue;
+
+                int newA = a;
+                if (colorDistSq(px) < softDistSq) {
+                    newA = (a < 48) ? 0 : (a / 3);
+                }
+
+                // Decontaminate edge RGB toward nearby opaque foreground pixels to remove dark/light halo fringes
+                int sumR = 0, sumG = 0, sumB = 0, count = 0;
+                for (int dy = -1; dy <= 1; ++dy) {
+                    for (int dx = -1; dx <= 1; ++dx) {
+                        if (dx == 0 && dy == 0) continue;
+                        const QRgb n = snapshot.pixel(x + dx, y + dy);
+                        if (qAlpha(n) >= 220) {
+                            sumR += qRed(n);
+                            sumG += qGreen(n);
+                            sumB += qBlue(n);
+                            ++count;
+                        }
+                    }
+                }
+
+                if (newA == 0) {
+                    outRow[x] = qRgba(0, 0, 0, 0);
+                } else if (count > 0) {
+                    const int nr = (qRed(px) + (sumR / count) * 2) / 3;
+                    const int ng = (qGreen(px) + (sumG / count) * 2) / 3;
+                    const int nb = (qBlue(px) + (sumB / count) * 2) / 3;
+                    outRow[x] = qRgba(nr, ng, nb, newA);
+                } else {
+                    outRow[x] = qRgba(qRed(px), qGreen(px), qBlue(px), newA);
+                }
+            }
+        }
+    }
+
+    return img;
+}
+
+} // namespace
+
 QImage SdCppBackend::applyMaskedOuterPreservation(const QImage &generated,
                                                   const QImage &initImage,
                                                   const QImage &maskImage,
@@ -2287,83 +2556,8 @@ QImage SdCppBackend::applyMaskedOuterPreservation(const QImage &generated,
         // Layer 1: Keep the locked base logo 100% untouched (preserve center circuit lines, glass orb, chrome rings, and outer alpha)
         QImage result = initScaled.copy();
 
-        // Layer 2: Extract a clean transparent foreground icon from `generated` (stronger border flood-fill + dark-fringe cleanup)
-        QImage fgLayer = generated.convertToFormat(QImage::Format_ARGB32);
-        const int gw = fgLayer.width();
-        const int gh = fgLayer.height();
-        if (gw >= 4 && gh >= 4) {
-            const QRgb c0 = fgLayer.pixel(0, 0);
-            const QRgb c1 = fgLayer.pixel(gw - 1, 0);
-            const QRgb c2 = fgLayer.pixel(0, gh - 1);
-            const QRgb c3 = fgLayer.pixel(gw - 1, gh - 1);
-            const int bgR = (qRed(c0) + qRed(c1) + qRed(c2) + qRed(c3)) / 4;
-            const int bgG = (qGreen(c0) + qGreen(c1) + qGreen(c2) + qGreen(c3)) / 4;
-            const int bgB = (qBlue(c0) + qBlue(c1) + qBlue(c2) + qBlue(c3)) / 4;
-
-            constexpr int kHardDistSq = 54 * 54;
-            constexpr int kSoftDistSq = 110 * 110;
-            auto distSq = [&](QRgb px) -> int {
-                const int dr = qRed(px) - bgR;
-                const int dg = qGreen(px) - bgG;
-                const int db = qBlue(px) - bgB;
-                return dr * dr + dg * dg + db * db;
-            };
-
-            std::vector<uint8_t> visited(static_cast<size_t>(gw) * static_cast<size_t>(gh), 0);
-            QQueue<QPoint> q;
-            auto enqueueIfBg = [&](int x, int y) {
-                const size_t idx = static_cast<size_t>(y) * static_cast<size_t>(gw) + static_cast<size_t>(x);
-                if (visited[idx]) return;
-                if (distSq(fgLayer.pixel(x, y)) <= kSoftDistSq) {
-                    visited[idx] = 1;
-                    q.enqueue(QPoint(x, y));
-                }
-            };
-            for (int x = 0; x < gw; ++x) {
-                enqueueIfBg(x, 0);
-                enqueueIfBg(x, gh - 1);
-            }
-            for (int y = 0; y < gh; ++y) {
-                enqueueIfBg(0, y);
-                enqueueIfBg(gw - 1, y);
-            }
-
-            while (!q.isEmpty()) {
-                const QPoint pt = q.dequeue();
-                const QRgb px = fgLayer.pixel(pt);
-                const int d2 = distSq(px);
-                int newAlpha = 0;
-                if (d2 > kHardDistSq) {
-                    const double ratio = static_cast<double>(d2 - kHardDistSq) / static_cast<double>(kSoftDistSq - kHardDistSq);
-                    // Smoothstep curve for crisp, halo-free edge feathering
-                    const double smooth = ratio * ratio * (3.0 - 2.0 * ratio);
-                    newAlpha = std::clamp(static_cast<int>(smooth * 255.0), 0, 255);
-                }
-                fgLayer.setPixel(pt, qRgba(qRed(px), qGreen(px), qBlue(px), newAlpha));
-                if (d2 <= kHardDistSq) {
-                    if (pt.x() > 0) enqueueIfBg(pt.x() - 1, pt.y());
-                    if (pt.x() + 1 < gw) enqueueIfBg(pt.x() + 1, pt.y());
-                    if (pt.y() > 0) enqueueIfBg(pt.x(), pt.y() - 1);
-                    if (pt.y() + 1 < gh) enqueueIfBg(pt.x(), pt.y() + 1);
-                }
-            }
-
-            // Defringe: gently suppress residual dark semi-transparent pixels touching transparent background
-            QImage alphaCopy = fgLayer.copy();
-            for (int y = 1; y < gh - 1; ++y) {
-                for (int x = 1; x < gw - 1; ++x) {
-                    const QRgb px = alphaCopy.pixel(x, y);
-                    const int a = qAlpha(px);
-                    if (a == 0) continue;
-                    const bool touchesTransparent =
-                        qAlpha(alphaCopy.pixel(x - 1, y)) < 32 || qAlpha(alphaCopy.pixel(x + 1, y)) < 32
-                        || qAlpha(alphaCopy.pixel(x, y - 1)) < 32 || qAlpha(alphaCopy.pixel(x, y + 1)) < 32;
-                    if (touchesTransparent && distSq(px) < kSoftDistSq) {
-                        fgLayer.setPixel(x, y, qRgba(qRed(px), qGreen(px), qBlue(px), a / 3));
-                    }
-                }
-            }
-        }
+        // Layer 2: Extract a clean transparent foreground icon (median bg + gradient flood-fill + halo/arc pruning + 2-pass defringe)
+        QImage fgLayer = extractCleanForegroundAlpha(generated, 54, 112, true);
 
         // Auto-trim tightly around the non-transparent foreground icon
         int fgMinX = fgLayer.width(), fgMinY = fgLayer.height();
@@ -2455,71 +2649,7 @@ QImage SdCppBackend::applyMaskedOuterPreservation(const QImage &generated,
 
 QImage SdCppBackend::applyBorderConnectedBgRemoval(const QImage &source)
 {
-    if (source.isNull() || source.width() < 4 || source.height() < 4) {
-        return source;
-    }
-    QImage img = source.convertToFormat(QImage::Format_ARGB32);
-    const int w = img.width();
-    const int h = img.height();
-
-    // Average the 4 corner pixels as the background reference color
-    const QRgb c0 = img.pixel(0, 0);
-    const QRgb c1 = img.pixel(w - 1, 0);
-    const QRgb c2 = img.pixel(0, h - 1);
-    const QRgb c3 = img.pixel(w - 1, h - 1);
-    const int bgR = (qRed(c0) + qRed(c1) + qRed(c2) + qRed(c3)) / 4;
-    const int bgG = (qGreen(c0) + qGreen(c1) + qGreen(c2) + qGreen(c3)) / 4;
-    const int bgB = (qBlue(c0) + qBlue(c1) + qBlue(c2) + qBlue(c3)) / 4;
-
-    constexpr int kHardDistSq = 36 * 36;
-    constexpr int kSoftDistSq = 68 * 68;
-    auto colorDistSq = [&](QRgb px) -> int {
-        const int dr = qRed(px) - bgR;
-        const int dg = qGreen(px) - bgG;
-        const int db = qBlue(px) - bgB;
-        return dr * dr + dg * dg + db * db;
-    };
-
-    std::vector<uint8_t> visited(static_cast<size_t>(w) * static_cast<size_t>(h), 0);
-    QQueue<QPoint> q;
-    auto tryEnqueue = [&](int x, int y) {
-        const size_t idx = static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x);
-        if (visited[idx]) return;
-        const QRgb px = img.pixel(x, y);
-        if (colorDistSq(px) <= kSoftDistSq) {
-            visited[idx] = 1;
-            q.enqueue(QPoint(x, y));
-        }
-    };
-
-    for (int x = 0; x < w; ++x) {
-        tryEnqueue(x, 0);
-        tryEnqueue(x, h - 1);
-    }
-    for (int y = 0; y < h; ++y) {
-        tryEnqueue(0, y);
-        tryEnqueue(w - 1, y);
-    }
-
-    while (!q.isEmpty()) {
-        const QPoint pt = q.dequeue();
-        const QRgb px = img.pixel(pt);
-        const int distSq = colorDistSq(px);
-        int newAlpha = 0;
-        if (distSq > kHardDistSq) {
-            const double ratio = static_cast<double>(distSq - kHardDistSq) / static_cast<double>(kSoftDistSq - kHardDistSq);
-            newAlpha = std::clamp(static_cast<int>(ratio * 255.0), 0, 255);
-        }
-        img.setPixel(pt, qRgba(qRed(px), qGreen(px), qBlue(px), newAlpha));
-
-        if (distSq <= kHardDistSq) {
-            if (pt.x() > 0) tryEnqueue(pt.x() - 1, pt.y());
-            if (pt.x() + 1 < w) tryEnqueue(pt.x() + 1, pt.y());
-            if (pt.y() > 0) tryEnqueue(pt.x(), pt.y() - 1);
-            if (pt.y() + 1 < h) tryEnqueue(pt.x(), pt.y() + 1);
-        }
-    }
-    return img;
+    return extractCleanForegroundAlpha(source, 36, 72, true);
 }
 
 } // namespace zethropol::zepica

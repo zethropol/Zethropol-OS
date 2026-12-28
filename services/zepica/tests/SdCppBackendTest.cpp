@@ -1662,6 +1662,48 @@ private slots:
         QCOMPARE(qAlpha(out.pixel(20, 20)), 255); // bright ring preserved
         QCOMPARE(qAlpha(out.pixel(32, 32)), 255); // enclosed dark center preserved (not punched out)
     }
+
+    void testBorderBgRemovalPrunesDetachedThinHaloArcsAndSpeckles()
+    {
+        QImage img(128, 128, QImage::Format_ARGB32);
+        img.fill(QColor(8, 12, 24, 255)); // dark studio backdrop
+
+        // Main centered 3D circular emblem (radius 30 -> ~2827 px)
+        for (int y = 0; y < 128; ++y) {
+            for (int x = 0; x < 128; ++x) {
+                const int dx = x - 64;
+                const int dy = y - 64;
+                const int r2 = dx * dx + dy * dy;
+                if (r2 <= 30 * 30) {
+                    img.setPixelColor(x, y, QColor(0, 230, 120, 255));
+                }
+            }
+        }
+
+        // Detached thin curved grey halo arc outside the emblem (radius 44..45, right quadrant)
+        for (int y = 24; y < 104; ++y) {
+            for (int x = 80; x < 118; ++x) {
+                const int dx = x - 64;
+                const int dy = y - 64;
+                const int r2 = dx * dx + dy * dy;
+                if (r2 >= 44 * 44 && r2 <= 45 * 45) {
+                    img.setPixelColor(x, y, QColor(145, 150, 160, 255));
+                }
+            }
+        }
+
+        // Tiny stray speckle at (15, 15)
+        for (int y = 14; y <= 16; ++y) {
+            for (int x = 14; x <= 16; ++x) {
+                img.setPixelColor(x, y, QColor(180, 185, 195, 255));
+            }
+        }
+
+        const QImage out = SdCppBackend::applyBorderConnectedBgRemoval(img);
+        QCOMPARE(qAlpha(out.pixel(64, 64)), 255); // main emblem preserved
+        QCOMPARE(qAlpha(out.pixel(15, 15)), 0);   // stray speckle removed
+        QCOMPARE(qAlpha(out.pixel(108, 64)), 0);  // detached thin halo arc removed
+    }
 };
 
 QTEST_MAIN(SdCppBackendTest)
