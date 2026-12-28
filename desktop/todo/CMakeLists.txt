@@ -76,8 +76,20 @@ install(FILES
     contents/ui/configGeneral.qml
     DESTINATION "${ZETHROPOL_PLASMOID_INSTALL_DIR}/contents/ui"
 )
-install(FILES data/zethropol-todo.svg
-    DESTINATION "share/icons/hicolor/scalable/apps"
+install(FILES data/zethropol-todo.png
+    DESTINATION "share/icons/hicolor/512x512/apps"
+)
+install(FILES data/zethropol-todo-256.png
+    DESTINATION "share/icons/hicolor/256x256/apps"
+    RENAME zethropol-todo.png
+)
+install(FILES data/zethropol-todo-128.png
+    DESTINATION "share/icons/hicolor/128x128/apps"
+    RENAME zethropol-todo.png
+)
+install(FILES data/zethropol-todo-64.png
+    DESTINATION "share/icons/hicolor/64x64/apps"
+    RENAME zethropol-todo.png
 )
 install(TARGETS zethropol_todo_qml
     LIBRARY DESTINATION "${ZETHROPOL_QML_INSTALL_DIR}/org/zethropol/todo"

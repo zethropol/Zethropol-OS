@@ -1,6 +1,6 @@
 pkgname=zethropol-todo
 pkgver=0.1.0
-pkgrel=9
+pkgrel=10
 pkgdesc="Zethropol OS Plasma 6 Neon Navy to-do list widget with priorities, search, and atomic JSON persistence"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"
@@ -19,7 +19,7 @@ makedepends=(
     'ninja'
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("24761695314061ecd9168ade86e78a119cbd7c34688b54adeab3784692a11460")
+sha256sums=("4917cb73a1c8b32e7cfb618139f8c5dcaa44b7c3b13b0ab9c9e16d220aed58a0")
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"
