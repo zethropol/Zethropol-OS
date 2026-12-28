@@ -29,7 +29,12 @@ private slots:
 
         engine.load(QUrl::fromLocalFile(QStringLiteral(BABYCARE_QML_MAIN)));
         QVERIFY2(!engine.rootObjects().isEmpty(), qPrintable(warnings.join(QStringLiteral("\n"))));
-        QCOMPARE(engine.rootObjects().first()->objectName(), QStringLiteral("babyCareMainWindow"));
+        QObject *rootObj = engine.rootObjects().first();
+        QCOMPARE(rootObj->objectName(), QStringLiteral("babyCareMainWindow"));
+        QObject *overviewCol = rootObj->findChild<QObject *>(QStringLiteral("overviewColumn"));
+        QVERIFY(overviewCol != nullptr);
+        QVERIFY2(overviewCol->property("width").toReal() > 600.0,
+                 qPrintable(QStringLiteral("overviewColumn collapsed: width=%1").arg(overviewCol->property("width").toReal())));
         QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join(QStringLiteral("\n"))));
     }
 };

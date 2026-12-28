@@ -157,9 +157,15 @@ ApplicationWindow {
 
             // ================= TAB 0: OVERVIEW & QUICK LOG =================
             ScrollView {
+                id: overviewScroll
                 clip: true
+                contentWidth: availableWidth
+                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
                 ColumnLayout {
-                    width: parent.width - 12
+                    id: overviewColumn
+                    objectName: "overviewColumn"
+                    width: Math.max(0, overviewScroll.availableWidth - 8)
                     spacing: 12
 
                     // KPI Cards
@@ -195,7 +201,8 @@ ApplicationWindow {
                             delegate: Rectangle {
                                 required property var modelData
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 82
+                                Layout.preferredWidth: 1
+                                Layout.preferredHeight: 90
                                 radius: 10
                                 color: root.bgCard
                                 border.color: root.borderSubtle
@@ -204,9 +211,9 @@ ApplicationWindow {
                                 ColumnLayout {
                                     anchors.fill: parent
                                     anchors.margins: 10
-                                    spacing: 3
-                                    Text { text: modelData.title; color: root.textMuted; font.pixelSize: 11 }
-                                    Text { text: modelData.val; color: root.accentPrimary; font.pixelSize: 16; font.bold: true; elide: Text.ElideRight; Layout.fillWidth: true }
+                                    spacing: 4
+                                    Text { text: modelData.title; color: root.textMuted; font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
+                                    Text { text: modelData.val; color: root.accentPrimary; font.pixelSize: 15; font.bold: true; elide: Text.ElideRight; Layout.fillWidth: true }
                                     Text { text: modelData.sub; color: root.textPrimary; font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
                                 }
                             }
@@ -221,7 +228,8 @@ ApplicationWindow {
                         // Live Feeding Timer Card
                         Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 136
+                            Layout.preferredWidth: 1
+                            Layout.preferredHeight: 142
                             radius: 10
                             color: root.bgCard
                             border.color: BabyCare.feedingTimerRunning ? root.accentPrimary : root.borderSubtle
@@ -236,14 +244,17 @@ ApplicationWindow {
                                     color: root.textPrimary
                                     font.pixelSize: 14
                                     font.bold: true
+                                    Layout.fillWidth: true
                                 }
                                 Text {
                                     text: BabyCare.feedingTimerRunning
                                           ? (BabyCare.feedingTimerElapsedText + "  (" + (BabyCare.feedingTimerSide === "left" ? "Sol" : "Sağ") + ")")
                                           : "Hazır — Son taraf: " + (BabyCare.todayStats.lastBreastSide || "—")
                                     color: root.accentPrimary
-                                    font.pixelSize: 20
+                                    font.pixelSize: 18
                                     font.bold: true
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
                                 }
                                 RowLayout {
                                     spacing: 8
@@ -275,7 +286,8 @@ ApplicationWindow {
                         // Live Sleep Timer Card
                         Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 136
+                            Layout.preferredWidth: 1
+                            Layout.preferredHeight: 142
                             radius: 10
                             color: root.bgCard
                             border.color: BabyCare.sleepTimerRunning ? root.accentPrimary : root.borderSubtle
@@ -290,12 +302,15 @@ ApplicationWindow {
                                     color: root.textPrimary
                                     font.pixelSize: 14
                                     font.bold: true
+                                    Layout.fillWidth: true
                                 }
                                 Text {
                                     text: BabyCare.sleepTimerRunning ? BabyCare.sleepTimerElapsedText : "Uyanık"
                                     color: root.accentPrimary
-                                    font.pixelSize: 20
+                                    font.pixelSize: 18
                                     font.bold: true
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
                                 }
                                 RowLayout {
                                     spacing: 8
@@ -817,14 +832,17 @@ ApplicationWindow {
                 // Medical Disclaimer + Emergency Red Flags Banner
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 112
+                    Layout.preferredHeight: redFlagsCol.implicitHeight + 20
                     radius: 10
                     color: "#2C1018"
                     border.color: root.dangerColor
                     border.width: 1
 
                     ColumnLayout {
-                        anchors.fill: parent
+                        id: redFlagsCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
                         anchors.margins: 10
                         spacing: 4
                         Text {
