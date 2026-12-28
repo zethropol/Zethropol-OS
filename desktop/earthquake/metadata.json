@@ -8,7 +8,7 @@
         ],
         "Category": "System Information",
         "Description": "AFAD verileriyle Türkiye son depremlerini takip eden Plasma 6 masaüstü widget'ı",
-        "Icon": "dialog-warning",
+        "Icon": "zethropol-earthquake-widget",
         "Id": "org.zethropol.plasma.earthquake",
         "License": "MIT",
         "Name": "Zethropol Türkiye Deprem Takip",

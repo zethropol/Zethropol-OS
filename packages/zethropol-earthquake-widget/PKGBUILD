@@ -1,6 +1,6 @@
 pkgname=zethropol-earthquake-widget
 pkgver=0.1.0
-pkgrel=8
+pkgrel=9
 pkgdesc="Zethropol OS Plasma 6 Turkey earthquake tracker widget powered by AFAD API v2 and QtLocation"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -21,7 +21,7 @@ makedepends=(
     "ninja"
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("e09f234934667b511cd1bad2ae0d2d2f61ad896967f6080bc1a6592ff6fa1816")
+sha256sums=("9f478d1d67a0e29a00910f377c49c24e72dcd2431690340f813123c798459780")
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"

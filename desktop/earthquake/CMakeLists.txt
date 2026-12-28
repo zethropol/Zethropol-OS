@@ -73,6 +73,10 @@ set(ZETHROPOL_QML_INSTALL_DIR "lib/qt6/qml"
     CACHE PATH "Qt6 QML module installation directory")
 
 install(FILES metadata.json DESTINATION "${ZETHROPOL_PLASMOID_INSTALL_DIR}")
+install(FILES icons/zethropol-earthquake-widget.png DESTINATION share/icons/hicolor/512x512/apps)
+install(FILES icons/zethropol-earthquake-widget-256.png DESTINATION share/icons/hicolor/256x256/apps RENAME zethropol-earthquake-widget.png)
+install(FILES icons/zethropol-earthquake-widget-128.png DESTINATION share/icons/hicolor/128x128/apps RENAME zethropol-earthquake-widget.png)
+install(FILES icons/zethropol-earthquake-widget-64.png DESTINATION share/icons/hicolor/64x64/apps RENAME zethropol-earthquake-widget.png)
 install(DIRECTORY contents DESTINATION "${ZETHROPOL_PLASMOID_INSTALL_DIR}")
 install(TARGETS zethropol_earthquake_qml
     LIBRARY DESTINATION "${ZETHROPOL_QML_INSTALL_DIR}/org/zethropol/earthquake"
