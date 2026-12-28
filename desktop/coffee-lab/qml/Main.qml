@@ -615,8 +615,20 @@ ApplicationWindow {
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 6
-                            TextField { id: cityField; text: "İstanbul"; placeholderText: "İl (ör. İstanbul, Ankara)"; Layout.fillWidth: true }
-                            TextField { id: districtField; text: "Kadıköy"; placeholderText: "İlçe (ör. Kadıköy, Çankaya)"; Layout.fillWidth: true }
+                            ComboBox {
+                                id: cityCombo
+                                model: CoffeeLab.turkeyCities
+                                currentIndex: Math.max(0, model.indexOf(CoffeeLab.selectedCity))
+                                Layout.fillWidth: true
+                                onActivated: CoffeeLab.selectedCity = currentText
+                            }
+                            ComboBox {
+                                id: districtCombo
+                                model: CoffeeLab.currentCityDistricts
+                                currentIndex: Math.max(0, model.indexOf(CoffeeLab.selectedDistrict))
+                                Layout.fillWidth: true
+                                onActivated: CoffeeLab.selectedDistrict = currentText
+                            }
                             ComboBox {
                                 id: radiusCombo
                                 model: [
@@ -632,12 +644,12 @@ ApplicationWindow {
                                 text: CoffeeLab.cafeSearchBusy ? "Aranıyor..." : "Kahvecileri Bul"
                                 enabled: !CoffeeLab.cafeSearchBusy
                                 highlighted: true
-                                onClicked: CoffeeLab.searchNearbyCafes(cityField.text, districtField.text, radiusCombo.model[radiusCombo.currentIndex].val)
+                                onClicked: CoffeeLab.searchNearbyCafes(CoffeeLab.selectedCity, CoffeeLab.selectedDistrict, radiusCombo.model[radiusCombo.currentIndex].val)
                             }
                         }
 
                         Text {
-                            text: CoffeeLab.cafeSearchStatus.length > 0 ? CoffeeLab.cafeSearchStatus : "İl ve ilçe girip 'Kahvecileri Bul' butonuna basın."
+                            text: CoffeeLab.cafeSearchStatus.length > 0 ? CoffeeLab.cafeSearchStatus : "İl ve ilçe seçip 'Kahvecileri Bul' butonuna basın."
                             color: root.accentSecondary
                             font.pixelSize: 11
                             wrapMode: Text.WordWrap
@@ -668,7 +680,7 @@ ApplicationWindow {
                                     }
                                     Button {
                                         text: "★ Favorile"
-                                        onClicked: CoffeeLab.saveFavoriteCafe(modelData.name, modelData.address, districtField.text + ", " + cityField.text, modelData.lat, modelData.lon, "")
+                                        onClicked: CoffeeLab.saveFavoriteCafe(modelData.name, modelData.address, CoffeeLab.selectedDistrict + ", " + CoffeeLab.selectedCity, modelData.lat, modelData.lon, "")
                                     }
                                 }
                             }

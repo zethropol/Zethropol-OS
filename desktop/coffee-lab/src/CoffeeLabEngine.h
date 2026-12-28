@@ -40,6 +40,10 @@ class CoffeeLabEngine : public QObject
     Q_PROPERTY(QVariantMap compareDelta READ compareDelta NOTIFY compareChanged)
 
     // Nearby cafes (OpenStreetMap Nominatim + Overpass) & local favorites
+    Q_PROPERTY(QStringList turkeyCities READ turkeyCities CONSTANT)
+    Q_PROPERTY(QString selectedCity READ selectedCity WRITE setSelectedCity NOTIFY locationChanged)
+    Q_PROPERTY(QStringList currentCityDistricts READ currentCityDistricts NOTIFY locationChanged)
+    Q_PROPERTY(QString selectedDistrict READ selectedDistrict WRITE setSelectedDistrict NOTIFY locationChanged)
     Q_PROPERTY(bool cafeSearchBusy READ cafeSearchBusy NOTIFY cafesChanged)
     Q_PROPERTY(QString cafeSearchStatus READ cafeSearchStatus NOTIFY cafesChanged)
     Q_PROPERTY(QVariantList nearbyCafes READ nearbyCafes NOTIFY cafesChanged)
@@ -82,6 +86,14 @@ public:
     QVariantMap compareBrewA() const;
     QVariantMap compareBrewB() const;
     QVariantMap compareDelta() const;
+
+    QStringList turkeyCities() const;
+    QString selectedCity() const { return m_selectedCity; }
+    void setSelectedCity(const QString &city);
+    QStringList currentCityDistricts() const;
+    QString selectedDistrict() const { return m_selectedDistrict; }
+    void setSelectedDistrict(const QString &district);
+    Q_INVOKABLE QStringList districtsForCity(const QString &city) const;
 
     bool cafeSearchBusy() const { return m_cafeSearchBusy; }
     QString cafeSearchStatus() const { return m_cafeSearchStatus; }
@@ -172,6 +184,7 @@ signals:
     void timerChanged();
     void compareChanged();
     void cafesChanged();
+    void locationChanged();
     void guideChanged();
     void statusChanged();
 
@@ -252,6 +265,8 @@ private:
 
     // OSM network
     QNetworkAccessManager m_nam;
+    QString m_selectedCity = QStringLiteral("İstanbul");
+    QString m_selectedDistrict = QStringLiteral("Kadıköy");
     bool m_cafeSearchBusy = false;
     QString m_cafeSearchStatus;
     QVariantList m_nearbyCafes;

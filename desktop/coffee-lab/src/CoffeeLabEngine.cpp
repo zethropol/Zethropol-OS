@@ -20,6 +20,95 @@
 
 namespace {
 
+struct TurkeyCityDistricts {
+    const char *city;
+    const char *districtsPipe;
+};
+
+constexpr TurkeyCityDistricts kTurkeyLocations[] = {
+    {"Adana", "Seyhan|Çukurova|Yüreğir|Sarıçam|Ceyhan|Kozan|İmamoğlu|Karaisalı|Karataş|Pozantı|Tufanbeyli|Yumurtalık"},
+    {"Adıyaman", "Merkez|Kahta|Besni|Gölbaşı|Gerger|Samsat|Sincik|Tut|Çelikhan"},
+    {"Afyonkarahisar", "Merkez|Sandıklı|Dinar|Bolvadin|Emirdağ|Şuhut|Çay|İscehisar|Sultandağı|Sinanpaşa"},
+    {"Ağrı", "Merkez|Doğubayazıt|Patnos|Diyadin|Eleşkirt|Hamur|Taşlıçay|Tutak"},
+    {"Aksaray", "Merkez|Ortaköy|Eskil|Gülağaç|Güzelyurt|Ağaçören|Sarıyahşi|Sultanhanı"},
+    {"Amasya", "Merkez|Merzifon|Suluova|Taşova|Gümüşhacıköy|Göynücek|Hamamözü"},
+    {"Ankara", "Çankaya|Yenimahalle|Keçiören|Mamak|Etimesgut|Sincan|Altındağ|Gölbaşı|Pursaklar|Polatlı|Beypazarı|Çubuk|Kahramankazan|Elmadağ|Kızılcahamam|Şereflikoçhisar|Akyurt|Ayaş|Bala|Haymana|Kalecik|Nallıhan"},
+    {"Antalya", "Muratpaşa|Konyaaltı|Kepez|Alanya|Manavgat|Serik|Döşemealtı|Aksu|Kemer|Kaş|Kumluca|Finike|Gazipaşa|Korkuteli|Elmalı|Demre"},
+    {"Ardahan", "Merkez|Göle|Çıldır|Hanak|Posof|Damal"},
+    {"Artvin", "Merkez|Hopa|Arhavi|Borçka|Yusufeli|Şavşat|Ardanuç|Murgul|Kemalpaşa"},
+    {"Aydın", "Efeler|Kuşadası|Didim|Nazilli|Söke|İncirliova|Germencik|Çine|Bozdoğan|Köşk|Kuyucak|Sultanhisar"},
+    {"Balıkesir", "Altıeylül|Karesi|Edremit|Bandırma|Ayvalık|Burhaniye|Gönen|Erdek|Susurluk|Bigadiç|Dursunbey|Havran|İvrindi|Manyas|Sındırgı"},
+    {"Bartın", "Merkez|Amasra|Ulus|Kurucaşile"},
+    {"Batman", "Merkez|Kozluk|Beşiri|Sason|Gercüş|Hasankeyf"},
+    {"Bayburt", "Merkez|Aydıntepe|Demirözü"},
+    {"Bilecik", "Merkez|Bozüyük|Osmaneli|Söğüt|Gölpazarı|Pazaryeri|İnhisar|Yenipazar"},
+    {"Bingöl", "Merkez|Genç|Solhan|Karlıova|Adaklı|Kiğı|Yayladere|Yedisu"},
+    {"Bitlis", "Merkez|Tatvan|Ahlat|Adilcevaz|Güroymak|Hizan|Mutki"},
+    {"Bolu", "Merkez|Gerede|Mudurnu|Göynük|Mengen|Yeniçağa|Dörtdivan|Kıbrıscık|Seben"},
+    {"Burdur", "Merkez|Bucak|Gölhisar|Yeşilova|Tefenni|Ağlasun|Çavdır|Karamanlı"},
+    {"Bursa", "Nilüfer|Osmangazi|Yıldırım|Mudanya|İnegöl|Gemlik|Mustafakemalpaşa|Karacabey|Orhangazi|İznik|Gürsu|Kestel|Yenişehir|Orhaneli"},
+    {"Çanakkale", "Merkez|Biga|Çan|Gelibolu|Bozcaada|Gökçeada|Ayvacık|Ezine|Bayramiç|Lapseki|Eceabat|Yenice"},
+    {"Çankırı", "Merkez|Çerkeş|Ilgaz|Kurşunlu|Orta|Şabanözü|Eldivan|Yapraklı"},
+    {"Çorum", "Merkez|Sungurlu|Osmancık|İskilip|Alaca|Bayat|Kargı|Mecitözü|Uğurludağ"},
+    {"Denizli", "Pamukkale|Merkezefendi|Çivril|Acıpayam|Tavas|Honaz|Sarayköy|Buldan|Kale|Çal|Bozkurt"},
+    {"Diyarbakır", "Kayapınar|Bağlar|Yenişehir|Sur|Ergani|Bismil|Silvan|Çınar|Çermik|Dicle|Eğil|Hani|Kulp|Lice"},
+    {"Düzce", "Merkez|Akçakoca|Kaynaşlı|Gölyaka|Çilimli|Cumayeri|Gümüşova|Yığılca"},
+    {"Edirne", "Merkez|Keşan|Uzunköprü|İpsala|Havsa|Enez|Lalapaşa|Meriç|Süloğlu"},
+    {"Elazığ", "Merkez|Kovancılar|Karakoçan|Palu|Baskil|Maden|Sivrice|Arıcak|Keban"},
+    {"Erzincan", "Merkez|Tercan|Üzümlü|Refahiye|Çayırlı|İliç|Kemah|Kemaliye|Otlukbeli"},
+    {"Erzurum", "Yakutiye|Palandöken|Aziziye|Horasan|Oltu|Pasinler|Aşkale|Hınıs|İspir|Narman|Tortum"},
+    {"Eskişehir", "Tepebaşı|Odunpazarı|Sivrihisar|Çifteler|Seyitgazi|Alpu|İnönü|Mahmudiye|Mihalıççık"},
+    {"Gaziantep", "Şahinbey|Şehitkamil|Nizip|İslahiye|Nurdağı|Oğuzeli|Araban|Yavuzeli|Karkamış"},
+    {"Giresun", "Merkez|Bulancak|Espiye|Görele|Tirebolu|Şebinkarahisar|Keşap|Dereli|Eynesil|Piraziz"},
+    {"Gümüşhane", "Merkez|Kelkit|Şiran|Torul|Kürtün|Köse"},
+    {"Hakkari", "Merkez|Yüksekova|Şemdinli|Çukurca|Derecik"},
+    {"Hatay", "Antakya|Defne|İskenderun|Arsuz|Dörtyol|Samandağ|Kırıkhan|Reyhanlı|Payas|Erzin|Belen|Altınözü|Yayladağı"},
+    {"Iğdır", "Merkez|Tuzluca|Aralık|Karakoyunlu"},
+    {"Isparta", "Merkez|Yalvaç|Eğirdir|Şarkikaraağaç|Gelendost|Keçiborlu|Senirkent|Uluborlu"},
+    {"İstanbul", "Kadıköy|Beşiktaş|Beyoğlu|Şişli|Üsküdar|Bakırköy|Fatih|Ataşehir|Sarıyer|Maltepe|Kartal|Pendik|Ümraniye|Beykoz|Başakşehir|Beylikdüzü|Avcılar|Bahçelievler|Bağcılar|Büyükçekmece|Çekmeköy|Esenler|Esenyurt|Eyüpsultan|Gaziosmanpaşa|Güngören|Kağıthane|Küçükçekmece|Sancaktepe|Silivri|Sultanbeyli|Sultangazi|Şile|Tuzla|Zeytinburnu|Adalar|Arnavutköy|Bayrampaşa|Çatalca"},
+    {"İzmir", "Konak|Karşıyaka|Bornova|Buca|Çiğli|Bayraklı|Gaziemir|Balçova|Narlıdere|Güzelbahçe|Urla|Çeşme|Seferihisar|Foça|Karaburun|Menemen|Torbalı|Ödemiş|Tire|Bergama|Aliağa|Dikili|Kemalpaşa|Menderes|Selçuk"},
+    {"Kahramanmaraş", "Onikişubat|Dulkadiroğlu|Elbistan|Afşin|Türkoğlu|Pazarcık|Göksun|Andırın|Çağlayancerit"},
+    {"Karabük", "Merkez|Safranbolu|Yenice|Eskipazar|Eflani|Ovacık"},
+    {"Karaman", "Merkez|Ermenek|Sarıveliler|Ayrancı|Kazımkarabekir|Başyayla"},
+    {"Kars", "Merkez|Kağızman|Sarıkamış|Selim|Digor|Arpaçay|Akyaka|Susuz"},
+    {"Kastamonu", "Merkez|Tosya|Taşköprü|Cide|İnebolu|Araç|Daday|Devrekani|Küre"},
+    {"Kayseri", "Melikgazi|Kocasinan|Talas|Develi|Yahyalı|Bünyan|İncesu|Pınarbaşı|Tomarza|Yeşilhisar|Hacılar"},
+    {"Kırıkkale", "Merkez|Yahşihan|Keskin|Delice|Sulakyurt|Bahşılı|Balışeyh|Çelebi|Karakeçili"},
+    {"Kırklareli", "Merkez|Lüleburgaz|Babaeski|Vize|Pınarhisar|Demirköy|Kofçaz|Pehlivanköy"},
+    {"Kırşehir", "Merkez|Kaman|Mucur|Çiçekdağı|Akpınar|Akçakent|Boztepe"},
+    {"Kilis", "Merkez|Elbeyli|Musabeyli|Polateli"},
+    {"Kocaeli", "İzmit|Gebze|Darıca|Körfez|Gölcük|Derince|Çayırova|Kartepe|Başiskele|Karamürsel|Kandıra|Dilovası"},
+    {"Konya", "Selçuklu|Meram|Karatay|Ereğli|Akşehir|Beyşehir|Çumra|Seydişehir|Ilgın|Cihanbeyli|Kulu|Karapınar|Bozkır"},
+    {"Kütahya", "Merkez|Tavşanlı|Simav|Gediz|Emet|Altıntaş|Domaniç|Hisarcık"},
+    {"Malatya", "Yeşilyurt|Battalgazi|Doğanşehir|Akçadağ|Darende|Hekimhan|Arapgir|Pütürge|Yazıhan"},
+    {"Manisa", "Yunusemre|Şehzadeler|Akhisar|Turgutlu|Salihli|Soma|Alaşehir|Saruhanlı|Kırkağaç|Kula|Demirci|Gördes"},
+    {"Mardin", "Artuklu|Kızıltepe|Midyat|Nusaybin|Derik|Mazıdağı|Savur|Ömerli|Dargeçit|Yeşilli"},
+    {"Mersin", "Yenişehir|Mezitli|Toroslar|Akdeniz|Tarsus|Erdemli|Silifke|Anamur|Mut|Bozyazı|Gülnar|Aydıncık|Çamlıyayla"},
+    {"Muğla", "Menteşe|Bodrum|Fethiye|Marmaris|Milas|Ortaca|Dalaman|Datça|Köyceğiz|Ula|Yatağan|Seydikemer|Kavaklıdere"},
+    {"Muş", "Merkez|Bulanık|Malazgirt|Varto|Hasköy|Korkut"},
+    {"Nevşehir", "Merkez|Ürgüp|Avanos|Gülşehir|Derinkuyu|Hacıbektaş|Kozaklı|Acıgöl"},
+    {"Niğde", "Merkez|Bor|Çiftlik|Ulukışla|Altunhisar|Çamardı"},
+    {"Ordu", "Altınordu|Ünye|Fatsa|Perşembe|Kumru|Korgan|Gölköy|Ulubey|Aybastı|Mesudiye"},
+    {"Osmaniye", "Merkez|Kadirli|Düziçi|Bahçe|Toprakkale|Sumbas|Hasanbeyli"},
+    {"Rize", "Merkez|Çayeli|Ardeşen|Pazar|Fındıklı|Güneysu|İkizdere|Çamlıhemşin|Derepazarı|İyidere"},
+    {"Sakarya", "Adapazarı|Serdivan|Erenler|Arifiye|Hendek|Akyazı|Karasu|Sapanca|Geyve|Pamukova|Ferizli|Kaynarca|Kocaali|Söğütlü"},
+    {"Samsun", "Atakum|İlkadım|Canik|Bafra|Çarşamba|Terme|Tekkeköy|Vezirköprü|Havza|Alaçam|19 Mayıs|Kavak"},
+    {"Siirt", "Merkez|Kurtalan|Pervari|Baykan|Şirvan|Eruh|Tillo"},
+    {"Sinop", "Merkez|Boyabat|Gerze|Ayancık|Durağan|Türkeli|Erfelek|Dikmen|Saraydüzü"},
+    {"Sivas", "Merkez|Şarkışla|Yıldızeli|Suşehri|Gemerek|Zara|Kangal|Divriği|Gürün|Hafik"},
+    {"Şanlıurfa", "Haliliye|Eyyübiye|Karaköprü|Siverek|Viranşehir|Suruç|Akçakale|Birecik|Ceylanpınar|Harran|Hilvan|Bozova|Halfeti"},
+    {"Şırnak", "Merkez|Cizre|Silopi|İdil|Uludere|Beytüşşebap|Güçlükonak"},
+    {"Tekirdağ", "Süleymanpaşa|Çorlu|Çerkezköy|Kapaklı|Ergene|Malkara|Saray|Hayrabolu|Şarköy|Muratlı|Marmaraereğlisi"},
+    {"Tokat", "Merkez|Erbaa|Turhal|Niksar|Zile|Reşadiye|Almus|Artova|Pazar"},
+    {"Trabzon", "Ortahisar|Akçaabat|Yomra|Araklı|Of|Sürmene|Vakfıkebir|Beşikdüzü|Arsin|Maçka|Çaykara|Tonya"},
+    {"Tunceli", "Merkez|Pertek|Mazgirt|Çemişgezek|Hozat|Ovacık|Nazımiye|Pülümür"},
+    {"Uşak", "Merkez|Banaz|Eşme|Sivaslı|Ulubey|Karahallı"},
+    {"Van", "İpekyolu|Tuşba|Edremit|Erciş|Özalp|Çaldıran|Başkale|Muradiye|Gürpınar|Gevaş"},
+    {"Yalova", "Merkez|Çiftlikköy|Çınarcık|Altınova|Armutlu|Termal"},
+    {"Yozgat", "Merkez|Sorgun|Akdağmadeni|Yerköy|Boğazlıyan|Sarıkaya|Çekerek|Şefaatli"},
+    {"Zonguldak", "Merkez|Ereğli|Çaycuma|Devrek|Kozlu|Alaplı|Kilimli|Gökçebey"}
+};
+
 struct CoffeeGuideTopic {
     const char *id;
     const char *category;
@@ -792,6 +881,50 @@ QVariantMap CoffeeLabEngine::recommendForMood(const QString &mood,
     out.insert(QStringLiteral("waterTempC"), temp);
     out.insert(QStringLiteral("reason"), reason);
     return out;
+}
+
+QStringList CoffeeLabEngine::turkeyCities() const
+{
+    QStringList out;
+    out.reserve(static_cast<int>(std::size(kTurkeyLocations)));
+    for (const auto &entry : kTurkeyLocations) {
+        out.append(QString::fromUtf8(entry.city));
+    }
+    return out;
+}
+
+QStringList CoffeeLabEngine::districtsForCity(const QString &city) const
+{
+    const QString target = city.trimmed();
+    for (const auto &entry : kTurkeyLocations) {
+        if (QString::fromUtf8(entry.city).compare(target, Qt::CaseInsensitive) == 0) {
+            return QString::fromUtf8(entry.districtsPipe).split(QLatin1Char('|'), Qt::SkipEmptyParts);
+        }
+    }
+    return {QStringLiteral("Merkez")};
+}
+
+QStringList CoffeeLabEngine::currentCityDistricts() const
+{
+    return districtsForCity(m_selectedCity);
+}
+
+void CoffeeLabEngine::setSelectedCity(const QString &city)
+{
+    const QString clean = city.trimmed();
+    if (clean.isEmpty() || m_selectedCity == clean) return;
+    m_selectedCity = clean;
+    const QStringList dists = districtsForCity(m_selectedCity);
+    m_selectedDistrict = dists.isEmpty() ? QStringLiteral("Merkez") : dists.first();
+    emit locationChanged();
+}
+
+void CoffeeLabEngine::setSelectedDistrict(const QString &district)
+{
+    const QString clean = district.trimmed();
+    if (clean.isEmpty() || m_selectedDistrict == clean) return;
+    m_selectedDistrict = clean;
+    emit locationChanged();
 }
 
 // --- OpenStreetMap Nominatim + Overpass Nearby Cafes ---

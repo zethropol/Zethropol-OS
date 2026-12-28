@@ -89,6 +89,22 @@ private slots:
         QVERIFY(cafes.first().toMap().value(QStringLiteral("distanceMeters")).toDouble()
                 < cafes.last().toMap().value(QStringLiteral("distanceMeters")).toDouble());
     }
+
+    void testTurkeyCitiesAndDistrictsSelector()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        CoffeeLabEngine eng(dir.path());
+
+        QCOMPARE(eng.turkeyCities().size(), 81);
+        QCOMPARE(eng.selectedCity(), QStringLiteral("İstanbul"));
+        QVERIFY(eng.currentCityDistricts().contains(QStringLiteral("Kadıköy")));
+
+        eng.setSelectedCity(QStringLiteral("Ankara"));
+        QCOMPARE(eng.selectedCity(), QStringLiteral("Ankara"));
+        QCOMPARE(eng.selectedDistrict(), QStringLiteral("Çankaya"));
+        QVERIFY(eng.currentCityDistricts().contains(QStringLiteral("Yenimahalle")));
+    }
 };
 
 QTEST_MAIN(CoffeeLabCoreTest)
