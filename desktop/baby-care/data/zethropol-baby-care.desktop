@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Zethropol BabyCare
+Comment=Bebek gelişimi, beslenme, uyku, bakım rutinleri ve ebeveynler arası kayıt paylaşımı
+Exec=zethropol-baby-care
+Icon=zethropol-baby-care
+Terminal=false
+Categories=Utility;

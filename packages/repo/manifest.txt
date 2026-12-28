@@ -59,3 +59,4 @@ zethropol-briefing-0.1.0-3-any.pkg.tar.zst packages/zethropol-briefing/zethropol
 zethropol-daily-info-0.2.1-3-x86_64.pkg.tar.zst packages/zethropol-daily-info/zethropol-daily-info-0.2.1-3-x86_64.pkg.tar.zst
 zethropol-serendipity-0.2.0-3-x86_64.pkg.tar.zst packages/zethropol-serendipity/zethropol-serendipity-0.2.0-3-x86_64.pkg.tar.zst
 zethropol-device-center-0.1.0-2-x86_64.pkg.tar.zst packages/zethropol-device-center/zethropol-device-center-0.1.0-2-x86_64.pkg.tar.zst
+zethropol-baby-care-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-baby-care/zethropol-baby-care-0.1.0-1-x86_64.pkg.tar.zst
