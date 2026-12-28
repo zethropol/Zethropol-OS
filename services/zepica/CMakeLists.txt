@@ -44,6 +44,8 @@ add_library(zethropol_zepica_core STATIC
     src/ZepicaEngine.cpp
     src/ZepicaModel.h
     src/ZepicaModel.cpp
+    src/ZepicaDesigner.h
+    src/ZepicaDesigner.cpp
 )
 target_include_directories(zethropol_zepica_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src

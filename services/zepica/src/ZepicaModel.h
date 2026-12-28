@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ZepicaDesigner.h"
 #include "ZepicaEngine.h"
 #include "ZepicaModelManager.h"
 
@@ -39,6 +40,7 @@ class ZepicaModel : public QAbstractListModel {
     Q_PROPERTY(bool autoModelRouting READ autoModelRouting WRITE setAutoModelRouting NOTIFY autoModelRoutingChanged)
     Q_PROPERTY(bool modelCatalogVerifying READ modelCatalogVerifying NOTIFY modelCatalogVerifyingChanged)
     Q_PROPERTY(QString activeBackend READ activeBackend NOTIFY activeBackendChanged)
+    Q_PROPERTY(QObject *designer READ designer CONSTANT)
 
 public:
     enum Roles {
@@ -113,6 +115,7 @@ public:
 
     ZepicaEngine &engine();
     ZepicaModelManager &modelManager();
+    QObject *designer() { return &m_designer; }
 
     struct DeleteFileOps {
         std::function<bool(const QString &)> existsFn;
@@ -203,6 +206,7 @@ private:
 
     ZepicaEngine m_engine;
     ZepicaModelManager m_modelManager;
+    ZepicaDesigner m_designer;
     QVector<GenerationRecord> m_records;
     QVector<int> m_visibleIndices;
     QString m_activeMode = QStringLiteral("anime");

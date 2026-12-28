@@ -1,5 +1,6 @@
 #include "HttpWorkerBackend.h"
 #include "SdCppBackend.h"
+#include "ZepicaDesigner.h"
 #include "ZepicaAsyncRunner.h"
 #include "ZepicaBackendRegistry.h"
 #include "ZepicaEngine.h"
@@ -1703,6 +1704,40 @@ private slots:
         QCOMPARE(qAlpha(out.pixel(64, 64)), 255); // main emblem preserved
         QCOMPARE(qAlpha(out.pixel(15, 15)), 0);   // stray speckle removed
         QCOMPARE(qAlpha(out.pixel(108, 64)), 0);  // detached thin halo arc removed
+    }
+
+    void testZepicaDesignerSelectiveRecolorCompositeAndIconPack()
+    {
+        ZepicaDesigner designer;
+
+        // Base image: pure blue ring pixel at (10,10) + center teal pixel at (64,64)
+        QImage base(128, 128, QImage::Format_ARGB32);
+        base.fill(Qt::transparent);
+        base.setPixelColor(10, 10, QColor(0, 90, 255, 255));  // pure ZCI blue (~219 deg)
+        base.setPixelColor(64, 64, QColor(0, 220, 210, 255)); // center teal (~177 deg)
+        designer.setBaseImageForTesting(base);
+
+        // Apply selective center teal hue shift (-30 deg -> emerald) + darken gamma
+        designer.setSelectiveColorRange(QStringLiteral("Merkez Turkuaz/Camgöbeği"));
+        designer.setHueShiftDeg(-30);
+        designer.setGamma(1.5);
+
+        const QImage rendered = designer.renderFullComposite();
+        QVERIFY(!rendered.isNull());
+        // Outer blue pixel MUST stay untouched
+        QCOMPARE(rendered.pixelColor(10, 10), QColor(0, 90, 255, 255));
+        // Center teal pixel MUST shift toward emerald green (green > blue)
+        const QColor centerCol = rendered.pixelColor(64, 64);
+        QVERIFY(centerCol.green() > centerCol.blue() + 20);
+
+        // Export hicolor icon pack (512/256/128/64)
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QVERIFY(designer.exportHicolorIconPack(dir.path(), QStringLiteral("zethropol-test-icon")));
+        QVERIFY(QFile::exists(QDir(dir.path()).filePath(QStringLiteral("zethropol-test-icon.png"))));
+        QVERIFY(QFile::exists(QDir(dir.path()).filePath(QStringLiteral("zethropol-test-icon-256.png"))));
+        QVERIFY(QFile::exists(QDir(dir.path()).filePath(QStringLiteral("zethropol-test-icon-128.png"))));
+        QVERIFY(QFile::exists(QDir(dir.path()).filePath(QStringLiteral("zethropol-test-icon-64.png"))));
     }
 };
 
