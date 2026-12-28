@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Zethropol SelfCare
+Comment=Cilt, saç ve vücut bakım rutinleri, PAO/SKT ürün rafı, içerik uyumluluğu ve kişisel bakım rehberi
+Exec=zethropol-self-care
+Icon=zethropol-self-care
+Terminal=false
+Categories=Utility;
