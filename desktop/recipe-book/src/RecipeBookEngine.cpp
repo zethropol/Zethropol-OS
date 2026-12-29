@@ -1892,7 +1892,69 @@ int RecipeBookEngine::importRecipesFromFile(const QString &filePathOrUrl)
             setStatus(QStringLiteral("PDF okunamadı (pdftotext / poppler kurulu olmalıdır)."));
             return 0;
         }
-        imported = parseRecipesFromBookText(QString::fromUtf8(proc.readAllStandardOutput()));
+        QString extracted = QString::fromUtf8(proc.readAllStandardOutput());
+        QString stripped = extracted;
+        stripped.remove(QRegularExpression(QStringLiteral("[\\s\\f]+")));
+
+        if (stripped.isEmpty()) {
+            // Scanned image-only PDF detected (zero embedded text layer): try local OCR fallback
+            const QString ppmBin = QStandardPaths::findExecutable(QStringLiteral("pdftoppm"));
+            const QString tessBin = QStandardPaths::findExecutable(QStringLiteral("tesseract"));
+            if (ppmBin.isEmpty() || tessBin.isEmpty()) {
+                setStatus(QStringLiteral("Bu PDF taranmış görsel (metin katmanı yok). OCR için 'tesseract' ve 'tesseract-data-tur' paketleri gereklidir."));
+                return 0;
+            }
+
+            // Detect whether Turkish OCR language pack is installed
+            QString ocrLang = QStringLiteral("eng");
+            QProcess langProc;
+            langProc.start(tessBin, {QStringLiteral("--list-langs")});
+            if (langProc.waitForFinished(5000)) {
+                const QString langs = QString::fromUtf8(langProc.readAllStandardOutput() + langProc.readAllStandardError());
+                if (langs.contains(QRegularExpression(QStringLiteral("\\btur\\b")))) {
+                    ocrLang = QStringLiteral("tur+eng");
+                }
+            }
+
+            QDir tmpBase(QDir::tempPath());
+            const QString tmpSub = QStringLiteral("zepica_recipe_ocr_") + QUuid::createUuid().toString(QUuid::WithoutBraces);
+            if (!tmpBase.mkpath(tmpSub)) {
+                setStatus(QStringLiteral("Taranmış PDF için geçici OCR dizini oluşturulamadı."));
+                return 0;
+            }
+            const QString tmpDirPath = tmpBase.filePath(tmpSub);
+            QProcess ppmProc;
+            ppmProc.start(ppmBin, {QStringLiteral("-png"), QStringLiteral("-r"), QStringLiteral("150"),
+                                   path, QDir(tmpDirPath).filePath(QStringLiteral("page"))});
+            if (!ppmProc.waitForFinished(60000) || ppmProc.exitCode() != 0) {
+                QDir(tmpDirPath).removeRecursively();
+                setStatus(QStringLiteral("Taranmış PDF görsellere dönüştürülemedi."));
+                return 0;
+            }
+
+            QStringList pageImgs = QDir(tmpDirPath).entryList({QStringLiteral("page*.png")}, QDir::Files, QDir::Name);
+            QStringList ocrPages;
+            for (const QString &imgName : pageImgs) {
+                QProcess ocrProc;
+                ocrProc.start(tessBin, {QDir(tmpDirPath).filePath(imgName), QStringLiteral("stdout"),
+                                        QStringLiteral("-l"), ocrLang, QStringLiteral("--psm"), QStringLiteral("3")});
+                if (ocrProc.waitForFinished(15000) && ocrProc.exitCode() == 0) {
+                    ocrPages << QString::fromUtf8(ocrProc.readAllStandardOutput());
+                }
+            }
+            QDir(tmpDirPath).removeRecursively();
+
+            extracted = ocrPages.join(QLatin1Char('\f'));
+            imported = parseRecipesFromBookText(extracted);
+            if (imported.isEmpty()) {
+                setStatus(ocrLang == QStringLiteral("eng")
+                              ? QStringLiteral("Taranmış görsel PDF (metin katmanı yok) OCR ile taranamadı; Türkçe OCR için 'tesseract-data-tur' kurmanız önerilir.")
+                              : QStringLiteral("Taranmış görsel PDF OCR ile okundu ancak karmaşık dergi düzeninden temiz tarif ayrılamadı."));
+                return 0;
+            }
+        } else {
+            imported = parseRecipesFromBookText(extracted);
+        }
     } else {
         QFile f(path);
         if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
