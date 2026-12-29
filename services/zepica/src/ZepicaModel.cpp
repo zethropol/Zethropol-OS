@@ -789,8 +789,12 @@ QVector<ZepicaModel::ModelDownloadFile> ZepicaModel::downloadFilesForModel(const
     return {};
 }
 
-bool ZepicaModel::startModelDownload(const QString &modelId)
+bool ZepicaModel::startModelDownload(const QString &modelId, bool licenseConsentAccepted)
 {
+    if (!licenseConsentAccepted) {
+        setLastError(QStringLiteral("Model indirme başlatmak için açık lisans ve sorumluluk onayı gereklidir."));
+        return false;
+    }
     if (m_modelDownloadActive) {
         setLastError(QStringLiteral("Zaten devam eden bir model indirme işlemi var (%1).").arg(m_downloadingModelId));
         return false;

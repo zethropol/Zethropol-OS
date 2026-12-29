@@ -131,7 +131,7 @@ public:
 
     Q_INVOKABLE QVariantList modelCatalogEntries() const;
     Q_INVOKABLE void refreshModelCatalog();
-    Q_INVOKABLE bool startModelDownload(const QString &modelId);
+    Q_INVOKABLE bool startModelDownload(const QString &modelId, bool licenseConsentAccepted = false);
     Q_INVOKABLE bool cancelModelDownload();
     bool modelDownloadActive() const;
     QString downloadingModelId() const;

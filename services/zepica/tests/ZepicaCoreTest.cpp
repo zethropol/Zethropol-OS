@@ -827,6 +827,23 @@ private slots:
         QVERIFY(translated.contains(QStringLiteral("chef hat"), Qt::CaseInsensitive));
         QVERIFY(translated.contains(QStringLiteral("open recipe book"), Qt::CaseInsensitive));
     }
+
+    void testModelDownloadRequiresExplicitLicenseConsent()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        ZepicaModel model(dir.path());
+
+        // Without explicit consent, download MUST be rejected
+        QVERIFY(!model.startModelDownload(QStringLiteral("flux-kontext-dev-gguf"), false));
+        QVERIFY(!model.modelDownloadActive());
+        QVERIFY(model.lastError().contains(QStringLiteral("lisans"), Qt::CaseInsensitive));
+
+        // Even with consent, catalog placeholder models without verified download sources MUST be rejected
+        QVERIFY(!model.startModelDownload(QStringLiteral("flux2-klein-4b"), true));
+        QVERIFY(!model.modelDownloadActive());
+        QVERIFY(model.lastError().contains(QStringLiteral("kaynağı"), Qt::CaseInsensitive));
+    }
 };
 
 QTEST_MAIN(ZepicaCoreTest)

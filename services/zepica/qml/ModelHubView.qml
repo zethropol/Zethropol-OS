@@ -7,6 +7,13 @@ Item {
     objectName: "zepicaModelHubView"
 
     property var catalogEntries: ZepicaBridge.modelCatalogEntries()
+    property var pendingDownloadEntry: null
+
+    function openDownloadConsentDialog(entry) {
+        pendingDownloadEntry = entry
+        licenseConsentCheck.checked = false
+        downloadConsentDialog.open()
+    }
 
     function refreshCatalog() {
         ZepicaBridge.refreshModelCatalog()
@@ -235,7 +242,7 @@ Item {
                                 : "İndir"
                             tone: "tertiary"
                             enabled: !ZepicaBridge.modelDownloadActive
-                            onClicked: ZepicaBridge.startModelDownload(modelData.modelId)
+                            onClicked: hub.openDownloadConsentDialog(modelData)
                         }
 
                         ZethropolButton {
@@ -284,6 +291,148 @@ Item {
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    Dialog {
+        id: downloadConsentDialog
+        objectName: "zepicaDownloadConsentDialog"
+        modal: true
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 40, 520)
+        title: "Model İndirme ve Açık Lisans Onayı"
+        padding: ZepicaTheme.spacingMd
+
+        background: Rectangle {
+            radius: ZepicaTheme.radiusLg
+            color: ZepicaTheme.bgSurface
+            border.width: 1
+            border.color: ZepicaTheme.borderFocus
+        }
+
+        header: Rectangle {
+            implicitHeight: 44
+            color: ZepicaTheme.bgSurfaceSecondary
+            radius: ZepicaTheme.radiusLg
+
+            Text {
+                anchors.fill: parent
+                anchors.leftMargin: ZepicaTheme.spacingMd
+                anchors.rightMargin: ZepicaTheme.spacingMd
+                verticalAlignment: Text.AlignVCenter
+                text: downloadConsentDialog.title
+                textFormat: Text.PlainText
+                color: ZepicaTheme.textPrimary
+                font.pixelSize: 14
+                font.bold: true
+            }
+        }
+
+        contentItem: ColumnLayout {
+            spacing: ZepicaTheme.spacingSm
+
+            Text {
+                Layout.fillWidth: true
+                text: hub.pendingDownloadEntry
+                    ? (hub.pendingDownloadEntry.displayName + " (" + hub.pendingDownloadEntry.modelId + ")")
+                    : ""
+                textFormat: Text.PlainText
+                color: ZepicaTheme.textPrimary
+                font.pixelSize: 13
+                font.bold: true
+                wrapMode: Text.WordWrap
+            }
+
+            Text {
+                Layout.fillWidth: true
+                text: hub.pendingDownloadEntry
+                    ? ("Lisans: " + hub.pendingDownloadEntry.licenseId
+                       + " • " + hub.commercialLabel(hub.pendingDownloadEntry)
+                       + " • Boyut: " + hub.diskSizeLabel(hub.pendingDownloadEntry)
+                       + (hub.pendingDownloadEntry.source ? ("\nKaynak: " + hub.pendingDownloadEntry.source) : ""))
+                    : ""
+                textFormat: Text.PlainText
+                color: ZepicaTheme.textSecondary
+                font.pixelSize: 11
+                wrapMode: Text.WordWrap
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: noticeText.implicitHeight + 16
+                radius: ZepicaTheme.radiusSm
+                color: ZepicaTheme.bgSurfaceSecondary
+                border.width: 1
+                border.color: (hub.pendingDownloadEntry && hub.pendingDownloadEntry.commercialUseStatus === "non_commercial")
+                    ? "#e06c75"
+                    : ZepicaTheme.borderSubtle
+
+                Text {
+                    id: noticeText
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    text: {
+                        if (!hub.pendingDownloadEntry) return ""
+                        const c = hub.pendingDownloadEntry.commercialUseStatus
+                        if (c === "non_commercial") {
+                            return "UYARI — Ticari Değil (Non-Commercial): Bu model üçüncü parti ticari-olmayan lisansa tabidir. Ticari ürün, hizmet veya ticari varlık üretiminde kullanılmamalıdır."
+                        }
+                        if (c === "allowed") {
+                            return "Üçüncü Parti Açık Lisans (Ticari Kullanıma İzinli): Model dosyaları harici kaynaktan kullanıcı dizinine indirilir ve kendi açık lisans koşullarına tabidir."
+                        }
+                        return "Üçüncü Parti Kısıtlamalı Lisans: Bu model üçüncü parti lisans koşullarına tabidir. İndirme ve kullanım sorumluluğu kullanıcıya aittir."
+                    }
+                    textFormat: Text.PlainText
+                    color: (hub.pendingDownloadEntry && hub.pendingDownloadEntry.commercialUseStatus === "non_commercial")
+                        ? "#ff8a93"
+                        : ZepicaTheme.textPrimary
+                    font.pixelSize: 11
+                    wrapMode: Text.WordWrap
+                }
+            }
+
+            CheckBox {
+                id: licenseConsentCheck
+                objectName: "zepicaLicenseConsentCheck"
+                Layout.fillWidth: true
+                checked: false
+                text: "Modelin üçüncü parti kaynaktan indirileceğini, lisans koşullarını incelediğimi ve kullanım sorumluluğunun bana ait olduğunu kabul ediyorum."
+                contentItem: Text {
+                    leftPadding: licenseConsentCheck.indicator.width + licenseConsentCheck.spacing
+                    text: licenseConsentCheck.text
+                    textFormat: Text.PlainText
+                    color: ZepicaTheme.textPrimary
+                    font.pixelSize: 11
+                    wrapMode: Text.WordWrap
+                    verticalAlignment: Text.AlignVCenter
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: ZepicaTheme.spacingXs
+                spacing: ZepicaTheme.spacingSm
+
+                Item { Layout.fillWidth: true }
+
+                ZethropolButton {
+                    text: "Vazgeç"
+                    tone: "tertiary"
+                    onClicked: downloadConsentDialog.close()
+                }
+
+                ZethropolButton {
+                    objectName: "zepicaConfirmDownloadBtn"
+                    text: "Lisansı Kabul Et ve İndir"
+                    tone: "primary"
+                    enabled: licenseConsentCheck.checked && !ZepicaBridge.modelDownloadActive && hub.pendingDownloadEntry !== null
+                    onClicked: {
+                        const targetId = hub.pendingDownloadEntry.modelId
+                        downloadConsentDialog.close()
+                        ZepicaBridge.startModelDownload(targetId, true)
                     }
                 }
             }
