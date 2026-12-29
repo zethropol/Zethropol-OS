@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Zethropol FitLab
+Comment=Aerobik & anaerobik egzersiz kütüphanesi, antrenman programları, bilimsel takviye rehberi ve performans takip merkezi
+Exec=zethropol-fit-lab
+Icon=zethropol-fit-lab
+Terminal=false
+Type=Application
+Categories=Utility;Science;Education;Sports;
+Keywords=spor;egzersiz;fitness;takviye;kreatin;protein;antrenman;aerobik;anaerobik;fitlab;

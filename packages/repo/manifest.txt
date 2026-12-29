@@ -66,3 +66,4 @@ zethropol-self-care-0.1.0-2-x86_64.pkg.tar.zst packages/zethropol-self-care/zeth
 zethropol-scent-lab-0.1.0-2-x86_64.pkg.tar.zst packages/zethropol-scent-lab/zethropol-scent-lab-0.1.0-2-x86_64.pkg.tar.zst
 zethropol-ferment-lab-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-ferment-lab/zethropol-ferment-lab-0.1.0-1-x86_64.pkg.tar.zst
 zethropol-read-space-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-read-space/zethropol-read-space-0.1.0-1-x86_64.pkg.tar.zst
+zethropol-fit-lab-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-fit-lab/zethropol-fit-lab-0.1.0-1-x86_64.pkg.tar.zst

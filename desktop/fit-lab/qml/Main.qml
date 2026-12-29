@@ -1,0 +1,1108 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+ApplicationWindow {
+    id: root
+    objectName: "fitLabMainWindow"
+    visible: true
+    width: 1180
+    height: 780
+    minimumWidth: 900
+    minimumHeight: 620
+    title: "Zethropol FitLab — Spor, Egzersiz ve Bilimsel Takviye Merkezi"
+    color: "#080D1B"
+
+    readonly property color bgCanvas: "#080D1B"
+    readonly property color bgCard: "#11182D"
+    readonly property color bgCardAlt: "#17223E"
+    readonly property color borderSubtle: "#253459"
+    readonly property color textPrimary: "#F1F5F9"
+    readonly property color textSecondary: "#94A3B8"
+    readonly property color accentCyan: "#38BDF8"
+    readonly property color accentViolet: "#A855F7"
+    readonly property color accentEmerald: "#22C55E"
+    readonly property color accentAmber: "#F59E0B"
+    readonly property color accentDanger: "#EF4444"
+
+    property int activeTab: 0
+    property var selectedExercise: null
+
+    function openExerciseDetail(ex) {
+        selectedExercise = ex
+        exerciseDetailDialog.open()
+    }
+
+    function gradeColor(grade) {
+        if (grade === "A") return root.accentEmerald
+        if (grade === "B") return root.accentCyan
+        if (grade === "C") return root.accentAmber
+        return root.accentDanger
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        // Top Header & 6-Tab Navigation
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: topCol.implicitHeight + 20
+            color: "#0D1428"
+            border.width: 1
+            border.color: root.borderSubtle
+
+            ColumnLayout {
+                id: topCol
+                anchors.fill: parent
+                anchors.margins: 10
+                spacing: 8
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+
+                    Image {
+                        source: "qrc:/icons/zethropol-fit-lab.png"
+                        Layout.preferredWidth: 36
+                        Layout.preferredHeight: 36
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 1
+
+                        Text {
+                            text: "Zethropol FitLab"
+                            color: root.textPrimary
+                            font.pixelSize: 18
+                            font.bold: true
+                        }
+                        Text {
+                            text: FitLab.profile.goal + " • " + FitLab.profile.environment + " (" + FitLab.profile.equipment + ")"
+                                  + " • Seri: " + FitLab.stats.streakDays + " gün"
+                                  + (FitLab.statusMessage.length > 0 ? (" • " + FitLab.statusMessage) : "")
+                            color: root.textSecondary
+                            font.pixelSize: 11
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                    }
+
+                    CheckBox {
+                        id: notifyCheck
+                        checked: FitLab.desktopNotificationsEnabled
+                        onToggled: FitLab.desktopNotificationsEnabled = checked
+                        contentItem: Text {
+                            leftPadding: notifyCheck.indicator.width + 6
+                            text: "Masaüstü Bildirimi"
+                            color: root.textSecondary
+                            font.pixelSize: 11
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                    }
+
+                    Button {
+                        text: "Bildirim Test"
+                        font.pixelSize: 11
+                        onClicked: FitLab.sendTestNotification()
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    Repeater {
+                        model: [
+                            { title: "Profil & Zamanlayıcı", idx: 0 },
+                            { title: "Egzersiz Kütüphanesi", idx: 1 },
+                            { title: "Programlar", idx: 2 },
+                            { title: "Takviye Rehberi", idx: 3 },
+                            { title: "İlerleme & PR", idx: 4 },
+                            { title: "Spor & Bilim", idx: 5 }
+                        ]
+                        delegate: Rectangle {
+                            required property var modelData
+                            readonly property bool selected: root.activeTab === modelData.idx
+                            Layout.fillWidth: true
+                            implicitHeight: 34
+                            radius: 8
+                            color: selected ? root.accentCyan : root.bgCardAlt
+                            border.width: 1
+                            border.color: selected ? root.accentCyan : root.borderSubtle
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.title
+                                color: selected ? "#080D1B" : root.textPrimary
+                                font.pixelSize: 11
+                                font.bold: selected
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.activeTab = modelData.idx
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Main Stack
+        StackLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            currentIndex: root.activeTab
+
+            // TAB 0: Profile, Adapted Plan & Live Rest / HIIT Timer
+            ScrollView {
+                id: dashScroll
+                clip: true
+                contentWidth: availableWidth
+
+                ColumnLayout {
+                    id: dashboardColumn
+                    objectName: "dashboardColumn"
+                    width: dashScroll.availableWidth - 28
+                    x: 14
+                    y: 14
+                    spacing: 14
+
+                    // Personal Profile Card
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: profCol.implicitHeight + 22
+                        radius: 12
+                        color: root.bgCard
+                        border.width: 1
+                        border.color: root.accentViolet
+
+                        ColumnLayout {
+                            id: profCol
+                            anchors.fill: parent
+                            anchors.margins: 11
+                            spacing: 8
+
+                            Text {
+                                text: "Kişisel Spor Profili (Programlar Ortamına ve Ekipmanına Göre Otomatik Uyarlanır)"
+                                color: root.accentCyan
+                                font.pixelSize: 14
+                                font.bold: true
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                ComboBox {
+                                    id: profGoal
+                                    Layout.fillWidth: true
+                                    model: ["Genel Fitness", "Kas Geliştirme", "Kuvvet", "Dayanıklılık", "Kilo Yönetimi", "Esneklik"]
+                                    Component.onCompleted: currentIndex = Math.max(0, model.indexOf(FitLab.profile.goal))
+                                }
+                                ComboBox {
+                                    id: profEnv
+                                    Layout.fillWidth: true
+                                    model: ["Ev", "Salon", "Açık Alan", "İkisi"]
+                                    Component.onCompleted: currentIndex = Math.max(0, model.indexOf(FitLab.profile.environment))
+                                }
+                                ComboBox {
+                                    id: profLevel
+                                    Layout.fillWidth: true
+                                    model: ["Başlangıç", "Orta", "İleri"]
+                                    Component.onCompleted: currentIndex = Math.max(0, model.indexOf(FitLab.profile.level))
+                                }
+                                ComboBox {
+                                    id: profEquip
+                                    Layout.fillWidth: true
+                                    model: ["Ekipmansız", "Dambıl", "Direnç Bandı", "Bar/Makine"]
+                                    Component.onCompleted: currentIndex = Math.max(0, model.indexOf(FitLab.profile.equipment))
+                                }
+                                Button {
+                                    text: "Profili Uygula"
+                                    onClicked: FitLab.updateProfile(profGoal.currentText, profEnv.currentText, profLevel.currentText, profEquip.currentText, FitLab.profile.weeklyDays, FitLab.profile.sessionMinutes)
+                                }
+                            }
+                        }
+                    }
+
+                    // Live Rest & HIIT Timer Card
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: timerCol.implicitHeight + 22
+                        radius: 12
+                        color: root.bgCard
+                        border.width: 1
+                        border.color: FitLab.timerRunning ? root.accentCyan : root.borderSubtle
+
+                        ColumnLayout {
+                            id: timerCol
+                            anchors.fill: parent
+                            anchors.margins: 11
+                            spacing: 8
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text {
+                                    text: "Canlı Set Dinlenme & HIIT Zamanlayıcısı"
+                                    color: root.textPrimary
+                                    font.pixelSize: 14
+                                    font.bold: true
+                                    Layout.fillWidth: true
+                                }
+                                Text {
+                                    text: FitLab.timerPhase + (FitLab.timerTotalRounds > 1 ? (" • Tur " + FitLab.timerCurrentRound + "/" + FitLab.timerTotalRounds) : "")
+                                    color: root.accentViolet
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                }
+                                Text {
+                                    text: FitLab.timerDisplay
+                                    color: root.accentCyan
+                                    font.pixelSize: 22
+                                    font.bold: true
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                Button { text: "Dinlenme 60 sn"; onClicked: FitLab.startRestTimer(60) }
+                                Button { text: "Dinlenme 90 sn"; onClicked: FitLab.startRestTimer(90) }
+                                Button { text: "Dinlenme 120 sn"; onClicked: FitLab.startRestTimer(120) }
+                                Button { text: "HIIT 40/20 (8 Tur)"; onClicked: FitLab.startHiitTimer(40, 20, 8) }
+                                Button { text: "Tabata 20/10 (8 Tur)"; onClicked: FitLab.startHiitTimer(20, 10, 8) }
+                                Item { Layout.fillWidth: true }
+                                Button {
+                                    visible: FitLab.timerRemainingSeconds > 0
+                                    text: FitLab.timerRunning ? "Duraklat" : "Devam"
+                                    onClicked: FitLab.toggleTimerPause()
+                                }
+                                Button {
+                                    visible: FitLab.timerRemainingSeconds > 0
+                                    text: "Sıfırla"
+                                    onClicked: FitLab.stopTimer()
+                                }
+                            }
+                        }
+                    }
+
+                    // Active Adapted Program Overview
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: apCol.implicitHeight + 22
+                        radius: 12
+                        color: root.bgCard
+                        border.width: 1
+                        border.color: root.borderSubtle
+
+                        ColumnLayout {
+                            id: apCol
+                            anchors.fill: parent
+                            anchors.margins: 11
+                            spacing: 8
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text {
+                                    text: "Aktif Programım: " + (FitLab.activeProgramPlan.title || "")
+                                    color: root.accentEmerald
+                                    font.pixelSize: 14
+                                    font.bold: true
+                                    Layout.fillWidth: true
+                                }
+                                Button {
+                                    text: "Program Değiştir →"
+                                    onClicked: root.activeTab = 2
+                                }
+                            }
+
+                            Text {
+                                text: FitLab.activeProgramPlan.summary || ""
+                                color: root.textSecondary
+                                font.pixelSize: 11
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+
+                            Repeater {
+                                model: FitLab.activeProgramPlan.days || []
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    implicitHeight: dRow.implicitHeight + 14
+                                    radius: 8
+                                    color: root.bgCardAlt
+                                    border.width: 1
+                                    border.color: root.borderSubtle
+
+                                    ColumnLayout {
+                                        id: dRow
+                                        anchors.fill: parent
+                                        anchors.margins: 7
+                                        spacing: 2
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Text { text: modelData.dayName + " — " + modelData.focus; color: root.textPrimary; font.pixelSize: 12; font.bold: true; Layout.fillWidth: true }
+                                            Text { text: modelData.note; color: root.accentCyan; font.pixelSize: 10 }
+                                        }
+                                        Text { text: modelData.exercisesText; color: root.textSecondary; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Item { height: 16 }
+                }
+            }
+
+            // TAB 1: Exercise Library (40+ exercises)
+            ScrollView {
+                id: exScroll
+                clip: true
+                contentWidth: availableWidth
+
+                ColumnLayout {
+                    width: exScroll.availableWidth - 28
+                    x: 14
+                    y: 14
+                    spacing: 12
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: efCol.implicitHeight + 18
+                        radius: 10
+                        color: root.bgCard
+                        border.width: 1
+                        border.color: root.borderSubtle
+
+                        ColumnLayout {
+                            id: efCol
+                            anchors.fill: parent
+                            anchors.margins: 9
+                            spacing: 8
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                TextField {
+                                    Layout.fillWidth: true
+                                    placeholderText: "Hareket, kas grubu veya ekipman ara (örn. squat, göğüs, koşu, dambıl)..."
+                                    onTextChanged: FitLab.exerciseSearch = text
+                                }
+                                CheckBox {
+                                    id: favOnlyCheck
+                                    checked: FitLab.favoritesOnly
+                                    onToggled: FitLab.favoritesOnly = checked
+                                    contentItem: Text {
+                                        leftPadding: favOnlyCheck.indicator.width + 6
+                                        text: "Sadece Favoriler"
+                                        color: root.textSecondary
+                                        font.pixelSize: 11
+                                        verticalAlignment: Text.AlignVCenter
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+                                Text { text: "Enerji:"; color: root.textSecondary; font.pixelSize: 11 }
+                                Repeater {
+                                    model: ["Tümü", "Aerobik", "Anaerobik", "Karma"]
+                                    delegate: Button {
+                                        required property string modelData
+                                        text: modelData
+                                        highlighted: FitLab.energyFilter === modelData
+                                        onClicked: FitLab.energyFilter = modelData
+                                    }
+                                }
+                                Text { text: "  Ortam:"; color: root.textSecondary; font.pixelSize: 11 }
+                                Repeater {
+                                    model: ["Tümü", "Ev", "Salon", "Açık Alan"]
+                                    delegate: Button {
+                                        required property string modelData
+                                        text: modelData
+                                        highlighted: FitLab.envFilter === modelData
+                                        onClicked: FitLab.envFilter = modelData
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Repeater {
+                        model: FitLab.exercises
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: exCardCol.implicitHeight + 20
+                            radius: 10
+                            color: root.bgCard
+                            border.width: 1
+                            border.color: root.borderSubtle
+
+                            ColumnLayout {
+                                id: exCardCol
+                                anchors.fill: parent
+                                anchors.margins: 10
+                                spacing: 5
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    Text {
+                                        text: (modelData.favorite ? "★ " : "") + modelData.name
+                                        color: root.textPrimary
+                                        font.pixelSize: 14
+                                        font.bold: true
+                                        Layout.fillWidth: true
+                                    }
+                                    Text {
+                                        text: modelData.energySystem + " • " + modelData.environment + " • " + modelData.equipment + " • " + modelData.difficulty
+                                        color: root.accentCyan
+                                        font.pixelSize: 11
+                                    }
+                                    Button {
+                                        text: modelData.favorite ? "Favori ✓" : "Favori"
+                                        onClicked: FitLab.toggleFavoriteExercise(modelData.id)
+                                    }
+                                    Button {
+                                        text: "Form & Detay"
+                                        onClicked: root.openExerciseDetail(modelData)
+                                    }
+                                }
+
+                                Text {
+                                    text: "Hedef Kaslar: " + modelData.primaryMuscles
+                                          + (modelData.alternativeLabel.length > 0 ? (" • Alternatif: " + modelData.alternativeLabel) : "")
+                                    color: root.textSecondary
+                                    font.pixelSize: 11
+                                    wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
+                                }
+                            }
+                        }
+                    }
+
+                    Item { height: 16 }
+                }
+            }
+
+            // TAB 2: Programs
+            ScrollView {
+                id: progScroll
+                clip: true
+                contentWidth: availableWidth
+
+                ColumnLayout {
+                    width: progScroll.availableWidth - 28
+                    x: 14
+                    y: 14
+                    spacing: 12
+
+                    Text {
+                        text: "Antrenman Programları (Seçili Profiline Göre Ev/Ekipman Otomatik Uyarlanır)"
+                        color: root.accentCyan
+                        font.pixelSize: 15
+                        font.bold: true
+                    }
+
+                    Repeater {
+                        model: FitLab.programs
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: pCol.implicitHeight + 22
+                            radius: 12
+                            color: root.bgCard
+                            border.width: 1
+                            border.color: modelData.active ? root.accentEmerald : root.borderSubtle
+
+                            ColumnLayout {
+                                id: pCol
+                                anchors.fill: parent
+                                anchors.margins: 11
+                                spacing: 6
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text {
+                                        text: modelData.title
+                                        color: root.textPrimary
+                                        font.pixelSize: 14
+                                        font.bold: true
+                                        Layout.fillWidth: true
+                                    }
+                                    Text {
+                                        text: modelData.goal + " • " + modelData.level
+                                        color: root.accentViolet
+                                        font.pixelSize: 11
+                                    }
+                                    Button {
+                                        text: modelData.active ? "Aktif Program ✓" : "Aktif Yap"
+                                        enabled: !modelData.active
+                                        onClicked: FitLab.selectActiveProgram(modelData.id)
+                                    }
+                                }
+
+                                Text {
+                                    text: modelData.summary
+                                    color: root.textSecondary
+                                    font.pixelSize: 11
+                                    wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
+                                }
+
+                                Repeater {
+                                    model: modelData.days
+                                    delegate: Text {
+                                        required property var modelData
+                                        text: "• " + modelData.dayName + " (" + modelData.focus + "): " + modelData.exercisesText
+                                        color: root.textPrimary
+                                        font.pixelSize: 11
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Item { height: 16 }
+                }
+            }
+
+            // TAB 3: Scientific Supplement Guide (A/B/C/D Evidence)
+            ScrollView {
+                id: supScroll
+                clip: true
+                contentWidth: availableWidth
+
+                ColumnLayout {
+                    width: supScroll.availableWidth - 28
+                    x: 14
+                    y: 14
+                    spacing: 12
+
+                    // Medical disclaimer banner
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: discTxt.implicitHeight + 18
+                        radius: 10
+                        color: "#1B1628"
+                        border.width: 1
+                        border.color: root.accentAmber
+
+                        Text {
+                            id: discTxt
+                            anchors.fill: parent
+                            anchors.margins: 9
+                            text: "Bilimsel Bilgilendirme Notu: Bu bölüm marka reklamı veya kişisel doz/reçete önerisi değildir. A/B/C/D kanıt dereceleri belirtilen kullanım amacı için bilimsel literatürü özetler; kronik hastalık, ilaç kullanımı veya eksiklik şüphesinde hekim/diyetisyen görüşü esastır."
+                            color: "#FDE68A"
+                            font.pixelSize: 11
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+                        TextField {
+                            Layout.fillWidth: true
+                            placeholderText: "Takviye veya etken madde ara (örn. kreatin, kafein, omega, demir)..."
+                            onTextChanged: FitLab.supplementSearch = text
+                        }
+                        Repeater {
+                            model: ["Tümü", "A", "B", "C"]
+                            delegate: Button {
+                                required property string modelData
+                                text: modelData === "Tümü" ? "Tüm Kanıtlar" : ("Kanıt " + modelData)
+                                highlighted: FitLab.supplementEvidenceFilter === modelData
+                                onClicked: FitLab.supplementEvidenceFilter = modelData
+                            }
+                        }
+                    }
+
+                    Repeater {
+                        model: FitLab.supplements
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: supCol.implicitHeight + 22
+                            radius: 12
+                            color: root.bgCard
+                            border.width: 1
+                            border.color: root.gradeColor(modelData.evidenceGrade)
+
+                            ColumnLayout {
+                                id: supCol
+                                anchors.fill: parent
+                                anchors.margins: 11
+                                spacing: 5
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    Text {
+                                        text: modelData.name
+                                        color: root.textPrimary
+                                        font.pixelSize: 14
+                                        font.bold: true
+                                        Layout.fillWidth: true
+                                    }
+                                    Rectangle {
+                                        implicitWidth: evTxt.implicitWidth + 14
+                                        implicitHeight: 22
+                                        radius: 6
+                                        color: root.gradeColor(modelData.evidenceGrade)
+                                        Text {
+                                            id: evTxt
+                                            anchors.centerIn: parent
+                                            text: modelData.evidenceLabel
+                                            color: "#080D1B"
+                                            font.pixelSize: 10
+                                            font.bold: true
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    text: "Kategori: " + modelData.category + " • Uyum: " + modelData.bestFor + " • Kanıt Alanı: " + modelData.evidenceScope
+                                    color: root.accentCyan
+                                    font.pixelSize: 11
+                                    wrapMode: Text.WordWrap
+                                    Layout.fillWidth: true
+                                }
+                                Text { text: "Nasıl Çalışır: " + modelData.mechanism; color: root.textPrimary; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                Text { text: "Bilimsel Özet: " + modelData.researchSummary; color: root.textSecondary; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                Text { text: "Kullanım Bağlamı: " + modelData.usageContext; color: root.textSecondary; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                Text { text: "Dikkat & Etkileşimler: " + modelData.cautions; color: "#FCA5A5"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                Text { text: "Kalite Kontrolü: " + modelData.qualityNote; color: root.textSecondary; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                Text { text: modelData.myths; color: root.accentViolet; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                Text { text: "Kaynaklar: " + modelData.sources; color: root.textSecondary; font.pixelSize: 10; font.italic: true }
+                            }
+                        }
+                    }
+
+                    Item { height: 16 }
+                }
+            }
+
+            // TAB 4: Progress, Logs & Personal Records
+            ScrollView {
+                id: prScroll
+                clip: true
+                contentWidth: availableWidth
+
+                ColumnLayout {
+                    width: prScroll.availableWidth - 28
+                    x: 14
+                    y: 14
+                    spacing: 12
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text {
+                            text: "İlerleme, Antrenman Geçmişi & Kişisel Rekorlar (PR)"
+                            color: root.accentCyan
+                            font.pixelSize: 15
+                            font.bold: true
+                            Layout.fillWidth: true
+                        }
+                        Button { text: "+ Kuvvet Kaydı"; onClicked: logStrengthDialog.open() }
+                        Button { text: "+ Kardiyo Kaydı"; onClicked: logCardioDialog.open() }
+                    }
+
+                    // Summary Stats Grid
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 4
+                        columnSpacing: 10
+                        rowSpacing: 10
+
+                        Repeater {
+                            model: [
+                                { label: "Toplam Antrenman", val: String(FitLab.stats.totalWorkouts) },
+                                { label: "Son 7 Gün", val: FitLab.stats.weeklySessions + " seans" },
+                                { label: "Toplam Süre", val: FitLab.stats.totalMinutes + " dk" },
+                                { label: "Devamlılık Serisi", val: FitLab.stats.streakDays + " gün" }
+                            ]
+                            delegate: Rectangle {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                implicitHeight: 68
+                                radius: 10
+                                color: root.bgCard
+                                border.width: 1
+                                border.color: root.borderSubtle
+                                ColumnLayout {
+                                    anchors.centerIn: parent
+                                    Text { Layout.alignment: Qt.AlignHCenter; text: modelData.val; color: root.accentCyan; font.pixelSize: 17; font.bold: true }
+                                    Text { Layout.alignment: Qt.AlignHCenter; text: modelData.label; color: root.textSecondary; font.pixelSize: 11 }
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: recNotice.implicitHeight + 16
+                        radius: 8
+                        color: root.bgCard
+                        border.width: 1
+                        border.color: FitLab.stats.recoveryAlert ? root.accentAmber : root.accentEmerald
+                        Text {
+                            id: recNotice
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            text: FitLab.stats.recoveryNotice
+                            color: FitLab.stats.recoveryAlert ? root.accentAmber : root.accentEmerald
+                            font.pixelSize: 11
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+
+                    // Personal Records
+                    Rectangle {
+                        visible: FitLab.personalRecords.length > 0
+                        Layout.fillWidth: true
+                        implicitHeight: prCol.implicitHeight + 20
+                        radius: 10
+                        color: root.bgCard
+                        border.width: 1
+                        border.color: root.accentViolet
+
+                        ColumnLayout {
+                            id: prCol
+                            anchors.fill: parent
+                            anchors.margins: 10
+                            spacing: 5
+                            Text { text: "Kişisel Rekorlar (PR & Tahmini 1RM)"; color: root.accentViolet; font.pixelSize: 13; font.bold: true }
+                            Repeater {
+                                model: FitLab.personalRecords
+                                delegate: Text {
+                                    required property var modelData
+                                    text: "• " + modelData.exercise + ": " + modelData.bestWeightKg + " kg x " + modelData.reps + " tekrar (Tahmini 1RM: " + modelData.estimated1Rm + " kg • " + modelData.dateText + ")"
+                                    color: root.textPrimary
+                                    font.pixelSize: 12
+                                }
+                            }
+                        }
+                    }
+
+                    // Workout History
+                    Repeater {
+                        model: FitLab.workoutLogs
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: wlRow.implicitHeight + 18
+                            radius: 10
+                            color: root.bgCard
+                            border.width: 1
+                            border.color: root.borderSubtle
+
+                            RowLayout {
+                                id: wlRow
+                                anchors.fill: parent
+                                anchors.margins: 9
+                                spacing: 10
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    Text {
+                                        text: modelData.title + " • " + modelData.kindLabel + " (" + modelData.dateText + ")"
+                                        color: root.textPrimary
+                                        font.pixelSize: 13
+                                        font.bold: true
+                                    }
+                                    Text {
+                                        text: modelData.kind === "cardio"
+                                            ? (modelData.durationMin + " dk • " + modelData.distanceKm + " km • RPE " + modelData.rpe + "/10 • Toparlanma " + modelData.recoveryScore + "/5")
+                                            : (modelData.sets + "x" + modelData.reps + " @ " + modelData.weightKg + " kg (Hacim: " + modelData.volumeKg + " kg) • RPE " + modelData.rpe + "/10 • Toparlanma " + modelData.recoveryScore + "/5")
+                                        color: root.textSecondary
+                                        font.pixelSize: 11
+                                    }
+                                }
+                                Button { text: "Sil"; onClicked: FitLab.deleteWorkoutLog(modelData.id) }
+                            }
+                        }
+                    }
+
+                    Item { height: 16 }
+                }
+            }
+
+            // TAB 5: Sport Science & Glossary
+            ScrollView {
+                id: sciScroll
+                clip: true
+                contentWidth: availableWidth
+
+                ColumnLayout {
+                    width: sciScroll.availableWidth - 28
+                    x: 14
+                    y: 14
+                    spacing: 12
+
+                    Text { text: "Spor & Fizyoloji Bilgi Merkezi"; color: root.accentCyan; font.pixelSize: 15; font.bold: true }
+
+                    Repeater {
+                        model: FitLab.scienceArticles
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: saCol.implicitHeight + 20
+                            radius: 10
+                            color: root.bgCard
+                            border.width: 1
+                            border.color: root.borderSubtle
+
+                            ColumnLayout {
+                                id: saCol
+                                anchors.fill: parent
+                                anchors.margins: 10
+                                spacing: 4
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { text: modelData.title; color: root.textPrimary; font.pixelSize: 13; font.bold: true; Layout.fillWidth: true }
+                                    Text { text: modelData.source; color: root.accentViolet; font.pixelSize: 10 }
+                                }
+                                Text { text: modelData.body; color: root.textSecondary; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 6
+                        Text { text: "Egzersiz & Fizyoloji Sözlüğü"; color: root.accentEmerald; font.pixelSize: 15; font.bold: true; Layout.fillWidth: true }
+                        TextField {
+                            Layout.preferredWidth: 240
+                            placeholderText: "Terim ara (RPE, VO2, HIIT, DOMS)..."
+                            onTextChanged: FitLab.glossarySearch = text
+                        }
+                    }
+
+                    Repeater {
+                        model: FitLab.glossaryTerms
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: glCol.implicitHeight + 16
+                            radius: 8
+                            color: root.bgCardAlt
+                            border.width: 1
+                            border.color: root.borderSubtle
+
+                            ColumnLayout {
+                                id: glCol
+                                anchors.fill: parent
+                                anchors.margins: 8
+                                spacing: 2
+                                Text { text: modelData.term; color: root.accentCyan; font.pixelSize: 12; font.bold: true }
+                                Text { text: modelData.def; color: root.textSecondary; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                            }
+                        }
+                    }
+
+                    Item { height: 16 }
+                }
+            }
+        }
+    }
+
+    // Dialog: Exercise Form & Safety Detail
+    Dialog {
+        id: exerciseDetailDialog
+        modal: true
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 40, 560)
+        title: root.selectedExercise ? root.selectedExercise.name : "Egzersiz Detayı"
+        standardButtons: Dialog.Close
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 8
+
+            Text {
+                Layout.fillWidth: true
+                text: root.selectedExercise
+                    ? (root.selectedExercise.energySystem + " • " + root.selectedExercise.environment + " • " + root.selectedExercise.equipment + " • " + root.selectedExercise.difficulty)
+                    : ""
+                color: root.accentCyan
+                font.pixelSize: 12
+                font.bold: true
+            }
+            Text {
+                Layout.fillWidth: true
+                text: root.selectedExercise
+                    ? ("Birincil Kaslar: " + root.selectedExercise.primaryMuscles + "\nİkincil Kaslar: " + root.selectedExercise.secondaryMuscles)
+                    : ""
+                color: root.textPrimary
+                font.pixelSize: 11
+                wrapMode: Text.WordWrap
+            }
+            Text {
+                Layout.fillWidth: true
+                text: root.selectedExercise
+                    ? ("Doğru Form:\n• " + root.selectedExercise.formSteps.join("\n• "))
+                    : ""
+                color: root.textPrimary
+                font.pixelSize: 11
+                wrapMode: Text.WordWrap
+            }
+            Text {
+                Layout.fillWidth: true
+                text: root.selectedExercise
+                    ? ("Sık Yapılan Hatalar: " + root.selectedExercise.commonMistakes.join(" • "))
+                    : ""
+                color: root.accentAmber
+                font.pixelSize: 11
+                wrapMode: Text.WordWrap
+            }
+            Text {
+                Layout.fillWidth: true
+                text: root.selectedExercise ? ("Güvenlik: " + root.selectedExercise.safetyNote) : ""
+                color: "#FCA5A5"
+                font.pixelSize: 11
+                wrapMode: Text.WordWrap
+            }
+            Button {
+                visible: root.selectedExercise && root.selectedExercise.alternativeId.length > 0
+                text: root.selectedExercise ? ("Ev ↔ Salon Alternatifine Geç: " + root.selectedExercise.alternativeLabel) : ""
+                onClicked: {
+                    const alt = FitLab.exerciseById(root.selectedExercise.alternativeId)
+                    if (alt && alt.id) root.selectedExercise = alt
+                }
+            }
+        }
+    }
+
+    // Dialog: Log Strength Workout
+    Dialog {
+        id: logStrengthDialog
+        modal: true
+        anchors.centerIn: parent
+        width: 440
+        title: "Kuvvet Antrenmanı Kaydet"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 8
+            TextField { id: lsName; Layout.fillWidth: true; placeholderText: "Hareket (örn. Barbell Back Squat)" }
+            RowLayout {
+                Layout.fillWidth: true
+                TextField { id: lsSets; Layout.fillWidth: true; placeholderText: "Set"; text: "4" }
+                TextField { id: lsReps; Layout.fillWidth: true; placeholderText: "Tekrar"; text: "8" }
+                TextField { id: lsWeight; Layout.fillWidth: true; placeholderText: "Ağırlık (kg)"; text: "60" }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                TextField { id: lsDur; Layout.fillWidth: true; placeholderText: "Süre (dk)"; text: "40" }
+                TextField { id: lsRpe; Layout.fillWidth: true; placeholderText: "RPE (1-10)"; text: "8" }
+                TextField { id: lsRec; Layout.fillWidth: true; placeholderText: "Toparlanma (1-5)"; text: "4" }
+            }
+            TextField { id: lsNote; Layout.fillWidth: true; placeholderText: "Not (opsiyonel)" }
+        }
+        onAccepted: FitLab.logStrengthWorkout(lsName.text, Number(lsSets.text) || 3, Number(lsReps.text) || 10, Number(lsWeight.text) || 0, Number(lsDur.text) || 30, Number(lsRpe.text) || 7, Number(lsRec.text) || 4, lsNote.text)
+    }
+
+    // Dialog: Log Cardio Workout
+    Dialog {
+        id: logCardioDialog
+        modal: true
+        anchors.centerIn: parent
+        width: 440
+        title: "Aerobik / Kardiyo Kaydet"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 8
+            TextField { id: lcName; Layout.fillWidth: true; placeholderText: "Aktivite (örn. Zone 2 Koşu, Bisiklet)" }
+            RowLayout {
+                Layout.fillWidth: true
+                TextField { id: lcDur; Layout.fillWidth: true; placeholderText: "Süre (dk)"; text: "35" }
+                TextField { id: lcDist; Layout.fillWidth: true; placeholderText: "Mesafe (km)"; text: "5.0" }
+                TextField { id: lcRpe; Layout.fillWidth: true; placeholderText: "RPE (1-10)"; text: "7" }
+                TextField { id: lcRec; Layout.fillWidth: true; placeholderText: "Toparlanma (1-5)"; text: "4" }
+            }
+            TextField { id: lcNote; Layout.fillWidth: true; placeholderText: "Not (opsiyonel)" }
+        }
+        onAccepted: FitLab.logCardioWorkout(lcName.text, Number(lcDur.text) || 30, Number(lcDist.text) || 0, Number(lcRpe.text) || 7, Number(lcRec.text) || 4, lcNote.text)
+    }
+
+    // Animated Startup Logo Splash Overlay
+    Rectangle {
+        id: splashOverlay
+        anchors.fill: parent
+        z: 999
+        color: "#060A15"
+        visible: opacity > 0.01
+        opacity: 1.0
+
+        ColumnLayout {
+            anchors.centerIn: parent
+            spacing: 16
+
+            Image {
+                source: "qrc:/icons/zethropol-fit-lab.png"
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: 215
+                Layout.preferredHeight: 215
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                scale: 0.86
+
+                NumberAnimation on scale {
+                    from: 0.84
+                    to: 1.0
+                    duration: 520
+                    easing.type: Easing.OutBack
+                    running: true
+                }
+            }
+
+            Text {
+                Layout.alignment: Qt.AlignHCenter
+                text: "Zethropol FitLab"
+                color: root.textPrimary
+                font.pixelSize: 24
+                font.bold: true
+            }
+
+            Text {
+                Layout.alignment: Qt.AlignHCenter
+                text: "Spor, Egzersiz, Bilimsel Takviye ve Performans Bilgi Merkezi"
+                color: root.accentCyan
+                font.pixelSize: 13
+            }
+        }
+
+        SequentialAnimation {
+            running: true
+            PauseAnimation { duration: 950 }
+            NumberAnimation {
+                target: splashOverlay
+                property: "opacity"
+                from: 1.0
+                to: 0.0
+                duration: 380
+                easing.type: Easing.InOutQuad
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: splashOverlay.opacity = 0.0
+        }
+    }
+}
