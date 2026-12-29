@@ -19,6 +19,9 @@ class RecipeBookEngine : public QObject
     Q_PROPERTY(QVariantList scaledIngredients READ scaledIngredients NOTIFY selectionChanged)
     Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+    Q_PROPERTY(QVariantMap pendingDuplicateCandidate READ pendingDuplicateCandidate NOTIFY pendingDuplicateChanged)
+    Q_PROPERTY(QVariantList pendingDuplicates READ pendingDuplicates NOTIFY pendingDuplicateChanged)
+    Q_PROPERTY(bool hasPendingDuplicate READ hasPendingDuplicate NOTIFY pendingDuplicateChanged)
 
 public:
     explicit RecipeBookEngine(QObject *parent = nullptr);
@@ -33,6 +36,9 @@ public:
     QVariantList scaledIngredients() const;
     QString statusMessage() const { return m_statusMessage; }
     bool busy() const { return m_busy; }
+    QVariantMap pendingDuplicateCandidate() const { return m_pendingDuplicateCandidate; }
+    QVariantList pendingDuplicates() const { return m_pendingDuplicates; }
+    bool hasPendingDuplicate() const { return !m_pendingDuplicateCandidate.isEmpty() && !m_pendingDuplicates.isEmpty(); }
 
     void setSearchQuery(const QString &q);
     void setCategoryFilter(const QString &cat);
@@ -44,7 +50,12 @@ public:
                                int baseServings,
                                const QString &ingredientsMultiline,
                                const QString &steps,
-                               const QString &videoUrl = QString());
+                               const QString &videoUrl = QString(),
+                               bool forceDuplicate = false);
+    Q_INVOKABLE QVariantList findPotentialDuplicates(const QVariantMap &candidateRecipe, int minScore = 62) const;
+    Q_INVOKABLE QVariantList scanExistingDuplicates(int minScore = 65) const;
+    Q_INVOKABLE bool resolvePendingDuplicate(const QString &action, const QString &targetRecipeId = QString());
+    Q_INVOKABLE bool selectRecipeById(const QString &recipeId);
     Q_INVOKABLE bool updateSelectedRecipe(const QString &title,
                                           const QString &category,
                                           int baseServings,
@@ -66,6 +77,7 @@ public:
     static QVariantMap parseRecipeFromHtml(const QString &html, const QString &sourceUrl = QString());
     static QVariantMap parseSingleIngredientLine(const QString &line);
     static QVariantList parseRecipesFromBookText(const QString &bookText);
+    static QVariantMap evaluateRecipeSimilarity(const QVariantMap &candidate, const QVariantMap &existing);
 
 signals:
     void recipesChanged();
@@ -73,6 +85,7 @@ signals:
     void selectionChanged();
     void statusMessageChanged();
     void busyChanged();
+    void pendingDuplicateChanged();
 
 private:
     void setStatus(const QString &msg);
@@ -94,5 +107,7 @@ private:
     int m_targetServings = 4;
     QString m_statusMessage = QStringLiteral("Tarif defteri hazır.");
     bool m_busy = false;
+    QVariantMap m_pendingDuplicateCandidate;
+    QVariantList m_pendingDuplicates;
     QNetworkAccessManager m_nam;
 };

@@ -10,11 +10,164 @@
 #include <QNetworkRequest>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QSet>
 #include <QStandardPaths>
 #include <QUrl>
 #include <QUrlQuery>
 #include <QUuid>
+#include <algorithm>
 #include <cmath>
+
+namespace {
+
+QString foldTurkishAscii(QString s)
+{
+    s = s.toLower();
+    s.replace(QStringLiteral("ç"), QStringLiteral("c"));
+    s.replace(QStringLiteral("ğ"), QStringLiteral("g"));
+    s.replace(QStringLiteral("ı"), QStringLiteral("i"));
+    s.replace(QStringLiteral("İ"), QStringLiteral("i"));
+    s.replace(QStringLiteral("ö"), QStringLiteral("o"));
+    s.replace(QStringLiteral("ş"), QStringLiteral("s"));
+    s.replace(QStringLiteral("ü"), QStringLiteral("u"));
+    s.replace(QRegularExpression(QStringLiteral("[^a-z0-9\\s]")), QStringLiteral(" "));
+    s.replace(QRegularExpression(QStringLiteral("\\s+")), QStringLiteral(" "));
+    return s.trimmed();
+}
+
+QStringList stripTitleNoiseTokens(const QString &title)
+{
+    static const QSet<QString> kNoise = {
+        QStringLiteral("tarifi"), QStringLiteral("tarif"), QStringLiteral("ev"), QStringLiteral("yapimi"),
+        QStringLiteral("kolay"), QStringLiteral("pratik"), QStringLiteral("nefis"), QStringLiteral("enfes"),
+        QStringLiteral("tam"), QStringLiteral("olculu"), QStringLiteral("lokanta"), QStringLiteral("anne"),
+        QStringLiteral("usulu"), QStringLiteral("orijinal"), QStringLiteral("meshur"), QStringLiteral("gercek"),
+        QStringLiteral("lezzetli"), QStringLiteral("ozel"), QStringLiteral("klasik"), QStringLiteral("geleneksel"),
+        QStringLiteral("ve"), QStringLiteral("ile"), QStringLiteral("nasil"), QStringLiteral("yapilir")
+    };
+    QStringList out;
+    for (const QString &tok : foldTurkishAscii(title).split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+        if (tok.size() >= 2 && !kNoise.contains(tok)) {
+            out << tok;
+        }
+    }
+    return out;
+}
+
+QString regionalCanonicalGroup(const QString &title)
+{
+    const QString norm = foldTurkishAscii(title);
+    struct GroupDef {
+        const char *groupId;
+        std::initializer_list<const char *> aliases;
+    };
+    static const GroupDef kGroups[] = {
+        {"kuymak_mihlama", {"kuymak", "mihlama", "muhlama", "havitz", "yaglas"}},
+        {"icli_kofte_oruk", {"icli kofte", "oruk", "kibbe", "kibbeh"}},
+        {"keskek_herse", {"keskek", "herse"}},
+        {"pisi_bisi", {"pisi", "bisi", "hamur kizartmasi", "lokma hamuru", "yagli ekmek"}},
+        {"menemen", {"menemen", "melemen"}},
+        {"fellah_koftesi", {"fellah koftesi", "sarimsakli kofte", "bulgur koftesi"}},
+        {"kisir_batirik", {"kisir", "batirik", "sarma ici"}},
+        {"gozleme_sikma", {"gozleme", "sikma", "sac boregi"}},
+        {"cilbir", {"cilbir", "yogurtlu yumurta", "pose yumurta"}},
+        {"yaprak_sarma", {"yaprak sarma", "yaprak sarmasi", "yaprak dolmasi", "zeytinyagli sarma"}},
+        {"saksuka_kopoglu", {"saksuka", "kopoglu"}},
+        {"manti_hingel", {"manti", "kayseri mantisi", "sinop mantisi", "hingel"}},
+        {"sutlac", {"sutlac", "firin sutlac"}},
+        {"karniyarik_imambayildi", {"karniyarik", "imam bayildi", "imambayildi"}},
+        {"mercimek_corbasi", {"mercimek corbasi", "suzme mercimek", "kirmizi mercimek corbasi"}},
+        {"analikizli", {"anali kizli", "analikizli", "eksi kofte"}},
+        {"sini_koftesi", {"sini koftesi", "tepsi kebabi", "tepsi koftesi"}},
+        {"mucver", {"mucver", "kabak mucveri", "kabak kizartmasi"}},
+        {"cig_kofte", {"cig kofte", "etsiz cig kofte"}}
+    };
+    for (const GroupDef &g : kGroups) {
+        for (const char *alias : g.aliases) {
+            if (norm.contains(QLatin1String(alias))) {
+                return QString::fromLatin1(g.groupId);
+            }
+        }
+    }
+    return {};
+}
+
+QString canonicalIngredientKey(const QString &rawName)
+{
+    const QString n = foldTurkishAscii(rawName);
+    if (n.isEmpty()) return {};
+
+    // Ignore universal pantry staples so they never create false-positive matches
+    static const QStringList kPantryStaples = {
+        QStringLiteral("tuz"), QStringLiteral("karabiber"), QStringLiteral("su"),
+        QStringLiteral("sicak su"), QStringLiteral("ilik su"), QStringLiteral("soguk su"),
+        QStringLiteral("sivi yag"), QStringLiteral("zeytinyagi"), QStringLiteral("aycicek yagi"),
+        QStringLiteral("tereyagi"), QStringLiteral("margarin"), QStringLiteral("pul biber"),
+        QStringLiteral("kirmizi toz biber"), QStringLiteral("toz biber"), QStringLiteral("kekik"),
+        QStringLiteral("nane"), QStringLiteral("kimyon"), QStringLiteral("seker"), QStringLiteral("toz seker")
+    };
+    if (kPantryStaples.contains(n)) {
+        return {};
+    }
+
+    // Synonym / regional ingredient canonicalization
+    if (n.contains(QStringLiteral("kolot")) || n.contains(QStringLiteral("trabzon peynir"))
+        || n.contains(QStringLiteral("cecil")) || n.contains(QStringLiteral("kasar"))
+        || n.contains(QStringLiteral("dil peynir")) || n.contains(QStringLiteral("mozzarella"))) {
+        return QStringLiteral("eriyen peynir");
+    }
+    if (n.contains(QStringLiteral("misir unu"))) return QStringLiteral("misir unu");
+    if (n.contains(QStringLiteral("mercimek"))) return QStringLiteral("mercimek");
+    if (n.contains(QStringLiteral("kiyma"))) return QStringLiteral("kiyma");
+    if (n.contains(QStringLiteral("patlican"))) return QStringLiteral("patlican");
+    if (n.contains(QStringLiteral("bulgur"))) return QStringLiteral("bulgur");
+    if (n.contains(QStringLiteral("domates")) && !n.contains(QStringLiteral("salca"))) return QStringLiteral("domates");
+    if (n.contains(QStringLiteral("salca"))) return QStringLiteral("salca");
+    if (n.contains(QStringLiteral("biber")) && !n.contains(QStringLiteral("karabiber")) && !n.contains(QStringLiteral("pul"))) return QStringLiteral("biber");
+    if (n.contains(QStringLiteral("sogan"))) return QStringLiteral("sogan");
+    if (n.contains(QStringLiteral("sarimsak"))) return QStringLiteral("sarimsak");
+    if (n.contains(QStringLiteral("yumurta"))) return QStringLiteral("yumurta");
+    if (n.contains(QStringLiteral("tavuk"))) return QStringLiteral("tavuk");
+    if (n.contains(QStringLiteral("patates"))) return QStringLiteral("patates");
+    if (n.contains(QStringLiteral("yogurt"))) return QStringLiteral("yogurt");
+    if (n.contains(QStringLiteral("pirinc"))) return QStringLiteral("pirinc");
+    if (n.contains(QStringLiteral("kabak"))) return QStringLiteral("kabak");
+    if (n.contains(QStringLiteral("fasulye"))) return QStringLiteral("fasulye");
+    if (n.contains(QStringLiteral("nohut"))) return QStringLiteral("nohut");
+    if (n.contains(QStringLiteral("sut"))) return QStringLiteral("sut");
+    if (n.contains(QStringLiteral("un")) && !n.contains(QStringLiteral("misir"))) return QStringLiteral("bugday unu");
+    if (n.contains(QStringLiteral("asma yaprag")) || n.contains(QStringLiteral("salamura yaprak"))) return QStringLiteral("asma yapragi");
+    if (n.contains(QStringLiteral("yufka"))) return QStringLiteral("yufka");
+    return n;
+}
+
+QSet<QString> extractCoreIngredients(const QVariantMap &recipe)
+{
+    QSet<QString> out;
+    for (const QVariant &v : recipe.value(QStringLiteral("ingredients")).toList()) {
+        const QString name = v.toMap().value(QStringLiteral("name")).toString();
+        const QString key = canonicalIngredientKey(name);
+        if (!key.isEmpty()) {
+            out.insert(key);
+        }
+    }
+    return out;
+}
+
+QSet<QString> extractCookingMethods(const QString &steps)
+{
+    const QString s = foldTurkishAscii(steps);
+    QSet<QString> methods;
+    if (s.contains(QStringLiteral("firin"))) methods.insert(QStringLiteral("firin"));
+    if (s.contains(QStringLiteral("kizart"))) methods.insert(QStringLiteral("kizart"));
+    if (s.contains(QStringLiteral("hasla"))) methods.insert(QStringLiteral("hasla"));
+    if (s.contains(QStringLiteral("kavur")) || s.contains(QStringLiteral("sote"))) methods.insert(QStringLiteral("kavur"));
+    if (s.contains(QStringLiteral("yogur"))) methods.insert(QStringLiteral("yogur"));
+    if (s.contains(QStringLiteral("kaynat"))) methods.insert(QStringLiteral("kaynat"));
+    return methods;
+}
+
+} // namespace
 
 RecipeBookEngine::RecipeBookEngine(QObject *parent)
     : QObject(parent)
@@ -229,7 +382,8 @@ bool RecipeBookEngine::addRecipe(const QString &title,
                                  int baseServings,
                                  const QString &ingredientsMultiline,
                                  const QString &steps,
-                                 const QString &videoUrl)
+                                 const QString &videoUrl,
+                                 bool forceDuplicate)
 {
     if (title.trimmed().isEmpty()) {
         setStatus(QStringLiteral("Tarif adı boş olamaz."));
@@ -246,11 +400,232 @@ bool RecipeBookEngine::addRecipe(const QString &title,
         rec.insert(QStringLiteral("videoUrl"), videoUrl.trimmed());
     }
 
+    if (!forceDuplicate) {
+        const QVariantList dups = findPotentialDuplicates(rec, 62);
+        if (!dups.isEmpty()) {
+            m_pendingDuplicateCandidate = rec;
+            m_pendingDuplicates = dups;
+            emit pendingDuplicateChanged();
+            const QVariantMap top = dups.first().toMap();
+            setStatus(QStringLiteral("Benzer tarif tespit edildi (%1%): %2")
+                          .arg(top.value(QStringLiteral("score")).toInt())
+                          .arg(top.value(QStringLiteral("existingTitle")).toString()));
+            return false;
+        }
+    }
+
     m_allRecipes.append(rec);
     saveToDisk();
     emit recipesChanged();
     emit selectionChanged();
     setStatus(QStringLiteral("Tarif eklendi: %1").arg(title.trimmed()));
+    return true;
+}
+
+QVariantMap RecipeBookEngine::evaluateRecipeSimilarity(const QVariantMap &candidate, const QVariantMap &existing)
+{
+    const QString cTitle = candidate.value(QStringLiteral("title")).toString().trimmed();
+    const QString eTitle = existing.value(QStringLiteral("title")).toString().trimmed();
+    const QString cNorm = foldTurkishAscii(cTitle);
+    const QString eNorm = foldTurkishAscii(eTitle);
+
+    const QStringList cTokens = stripTitleNoiseTokens(cTitle);
+    const QStringList eTokens = stripTitleNoiseTokens(eTitle);
+    const QSet<QString> cTitleSet(cTokens.begin(), cTokens.end());
+    const QSet<QString> eTitleSet(eTokens.begin(), eTokens.end());
+
+    const QSet<QString> titleInter = cTitleSet & eTitleSet;
+    const QSet<QString> titleUnion = cTitleSet | eTitleSet;
+    const double titleJaccard = titleUnion.isEmpty() ? 0.0 : static_cast<double>(titleInter.size()) / titleUnion.size();
+
+    const QString cReg = regionalCanonicalGroup(cTitle);
+    const QString eReg = regionalCanonicalGroup(eTitle);
+    const bool sameRegionalGroup = !cReg.isEmpty() && (cReg == eReg);
+
+    const QSet<QString> cIngs = extractCoreIngredients(candidate);
+    const QSet<QString> eIngs = extractCoreIngredients(existing);
+    const QSet<QString> ingInter = cIngs & eIngs;
+    const QSet<QString> ingUnion = cIngs | eIngs;
+    const double ingJaccard = ingUnion.isEmpty() ? 0.0 : static_cast<double>(ingInter.size()) / ingUnion.size();
+    const double ingDice = (cIngs.size() + eIngs.size()) == 0
+        ? 0.0
+        : (2.0 * ingInter.size()) / (cIngs.size() + eIngs.size());
+
+    const QSet<QString> cMethods = extractCookingMethods(candidate.value(QStringLiteral("steps")).toString());
+    const QSet<QString> eMethods = extractCookingMethods(existing.value(QStringLiteral("steps")).toString());
+    const double methodOverlap = (cMethods.isEmpty() || eMethods.isEmpty())
+        ? 0.5
+        : static_cast<double>((cMethods & eMethods).size()) / (cMethods | eMethods).size();
+
+    const bool sameCategory = !candidate.value(QStringLiteral("category")).toString().isEmpty()
+        && candidate.value(QStringLiteral("category")).toString().compare(existing.value(QStringLiteral("category")).toString(), Qt::CaseInsensitive) == 0;
+
+    int score = 0;
+    QStringList reasons;
+
+    if (!cNorm.isEmpty() && cNorm == eNorm) {
+        score = 98;
+        reasons << QStringLiteral("Birebir aynı tarif adı");
+    } else if (!cTokens.isEmpty() && cTokens == eTokens) {
+        score = 95;
+        reasons << QStringLiteral("Aynı çekirdek tarif adı");
+    } else {
+        double raw = titleJaccard * 32.0 + ingDice * 52.0 + methodOverlap * 8.0 + (sameCategory ? 8.0 : 0.0);
+        if (sameRegionalGroup) {
+            raw = std::max(raw + 28.0, 74.0 + ingDice * 22.0);
+            reasons << QStringLiteral("Yöresel isim eşleşmesi (%1 ↔ %2)").arg(cTitle, eTitle);
+        } else if (titleJaccard >= 0.5) {
+            reasons << QStringLiteral("Benzer başlık");
+        }
+        if (ingDice >= 0.72 && ingInter.size() >= 2) {
+            raw = std::max(raw, 68.0 + ingJaccard * 27.0);
+            reasons << QStringLiteral("Yüksek malzeme örtüşmesi (%%1)").arg(static_cast<int>(std::round(ingDice * 100.0)));
+        } else if (ingDice >= 0.5 && ingInter.size() >= 2) {
+            reasons << QStringLiteral("Ortak ana malzemeler");
+        }
+        score = qBound(0, static_cast<int>(std::round(raw)), 99);
+    }
+
+    QStringList sharedList(ingInter.begin(), ingInter.end());
+    std::sort(sharedList.begin(), sharedList.end());
+    QStringList extraInCandidate((cIngs - eIngs).begin(), (cIngs - eIngs).end());
+    std::sort(extraInCandidate.begin(), extraInCandidate.end());
+    QStringList missingInCandidate((eIngs - cIngs).begin(), (eIngs - cIngs).end());
+    std::sort(missingInCandidate.begin(), missingInCandidate.end());
+
+    QString diffSummary;
+    if (!extraInCandidate.isEmpty() || !missingInCandidate.isEmpty()) {
+        QStringList parts;
+        if (!extraInCandidate.isEmpty()) parts << QStringLiteral("Yeni tarifte ek: %1").arg(extraInCandidate.join(QStringLiteral(", ")));
+        if (!missingInCandidate.isEmpty()) parts << QStringLiteral("Mevcutta ek: %1").arg(missingInCandidate.join(QStringLiteral(", ")));
+        diffSummary = parts.join(QStringLiteral(" • "));
+    }
+
+    return QVariantMap{
+        {QStringLiteral("existingId"), existing.value(QStringLiteral("id")).toString()},
+        {QStringLiteral("existingTitle"), eTitle},
+        {QStringLiteral("existingCategory"), existing.value(QStringLiteral("category")).toString()},
+        {QStringLiteral("score"), score},
+        {QStringLiteral("sameRegionalGroup"), sameRegionalGroup},
+        {QStringLiteral("reason"), reasons.isEmpty() ? QStringLiteral("İçerik benzerliği") : reasons.join(QStringLiteral(" • "))},
+        {QStringLiteral("sharedIngredients"), sharedList.join(QStringLiteral(", "))},
+        {QStringLiteral("diffSummary"), diffSummary}
+    };
+}
+
+QVariantList RecipeBookEngine::findPotentialDuplicates(const QVariantMap &candidateRecipe, int minScore) const
+{
+    QList<QVariantMap> matches;
+    for (const QVariant &v : m_allRecipes) {
+        const QVariantMap existing = v.toMap();
+        const QVariantMap eval = evaluateRecipeSimilarity(candidateRecipe, existing);
+        if (eval.value(QStringLiteral("score")).toInt() >= minScore) {
+            matches.append(eval);
+        }
+    }
+    std::sort(matches.begin(), matches.end(), [](const QVariantMap &a, const QVariantMap &b) {
+        return a.value(QStringLiteral("score")).toInt() > b.value(QStringLiteral("score")).toInt();
+    });
+    QVariantList out;
+    for (int i = 0; i < qMin(5, matches.size()); ++i) {
+        out.append(matches.at(i));
+    }
+    return out;
+}
+
+QVariantList RecipeBookEngine::scanExistingDuplicates(int minScore) const
+{
+    QVariantList pairs;
+    for (int i = 0; i < m_allRecipes.size(); ++i) {
+        const QVariantMap a = m_allRecipes.at(i).toMap();
+        for (int j = i + 1; j < m_allRecipes.size(); ++j) {
+            const QVariantMap b = m_allRecipes.at(j).toMap();
+            const QVariantMap eval = evaluateRecipeSimilarity(a, b);
+            const int sc = eval.value(QStringLiteral("score")).toInt();
+            if (sc >= minScore) {
+                pairs.append(QVariantMap{
+                    {QStringLiteral("firstId"), a.value(QStringLiteral("id")).toString()},
+                    {QStringLiteral("firstTitle"), a.value(QStringLiteral("title")).toString()},
+                    {QStringLiteral("secondId"), b.value(QStringLiteral("id")).toString()},
+                    {QStringLiteral("secondTitle"), b.value(QStringLiteral("title")).toString()},
+                    {QStringLiteral("score"), sc},
+                    {QStringLiteral("reason"), eval.value(QStringLiteral("reason")).toString()},
+                    {QStringLiteral("diffSummary"), eval.value(QStringLiteral("diffSummary")).toString()}
+                });
+            }
+        }
+    }
+    return pairs;
+}
+
+bool RecipeBookEngine::selectRecipeById(const QString &recipeId)
+{
+    if (recipeId.trimmed().isEmpty()) return false;
+    m_searchQuery.clear();
+    m_categoryFilter = QStringLiteral("Tümü");
+    emit recipesChanged();
+    const QVariantList list = recipes();
+    for (int i = 0; i < list.size(); ++i) {
+        if (list.at(i).toMap().value(QStringLiteral("id")).toString() == recipeId) {
+            setSelectedIndex(i);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool RecipeBookEngine::resolvePendingDuplicate(const QString &action, const QString &targetRecipeId)
+{
+    if (m_pendingDuplicateCandidate.isEmpty()) {
+        return false;
+    }
+    const QVariantMap cand = m_pendingDuplicateCandidate;
+    const QString fallbackTargetId = !targetRecipeId.trimmed().isEmpty()
+        ? targetRecipeId.trimmed()
+        : (m_pendingDuplicates.isEmpty() ? QString() : m_pendingDuplicates.first().toMap().value(QStringLiteral("existingId")).toString());
+
+    m_pendingDuplicateCandidate.clear();
+    m_pendingDuplicates.clear();
+    emit pendingDuplicateChanged();
+
+    if (action == QStringLiteral("add_anyway")) {
+        m_allRecipes.prepend(cand);
+        m_selectedIndex = 0;
+        m_targetServings = cand.value(QStringLiteral("servings"), 4).toInt();
+        saveToDisk();
+        emit recipesChanged();
+        emit selectionChanged();
+        setStatus(QStringLiteral("Ayrı varyant olarak eklendi: %1").arg(cand.value(QStringLiteral("title")).toString()));
+        return true;
+    }
+
+    if (action == QStringLiteral("merge") && !fallbackTargetId.isEmpty()) {
+        for (int i = 0; i < m_allRecipes.size(); ++i) {
+            QVariantMap existing = m_allRecipes.at(i).toMap();
+            if (existing.value(QStringLiteral("id")).toString() != fallbackTargetId) continue;
+
+            // Enrich existing recipe without losing its identity
+            if (existing.value(QStringLiteral("videoUrl")).toString().trimmed().isEmpty()
+                && !cand.value(QStringLiteral("videoUrl")).toString().trimmed().isEmpty()) {
+                existing.insert(QStringLiteral("videoUrl"), cand.value(QStringLiteral("videoUrl")).toString().trimmed());
+            }
+            const QString newSteps = cand.value(QStringLiteral("steps")).toString().trimmed();
+            if (newSteps.size() > existing.value(QStringLiteral("steps")).toString().trimmed().size()) {
+                existing.insert(QStringLiteral("steps"), newSteps);
+            }
+            m_allRecipes[i] = existing;
+            saveToDisk();
+            selectRecipeById(fallbackTargetId);
+            setStatus(QStringLiteral("Mevcut tarif zenginleştirildi: %1").arg(existing.value(QStringLiteral("title")).toString()));
+            return true;
+        }
+    }
+
+    // Default ("cancel"): open existing recipe
+    if (!fallbackTargetId.isEmpty()) {
+        selectRecipeById(fallbackTargetId);
+    }
+    setStatus(QStringLiteral("Tekrar ekleme iptal edildi; mevcut tarif açıldı."));
     return true;
 }
 
@@ -990,6 +1365,18 @@ void RecipeBookEngine::tryImportCandidateUrls(const QStringList &urls,
         if (!rec.contains(QStringLiteral("videoUrl")) && !extraVideoUrl.isEmpty()) {
             rec.insert(QStringLiteral("videoUrl"), extraVideoUrl);
         }
+        const QVariantList dups = findPotentialDuplicates(rec, 62);
+        if (!dups.isEmpty()) {
+            m_pendingDuplicateCandidate = rec;
+            m_pendingDuplicates = dups;
+            setBusy(false);
+            emit pendingDuplicateChanged();
+            const QVariantMap top = dups.first().toMap();
+            setStatus(QStringLiteral("İnternetten gelen tarif mevcut '%1' tarifiyle %%2 benzer.")
+                          .arg(top.value(QStringLiteral("existingTitle")).toString())
+                          .arg(top.value(QStringLiteral("score")).toInt()));
+            return;
+        }
         m_allRecipes.prepend(rec);
         m_selectedIndex = 0;
         m_targetServings = rec.value(QStringLiteral("servings"), 4).toInt();
@@ -1280,6 +1667,7 @@ int RecipeBookEngine::importRecipesFromFile(const QString &filePathOrUrl)
     }
 
     int added = 0;
+    int skippedDuplicates = 0;
     for (const QVariant &v : imported) {
         QVariantMap rec = v.toMap();
         if (rec.value(QStringLiteral("title")).toString().trimmed().isEmpty()) {
@@ -1287,6 +1675,10 @@ int RecipeBookEngine::importRecipesFromFile(const QString &filePathOrUrl)
         }
         if (rec.value(QStringLiteral("id")).toString().isEmpty()) {
             rec.insert(QStringLiteral("id"), QUuid::createUuid().toString(QUuid::WithoutBraces));
+        }
+        if (!findPotentialDuplicates(rec, 80).isEmpty()) {
+            ++skippedDuplicates;
+            continue;
         }
         m_allRecipes.prepend(rec);
         added++;
@@ -1298,6 +1690,8 @@ int RecipeBookEngine::importRecipesFromFile(const QString &filePathOrUrl)
         emit recipesChanged();
         emit selectionChanged();
     }
-    setStatus(QStringLiteral("%1 tarif içe aktarıldı (%2).").arg(added).arg(fi.fileName()));
+    setStatus(skippedDuplicates > 0
+                  ? QStringLiteral("%1 tarif içe aktarıldı, %2 benzer/tekrar tarif atlandı (%3).").arg(added).arg(skippedDuplicates).arg(fi.fileName())
+                  : QStringLiteral("%1 tarif içe aktarıldı (%2).").arg(added).arg(fi.fileName()));
     return added;
 }

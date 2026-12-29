@@ -14,6 +14,188 @@ ApplicationWindow {
     color: "#0B1020"
 
     property int rightTab: 0
+    property var scannedDuplicates: []
+
+    Connections {
+        target: RecipeBook
+        function onPendingDuplicateChanged() {
+            if (RecipeBook.hasPendingDuplicate) {
+                duplicateConflictDialog.open()
+            }
+        }
+    }
+
+    Dialog {
+        id: duplicateConflictDialog
+        title: "Benzer veya Tekrar Tarif Tespit Edildi"
+        modal: true
+        anchors.centerIn: parent
+        width: 540
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 10
+
+            Text {
+                Layout.fillWidth: true
+                text: "Eklemek istediğin \"" + (RecipeBook.pendingDuplicateCandidate.title || "") + "\" tarifi, defterindeki mevcut tarif(ler)le yüksek benzerlik taşıyor:"
+                wrapMode: Text.Wrap
+                font.bold: true
+            }
+
+            Repeater {
+                model: RecipeBook.pendingDuplicates
+                delegate: Rectangle {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    implicitHeight: dupCol.implicitHeight + 14
+                    radius: 8
+                    color: "#172036"
+                    border.color: modelData.score >= 85 ? "#F59E0B" : "#38BDF8"
+
+                    ColumnLayout {
+                        id: dupCol
+                        anchors.fill: parent
+                        anchors.margins: 7
+                        spacing: 3
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text {
+                                text: modelData.existingTitle + " (" + modelData.existingCategory + ")"
+                                color: "#F8FAFC"
+                                font.bold: true
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                text: "%" + modelData.score + " Benzer"
+                                color: modelData.score >= 85 ? "#FBBF24" : "#38BDF8"
+                                font.bold: true
+                            }
+                        }
+                        Text {
+                            text: "Neden: " + modelData.reason
+                            color: "#CBD5E1"
+                            font.pixelSize: 11
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                        }
+                        Text {
+                            visible: modelData.sharedIngredients.length > 0
+                            text: "Ortak ana malzemeler: " + modelData.sharedIngredients
+                            color: "#94A3B8"
+                            font.pixelSize: 11
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                        }
+                        Text {
+                            visible: modelData.diffSummary.length > 0
+                            text: "Farklar: " + modelData.diffSummary
+                            color: "#A78BFA"
+                            font.pixelSize: 11
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                        }
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                Button {
+                    text: "Vazgeç (Mevcutu Aç)"
+                    onClicked: {
+                        duplicateConflictDialog.close()
+                        RecipeBook.resolvePendingDuplicate("cancel")
+                    }
+                }
+                Button {
+                    text: "Mevcutla Birleştir"
+                    onClicked: {
+                        duplicateConflictDialog.close()
+                        RecipeBook.resolvePendingDuplicate("merge")
+                    }
+                }
+                Item { Layout.fillWidth: true }
+                Button {
+                    text: "Yine de Ayrı Ekle"
+                    onClicked: {
+                        duplicateConflictDialog.close()
+                        RecipeBook.resolvePendingDuplicate("add_anyway")
+                    }
+                }
+            }
+        }
+    }
+
+    Dialog {
+        id: duplicateScanDialog
+        title: "Defterdeki Benzer / Yöresel Eşleşen Tarifler"
+        modal: true
+        anchors.centerIn: parent
+        width: 540
+        standardButtons: Dialog.Close
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 8
+
+            Text {
+                visible: root.scannedDuplicates.length === 0
+                text: "Harika! Defterinde yüksek benzerlik taşıyan tekrar tarif bulunamadı."
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
+
+            Repeater {
+                model: root.scannedDuplicates
+                delegate: Rectangle {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    implicitHeight: scCol.implicitHeight + 14
+                    radius: 8
+                    color: "#172036"
+                    border.color: "#334155"
+
+                    ColumnLayout {
+                        id: scCol
+                        anchors.fill: parent
+                        anchors.margins: 7
+                        spacing: 3
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text {
+                                text: modelData.firstTitle + "  ↔  " + modelData.secondTitle
+                                color: "#F8FAFC"
+                                font.bold: true
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                text: "%" + modelData.score
+                                color: "#FBBF24"
+                                font.bold: true
+                            }
+                            Button {
+                                text: "Aç"
+                                onClicked: {
+                                    RecipeBook.selectRecipeById(modelData.secondId)
+                                    duplicateScanDialog.close()
+                                }
+                            }
+                        }
+                        Text {
+                            text: modelData.reason + (modelData.diffSummary.length > 0 ? (" • " + modelData.diffSummary) : "")
+                            color: "#94A3B8"
+                            font.pixelSize: 11
+                            wrapMode: Text.Wrap
+                            Layout.fillWidth: true
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     FileDialog {
         id: importBookDialog
@@ -154,6 +336,14 @@ ApplicationWindow {
                 }
 
                 Item { Layout.fillWidth: true }
+
+                Button {
+                    text: "Benzerleri Tara"
+                    onClicked: {
+                        root.scannedDuplicates = RecipeBook.scanExistingDuplicates(65)
+                        duplicateScanDialog.open()
+                    }
+                }
 
                 Button {
                     text: "PDF / Kitap Al"

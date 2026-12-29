@@ -1,7 +1,7 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-recipe-book
 pkgver=0.1.0
-pkgrel=7
+pkgrel=8
 pkgdesc="Zethropol RecipeBook — Offline recipe, portion scaler, and shopping list manager"
 arch=('x86_64')
 url="https://github.com/Zevor/Zethropol-OS"
@@ -14,8 +14,12 @@ build() {
     cmake -S "${startdir}/../../desktop/recipe-book" -B "${srcdir}/build" \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX=/usr \
-        -DBUILD_TESTING=OFF
+        -DBUILD_TESTING=ON
     cmake --build "${srcdir}/build" --parallel
+}
+
+check() {
+    ctest --test-dir "${srcdir}/build" --output-on-failure
 }
 
 package() {

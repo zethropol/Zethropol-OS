@@ -118,7 +118,83 @@ private slots:
         QVERIFY(dir.isValid());
         const QString exportPath = dir.filePath(QStringLiteral("backup.json"));
         QVERIFY(book.exportAllRecipes(QStringLiteral("json"), exportPath));
-        QVERIFY(book.importRecipesFromFile(exportPath) >= 1);
+        // Re-importing the exact same backup must skip existing duplicates automatically
+        QCOMPARE(book.importRecipesFromFile(exportPath), 0);
+    }
+
+    void testRegionalAndContentDuplicateDetection()
+    {
+        // 1) Regional alias + core ingredient fingerprint: Kuymak vs Mıhlama
+        QVariantMap kuymak;
+        kuymak.insert(QStringLiteral("id"), QStringLiteral("r-kuymak"));
+        kuymak.insert(QStringLiteral("title"), QStringLiteral("Trabzon Usulü Kuymak"));
+        kuymak.insert(QStringLiteral("category"), QStringLiteral("Kahvaltı"));
+        kuymak.insert(QStringLiteral("ingredients"), RecipeBookEngine::parseIngredientsText(
+            QStringLiteral("Mısır unu | 2 | yemek kaşığı\nTrabzon peyniri | 150 | gram\nTereyağı | 2 | yemek kaşığı\nSu | 1 | su bardağı")));
+        kuymak.insert(QStringLiteral("steps"), QStringLiteral("Tereyağında mısır ununu kavur, su ve peynir ekle."));
+
+        QVariantMap mihlama;
+        mihlama.insert(QStringLiteral("id"), QStringLiteral("r-mihlama"));
+        mihlama.insert(QStringLiteral("title"), QStringLiteral("Ev Yapımı Mıhlama Tarifi"));
+        mihlama.insert(QStringLiteral("category"), QStringLiteral("Kahvaltı"));
+        mihlama.insert(QStringLiteral("ingredients"), RecipeBookEngine::parseIngredientsText(
+            QStringLiteral("Mısır unu | 3 | yemek kaşığı\nKolot peyniri | 200 | gram\nTereyağı | 3 | yemek kaşığı\nSıcak su | 1 | su bardağı")));
+        mihlama.insert(QStringLiteral("steps"), QStringLiteral("Mısır ununu kavur, sıcak su ve kolot peyniri ekle."));
+
+        const QVariantMap regEval = RecipeBookEngine::evaluateRecipeSimilarity(mihlama, kuymak);
+        QVERIFY2(regEval.value(QStringLiteral("score")).toInt() >= 85,
+                 qPrintable(QStringLiteral("Expected >=85 for Kuymak/Mihlama, got %1").arg(regEval.value(QStringLiteral("score")).toInt())));
+        QVERIFY(regEval.value(QStringLiteral("sameRegionalGroup")).toBool());
+
+        // 2) Different names, same dish content (pure ingredient fingerprint match)
+        QVariantMap dishA;
+        dishA.insert(QStringLiteral("id"), QStringLiteral("r-a"));
+        dishA.insert(QStringLiteral("title"), QStringLiteral("Altın Sarısı Çorba"));
+        dishA.insert(QStringLiteral("category"), QStringLiteral("Çorba"));
+        dishA.insert(QStringLiteral("ingredients"), RecipeBookEngine::parseIngredientsText(
+            QStringLiteral("Kırmızı mercimek | 1 | su bardağı\nSoğan | 1 | adet\nPatates | 1 | adet\nHavuç | 1 | adet")));
+
+        QVariantMap dishB;
+        dishB.insert(QStringLiteral("id"), QStringLiteral("r-b"));
+        dishB.insert(QStringLiteral("title"), QStringLiteral("Kışlık Sıcak Kase"));
+        dishB.insert(QStringLiteral("category"), QStringLiteral("Çorba"));
+        dishB.insert(QStringLiteral("ingredients"), RecipeBookEngine::parseIngredientsText(
+            QStringLiteral("Sarı mercimek | 1 | su bardağı\nKuru soğan | 1 | adet\nPatates | 1 | adet\nHavuç | 1 | adet")));
+
+        const QVariantMap contentEval = RecipeBookEngine::evaluateRecipeSimilarity(dishB, dishA);
+        QVERIFY2(contentEval.value(QStringLiteral("score")).toInt() >= 75,
+                 qPrintable(QStringLiteral("Expected >=75 for same-ingredient dishes, got %1").arg(contentEval.value(QStringLiteral("score")).toInt())));
+
+        // 3) Variant difference highlight: İmam Bayıldı vs Karnıyarık (kıyma difference)
+        QVariantMap imam;
+        imam.insert(QStringLiteral("id"), QStringLiteral("r-imam"));
+        imam.insert(QStringLiteral("title"), QStringLiteral("İmam Bayıldı"));
+        imam.insert(QStringLiteral("category"), QStringLiteral("Ana Yemek"));
+        imam.insert(QStringLiteral("ingredients"), RecipeBookEngine::parseIngredientsText(
+            QStringLiteral("Patlıcan | 4 | adet\nSoğan | 2 | adet\nDomates | 2 | adet\nSarımsak | 3 | diş")));
+
+        QVariantMap karniyarik;
+        karniyarik.insert(QStringLiteral("id"), QStringLiteral("r-karni"));
+        karniyarik.insert(QStringLiteral("title"), QStringLiteral("Karnıyarık"));
+        karniyarik.insert(QStringLiteral("category"), QStringLiteral("Ana Yemek"));
+        karniyarik.insert(QStringLiteral("ingredients"), RecipeBookEngine::parseIngredientsText(
+            QStringLiteral("Patlıcan | 4 | adet\nDana kıyma | 300 | gram\nSoğan | 2 | adet\nDomates | 2 | adet\nSarımsak | 3 | diş")));
+
+        const QVariantMap varEval = RecipeBookEngine::evaluateRecipeSimilarity(karniyarik, imam);
+        QVERIFY(varEval.value(QStringLiteral("score")).toInt() >= 70);
+        QVERIFY(varEval.value(QStringLiteral("diffSummary")).toString().contains(QStringLiteral("kiyma")));
+
+        // 4) Engine pending-duplicate workflow (cancel vs add_anyway)
+        RecipeBookEngine engine;
+        QVERIFY(engine.addRecipe(QStringLiteral("Karadeniz Kuymak"), QStringLiteral("Kahvaltı"), 2,
+                                 QStringLiteral("Mısır unu | 2 | yemek kaşığı\nTrabzon peyniri | 150 | gram"),
+                                 QStringLiteral("Kavur ve pişir."), QString(), true));
+        QVERIFY(!engine.addRecipe(QStringLiteral("Rize Mıhlama"), QStringLiteral("Kahvaltı"), 2,
+                                  QStringLiteral("Mısır unu | 2 | yemek kaşığı\nKolot peyniri | 150 | gram"),
+                                  QStringLiteral("Kavur ve pişir.")));
+        QVERIFY(engine.hasPendingDuplicate());
+        QVERIFY(engine.resolvePendingDuplicate(QStringLiteral("cancel")));
+        QVERIFY(!engine.hasPendingDuplicate());
     }
 };
 
