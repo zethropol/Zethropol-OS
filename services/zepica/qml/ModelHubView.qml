@@ -124,11 +124,44 @@ Item {
 
                 Text {
                     Layout.fillWidth: true
-                    text: "İndirme/kurulum bu aşamada devre dışıdır; gelecekte yalnızca açık kullanıcı onayı ile başlatılacaktır. ANCHA otomatik model seçimi henüz uygulanmamıştır (Planlı)."
+                    text: "İndirilebilir modeller açık kullanıcı onayıyla buradan indirilebilir; kurulu modeller SHA-256 ve lisans doğrulamasıyla kontrol edilir."
                     textFormat: Text.PlainText
                     color: ZepicaTheme.textSecondary
                     font.pixelSize: 11
                     wrapMode: Text.WordWrap
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: ZepicaBridge.modelDownloadActive || ZepicaBridge.modelDownloadStatus.length > 0
+                    spacing: ZepicaTheme.spacingSm
+
+                    ProgressBar {
+                        visible: ZepicaBridge.modelDownloadActive
+                        Layout.preferredWidth: 160
+                        from: 0
+                        to: 100
+                        value: ZepicaBridge.modelDownloadProgress
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: ZepicaBridge.modelDownloadActive
+                            ? (ZepicaBridge.modelDownloadStatus + " (%" + ZepicaBridge.modelDownloadProgress + ")")
+                            : ZepicaBridge.modelDownloadStatus
+                        textFormat: Text.PlainText
+                        color: ZepicaTheme.accentPrimary
+                        font.pixelSize: 11
+                        elide: Text.ElideRight
+                    }
+
+                    ZethropolButton {
+                        visible: ZepicaBridge.modelDownloadActive
+                        text: "İptal"
+                        tone: "tertiary"
+                        implicitHeight: 26
+                        onClicked: ZepicaBridge.cancelModelDownload()
+                    }
                 }
             }
         }
@@ -191,6 +224,18 @@ Item {
                                 font.pixelSize: 11
                                 wrapMode: Text.WordWrap
                             }
+                        }
+
+                        ZethropolButton {
+                            objectName: "downloadModel_" + modelData.modelId
+                            visible: (!modelData.filesInstalled || modelData.installationStatus === "incomplete")
+                                     && modelData.downloadSupported
+                            text: (ZepicaBridge.modelDownloadActive && ZepicaBridge.downloadingModelId === modelData.modelId)
+                                ? ("İndiriliyor %" + ZepicaBridge.modelDownloadProgress)
+                                : "İndir"
+                            tone: "tertiary"
+                            enabled: !ZepicaBridge.modelDownloadActive
+                            onClicked: ZepicaBridge.startModelDownload(modelData.modelId)
                         }
 
                         ZethropolButton {

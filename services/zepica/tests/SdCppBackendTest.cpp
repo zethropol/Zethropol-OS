@@ -1770,6 +1770,52 @@ private slots:
         QVERIFY(QFile::exists(QDir(dir.path()).filePath(QStringLiteral("zethropol-test-icon-128.png"))));
         QVERIFY(QFile::exists(QDir(dir.path()).filePath(QStringLiteral("zethropol-test-icon-64.png"))));
     }
+
+    void testKontextReferencePromptAndWhiteCanvasFlattening()
+    {
+        // 1) Help parser detects --guidance flag for FLUX.1 Kontext
+        const SdCppCliContract cli = SdCppBackend::parseHelpOutput(
+            QStringLiteral("--diffusion-model -p -o -W -H --steps --cfg-scale --guidance --ref-image --seed"));
+        QVERIFY(cli.validSignature);
+        QVERIFY(cli.hasGuidanceFlag);
+        QVERIFY(cli.hasRefImageFlag);
+
+        // 2) Nano-Banana-style structured reference prompt for 3D logos
+        const StyleProfile logoProfile = resolveStyleProfile(StyleMode::Photorealistic, QStringLiteral("photo-logo-3d"));
+        const QString prompt = SdCppBackend::buildKontextReferencePrompt(
+            QStringLiteral("add an emerald crystal flame emblem in the center"), logoProfile, true);
+        QVERIFY(prompt.contains(QStringLiteral("Using the reference logo")));
+        QVERIFY(prompt.contains(QStringLiteral("emerald crystal flame emblem")));
+        QVERIFY(prompt.contains(QStringLiteral("#FFFFFF")));
+        QVERIFY(prompt.contains(QStringLiteral("no text")));
+
+        // 3) Transparent base logo touching edges gets flattened onto pure white canvas with clean margin
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QImage transparentBase(128, 128, QImage::Format_ARGB32);
+        transparentBase.fill(QColor(0, 0, 0, 0)); // hidden black RGB under alpha
+        for (int y = 2; y < 126; ++y) {
+            for (int x = 2; x < 126; ++x) {
+                if (x >= 40 && x <= 88 && y >= 40 && y <= 88) {
+                    transparentBase.setPixelColor(x, y, QColor(18, 110, 235, 255));
+                }
+            }
+        }
+        // Touch top border to exercise 6% safety padding
+        transparentBase.setPixelColor(64, 1, QColor(18, 110, 235, 255));
+        const QString srcPath = QDir(dir.path()).filePath(QStringLiteral("base_logo.png"));
+        QVERIFY(transparentBase.save(srcPath, "PNG"));
+
+        const QString preparedPath = SdCppBackend::prepareReferenceImageForKontext(srcPath, dir.path());
+        QVERIFY(preparedPath != srcPath);
+        QImage prepared(preparedPath);
+        QVERIFY(!prepared.isNull());
+        QCOMPARE(prepared.pixelColor(0, 0), QColor(255, 255, 255));
+        QCOMPARE(prepared.pixelColor(64, 0), QColor(255, 255, 255));
+        // Center blue emblem preserved
+        const QColor center = prepared.pixelColor(64, 64);
+        QVERIFY(center.blue() > 200 && center.red() < 60);
+    }
 };
 
 QTEST_MAIN(SdCppBackendTest)

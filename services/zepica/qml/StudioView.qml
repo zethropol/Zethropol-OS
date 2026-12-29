@@ -732,26 +732,9 @@ Item {
                                         }
 
                                         ZethropolButton {
-                                            id: zciBasePresetBtn
-                                            objectName: "zepicaZciBasePresetBtn"
-                                            visible: ZepicaBridge.builtinZciBaseLogoPath().length > 0
-                                            text: "ZCI Tabanı"
-                                            tone: "tertiary"
-                                            enabled: !ZepicaBridge.busy
-                                            onClicked: {
-                                                const zciPath = ZepicaBridge.builtinZciBaseLogoPath()
-                                                if (zciPath.length > 0 && studio.loadInitImage(zciPath)) {
-                                                    studio.clearMaskImage()
-                                                    studio.syncModeProfiles("photorealistic")
-                                                    studio.selectedProfileId = "photo-logo-3d"
-                                                }
-                                            }
-                                        }
-
-                                        ZethropolButton {
                                             id: uploadImageBtn
                                             objectName: "zepicaUploadImageBtn"
-                                            text: studio.initImagePath.length > 0 ? "Değiştir" : "Özel Taban Seç"
+                                            text: studio.initImagePath.length > 0 ? "Değiştir" : "Taban Logo Seç"
                                             enabled: !ZepicaBridge.busy
                                             onClicked: initImageDialog.open()
                                         }
@@ -772,7 +755,7 @@ Item {
                                             ? (studio.initImageSummary + (studio.maskImagePath.length === 0
                                                 ? " • Birleşik Referans Modu (her türlü taban logo/görsel ile uyumlu; beyaz arka plan + iç cepler otomatik şeffaflaşır)"
                                                 : ""))
-                                            : "Herhangi bir taban logo (PNG/JPG/WebP) veya ZCI tabanı seçilebilir; boş bırakılırsa sıfırdan üretir."
+                                            : "Herhangi bir taban logo veya referans görsel (PNG/JPG/WebP) seçilebilir; boş bırakılırsa sıfırdan üretir."
                                         color: ZepicaTheme.textSecondary
                                         font.pixelSize: 10
                                         wrapMode: Text.WordWrap

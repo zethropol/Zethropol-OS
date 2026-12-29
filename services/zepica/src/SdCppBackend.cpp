@@ -711,6 +711,7 @@ SdCppCliContract SdCppBackend::parseHelpOutput(const QString &helpText)
                    || containsFlagToken(helpText, QStringLiteral("-H"));
     c.hasStepsFlag = containsFlagToken(helpText, QStringLiteral("--steps"));
     c.hasCfgScaleFlag = containsFlagToken(helpText, QStringLiteral("--cfg-scale"));
+    c.hasGuidanceFlag = containsFlagToken(helpText, QStringLiteral("--guidance"));
     c.hasSeedFlag = containsFlagToken(helpText, QStringLiteral("--seed"))
                  || containsFlagToken(helpText, QStringLiteral("-s"));
     c.hasRefImageFlag = containsFlagToken(helpText, QStringLiteral("--ref-image"));
@@ -1649,9 +1650,22 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
     const bool allowNetTranslate = !snap.version.contains(QStringLiteral("fixture"), Qt::CaseInsensitive)
         && !snap.executable.canonicalPath.contains(QStringLiteral("fake_sdcpp"), Qt::CaseInsensitive);
     const QString clipPrompt = ZepicaPipelineRouter::translatePromptForClip(request.prompt, allowNetTranslate);
+    const QString initPath = request.initImagePath.trimmed();
+    const QString maskPath = request.maskImagePath.trimmed();
     const bool isCenterEmblemMask =
-        !request.initImagePath.trimmed().isEmpty()
-        && QFileInfo(request.maskImagePath.trimmed()).fileName().startsWith(QStringLiteral("center_circle_mask_"), Qt::CaseInsensitive);
+        !initPath.isEmpty()
+        && QFileInfo(maskPath).fileName().startsWith(QStringLiteral("center_circle_mask_"), Qt::CaseInsensitive);
+
+    const bool isFluxSchnell = model.modelId.contains(QStringLiteral("schnell"), Qt::CaseInsensitive);
+    const bool isFluxKontext = model.modelId.contains(QStringLiteral("kontext"), Qt::CaseInsensitive);
+    const bool useRefImage = !initPath.isEmpty()
+        && !isCenterEmblemMask
+        && maskPath.isEmpty()
+        && isFluxKontext
+        && snap.cli.hasRefImageFlag;
+    const bool isLogoIntent = (profile.id == QStringLiteral("photo-logo-3d"))
+        || (request.pipelineIntent == QStringLiteral("logo_3d"))
+        || request.pipelineStages.contains(QStringLiteral("bg_remove"), Qt::CaseInsensitive);
 
     // Put the user's subject FIRST so SDXL CLIP / FLUX T5 gives maximum attention weight to the requested emblem/scene
     QString effectivePrompt;
@@ -1659,6 +1673,8 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
         // Generate the requested foreground icon cleanly on pure flat black for crisp alpha extraction (Layer 2)
         effectivePrompt = clipPrompt
             + QStringLiteral(", centered 3d glossy icon object isolated on solid pure flat black background, crisp sharp edges, no vignette, no fog, no floor, no background glow, studio rim lighting, icon only");
+    } else if (useRefImage) {
+        effectivePrompt = buildKontextReferencePrompt(clipPrompt, profile, isLogoIntent);
     } else {
         effectivePrompt = profile.promptPrefix.trimmed().isEmpty()
             ? clipPrompt
@@ -1668,16 +1684,18 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
         ? profile.defaultNegativePrompt
         : (profile.defaultNegativePrompt + QStringLiteral(", ") + request.negativePrompt.trimmed());
 
-    const bool isFluxSchnell = model.modelId.contains(QStringLiteral("schnell"), Qt::CaseInsensitive);
-    const int effectiveSteps = (isFluxSchnell && request.autoRouted && request.steps > 8)
-        ? 4
-        : request.steps;
-    const double effectiveCfg = (isFluxSchnell && request.autoRouted)
+    int effectiveSteps = request.steps;
+    if (isFluxSchnell && request.autoRouted && request.steps > 8) {
+        effectiveSteps = 4;
+    } else if (isFluxKontext && request.autoRouted && request.steps > 24) {
+        effectiveSteps = 24;
+    }
+    const double effectiveCfg = ((isFluxSchnell || isFluxKontext) && request.autoRouted)
         ? 1.0
         : request.cfgScale;
 
     outArgs << QStringLiteral("--prompt") << effectivePrompt;
-    if (!effectiveNeg.trimmed().isEmpty() && !(isFluxSchnell && effectiveCfg <= 1.01)) {
+    if (!effectiveNeg.trimmed().isEmpty() && !((isFluxSchnell || isFluxKontext) && effectiveCfg <= 1.01)) {
         if (!snap.cli.hasNegativePromptFlag) {
             if (errorOut) *errorOut = QStringLiteral("CLI --negative-prompt seçeneğini desteklemiyor.");
             return false;
@@ -1685,17 +1703,12 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
         outArgs << QStringLiteral("--negative-prompt") << effectiveNeg;
     }
 
-    const QString initPath = request.initImagePath.trimmed();
     if (!initPath.isEmpty() && !isCenterEmblemMask) {
         const QFileInfo initInfo(initPath);
         if (!initInfo.exists() || !initInfo.isFile() || !initInfo.isReadable()) {
             if (errorOut) *errorOut = QStringLiteral("Kaynak görsel okunamadı: %1").arg(initPath);
             return false;
         }
-        const QString maskPath = request.maskImagePath.trimmed();
-        const bool useRefImage = maskPath.isEmpty()
-            && model.modelId.contains(QStringLiteral("kontext"), Qt::CaseInsensitive)
-            && snap.cli.hasRefImageFlag;
         if (useRefImage) {
             outArgs << QStringLiteral("--ref-image") << initInfo.absoluteFilePath();
         } else {
@@ -1723,6 +1736,14 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
     } else {
         if (errorOut) *errorOut = QStringLiteral("CLI --cfg-scale seçeneğini desteklemiyor.");
         return false;
+    }
+
+    if (isFluxKontext && snap.cli.hasGuidanceFlag) {
+        // Map user strength (0.10..0.95) to FLUX.1 Kontext distilled guidance (2.10..3.50);
+        // default 0.75 -> 2.75 (2.50..2.80 sweet spot for high-fidelity 3D logo edits).
+        const double clampedStrength = std::clamp(request.strength, 0.10, 0.95);
+        const double guidance = std::clamp(2.0 + clampedStrength, 2.10, 3.50);
+        outArgs << QStringLiteral("--guidance") << QString::number(guidance, 'f', 2);
     }
 
     if (model.modelFamily.compare(QStringLiteral("sdxl"), Qt::CaseInsensitive) == 0) {
@@ -1869,10 +1890,18 @@ BackendExecutionResult SdCppBackend::executePlan(const GenerationExecutionPlan &
     res.diagnostics.vramReliable = vaeDecision.vramReliable;
     res.diagnostics.vaeDecisionReason = vaeDecision.reason;
 
+    GenerationRequest effectiveRequest = request;
+    if (modelEntry.modelId.contains(QStringLiteral("kontext"), Qt::CaseInsensitive)
+        && !effectiveRequest.initImagePath.trimmed().isEmpty()
+        && effectiveRequest.maskImagePath.trimmed().isEmpty()) {
+        effectiveRequest.initImagePath =
+            prepareReferenceImageForKontext(effectiveRequest.initImagePath.trimmed(), tempOutDir.path());
+    }
+
     QStringList args;
     QString matchedCliDevice;
     QString buildErr;
-    if (!buildCliArguments(plan, request, modelEntry, outPngPath, args, &matchedCliDevice, &buildErr)) {
+    if (!buildCliArguments(plan, effectiveRequest, modelEntry, outPngPath, args, &matchedCliDevice, &buildErr)) {
         res.success = false;
         res.errorMessage = buildErr;
         res.diagnostics.terminalReason = (vaeDecision.strategy == VaeExecutionStrategy::Unsupported)
@@ -2722,6 +2751,98 @@ QImage SdCppBackend::applyMaskedOuterPreservation(const QImage &generated,
         }
     }
     return result;
+}
+
+QString SdCppBackend::buildKontextReferencePrompt(const QString &clipPrompt,
+                                                  const StyleProfile &profile,
+                                                  bool isLogoIntent)
+{
+    const QString subject = clipPrompt.trimmed();
+    if (isLogoIntent) {
+        return QStringLiteral(
+                   "Using the reference logo as the base emblem structure, preserve its outer silhouette, "
+                   "symmetry, 3D metallic bevels, and sculptural proportions while transforming and integrating: %1. "
+                   "Render as an ultra-refined luxury 3D app icon emblem with physically accurate brushed chrome "
+                   "and tinted glass specular reflections, crisp chamfered depth, subtle internal ambient occlusion, "
+                   "balanced studio key and rim lighting, isolated on a pure solid flat white background #FFFFFF, "
+                   "zero floor shadow, zero grey vignette, purely graphical symbol with no text, no letters, "
+                   "no words, no typography, no watermark.")
+            .arg(subject);
+    }
+    if (profile.promptPrefix.trimmed().isEmpty()) {
+        return QStringLiteral("Edit the reference image while preserving its core composition, lighting consistency, and subject identity: %1")
+            .arg(subject);
+    }
+    return QStringLiteral("Edit the reference image while preserving its core composition, lighting consistency, and subject identity: %1. %2")
+        .arg(subject, profile.promptPrefix.trimmed());
+}
+
+QString SdCppBackend::prepareReferenceImageForKontext(const QString &sourcePath,
+                                                      const QString &outputDir)
+{
+    const QFileInfo srcInfo(sourcePath);
+    if (!srcInfo.exists() || !srcInfo.isFile() || !srcInfo.isReadable()) {
+        return sourcePath;
+    }
+
+    QImage src;
+    if (!src.load(srcInfo.absoluteFilePath()) || src.isNull()) {
+        return sourcePath;
+    }
+
+    // Check if the reference has transparent pixels or opaque content touching the outer border.
+    const bool hasAlpha = src.hasAlphaChannel();
+    bool hasAnyTransparency = false;
+    bool touchesEdge = false;
+    const QImage argb = src.convertToFormat(QImage::Format_ARGB32);
+    const int w = argb.width();
+    const int h = argb.height();
+
+    if (hasAlpha) {
+        for (int y = 0; y < h; ++y) {
+            const QRgb *row = reinterpret_cast<const QRgb *>(argb.constScanLine(y));
+            for (int x = 0; x < w; ++x) {
+                const int a = qAlpha(row[x]);
+                if (a < 250) {
+                    hasAnyTransparency = true;
+                }
+                if (a > 32 && (x < 4 || x >= w - 4 || y < 4 || y >= h - 4)) {
+                    touchesEdge = true;
+                }
+            }
+        }
+    }
+
+    if (!hasAnyTransparency && !touchesEdge) {
+        return sourcePath;
+    }
+
+    // Composite onto a pure solid white (#FFFFFF) studio canvas so FLUX.1 Kontext never sees
+    // hidden black RGB values underneath transparent pixels, and ensure a clean white margin
+    // around the emblem for crisp border-connected alpha extraction afterwards.
+    QImage flattened(w, h, QImage::Format_RGB32);
+    flattened.fill(Qt::white);
+
+    QPainter painter(&flattened);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+    painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
+
+    if (touchesEdge) {
+        const int padX = std::max(4, (w * 6) / 100);
+        const int padY = std::max(4, (h * 6) / 100);
+        const QRect targetRect(padX, padY, std::max(1, w - padX * 2), std::max(1, h - padY * 2));
+        painter.drawImage(targetRect, argb);
+    } else {
+        painter.drawImage(0, 0, argb);
+    }
+    painter.end();
+
+    const QString outPath = QDir(outputDir).filePath(QStringLiteral("zepica_kontext_ref_white.png"));
+    if (flattened.save(outPath, "PNG")) {
+        return outPath;
+    }
+    return sourcePath;
 }
 
 QImage SdCppBackend::applyBorderConnectedBgRemoval(const QImage &source)

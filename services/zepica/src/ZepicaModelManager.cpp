@@ -251,10 +251,12 @@ QVector<ModelCatalogEntry> ZepicaModelManager::builtinCandidateCatalog()
     fluxKontext.displayName = QStringLiteral("FLUX.1 Kontext Dev GGUF (Birleşik Referanslı 3D Logo & Düzenleme)");
     fluxKontext.modelFamily = QStringLiteral("flux");
     fluxKontext.modelVersion = QStringLiteral("1.0-kontext-q4km");
-    fluxKontext.source = QStringLiteral("https://huggingface.co/black-forest-labs/FLUX.1-Kontext-dev");
+    fluxKontext.source = QStringLiteral("https://huggingface.co/unsloth/FLUX.1-Kontext-dev-GGUF");
     fluxKontext.licenseId = QStringLiteral("flux-1-dev-non-commercial");
     fluxKontext.licenseUrl = QStringLiteral("https://huggingface.co/black-forest-labs/FLUX.1-Kontext-dev/blob/main/LICENSE.md");
-    fluxKontext.licenseVerificationStatus = LicenseVerificationStatus::PendingReview;
+    fluxKontext.licenseFile = QStringLiteral("flux-1-dev-non-commercial-license.txt");
+    fluxKontext.licenseSha256 = QStringLiteral("6f7b3d94ddd94380a4dc2d1211ed57883d320dea96f4393b34d4a454041029e1");
+    fluxKontext.licenseVerificationStatus = LicenseVerificationStatus::Verified;
     fluxKontext.commercialUseStatus = CommercialUseStatus::NonCommercial;
     fluxKontext.expectedFiles = {
         QStringLiteral("flux1-kontext-dev-Q4_K_M.gguf"),
@@ -262,7 +264,7 @@ QVector<ModelCatalogEntry> ZepicaModelManager::builtinCandidateCatalog()
         QStringLiteral("clip_l.safetensors"),
         QStringLiteral("ae.safetensors")
     };
-    fluxKontext.expectedSizeBytes = 10200000000LL;
+    fluxKontext.expectedSizeBytes = 10710000000LL;
     fluxKontext.backendRequirements = {QStringLiteral("sdcpp"), QStringLiteral("http-worker")};
     fluxKontext.minimumRamMb = 16384;
     fluxKontext.minimumVramMb = 4096;
@@ -271,10 +273,10 @@ QVector<ModelCatalogEntry> ZepicaModelManager::builtinCandidateCatalog()
     fluxKontext.components = {
         ModelComponentRecord{
             QStringLiteral("flux1-kontext-unet"), QStringLiteral("diffusion-model"),
-            QStringLiteral("flux1-kontext-dev-Q4_K_M.gguf"), 0, 0,
-            {}, {},
-            QStringLiteral("flux-1-dev-non-commercial"), {},
-            LicenseVerificationStatus::PendingReview, CommercialUseStatus::NonCommercial, true, false, false
+            QStringLiteral("flux1-kontext-dev-Q4_K_M.gguf"), 7448503584LL, 0,
+            QStringLiteral("55df4f6163b3f34db86397705f5246bed8d65c3d353a4915a7ef9c4c72cfc539"), {},
+            QStringLiteral("flux-1-dev-non-commercial"), QStringLiteral("flux-1-dev-non-commercial-license.txt"),
+            LicenseVerificationStatus::Verified, CommercialUseStatus::NonCommercial, true, false, false
         },
         ModelComponentRecord{
             QStringLiteral("flux1-kontext-t5xxl"), QStringLiteral("t5xxl"),
@@ -307,7 +309,9 @@ QVector<ModelCatalogEntry> ZepicaModelManager::builtinCandidateCatalog()
     realEsrgan.source = QStringLiteral("https://github.com/xinntao/Real-ESRGAN");
     realEsrgan.licenseId = QStringLiteral("BSD-3-Clause");
     realEsrgan.licenseUrl = QStringLiteral("https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE");
-    realEsrgan.licenseVerificationStatus = LicenseVerificationStatus::PendingReview;
+    realEsrgan.licenseFile = QStringLiteral("bsd-3-clause-license.txt");
+    realEsrgan.licenseSha256 = QStringLiteral("4a699ec4863d96a91fc265948a0c90033f7e8735d515524dcf3444736406e0c2");
+    realEsrgan.licenseVerificationStatus = LicenseVerificationStatus::Verified;
     realEsrgan.commercialUseStatus = CommercialUseStatus::Allowed;
     realEsrgan.expectedFiles = {QStringLiteral("RealESRGAN_x4plus.pth")};
     realEsrgan.expectedSizeBytes = 67040989LL;

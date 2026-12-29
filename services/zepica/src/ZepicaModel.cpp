@@ -11,6 +11,8 @@
 #include <QImageReader>
 #include <QPainter>
 #include <QRadialGradient>
+#include <QRegularExpression>
+#include <QStandardPaths>
 #include <QUrl>
 #include <QVariantMap>
 #include <algorithm>
@@ -29,6 +31,18 @@ ZepicaModel::ZepicaModel(const QString &baseDataDir, QObject *parent)
 ZepicaModel::~ZepicaModel()
 {
     m_aliveFlag->store(false);
+    if (m_downloadProcess) {
+        m_downloadProcess->disconnect(this);
+        if (m_downloadProcess->state() != QProcess::NotRunning) {
+            m_downloadProcess->terminate();
+            if (!m_downloadProcess->waitForFinished(500)) {
+                m_downloadProcess->kill();
+                m_downloadProcess->waitForFinished(300);
+            }
+        }
+        m_downloadProcess->deleteLater();
+        m_downloadProcess = nullptr;
+    }
     if (m_verifyThread && m_verifyThread->isRunning()) {
         ZepicaWorkerReaper::instance().adopt(m_verifyThread);
     }
@@ -436,23 +450,6 @@ bool ZepicaModel::deleteRecord(const QString &id)
     return true;
 }
 
-QString ZepicaModel::builtinZciBaseLogoPath() const
-{
-    static const QStringList kCandidates = {
-        QStringLiteral("/usr/share/icons/hicolor/512x512/apps/zethropol-zci.png"),
-        QStringLiteral("/usr/share/icons/hicolor/256x256/apps/zethropol-zci.png"),
-        QStringLiteral("/usr/share/zethropol/zepica/zci-base.png"),
-        QStringLiteral("/usr/share/icons/hicolor/512x512/apps/zethropol-zepica.png"),
-        QStringLiteral("/usr/share/icons/hicolor/256x256/apps/zethropol-zepica.png")
-    };
-    for (const QString &path : kCandidates) {
-        if (QFileInfo::exists(path) && QFileInfo(path).isFile()) {
-            return path;
-        }
-    }
-    return {};
-}
-
 QString ZepicaModel::diagnosticFilePath(const QString &taskId) const
 {
     return m_engine.store().diagnosticPath(taskId);
@@ -705,11 +702,251 @@ QVariantList ZepicaModel::modelCatalogEntries() const
         row.insert(QStringLiteral("resourceStatus"), resourceStatus);
         row.insert(QStringLiteral("executionPath"), executionPath);
         row.insert(QStringLiteral("ready"), isReady);
+        row.insert(QStringLiteral("downloadSupported"), !downloadFilesForModel(e.modelId).isEmpty());
         row.insert(QStringLiteral("minimumRamMb"), e.minimumRamMb);
         row.insert(QStringLiteral("minimumVramMb"), e.minimumVramMb);
         out.push_back(row);
     }
     return out;
+}
+
+bool ZepicaModel::modelDownloadActive() const
+{
+    return m_modelDownloadActive;
+}
+
+QString ZepicaModel::downloadingModelId() const
+{
+    return m_downloadingModelId;
+}
+
+int ZepicaModel::modelDownloadProgress() const
+{
+    return m_modelDownloadProgress;
+}
+
+QString ZepicaModel::modelDownloadStatus() const
+{
+    return m_modelDownloadStatus;
+}
+
+QVector<ZepicaModel::ModelDownloadFile> ZepicaModel::downloadFilesForModel(const QString &modelId)
+{
+    if (modelId == QStringLiteral("flux-kontext-dev-gguf")) {
+        return {
+            {QStringLiteral("flux1-kontext-dev-Q4_K_M.gguf"),
+             QStringLiteral("https://huggingface.co/unsloth/FLUX.1-Kontext-dev-GGUF/resolve/main/flux1-kontext-dev-Q4_K_M.gguf")},
+            {QStringLiteral("t5-v1_1-xxl-encoder-Q4_K_M.gguf"),
+             QStringLiteral("https://huggingface.co/city96/t5-v1_1-xxl-encoder-gguf/resolve/main/t5-v1_1-xxl-encoder-Q4_K_M.gguf")},
+            {QStringLiteral("clip_l.safetensors"),
+             QStringLiteral("https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/clip_l.safetensors")},
+            {QStringLiteral("ae.safetensors"),
+             QStringLiteral("https://huggingface.co/black-forest-labs/FLUX.1-schnell/resolve/main/ae.safetensors")},
+            {QStringLiteral("flux-1-dev-non-commercial-license.txt"),
+             QStringLiteral("https://raw.githubusercontent.com/black-forest-labs/flux/main/model_licenses/LICENSE-FLUX1-dev")}
+        };
+    }
+    if (modelId == QStringLiteral("flux1-schnell")) {
+        return {
+            {QStringLiteral("flux1-schnell-Q4_K_S.gguf"),
+             QStringLiteral("https://huggingface.co/city96/FLUX.1-schnell-gguf/resolve/main/flux1-schnell-Q4_K_S.gguf")},
+            {QStringLiteral("t5-v1_1-xxl-encoder-Q4_K_M.gguf"),
+             QStringLiteral("https://huggingface.co/city96/t5-v1_1-xxl-encoder-gguf/resolve/main/t5-v1_1-xxl-encoder-Q4_K_M.gguf")},
+            {QStringLiteral("clip_l.safetensors"),
+             QStringLiteral("https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/clip_l.safetensors")},
+            {QStringLiteral("ae.safetensors"),
+             QStringLiteral("https://huggingface.co/black-forest-labs/FLUX.1-schnell/resolve/main/ae.safetensors")},
+            {QStringLiteral("apache-2.0-license.txt"),
+             QStringLiteral("https://www.apache.org/licenses/LICENSE-2.0.txt")}
+        };
+    }
+    if (modelId == QStringLiteral("juggernaut-xl-ragnarok")) {
+        return {
+            {QStringLiteral("juggernaut-xl-ragnarok.safetensors"),
+             QStringLiteral("https://huggingface.co/RunDiffusion/Juggernaut-XL-v9/resolve/main/Juggernaut-XL_v9_RunDiffusionPhoto_v2.safetensors")}
+        };
+    }
+    if (modelId == QStringLiteral("illustrious-xl-v2.0")) {
+        return {
+            {QStringLiteral("Illustrious-XL-v2.0.safetensors"),
+             QStringLiteral("https://huggingface.co/OnomaAIResearch/Illustrious-XL-v2.0/resolve/main/Illustrious-XL-v2.0.safetensors")}
+        };
+    }
+    if (modelId == QStringLiteral("animagine-xl-4.0")) {
+        return {
+            {QStringLiteral("animagine-xl-4.0.safetensors"),
+             QStringLiteral("https://huggingface.co/cagliostrolab/animagine-xl-4.0/resolve/main/animagine-xl-4.0.safetensors")}
+        };
+    }
+    if (modelId == QStringLiteral("realesrgan-x4plus")) {
+        return {
+            {QStringLiteral("RealESRGAN_x4plus.pth"),
+             QStringLiteral("https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth")},
+            {QStringLiteral("bsd-3-clause-license.txt"),
+             QStringLiteral("https://raw.githubusercontent.com/xinntao/Real-ESRGAN/master/LICENSE")}
+        };
+    }
+    return {};
+}
+
+bool ZepicaModel::startModelDownload(const QString &modelId)
+{
+    if (m_modelDownloadActive) {
+        setLastError(QStringLiteral("Zaten devam eden bir model indirme işlemi var (%1).").arg(m_downloadingModelId));
+        return false;
+    }
+
+    const QVector<ModelDownloadFile> allFiles = downloadFilesForModel(modelId);
+    if (allFiles.isEmpty()) {
+        setLastError(QStringLiteral("Bu model için doğrulanmış indirme kaynağı henüz tanımlı değil: %1").arg(modelId));
+        return false;
+    }
+
+    const QString curlPath = QStandardPaths::findExecutable(QStringLiteral("curl"));
+    if (curlPath.isEmpty()) {
+        setLastError(QStringLiteral("Model indirme için 'curl' aracı sistemde bulunamadı."));
+        return false;
+    }
+
+    const QDir modelsDir(m_modelManager.modelsDir());
+    if (!modelsDir.exists() && !QDir().mkpath(modelsDir.absolutePath())) {
+        setLastError(QStringLiteral("Model dizini oluşturulamadı: %1").arg(modelsDir.absolutePath()));
+        return false;
+    }
+
+    m_downloadQueue.clear();
+    for (const ModelDownloadFile &f : allFiles) {
+        const QFileInfo fi(modelsDir.filePath(f.fileName));
+        if (!fi.exists() || fi.size() <= 0) {
+            m_downloadQueue.push_back(f);
+        }
+    }
+
+    if (m_downloadQueue.isEmpty()) {
+        m_modelDownloadStatus = QStringLiteral("Tüm dosyalar zaten mevcut; doğrulama yenileniyor...");
+        emit modelDownloadChanged();
+        refreshModelCatalog();
+        return true;
+    }
+
+    m_modelDownloadActive = true;
+    m_downloadingModelId = modelId;
+    m_downloadTotalFiles = m_downloadQueue.size();
+    m_downloadCompletedFiles = 0;
+    m_modelDownloadProgress = 0;
+    m_modelDownloadStatus = QStringLiteral("İndirme başlatılıyor (%1 dosya)...").arg(m_downloadTotalFiles);
+    setLastError(QString());
+    emit modelDownloadChanged();
+
+    startNextModelDownloadFile();
+    return true;
+}
+
+void ZepicaModel::startNextModelDownloadFile()
+{
+    if (!m_modelDownloadActive) {
+        return;
+    }
+    if (m_downloadQueue.isEmpty()) {
+        const QString finishedId = m_downloadingModelId;
+        m_modelDownloadActive = false;
+        m_downloadingModelId.clear();
+        m_modelDownloadProgress = 100;
+        m_modelDownloadStatus = QStringLiteral("%1 indirildi, SHA-256 doğrulaması yapılıyor...").arg(finishedId);
+        emit modelDownloadChanged();
+        refreshModelCatalog();
+        return;
+    }
+
+    const ModelDownloadFile nextFile = m_downloadQueue.takeFirst();
+    const QString destPath = QDir(m_modelManager.modelsDir()).filePath(nextFile.fileName);
+    m_modelDownloadStatus = QStringLiteral("İndiriliyor (%1/%2): %3")
+                                .arg(m_downloadCompletedFiles + 1)
+                                .arg(m_downloadTotalFiles)
+                                .arg(nextFile.fileName);
+    emit modelDownloadChanged();
+
+    auto *proc = new QProcess(this);
+    m_downloadProcess = proc;
+    proc->setProcessChannelMode(QProcess::MergedChannels);
+
+    connect(proc, &QProcess::readyReadStandardOutput, this, [this, proc]() {
+        const QString chunk = QString::fromUtf8(proc->readAllStandardOutput());
+        static const QRegularExpression pctRx(QStringLiteral("(\\d{1,3})(?:\\.\\d+)?%"));
+        auto it = pctRx.globalMatch(chunk);
+        int lastPct = -1;
+        while (it.hasNext()) {
+            const int v = it.next().captured(1).toInt();
+            if (v >= 0 && v <= 100) {
+                lastPct = v;
+            }
+        }
+        if (lastPct >= 0 && m_downloadTotalFiles > 0) {
+            const int overall = qBound(0,
+                                       (m_downloadCompletedFiles * 100 + lastPct) / m_downloadTotalFiles,
+                                       99);
+            if (overall != m_modelDownloadProgress) {
+                m_modelDownloadProgress = overall;
+                emit modelDownloadChanged();
+            }
+        }
+    });
+
+    connect(proc, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
+            [this, proc, nextFile](int exitCode, QProcess::ExitStatus exitStatus) {
+        if (m_downloadProcess == proc) {
+            m_downloadProcess = nullptr;
+        }
+        proc->deleteLater();
+
+        if (!m_modelDownloadActive) {
+            return;
+        }
+        if (exitStatus != QProcess::NormalExit || exitCode != 0) {
+            m_modelDownloadActive = false;
+            m_downloadingModelId.clear();
+            m_downloadQueue.clear();
+            m_modelDownloadStatus = QStringLiteral("İndirme başarısız: %1 (çıkış=%2)").arg(nextFile.fileName).arg(exitCode);
+            setLastError(m_modelDownloadStatus);
+            emit modelDownloadChanged();
+            return;
+        }
+
+        ++m_downloadCompletedFiles;
+        m_modelDownloadProgress = qBound(0, (m_downloadCompletedFiles * 100) / qMax(1, m_downloadTotalFiles), 100);
+        emit modelDownloadChanged();
+        startNextModelDownloadFile();
+    });
+
+    const QString curlPath = QStandardPaths::findExecutable(QStringLiteral("curl"));
+    proc->start(curlPath, {
+        QStringLiteral("-fL"),
+        QStringLiteral("-C"), QStringLiteral("-"),
+        QStringLiteral("--retry"), QStringLiteral("3"),
+        QStringLiteral("-#"),
+        QStringLiteral("-o"), destPath,
+        nextFile.url
+    });
+}
+
+bool ZepicaModel::cancelModelDownload()
+{
+    if (!m_modelDownloadActive) {
+        return false;
+    }
+    m_modelDownloadActive = false;
+    m_downloadingModelId.clear();
+    m_downloadQueue.clear();
+    if (m_downloadProcess) {
+        m_downloadProcess->terminate();
+        if (!m_downloadProcess->waitForFinished(500)) {
+            m_downloadProcess->kill();
+        }
+        m_downloadProcess = nullptr;
+    }
+    m_modelDownloadStatus = QStringLiteral("Model indirme kullanıcı tarafından iptal edildi.");
+    emit modelDownloadChanged();
+    return true;
 }
 
 QVariantList ZepicaModel::libraryRecords(const QString &searchText,

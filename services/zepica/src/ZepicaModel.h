@@ -6,6 +6,7 @@
 
 #include <QAbstractListModel>
 #include <QPointer>
+#include <QProcess>
 #include <QString>
 #include <QThread>
 #include <QVariantList>
@@ -39,6 +40,10 @@ class ZepicaModel : public QAbstractListModel {
     Q_PROPERTY(QString selectedModelId READ selectedModelId WRITE setSelectedModelId NOTIFY selectedModelIdChanged)
     Q_PROPERTY(bool autoModelRouting READ autoModelRouting WRITE setAutoModelRouting NOTIFY autoModelRoutingChanged)
     Q_PROPERTY(bool modelCatalogVerifying READ modelCatalogVerifying NOTIFY modelCatalogVerifyingChanged)
+    Q_PROPERTY(bool modelDownloadActive READ modelDownloadActive NOTIFY modelDownloadChanged)
+    Q_PROPERTY(QString downloadingModelId READ downloadingModelId NOTIFY modelDownloadChanged)
+    Q_PROPERTY(int modelDownloadProgress READ modelDownloadProgress NOTIFY modelDownloadChanged)
+    Q_PROPERTY(QString modelDownloadStatus READ modelDownloadStatus NOTIFY modelDownloadChanged)
     Q_PROPERTY(QString activeBackend READ activeBackend NOTIFY activeBackendChanged)
     Q_PROPERTY(QObject *designer READ designer CONSTANT)
 
@@ -126,6 +131,12 @@ public:
 
     Q_INVOKABLE QVariantList modelCatalogEntries() const;
     Q_INVOKABLE void refreshModelCatalog();
+    Q_INVOKABLE bool startModelDownload(const QString &modelId);
+    Q_INVOKABLE bool cancelModelDownload();
+    bool modelDownloadActive() const;
+    QString downloadingModelId() const;
+    int modelDownloadProgress() const;
+    QString modelDownloadStatus() const;
     Q_INVOKABLE QVariantList libraryRecords(const QString &searchText = QString(),
                                             const QString &modeFilter = QStringLiteral("all"),
                                             const QString &modelFilter = QStringLiteral("all"),
@@ -147,7 +158,6 @@ public:
                                    const QString &anchaEndpoint = QString());
     Q_INVOKABLE QVariantMap validateInputImage(const QString &filePathOrUrl) const;
     Q_INVOKABLE QVariantMap createCenterCircleMask(const QString &initImagePath, int diameterPct = 64) const;
-    Q_INVOKABLE QString builtinZciBaseLogoPath() const;
     Q_INVOKABLE QString submitAsyncGeneration(const QString &prompt,
                                               const QString &negativePrompt,
                                               const QString &mode,
@@ -183,6 +193,7 @@ signals:
     void autoModelRoutingChanged();
     void modelCatalogChanged();
     void modelCatalogVerifyingChanged();
+    void modelDownloadChanged();
     void activeBackendChanged();
 
 private:
@@ -199,7 +210,14 @@ private:
         int timeoutMs = 0;
     };
 
+    struct ModelDownloadFile {
+        QString fileName;
+        QString url;
+    };
+
     void connectAsyncRunnerSignals();
+    void startNextModelDownloadFile();
+    static QVector<ModelDownloadFile> downloadFilesForModel(const QString &modelId);
     QString submitPreparedAsync(const PendingProbeRequest &pending);
     void drainSdCppProbeQueue(const SdCppProbeSnapshot &snapshot);
     void rebuildVisibleIndices();
@@ -229,6 +247,14 @@ private:
     std::map<QString, PendingAsyncTask> m_pendingAsync;
     std::deque<PendingProbeRequest> m_pendingProbeRequests;
     bool m_sdCppProbeWaitActive = false;
+    bool m_modelDownloadActive = false;
+    QString m_downloadingModelId;
+    int m_modelDownloadProgress = 0;
+    QString m_modelDownloadStatus;
+    QVector<ModelDownloadFile> m_downloadQueue;
+    int m_downloadTotalFiles = 0;
+    int m_downloadCompletedFiles = 0;
+    QPointer<QProcess> m_downloadProcess;
     DeleteFileOps m_deleteFileOps;
 };
 

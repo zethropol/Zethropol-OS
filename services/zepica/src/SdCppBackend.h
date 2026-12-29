@@ -182,6 +182,7 @@ struct SdCppCliContract {
     bool hasHeightFlag = false;
     bool hasStepsFlag = false;
     bool hasCfgScaleFlag = false;
+    bool hasGuidanceFlag = false;
     bool hasSeedFlag = false;
     bool hasRefImageFlag = false;
     bool hasUpscaleModelFlag = false;
@@ -270,6 +271,11 @@ public:
     static bool verifyExecutableIdentityUnchanged(const ExecutableIdentity &expected, QString *errorOut = nullptr);
 
     static SdCppCliContract parseHelpOutput(const QString &helpText);
+    static QString buildKontextReferencePrompt(const QString &clipPrompt,
+                                               const StyleProfile &profile,
+                                               bool isLogoIntent);
+    static QString prepareReferenceImageForKontext(const QString &sourcePath,
+                                                   const QString &outputDir);
     static QImage applyBorderConnectedBgRemoval(const QImage &source);
     static QImage applyMaskedOuterPreservation(const QImage &generated,
                                                const QImage &initImage,
