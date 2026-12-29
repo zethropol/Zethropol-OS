@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Zethropol ReadSpace
+Comment=Kişisel kütüphane, okuma hedefleri, alıntılar, ödünç takibi ve adaptif kitap keşif merkezi
+Exec=zethropol-read-space
+Icon=zethropol-read-space
+Terminal=false
+Type=Application
+Categories=Office;Education;Utility;
+Keywords=kitap;okuma;kütüphane;alıntı;book;reading;library;readspace;
