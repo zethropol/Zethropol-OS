@@ -232,6 +232,35 @@ private slots:
         QCOMPARE(r2.value(QStringLiteral("title")).toString(), QStringLiteral("Kuru Börülceli Kısır"));
         QCOMPARE(r2.value(QStringLiteral("servings")).toInt(), 4);
         QCOMPARE(r2.value(QStringLiteral("ingredients")).toList().size(), 3);
+
+        // Multi-page MEB textbook format with numbered headings, legacy glyphs (Ġ/ġ/Ģ) and "Hazırlanması"
+        const QString mebSample = QStringLiteral(
+            "ĠÇĠNDEKĠLER\n"
+            "1.6.1. Ayva Tatlısı .................................................. 7\n"
+            "1.6.2. Türbanlı Elma ................................................. 9\f"
+            "1.6.1. Ayva Tatlısı\n"
+            "Malzemeler (8 Porsiyon)\n"
+            " 4 adet orta boy ayva\n"
+            " 1 kg toz Ģeker\n"
+            "7\f"
+            "Hazırlanması\n"
+            " Ayvalar soyulur ve kısık ateĢte piĢirilir.\n"
+            "PiĢen üründe aranan özellikler\n"
+            " Ayvalar düzgün olmalı.\n"
+            "1.6.2. Türbanlı Elma\n"
+            "Malzemeler (6 Porsiyon)\n"
+            " 6 adet elma\n"
+            " 350 gr toz Ģeker\n"
+            "Hazırlanması\n"
+            " Elmalar oyulup Ģekerle piĢirilir.\n");
+        const QVariantList mebParsed = RecipeBookEngine::parseRecipesFromBookText(mebSample);
+        QCOMPARE(mebParsed.size(), 2);
+        QCOMPARE(mebParsed.at(0).toMap().value(QStringLiteral("title")).toString(), QStringLiteral("Ayva Tatlısı"));
+        QCOMPARE(mebParsed.at(0).toMap().value(QStringLiteral("servings")).toInt(), 8);
+        QCOMPARE(mebParsed.at(0).toMap().value(QStringLiteral("category")).toString(), QStringLiteral("Tatlı"));
+        QCOMPARE(mebParsed.at(1).toMap().value(QStringLiteral("title")).toString(), QStringLiteral("Türbanlı Elma"));
+        QCOMPARE(mebParsed.at(1).toMap().value(QStringLiteral("servings")).toInt(), 6);
+        QVERIFY(mebParsed.at(0).toMap().value(QStringLiteral("steps")).toString().contains(QStringLiteral("pişirilir")));
     }
 };
 
