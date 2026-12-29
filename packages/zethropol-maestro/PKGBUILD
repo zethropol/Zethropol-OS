@@ -1,7 +1,7 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-maestro
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Zethropol Maestro — Personal life coach and Zethropol ecosystem orchestrator (Wheel of Life, smart daily tasks, hydration, focus timer)"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"
