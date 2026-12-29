@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Zethropol FermentLab
+Comment=Ekşi maya, yoğurt, kefir, kombucha, turşu ve fermantasyon takip & gıda güvenliği stüdyosu
+Exec=zethropol-ferment-lab
+Icon=zethropol-ferment-lab
+Terminal=false
+Type=Application
+Categories=Utility;Food;Science;
+Keywords=ferment;fermantasyon;ekşi maya;yoğurt;kefir;kombucha;turşu;tarhana;şalgam;
