@@ -1,0 +1,761 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+ApplicationWindow {
+    id: root
+    objectName: "maestroMainWindow"
+    visible: true
+    width: 1180
+    height: 780
+    minimumWidth: 900
+    minimumHeight: 620
+    title: "Zethropol Maestro — Kişisel Yaşam Koçu & Ekosistem Orkestratörü"
+    color: "#080D1B"
+
+    readonly property color bgCanvas: "#080D1B"
+    readonly property color bgCard: "#11182D"
+    readonly property color bgCardAlt: "#17223E"
+    readonly property color borderSubtle: "#253459"
+    readonly property color textPrimary: "#F1F5F9"
+    readonly property color textSecondary: "#94A3B8"
+    readonly property color accentCyan: "#38BDF8"
+    readonly property color accentViolet: "#A855F7"
+    readonly property color accentGold: "#F5A623"
+    readonly property color accentEmerald: "#22C55E"
+    readonly property color accentDanger: "#EF4444"
+
+    property int activeTab: 0
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        // Top Header & 5-Tab Navigation
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: topCol.implicitHeight + 20
+            color: "#0D1428"
+            border.width: 1
+            border.color: root.borderSubtle
+
+            ColumnLayout {
+                id: topCol
+                anchors.fill: parent
+                anchors.margins: 10
+                spacing: 8
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+
+                    Image {
+                        source: "qrc:/icons/zethropol-maestro.png"
+                        Layout.preferredWidth: 36
+                        Layout.preferredHeight: 36
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 1
+
+                        Text {
+                            text: "Zethropol Maestro"
+                            color: root.textPrimary
+                            font.pixelSize: 18
+                            font.bold: true
+                        }
+                        Text {
+                            text: "Yaşam Dengesi: " + Maestro.coachSummary.balanceScore + "/100"
+                                  + " • Su: " + Maestro.todayCheckIn.waterMl + "/" + Maestro.todayCheckIn.waterGoalMl + " ml"
+                                  + " • Odak: " + Maestro.todayFocusMinutes + " dk"
+                                  + (Maestro.statusMessage.length > 0 ? (" • " + Maestro.statusMessage) : "")
+                            color: root.textSecondary
+                            font.pixelSize: 11
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                    }
+
+                    Button {
+                        text: "Ekosistemi Yenile"
+                        font.pixelSize: 11
+                        onClicked: Maestro.refreshEcosystemPulse()
+                    }
+
+                    CheckBox {
+                        id: notifyToggle
+                        checked: Maestro.desktopNotificationsEnabled
+                        onToggled: Maestro.desktopNotificationsEnabled = checked
+                        contentItem: Text {
+                            leftPadding: notifyToggle.indicator.width + 6
+                            text: "Bildirimler"
+                            color: root.textSecondary
+                            font.pixelSize: 11
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                    }
+
+                    Button {
+                        text: "Test"
+                        font.pixelSize: 11
+                        onClicked: Maestro.sendTestNotification()
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    Repeater {
+                        model: [
+                            { title: "Günlük Koçluk & Plan", idx: 0 },
+                            { title: "Yaşam Çarkı & Uygulamalar", idx: 1 },
+                            { title: "Beslenme & Uyku", idx: 2 },
+                            { title: "Bilişsel Odak & Alışkanlık", idx: 3 },
+                            { title: "Haftalık Yansıtma", idx: 4 }
+                        ]
+                        delegate: Rectangle {
+                            required property var modelData
+                            readonly property bool selected: root.activeTab === modelData.idx
+                            Layout.fillWidth: true
+                            implicitHeight: 34
+                            radius: 8
+                            color: selected ? root.accentGold : root.bgCardAlt
+                            border.width: 1
+                            border.color: selected ? root.accentGold : root.borderSubtle
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.title
+                                color: selected ? "#080D1B" : root.textPrimary
+                                font.pixelSize: 11
+                                font.bold: selected
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.activeTab = modelData.idx
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Main Stack
+        StackLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            currentIndex: root.activeTab
+
+            // TAB 0: Daily Coaching & Orchestrated Plan
+            ScrollView {
+                id: coachScroll
+                clip: true
+                contentWidth: availableWidth
+
+                ColumnLayout {
+                    id: coachColumn
+                    objectName: "coachColumn"
+                    width: coachScroll.availableWidth - 28
+                    x: 14
+                    y: 14
+                    spacing: 14
+
+                    // Coach Advice Banner
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: advCol.implicitHeight + 22
+                        radius: 12
+                        color: "#151D36"
+                        border.width: 1
+                        border.color: root.accentGold
+
+                        ColumnLayout {
+                            id: advCol
+                            anchors.fill: parent
+                            anchors.margins: 11
+                            spacing: 4
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text { text: "Günün Maestro Yönlendirmesi"; color: root.accentGold; font.pixelSize: 14; font.bold: true; Layout.fillWidth: true }
+                                Text { text: "Genel Denge: " + Maestro.coachSummary.balanceScore + " / 100"; color: root.accentCyan; font.pixelSize: 13; font.bold: true }
+                            }
+                            Text {
+                                text: Maestro.coachSummary.advice
+                                color: root.textPrimary
+                                font.pixelSize: 12
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+                        }
+                    }
+
+                    // Morning/Daily Check-In Card
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: ciCol.implicitHeight + 20
+                        radius: 12
+                        color: root.bgCard
+                        border.width: 1
+                        border.color: root.accentViolet
+
+                        ColumnLayout {
+                            id: ciCol
+                            anchors.fill: parent
+                            anchors.margins: 10
+                            spacing: 8
+
+                            Text { text: "Günlük Check-in (Uyku, Enerji & Niyet)"; color: root.accentCyan; font.pixelSize: 13; font.bold: true }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                Label { text: "Uyku (sa):"; color: root.textSecondary }
+                                TextField { id: ciSleep; Layout.preferredWidth: 64; text: Maestro.todayCheckIn.sleepHours.toFixed(1) }
+                                Label { text: "Enerji (1-5):"; color: root.textSecondary }
+                                SpinBox { id: ciEnergy; from: 1; to: 5; value: Maestro.todayCheckIn.energyLevel }
+                                ComboBox { id: ciMood; Layout.preferredWidth: 130; model: ["Dengeli", "Enerjik", "Odaklı", "Yorgun", "Stresli"] }
+                                TextField { id: ciIntent; Layout.fillWidth: true; placeholderText: "Bugünün tek ana niyeti..."; text: Maestro.todayCheckIn.mainIntention }
+                                Button {
+                                    text: "Kaydet"
+                                    onClicked: Maestro.updateTodayCheckIn(Number(ciSleep.text) || 7.5, ciEnergy.value, ciMood.currentText, ciIntent.text)
+                                }
+                            }
+                        }
+                    }
+
+                    // Smart Daily To-Do List (Auto-Orchestrated + Custom)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { text: "Gündelik Yapılacaklar (Ekosistem + Kişisel)"; color: root.textPrimary; font.pixelSize: 15; font.bold: true; Layout.fillWidth: true }
+                        Button { text: "+ Özel Görev Ekle"; onClicked: addTaskDialog.open() }
+                    }
+
+                    Repeater {
+                        model: Maestro.dailyTasks
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: tRow.implicitHeight + 16
+                            radius: 10
+                            color: modelData.done ? "#0E1A22" : root.bgCard
+                            border.width: 1
+                            border.color: modelData.done ? root.accentEmerald : root.borderSubtle
+
+                            RowLayout {
+                                id: tRow
+                                anchors.fill: parent
+                                anchors.margins: 8
+                                spacing: 8
+
+                                CheckBox {
+                                    checked: modelData.done
+                                    onToggled: Maestro.toggleTaskDone(modelData.id)
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 1
+                                    Text {
+                                        text: modelData.title
+                                        color: modelData.done ? root.textSecondary : root.textPrimary
+                                        font.pixelSize: 13
+                                        font.strikeout: modelData.done
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                    Text {
+                                        text: modelData.axis + (modelData.autoGenerated ? " • Maestro Otomatik Öneri" : " • Kişisel Görev")
+                                        color: root.accentViolet
+                                        font.pixelSize: 10
+                                    }
+                                }
+
+                                Button {
+                                    visible: modelData.linkedAppBinary.length > 0
+                                    text: modelData.linkedAppLabel + " Aç →"
+                                    onClicked: Maestro.launchEcosystemApp(modelData.linkedAppBinary)
+                                }
+                                Button {
+                                    text: "Sil"
+                                    onClicked: Maestro.deleteTask(modelData.id)
+                                }
+                            }
+                        }
+                    }
+
+                    Item { height: 16 }
+                }
+            }
+
+            // TAB 1: Wheel of Life & Ecosystem Pulse
+            ScrollView {
+                id: wheelScroll
+                clip: true
+                contentWidth: availableWidth
+
+                ColumnLayout {
+                    width: wheelScroll.availableWidth - 28
+                    x: 14
+                    y: 14
+                    spacing: 14
+
+                    Text { text: "5 Eksenli Yaşam Çarkı (Canlı Denge Puanları)"; color: root.accentGold; font.pixelSize: 15; font.bold: true }
+
+                    Repeater {
+                        model: Maestro.wheelOfLife
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: wCol.implicitHeight + 18
+                            radius: 10
+                            color: root.bgCard
+                            border.width: 1
+                            border.color: root.borderSubtle
+
+                            ColumnLayout {
+                                id: wCol
+                                anchors.fill: parent
+                                anchors.margins: 9
+                                spacing: 5
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text { text: modelData.axis; color: root.textPrimary; font.pixelSize: 13; font.bold: true; Layout.fillWidth: true }
+                                    Text { text: modelData.detail; color: root.textSecondary; font.pixelSize: 11 }
+                                    Text { text: modelData.score + " / 100"; color: modelData.score >= 70 ? root.accentEmerald : root.accentCyan; font.pixelSize: 13; font.bold: true }
+                                }
+                                ProgressBar { Layout.fillWidth: true; from: 0; to: 100; value: modelData.score }
+                            }
+                        }
+                    }
+
+                    Text { text: "Bağlı Zethropol Ekosistem Uygulamaları"; color: root.accentCyan; font.pixelSize: 15; font.bold: true; Layout.topMargin: 6 }
+
+                    Repeater {
+                        model: Maestro.ecosystemApps
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: eaRow.implicitHeight + 18
+                            radius: 10
+                            color: root.bgCardAlt
+                            border.width: 1
+                            border.color: modelData.installed ? root.accentCyan : root.borderSubtle
+
+                            RowLayout {
+                                id: eaRow
+                                anchors.fill: parent
+                                anchors.margins: 9
+                                spacing: 10
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+                                    Text { text: modelData.name + " — " + modelData.role; color: root.textPrimary; font.pixelSize: 13; font.bold: true }
+                                    Text { text: modelData.summary; color: root.textSecondary; font.pixelSize: 11 }
+                                }
+                                Button {
+                                    text: modelData.installed ? "Aç →" : "Kurulu Değil"
+                                    enabled: modelData.installed
+                                    onClicked: Maestro.launchEcosystemApp(modelData.binary)
+                                }
+                            }
+                        }
+                    }
+
+                    Item { height: 16 }
+                }
+            }
+
+            // TAB 2: Nutrition, Hydration & Sleep Rhythm
+            ScrollView {
+                id: nutriScroll
+                clip: true
+                contentWidth: availableWidth
+
+                ColumnLayout {
+                    width: nutriScroll.availableWidth - 28
+                    x: 14
+                    y: 14
+                    spacing: 14
+
+                    // Water Tracker
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: wtCol.implicitHeight + 22
+                        radius: 12
+                        color: root.bgCard
+                        border.width: 1
+                        border.color: root.accentCyan
+
+                        ColumnLayout {
+                            id: wtCol
+                            anchors.fill: parent
+                            anchors.margins: 11
+                            spacing: 8
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text { text: "Günlük Hidrasyon (Su Takibi)"; color: root.accentCyan; font.pixelSize: 14; font.bold: true; Layout.fillWidth: true }
+                                Text { text: Maestro.todayCheckIn.waterMl + " / " + Maestro.todayCheckIn.waterGoalMl + " ml"; color: root.textPrimary; font.pixelSize: 14; font.bold: true }
+                            }
+                            ProgressBar { Layout.fillWidth: true; from: 0; to: 1; value: Maestro.todayCheckIn.waterProgress }
+                            RowLayout {
+                                spacing: 8
+                                Button { text: "+250 ml (1 Bardak)"; onClicked: Maestro.addWaterMl(250) }
+                                Button { text: "+500 ml (Şişe)"; onClicked: Maestro.addWaterMl(500) }
+                                Button { text: "−250 ml"; onClicked: Maestro.addWaterMl(-250) }
+                                Item { Layout.fillWidth: true }
+                                Button { text: "RecipeBook →"; onClicked: Maestro.launchEcosystemApp("zethropol-recipe-book") }
+                                Button { text: "FermentLab →"; onClicked: Maestro.launchEcosystemApp("zethropol-ferment-lab") }
+                            }
+                        }
+                    }
+
+                    // Daily Nutrition Balance Checks
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: nbCol.implicitHeight + 22
+                        radius: 12
+                        color: root.bgCard
+                        border.width: 1
+                        border.color: root.borderSubtle
+
+                        ColumnLayout {
+                            id: nbCol
+                            anchors.fill: parent
+                            anchors.margins: 11
+                            spacing: 8
+
+                            Text { text: "Günlük Yeme-İçme Dengesi Kontrolü"; color: root.accentGold; font.pixelSize: 14; font.bold: true }
+                            CheckBox { checked: Maestro.todayCheckIn.nutriProtein; onToggled: Maestro.toggleNutritionCheck("protein"); text: "Yeterli kaliteli protein öğünü aldım" }
+                            CheckBox { checked: Maestro.todayCheckIn.nutriVeggies; onToggled: Maestro.toggleNutritionCheck("veggies"); text: "Renkli sebze / lif tükettim" }
+                            CheckBox { checked: Maestro.todayCheckIn.nutriFermented; onToggled: Maestro.toggleNutritionCheck("fermented"); text: "Fermente / probiyotik gıda (yoğurt, kefir, turşu vb.) tükettim" }
+                            CheckBox { checked: Maestro.todayCheckIn.nutriLowSugar; onToggled: Maestro.toggleNutritionCheck("lowSugar"); text: "İşlenmiş şeker & aşırı atıştırmalıktan kaçındım" }
+                        }
+                    }
+
+                    // Caffeine Cutoff & Sleep Rhythm
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: cafCol.implicitHeight + 22
+                        radius: 12
+                        color: root.bgCard
+                        border.width: 1
+                        border.color: Maestro.todayCheckIn.pastCaffeineCutoff ? root.accentGold : root.borderSubtle
+
+                        ColumnLayout {
+                            id: cafCol
+                            anchors.fill: parent
+                            anchors.margins: 11
+                            spacing: 6
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text { text: "Kafein Kesim Saati & Uyku Koruması"; color: root.textPrimary; font.pixelSize: 14; font.bold: true; Layout.fillWidth: true }
+                                Button { text: "−1 sa"; onClicked: Maestro.setCaffeineCutoffHour(Maestro.todayCheckIn.caffeineCutoffHour - 1) }
+                                Text { text: Maestro.todayCheckIn.caffeineCutoffHour + ":00"; color: root.accentGold; font.pixelSize: 14; font.bold: true }
+                                Button { text: "+1 sa"; onClicked: Maestro.setCaffeineCutoffHour(Maestro.todayCheckIn.caffeineCutoffHour + 1) }
+                            }
+                            Text {
+                                text: Maestro.todayCheckIn.pastCaffeineCutoff
+                                    ? "Uyarı: Kafein kesim saatini geçtin! Derin uyku kalitesi için bundan sonra bitki çayı veya su tercih et."
+                                    : "Kafein penceresindesin; uyku kaliteni korumak için " + Maestro.todayCheckIn.caffeineCutoffHour + ":00 sonrasında kafeini kes."
+                                color: Maestro.todayCheckIn.pastCaffeineCutoff ? root.accentGold : root.textSecondary
+                                font.pixelSize: 12
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+                        }
+                    }
+
+                    Item { height: 16 }
+                }
+            }
+
+            // TAB 3: Cognitive Focus & Habit Streaks
+            ScrollView {
+                id: focusScroll
+                clip: true
+                contentWidth: availableWidth
+
+                ColumnLayout {
+                    width: focusScroll.availableWidth - 28
+                    x: 14
+                    y: 14
+                    spacing: 14
+
+                    // Deep Work / Pomodoro Card
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: dwCol.implicitHeight + 22
+                        radius: 12
+                        color: root.bgCard
+                        border.width: 1
+                        border.color: Maestro.focusRunning ? root.accentViolet : root.borderSubtle
+
+                        ColumnLayout {
+                            id: dwCol
+                            anchors.fill: parent
+                            anchors.margins: 11
+                            spacing: 8
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text { text: "Bilişsel Kapasite — Derin Odak (Deep Work) Zamanlayıcısı"; color: root.accentViolet; font.pixelSize: 14; font.bold: true; Layout.fillWidth: true }
+                                Text { text: Maestro.focusPhase + " • Bugün: " + Maestro.todayFocusMinutes + " dk"; color: root.textSecondary; font.pixelSize: 12 }
+                                Text { text: Maestro.focusDisplay; color: root.accentCyan; font.pixelSize: 22; font.bold: true }
+                            }
+
+                            RowLayout {
+                                spacing: 8
+                                Button { text: "Pomodoro 25/5"; onClicked: Maestro.startFocusTimer(25, 5) }
+                                Button { text: "Derin Odak 50/10"; onClicked: Maestro.startFocusTimer(50, 10) }
+                                Button { text: "Hızlı Sprint 15 dk"; onClicked: Maestro.startFocusTimer(15, 3) }
+                                Item { Layout.fillWidth: true }
+                                Button { visible: Maestro.focusRemainingSeconds > 0; text: Maestro.focusRunning ? "Duraklat" : "Devam"; onClicked: Maestro.toggleFocusPause() }
+                                Button { visible: Maestro.focusRemainingSeconds > 0; text: "Sıfırla"; onClicked: Maestro.stopFocusTimer() }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { text: "Alışkanlık Zinciri (Streak Takibi)"; color: root.textPrimary; font.pixelSize: 15; font.bold: true; Layout.fillWidth: true }
+                        Button { text: "+ Alışkanlık Ekle"; onClicked: addHabitDialog.open() }
+                    }
+
+                    Repeater {
+                        model: Maestro.habits
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: hRow.implicitHeight + 16
+                            radius: 10
+                            color: root.bgCard
+                            border.width: 1
+                            border.color: modelData.doneToday ? root.accentEmerald : root.borderSubtle
+
+                            RowLayout {
+                                id: hRow
+                                anchors.fill: parent
+                                anchors.margins: 8
+                                spacing: 10
+                                CheckBox {
+                                    checked: modelData.doneToday
+                                    onToggled: Maestro.toggleHabitToday(modelData.id)
+                                }
+                                Text { text: modelData.title; color: root.textPrimary; font.pixelSize: 13; Layout.fillWidth: true }
+                                Text { text: modelData.axis; color: root.accentViolet; font.pixelSize: 11 }
+                                Text { text: "Seri: " + modelData.streak + " gün"; color: root.accentGold; font.pixelSize: 12; font.bold: true }
+                                Button { text: "Sil"; onClicked: Maestro.deleteHabit(modelData.id) }
+                            }
+                        }
+                    }
+
+                    Item { height: 16 }
+                }
+            }
+
+            // TAB 4: Weekly Reflection & Coach Boundaries
+            ScrollView {
+                id: refScroll
+                clip: true
+                contentWidth: availableWidth
+
+                ColumnLayout {
+                    width: refScroll.availableWidth - 28
+                    x: 14
+                    y: 14
+                    spacing: 12
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: bndTxt.implicitHeight + 16
+                        radius: 10
+                        color: "#1B1628"
+                        border.width: 1
+                        border.color: root.accentGold
+                        Text {
+                            id: bndTxt
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            text: "Yaşam Koçluğu Sınır Notu: Zethropol Maestro günlük alışkanlık, denge ve planlama asistanıdır; psikolojik terapi veya tıbbi teşhis/tedavi yerine geçmez."
+                            color: "#FDE68A"
+                            font.pixelSize: 11
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: newRefCol.implicitHeight + 22
+                        radius: 12
+                        color: root.bgCard
+                        border.width: 1
+                        border.color: root.accentCyan
+
+                        ColumnLayout {
+                            id: newRefCol
+                            anchors.fill: parent
+                            anchors.margins: 11
+                            spacing: 8
+                            Text { text: "Haftalık Yansıtma Ekle"; color: root.accentCyan; font.pixelSize: 14; font.bold: true }
+                            TextField { id: refGood; Layout.fillWidth: true; placeholderText: "Bu hafta ne iyi gitti?" }
+                            TextField { id: refBlock; Layout.fillWidth: true; placeholderText: "Nerede tıkandım veya zorlandım?" }
+                            TextField { id: refNext; Layout.fillWidth: true; placeholderText: "Gelecek haftanın tek büyük odağı nedir?" }
+                            Button {
+                                text: "Yansıtmayı Kaydet"
+                                onClicked: {
+                                    Maestro.addWeeklyReflection(refGood.text, refBlock.text, refNext.text)
+                                    refGood.text = ""
+                                    refBlock.text = ""
+                                    refNext.text = ""
+                                }
+                            }
+                        }
+                    }
+
+                    Repeater {
+                        model: Maestro.weeklyReflections
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: rItemCol.implicitHeight + 18
+                            radius: 10
+                            color: root.bgCard
+                            border.width: 1
+                            border.color: root.borderSubtle
+
+                            ColumnLayout {
+                                id: rItemCol
+                                anchors.fill: parent
+                                anchors.margins: 9
+                                spacing: 4
+                                Text { text: modelData.dateIso + " • Yaşam Dengesi: " + modelData.balanceScore + "/100"; color: root.accentGold; font.pixelSize: 12; font.bold: true }
+                                Text { visible: modelData.wentWell.length > 0; text: "İyi giden: " + modelData.wentWell; color: root.accentEmerald; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                Text { visible: modelData.blockedBy.length > 0; text: "Zorlayan: " + modelData.blockedBy; color: root.textSecondary; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                Text { visible: modelData.nextWeekFocus.length > 0; text: "Gelecek Odak: " + modelData.nextWeekFocus; color: root.accentCyan; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                            }
+                        }
+                    }
+
+                    Item { height: 16 }
+                }
+            }
+        }
+    }
+
+    // Dialog: Add Custom Task
+    Dialog {
+        id: addTaskDialog
+        modal: true
+        anchors.centerIn: parent
+        width: 440
+        title: "Günlük Görev Ekle"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 8
+            TextField { id: ntTitle; Layout.fillWidth: true; placeholderText: "Görev başlığı" }
+            ComboBox { id: ntAxis; Layout.fillWidth: true; model: ["Düzen", "Fiziksel", "Bilişsel", "Beslenme", "Öz Bakım"] }
+        }
+        onAccepted: {
+            Maestro.addCustomTask(ntTitle.text, ntAxis.currentText, "")
+            ntTitle.text = ""
+        }
+    }
+
+    // Dialog: Add Habit
+    Dialog {
+        id: addHabitDialog
+        modal: true
+        anchors.centerIn: parent
+        width: 420
+        title: "Yeni Alışkanlık Ekle"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 8
+            TextField { id: nhTitle; Layout.fillWidth: true; placeholderText: "Alışkanlık adı (örn. Sabah 10 dk esneme)" }
+            ComboBox { id: nhAxis; Layout.fillWidth: true; model: ["Fiziksel", "Bilişsel", "Beslenme", "Öz Bakım", "Düzen"] }
+        }
+        onAccepted: {
+            Maestro.addHabit(nhTitle.text, nhAxis.currentText)
+            nhTitle.text = ""
+        }
+    }
+
+    // Animated Startup Logo Splash Overlay
+    Rectangle {
+        id: splashOverlay
+        anchors.fill: parent
+        z: 999
+        color: "#060A15"
+        visible: opacity > 0.01
+        opacity: 1.0
+
+        ColumnLayout {
+            anchors.centerIn: parent
+            spacing: 16
+
+            Image {
+                source: "qrc:/icons/zethropol-maestro.png"
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: 215
+                Layout.preferredHeight: 215
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                scale: 0.86
+
+                NumberAnimation on scale {
+                    from: 0.84
+                    to: 1.0
+                    duration: 520
+                    easing.type: Easing.OutBack
+                    running: true
+                }
+            }
+
+            Text {
+                Layout.alignment: Qt.AlignHCenter
+                text: "Zethropol Maestro"
+                color: root.textPrimary
+                font.pixelSize: 24
+                font.bold: true
+            }
+
+            Text {
+                Layout.alignment: Qt.AlignHCenter
+                text: "Kişisel Yaşam Koçu & Ekosistem Orkestratörü"
+                color: root.accentGold
+                font.pixelSize: 13
+            }
+        }
+
+        SequentialAnimation {
+            running: true
+            PauseAnimation { duration: 950 }
+            NumberAnimation {
+                target: splashOverlay
+                property: "opacity"
+                from: 1.0
+                to: 0.0
+                duration: 380
+                easing.type: Easing.InOutQuad
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: splashOverlay.opacity = 0.0
+        }
+    }
+}

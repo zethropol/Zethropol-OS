@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Zethropol Maestro
+Comment=Kişisel yaşam koçu ve Zethropol ekosistem orkestratörü — sağlık, beslenme, odak, öz bakım ve günlük plan
+Exec=zethropol-maestro
+Icon=zethropol-maestro
+Terminal=false
+Type=Application
+Categories=Utility;Office;Science;
+Keywords=yaşam koçu;maestro;orkestratör;odak;sağlık;beslenme;alışkanlık;plan;life coach;
