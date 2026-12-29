@@ -196,6 +196,43 @@ private slots:
         QVERIFY(engine.resolvePendingDuplicate(QStringLiteral("cancel")));
         QVERIFY(!engine.hasPendingDuplicate());
     }
+
+    void testTwoColumnPaginatedPdfBookParser()
+    {
+        const QString pdfLayoutSample = QStringLiteral(
+            "25.yıl\nTANELİ LEZZETLER\n1\f"
+            "SOĞUK BAŞLANGIÇLAR\n20\f"
+            "     Servis      Hazırlama   Pişirme\n     6 kişilik     30 dk      10 dk\n22\f"
+            "                                Humus\n\n"
+            "          MALZEMELER                                  HAZIRLANIŞI\n"
+            "                                                           6 KİŞİLİK\n\n"
+            "1 su bardağı nohut                          Nohutlar yıkanır ve ıslatılır.\n"
+            "1 kahve fincanı tahin                       Blenderda karıştırılır.\n"
+            "3 yemek kaşığı zeytinyağı                   Soğuk servis edilir.\n"
+            "                                                                      23\f"
+            "               Kuru Börülceli Kısır\n\n"
+            "           MALZEMELER                         HAZIRLANIŞI\n"
+            "                                                 4 KİŞİLİK\n\n"
+            "1 su bardağı ince bulgur            Bulgurlar sıcak suda ıslatılır.\n"
+            "1/2 su bardağı haşlanmış börülce    Tüm malzemeler karıştırılır.\n"
+            "2 adet taze soğan                   Servis edilir.\n"
+            "                                                                      25\f");
+
+        const QVariantList parsed = RecipeBookEngine::parseRecipesFromBookText(pdfLayoutSample);
+        QCOMPARE(parsed.size(), 2);
+
+        const QVariantMap r1 = parsed.at(0).toMap();
+        QCOMPARE(r1.value(QStringLiteral("title")).toString(), QStringLiteral("Humus"));
+        QCOMPARE(r1.value(QStringLiteral("category")).toString(), QStringLiteral("Salata"));
+        QCOMPARE(r1.value(QStringLiteral("servings")).toInt(), 6);
+        QCOMPARE(r1.value(QStringLiteral("ingredients")).toList().size(), 3);
+        QVERIFY(r1.value(QStringLiteral("steps")).toString().contains(QStringLiteral("Blenderda")));
+
+        const QVariantMap r2 = parsed.at(1).toMap();
+        QCOMPARE(r2.value(QStringLiteral("title")).toString(), QStringLiteral("Kuru Börülceli Kısır"));
+        QCOMPARE(r2.value(QStringLiteral("servings")).toInt(), 4);
+        QCOMPARE(r2.value(QStringLiteral("ingredients")).toList().size(), 3);
+    }
 };
 
 QTEST_MAIN(RecipeBookEngineTest)

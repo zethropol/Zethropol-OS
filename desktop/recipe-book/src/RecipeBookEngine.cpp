@@ -1549,6 +1549,236 @@ bool RecipeBookEngine::exportAllRecipes(const QString &format, const QString &ou
 QVariantList RecipeBookEngine::parseRecipesFromBookText(const QString &bookText)
 {
     QVariantList result;
+
+    auto inferBookCategory = [](const QString &text, const QString &fallback) -> QString {
+        const QString low = foldTurkishAscii(text);
+        if (low.contains(QStringLiteral("corba"))) return QStringLiteral("Çorba");
+        if (low.contains(QStringLiteral("salata")) || low.contains(QStringLiteral("meze")) || low.contains(QStringLiteral("soguk baslangic"))) return QStringLiteral("Salata");
+        if (low.contains(QStringLiteral("tatli")) || low.contains(QStringLiteral("pasta")) || low.contains(QStringLiteral("kek")) || low.contains(QStringLiteral("kurabiye"))) return QStringLiteral("Tatlı");
+        if (low.contains(QStringLiteral("kahvalti"))) return QStringLiteral("Kahvaltı");
+        if (low.contains(QStringLiteral("icecek")) || low.contains(QStringLiteral("kahve")) || low.contains(QStringLiteral("smoothie"))) return QStringLiteral("Kahve & İçecek");
+        if (low.contains(QStringLiteral("atistirmalik")) || low.contains(QStringLiteral("borek")) || low.contains(QStringLiteral("baslangic"))) return QStringLiteral("Atıştırmalık");
+        if (low.contains(QStringLiteral("ana yemek")) || low.contains(QStringLiteral("pilav")) || low.contains(QStringLiteral("kofte"))) return QStringLiteral("Ana Yemek");
+        return fallback;
+    };
+
+    auto isPageNumberOnly = [](const QString &s) -> bool {
+        static const QRegularExpression numRe(QStringLiteral("^\\d{1,4}$"));
+        return numRe.match(s.trimmed()).hasMatch();
+    };
+
+    auto isSectionHeadingText = [](const QString &s) -> QString {
+        const QString low = foldTurkishAscii(s);
+        if (low.contains(QStringLiteral("corbalar"))) return QStringLiteral("Çorba");
+        if (low.contains(QStringLiteral("soguk baslangiclar")) || low.contains(QStringLiteral("salatalar")) || low.contains(QStringLiteral("mezeler"))) return QStringLiteral("Salata");
+        if (low.contains(QStringLiteral("tatlilar"))) return QStringLiteral("Tatlı");
+        if (low.contains(QStringLiteral("kahvaltilik"))) return QStringLiteral("Kahvaltı");
+        if (low.contains(QStringLiteral("sicak baslangiclar")) || low.contains(QStringLiteral("atistirmaliklar"))) return QStringLiteral("Atıştırmalık");
+        if (low.contains(QStringLiteral("ana yemekler")) || low.contains(QStringLiteral("pilavlar"))) return QStringLiteral("Ana Yemek");
+        return {};
+    };
+
+    // Fast path for form-feed (\f) paginated PDF books (including 2-column magazine layouts from `pdftotext -layout`)
+    if (bookText.contains(QLatin1Char('\f'))) {
+        const QStringList pages = bookText.split(QLatin1Char('\f'));
+        QString currentSectionCategory = QStringLiteral("Ana Yemek");
+        int pendingServings = 4;
+        const QRegularExpression servingsRe(QStringLiteral("(\\d{1,2})\\s*(?:kişilik|kisilik|KİŞİLİK|KISILIK|porsiyon|servings?)"),
+                                            QRegularExpression::CaseInsensitiveOption);
+        const QRegularExpression dualColHeaderRe(
+            QStringLiteral("^\\s*(MALZEMELER|Malzemeler|İÇİNDEKİLER|İçindekiler|INGREDIENTS|Ingredients)\\s{3,}(HAZIRLANIŞI|Hazırlanışı|YAPILIŞI|Yapılışı|HAZIRLANIS|INSTRUCTIONS|Instructions)\\s*$"),
+            QRegularExpression::CaseInsensitiveOption);
+
+        for (const QString &page : pages) {
+            const QStringList rawLines = page.split(QLatin1Char('\n'));
+
+            // Detect section divider pages (e.g. "SOĞUK BAŞLANGIÇLAR", "ÇORBALAR") or servings metadata pages
+            QStringList nonEmptyTrimmed;
+            for (const QString &rl : rawLines) {
+                const QString t = rl.trimmed();
+                if (!t.isEmpty() && !isPageNumberOnly(t)) nonEmptyTrimmed << t;
+            }
+            if (nonEmptyTrimmed.isEmpty()) continue;
+
+            const QString joinedPage = nonEmptyTrimmed.join(QLatin1Char(' '));
+            const auto smPage = servingsRe.match(joinedPage);
+            if (smPage.hasMatch() && nonEmptyTrimmed.size() <= 8
+                && !joinedPage.contains(QStringLiteral("MALZEMELER"), Qt::CaseInsensitive)) {
+                pendingServings = qBound(1, smPage.captured(1).toInt(), 24);
+                continue;
+            }
+            if (nonEmptyTrimmed.size() <= 4 && !joinedPage.contains(QStringLiteral("MALZEMELER"), Qt::CaseInsensitive)) {
+                const QString secCat = isSectionHeadingText(joinedPage);
+                if (!secCat.isEmpty()) {
+                    currentSectionCategory = secCat;
+                }
+                continue;
+            }
+
+            // Check for 2-column recipe header ("MALZEMELER     HAZIRLANIŞI")
+            int headerIdx = -1;
+            int splitCol = -1;
+            for (int i = 0; i < rawLines.size(); ++i) {
+                const auto m = dualColHeaderRe.match(rawLines.at(i));
+                if (m.hasMatch()) {
+                    headerIdx = i;
+                    splitCol = qMax(18, static_cast<int>((m.capturedEnd(1) + m.capturedStart(2)) / 2));
+                    break;
+                }
+            }
+
+            if (headerIdx >= 0 && splitCol > 0) {
+                QStringList titleParts;
+                for (int i = 0; i < headerIdx; ++i) {
+                    const QString t = rawLines.at(i).trimmed();
+                    if (!t.isEmpty() && !isPageNumberOnly(t)) {
+                        titleParts << t;
+                    }
+                }
+                const QString title = titleParts.join(QLatin1Char(' ')).simplified();
+                if (title.isEmpty()) continue;
+
+                int servings = pendingServings;
+                QVariantList ings;
+                QStringList steps;
+                QStringList footerNotes;
+                bool leftInFooterNote = false;
+                const QRegularExpression wideGapRe(QStringLiteral("^(.*\\S)\\s{3,}(\\S.*)$"));
+
+                for (int i = headerIdx + 1; i < rawLines.size(); ++i) {
+                    const QString &rl = rawLines.at(i);
+                    const QString fullTrim = rl.trimmed();
+                    if (fullTrim.isEmpty() || isPageNumberOnly(fullTrim)) continue;
+
+                    const auto sm = servingsRe.match(fullTrim);
+                    if (sm.hasMatch() && fullTrim.size() <= 20) {
+                        servings = qBound(1, sm.captured(1).toInt(), 24);
+                        continue;
+                    }
+
+                    // Split line cleanly using wide column gap first, falling back to midpoint column
+                    QString leftPart;
+                    QString rightPart;
+                    int leadingSpaces = 0;
+                    while (leadingSpaces < rl.size() && rl.at(leadingSpaces) == QLatin1Char(' ')) ++leadingSpaces;
+
+                    const auto gapMatch = wideGapRe.match(rl);
+                    if (gapMatch.hasMatch() && leadingSpaces < splitCol - 6) {
+                        leftPart = gapMatch.captured(1).trimmed();
+                        rightPart = gapMatch.captured(2).trimmed();
+                    } else if (leadingSpaces >= splitCol - 6) {
+                        rightPart = fullTrim;
+                    } else {
+                        leftPart = (rl.size() > splitCol ? rl.left(splitCol) : rl).trimmed();
+                        rightPart = (rl.size() > splitCol ? rl.mid(splitCol) : QString()).trimmed();
+                    }
+
+                    if (isPageNumberOnly(leftPart)) leftPart.clear();
+                    if (isPageNumberOnly(rightPart)) rightPart.clear();
+
+                    if (!leftPart.isEmpty()) {
+                        const QString lLow = leftPart.toLower();
+                        if (lLow.startsWith(QStringLiteral("servise sunarken"))
+                            || lLow.startsWith(QStringLiteral("lezzetin tadına"))
+                            || lLow.startsWith(QStringLiteral("not:"))
+                            || lLow.startsWith(QStringLiteral("püf nokta"))) {
+                            leftInFooterNote = true;
+                        }
+                        if (leftInFooterNote) {
+                            footerNotes << leftPart;
+                        } else {
+                            // Ignore centered promotional blurb lines that start far right inside left column
+                            int leadingSpaces = 0;
+                            while (leadingSpaces < rl.size() && rl.at(leadingSpaces) == QLatin1Char(' ')) ++leadingSpaces;
+                            if (leadingSpaces >= 18 && rightPart.isEmpty() && leftPart.size() > 24) {
+                                footerNotes << leftPart;
+                            } else {
+                                leftPart.remove(QRegularExpression(QStringLiteral("^[-*•]\\s*")));
+                                if (!leftPart.isEmpty()) {
+                                    ings.append(parseSingleIngredientLine(leftPart));
+                                }
+                            }
+                        }
+                    }
+
+                    if (!rightPart.isEmpty()) {
+                        const auto smR = servingsRe.match(rightPart);
+                        if (smR.hasMatch() && rightPart.size() <= 20) {
+                            servings = qBound(1, smR.captured(1).toInt(), 24);
+                        } else {
+                            steps << rightPart;
+                        }
+                    }
+                }
+
+                if (!footerNotes.isEmpty()) {
+                    steps << QString();
+                    steps << footerNotes.join(QLatin1Char(' '));
+                }
+
+                if (!ings.isEmpty() || !steps.isEmpty()) {
+                    QVariantMap rec;
+                    rec.insert(QStringLiteral("id"), QUuid::createUuid().toString(QUuid::WithoutBraces));
+                    rec.insert(QStringLiteral("title"), title);
+                    rec.insert(QStringLiteral("category"), inferBookCategory(title, currentSectionCategory));
+                    rec.insert(QStringLiteral("servings"), servings);
+                    rec.insert(QStringLiteral("ingredients"), ings);
+                    rec.insert(QStringLiteral("steps"), steps.join(QLatin1Char('\n')).trimmed());
+                    result.append(rec);
+                }
+                pendingServings = 4;
+                continue;
+            }
+
+            // Single-column recipe page inside a paginated PDF
+            int ingHeadingIdx = -1;
+            int stepHeadingIdx = -1;
+            for (int i = 0; i < rawLines.size(); ++i) {
+                const QString low = rawLines.at(i).trimmed().toLower();
+                if (ingHeadingIdx < 0 && (low.startsWith(QStringLiteral("malzemeler")) || low.startsWith(QStringLiteral("ingredients")))) {
+                    ingHeadingIdx = i;
+                } else if (stepHeadingIdx < 0 && (low.startsWith(QStringLiteral("hazırlanış")) || low.startsWith(QStringLiteral("yapılış"))
+                                                  || low.startsWith(QStringLiteral("hazirlanis")) || low.startsWith(QStringLiteral("instructions")))) {
+                    stepHeadingIdx = i;
+                }
+            }
+            if (ingHeadingIdx >= 0 && stepHeadingIdx > ingHeadingIdx) {
+                QStringList titleParts;
+                for (int i = 0; i < ingHeadingIdx; ++i) {
+                    const QString t = rawLines.at(i).trimmed();
+                    if (!t.isEmpty() && !isPageNumberOnly(t)) titleParts << t;
+                }
+                const QString title = titleParts.join(QLatin1Char(' ')).simplified();
+                QVariantList ings;
+                for (int i = ingHeadingIdx + 1; i < stepHeadingIdx; ++i) {
+                    QString t = rawLines.at(i).trimmed();
+                    t.remove(QRegularExpression(QStringLiteral("^[-*•]\\s*")));
+                    if (!t.isEmpty() && !isPageNumberOnly(t)) ings.append(parseSingleIngredientLine(t));
+                }
+                QStringList steps;
+                for (int i = stepHeadingIdx + 1; i < rawLines.size(); ++i) {
+                    const QString t = rawLines.at(i).trimmed();
+                    if (!t.isEmpty() && !isPageNumberOnly(t)) steps << t;
+                }
+                if (!title.isEmpty() && (!ings.isEmpty() || !steps.isEmpty())) {
+                    QVariantMap rec;
+                    rec.insert(QStringLiteral("id"), QUuid::createUuid().toString(QUuid::WithoutBraces));
+                    rec.insert(QStringLiteral("title"), title);
+                    rec.insert(QStringLiteral("category"), inferBookCategory(title, currentSectionCategory));
+                    rec.insert(QStringLiteral("servings"), pendingServings);
+                    rec.insert(QStringLiteral("ingredients"), ings);
+                    rec.insert(QStringLiteral("steps"), steps.join(QLatin1Char('\n')).trimmed());
+                    result.append(rec);
+                }
+                pendingServings = 4;
+            }
+        }
+        if (!result.isEmpty()) {
+            return result;
+        }
+    }
+
+    // Standard single-column Markdown / TXT / unpaginated book parser
     const QStringList lines = bookText.split(QLatin1Char('\n'));
 
     QString currentTitle;
@@ -1567,7 +1797,7 @@ QVariantList RecipeBookEngine::parseRecipesFromBookText(const QString &bookText)
         QVariantMap rec;
         rec.insert(QStringLiteral("id"), QUuid::createUuid().toString(QUuid::WithoutBraces));
         rec.insert(QStringLiteral("title"), currentTitle.trimmed());
-        rec.insert(QStringLiteral("category"), QStringLiteral("Ana Yemek"));
+        rec.insert(QStringLiteral("category"), inferBookCategory(currentTitle, QStringLiteral("Ana Yemek")));
         rec.insert(QStringLiteral("servings"), 4);
         rec.insert(QStringLiteral("ingredients"), currentIngs);
         rec.insert(QStringLiteral("steps"), currentSteps.join(QLatin1Char('\n')));
@@ -1581,7 +1811,7 @@ QVariantList RecipeBookEngine::parseRecipesFromBookText(const QString &bookText)
 
     for (const QString &raw : lines) {
         QString line = raw.trimmed();
-        if (line.isEmpty()) {
+        if (line.isEmpty() || isPageNumberOnly(line)) {
             continue;
         }
         if (line == QStringLiteral("---") || line.startsWith(QStringLiteral("### ")) || line.startsWith(QStringLiteral("## "))
@@ -1598,6 +1828,15 @@ QVariantList RecipeBookEngine::parseRecipesFromBookText(const QString &bookText)
 
         const QString lower = line.toLower();
         if (lower.startsWith(QStringLiteral("malzemeler")) || lower.startsWith(QStringLiteral("ingredients"))) {
+            // If we already collected steps for a previous recipe, start a new recipe seamlessly
+            if (mode == 2 && !currentSteps.isEmpty()) {
+                QString carriedTitle;
+                if (currentSteps.size() >= 2 && currentSteps.last().size() <= 60 && !currentSteps.last().endsWith(QLatin1Char('.'))) {
+                    carriedTitle = currentSteps.takeLast();
+                }
+                flush();
+                currentTitle = carriedTitle;
+            }
             mode = 1;
             continue;
         }
@@ -1648,7 +1887,7 @@ int RecipeBookEngine::importRecipesFromFile(const QString &filePathOrUrl)
         }
     } else if (ext == QStringLiteral("pdf")) {
         QProcess proc;
-        proc.start(QStringLiteral("pdftotext"), {path, QStringLiteral("-")});
+        proc.start(QStringLiteral("pdftotext"), {QStringLiteral("-layout"), path, QStringLiteral("-")});
         if (!proc.waitForFinished(30000) || proc.exitCode() != 0) {
             setStatus(QStringLiteral("PDF okunamadı (pdftotext / poppler kurulu olmalıdır)."));
             return 0;
