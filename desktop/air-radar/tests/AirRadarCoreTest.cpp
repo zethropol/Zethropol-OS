@@ -698,6 +698,110 @@ private slots:
         const AirRadarConfig persisted = store.loadConfig();
         QCOMPARE(persisted.watchlist, QStringList{QStringLiteral("THY100")});
     }
+
+    void soak24HourSimulatedPollingMemoryBoundsAndFailoverRecovery()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+
+        auto primary = std::make_unique<ScriptedMockProvider>(QStringLiteral("adsb-lol"), QStringLiteral("ADSB.lol"));
+        auto secondary = std::make_unique<ScriptedMockProvider>(QStringLiteral("opensky"), QStringLiteral("OpenSky Network"));
+        auto local = std::make_unique<ScriptedMockProvider>(QStringLiteral("dump1090-local"), QStringLiteral("Yerel ADS-B (dump1090)"));
+        auto *primaryPtr = primary.get();
+        auto *secondaryPtr = secondary.get();
+
+        auto failover = std::make_unique<FailoverFlightProvider>(
+            std::move(primary), std::move(secondary), std::move(local));
+        auto *failoverPtr = failover.get();
+
+        AirRadarModel model(std::move(failover), tempDir.path(), false);
+        model.setGeofenceRadiusKm(30.0);
+        model.setAlertsEnabled(true);
+
+        int dispatchedCount = 0;
+        model.alertEngine().setNotifyCallbackForTest([&](const FlightAlertEvent &) {
+            ++dispatchedCount;
+        });
+
+        const QDateTime startUtc = QDateTime::fromSecsSinceEpoch(1735600000, QTimeZone::UTC);
+        int failoverHits = 0;
+
+        // 2880 cycles * 30s = 86,400s (full 24-hour accelerated soak simulation)
+        for (int cycle = 0; cycle < 2880; ++cycle) {
+            const QDateTime nowUtc = startUtc.addSecs(cycle * 30);
+            failoverPtr->setTestClockUtc(nowUtc);
+
+            // Rotating fleet of 8 active aircraft; IDs churn every 120 cycles to test trail pruning
+            const int cohort = cycle / 120;
+            QVector<FlightRecord> batch;
+            batch.reserve(8);
+            for (int k = 0; k < 8; ++k) {
+                FlightRecord rec;
+                rec.icao24 = QStringLiteral("4b%1%2")
+                                 .arg(cohort % 16, 2, 16, QLatin1Char('0'))
+                                 .arg(k, 2, 16, QLatin1Char('0'));
+                rec.callsign = QStringLiteral("THY%1").arg(100 + k);
+                rec.aircraftModel = QStringLiteral("A21N");
+                rec.latitude = 41.00 + (k * 0.03) + ((cycle % 40) * 0.001);
+                rec.longitude = 28.95 + (k * 0.02) + ((cycle % 40) * 0.001);
+                rec.hasAltitude = true;
+                rec.altitudeFeet = 25000 + (cycle % 20) * 200;
+                rec.hasGroundSpeed = true;
+                rec.groundSpeedKnots = 420.0 + (cycle % 15);
+                rec.hasHeading = true;
+                rec.headingDeg = (cycle * 5 + k * 30) % 360;
+                rec.squawk = (k == 0 && (cycle % 480 == 10)) ? QStringLiteral("7700") : QStringLiteral("2000");
+                rec.lastSeenUtc = nowUtc;
+                batch.append(rec);
+            }
+
+            // Inject periodic HTTP 429 rate-limit burst on primary every 360 cycles (3 hours)
+            if (cycle % 360 == 50) {
+                primaryPtr->nextResult = ProviderFetchResult{};
+                primaryPtr->nextResult.ok = false;
+                primaryPtr->nextResult.rateLimited = true;
+                primaryPtr->nextResult.httpStatus = 429;
+                primaryPtr->nextResult.retryAfterSec = 120;
+                primaryPtr->nextResult.errorMessage = QStringLiteral("HTTP 429");
+                primaryPtr->nextResult.fetchedAtUtc = nowUtc;
+            } else {
+                primaryPtr->nextResult = ProviderFetchResult{};
+                primaryPtr->nextResult.ok = true;
+                primaryPtr->nextResult.httpStatus = 200;
+                primaryPtr->nextResult.flights = batch;
+                primaryPtr->nextResult.fetchedAtUtc = nowUtc;
+            }
+
+            secondaryPtr->nextResult = ProviderFetchResult{};
+            secondaryPtr->nextResult.ok = true;
+            secondaryPtr->nextResult.httpStatus = 200;
+            secondaryPtr->nextResult.flights = batch;
+            secondaryPtr->nextResult.fetchedAtUtc = nowUtc;
+
+            model.refreshNow();
+
+            if (model.failoverActive()) {
+                ++failoverHits;
+            }
+            QCOMPARE(model.aircraftCount(), 8);
+            QVERIFY(model.activeAlerts().size() <= FlightAlertEngine::kMaxHistory);
+        }
+
+        // Verify failover engaged during rate-limit bursts and recovered back to primary
+        QVERIFY(failoverHits >= 8);
+        QVERIFY(!model.failoverActive());
+        QCOMPARE(model.activeProviderId(), QStringLiteral("adsb-lol"));
+        QVERIFY(dispatchedCount > 0);
+
+        // Verify bounded trail length per aircraft even after 24h continuous updates
+        const QVariantList snap = model.flightsSnapshot();
+        QCOMPARE(snap.size(), 8);
+        for (const QVariant &v : snap) {
+            const int trailCount = v.toMap().value(QStringLiteral("trailCount")).toInt();
+            QVERIFY(trailCount > 0);
+            QVERIFY(trailCount <= AirRadarModel::kMaxTrailPointsPerAircraft);
+        }
+    }
 };
 
 QTEST_MAIN(AirRadarCoreTest)
