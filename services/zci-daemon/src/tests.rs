@@ -1977,3 +1977,98 @@ async fn t2004_security_alerts_on_lockout_and_fail_closed() {
     let st: HashMap<String, OwnedValue> = proxy.call("GetDaemonStatus", &()).await.unwrap();
     assert_eq!(get_u64(&get_data(&st), "active_security_alert_count"), 1);
 }
+
+#[test]
+fn t2005_security_fuzz_path_traversal_and_24h_session_soak() {
+    use crate::actions::validate_safe_read_path;
+    use crate::sessions::{SessionRegistry, SessionState};
+
+    // 1. Path traversal, sensitive file, recovery lock, and control-char fuzz matrix
+    let hostile_paths = [
+        "",
+        "relative/path.txt",
+        "/etc/shadow",
+        "/etc/sudoers",
+        "/etc/polkit-1/rules.d/10-test.rules",
+        "/root/.ssh/id_rsa",
+        "/home/test/.ssh/id_ed25519",
+        "/home/test/.env",
+        "/home/test/secret.pem",
+        "/home/test/private.key",
+        "/home/test/Zethropol-OS/AGENTS.md",
+        "/home/test/Zethropol-OS/services/recovery/src/recovery_service.rs",
+        "/tmp/../etc/passwd",
+        "/tmp/%2e%2e%2fetc%2fpasswd",
+        "/tmp\\etc\\passwd",
+        "/tmp/bad\0null.txt",
+        "/tmp/bad\nnewline.txt",
+        "/proc/self/environ",
+        "/var/lib/zethropol-security/zci-policy-state.json",
+    ];
+    for p in hostile_paths {
+        assert!(
+            validate_safe_read_path(p, 1000).is_err(),
+            "Hostile path MUST be rejected: {p:?}"
+        );
+    }
+
+    // 2. Loopback gateway address fuzz matrix
+    let hostile_addrs = [
+        "0.0.0.0:19086",
+        "192.168.1.10:19086",
+        "10.0.0.5:29016",
+        "127.0.0.1:80",
+        "127.0.0.1:443",
+        "127.0.0.1:22",
+        "[::]:19086",
+        "localhost:19086",
+        "http://127.0.0.1:19086",
+    ];
+    for addr in hostile_addrs {
+        assert!(
+            parse_loopback_gateway_addr(addr).is_err(),
+            "Hostile gateway address MUST be rejected: {addr:?}"
+        );
+    }
+
+    // 3. 24-hour accelerated soak simulation (2,880 * 30s = 86,400s)
+    let mut cfg = DaemonConfig::default();
+    cfg.audit_log_path = None;
+    let mut reg = SessionRegistry::new(cfg);
+
+    let s1 = reg
+        .open_session("zekans-code", 1000, ":1.1", false, false, 0)
+        .unwrap();
+    let base_ts = s1.created_at_unix;
+
+    for cycle in 0..2880u64 {
+        let sim_now = base_ts + cycle * 30;
+        reg.sweep_idle_to_standby(sim_now);
+        reg.record_action_outcome(
+            &s1.session_id,
+            "zekans-code",
+            "read_file",
+            "read_file",
+            "ReadOnly",
+            true,
+            "ok",
+            "ALLOW_READ",
+            "evt",
+            false,
+            false,
+        );
+        if cycle % 120 == 0 {
+            reg.record_security_alert("warning", "soak-probe", "zekans-code", "Soak cycle check");
+        }
+    }
+
+    // Verify strict memory bounds & 0 MB VRAM in Standby
+    assert!(reg.recent_events_json().len() <= 50);
+    assert!(reg.security_alert_count() <= 25);
+    assert_eq!(reg.passive_model_summary().estimated_vram_mb, 0);
+    let sessions = reg.list_sessions();
+    assert_eq!(sessions.len(), 1);
+    // After sweeping past idle timeout, idle session transitions cleanly to Standby
+    reg.sweep_idle_to_standby(base_ts + 200_000);
+    assert_eq!(reg.list_sessions()[0].state, SessionState::Standby);
+}

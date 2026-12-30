@@ -1,7 +1,7 @@
 pkgbase = zethropol-zci-daemon
 	pkgdesc = Zethropol ZCI Daemon & Policy-Gated Action Gateway D-Bus service
 	pkgver = 0.2.0
-	pkgrel = 4
+	pkgrel = 5
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -12,7 +12,7 @@ pkgbase = zethropol-zci-daemon
 	depends = systemd
 	depends = polkit
 	depends = zethropol-security>=0.1.0-3
-	source = zethropol-zci-daemon-0.2.0-4-src.tar.gz
-	sha256sums = a643fad55b63ad11711df7841516191f6799ce42e18b769692685468e0932580
+	source = zethropol-zci-daemon-0.2.0-5-src.tar.gz
+	sha256sums = 7d4feadf89ce83ddceccc0397a3d0160f43f48be9d422dbc4f45aeb72c8933d7
 
 pkgname = zethropol-zci-daemon
