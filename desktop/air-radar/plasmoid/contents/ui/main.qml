@@ -49,7 +49,6 @@ PlasmoidItem {
                     root.aircraftCount = blips.length
                     root.emergencyCount = emerg
                     root.feedStatus = "Canlı • İstanbul"
-                    miniRadarCanvas.requestPaint()
                 } catch (e) {
                     root.feedStatus = "Veri ayrıştırma hatası"
                 }
@@ -75,7 +74,6 @@ PlasmoidItem {
         repeat: true
         onTriggered: {
             root.sweepDeg = (root.sweepDeg + 4.0) % 360.0
-            miniRadarCanvas.requestPaint()
         }
     }
 
@@ -110,8 +108,15 @@ PlasmoidItem {
                 Layout.preferredWidth: 112
                 Layout.preferredHeight: 112
                 Layout.alignment: Qt.AlignVCenter
+                Component.onCompleted: requestPaint()
+                Connections {
+                    target: root
+                    function onSweepDegChanged() { miniRadarCanvas.requestPaint() }
+                    function onMiniBlipsChanged() { miniRadarCanvas.requestPaint() }
+                }
                 onPaint: {
                     const ctx = getContext("2d")
+                    if (!ctx) return
                     ctx.reset()
                     const cx = width * 0.5
                     const cy = height * 0.5
