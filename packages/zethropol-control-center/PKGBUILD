@@ -1,6 +1,6 @@
 pkgname=zethropol-control-center
-pkgver=0.1.0
-pkgrel=29
+pkgver=0.2.0
+pkgrel=1
 pkgdesc="Zethropol OS desktop control center"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"
@@ -42,7 +42,7 @@ optdepends=(
     'zethropol-zci-daemon: Zethropol ZCI Daemon D-Bus service'
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=('d42c80a50a3eca9a74d8a11348478f1b3abb90e860dcb9757550bcd93408955e')
+sha256sums=('5ae40e97e4ea8cf3a689657cd9ba264eb7b827f678ac82da8fa0d5c10244142f')
 
 build() {
     cmake -S "$srcdir/${pkgname}-${pkgver}/desktop/control-center" \
@@ -113,7 +113,7 @@ package() {
         "$_qmlroot/qmldir"
 
     local _qml
-    for _qml in BeginningPage.qml CompatibilityPage.qml DesktopExperienceCard.qml HardwarePage.qml Main.qml PerformancePage.qml ProcessesPage.qml SystemState.qml UpdateReport.qml VaultPage.qml ZethropolButton.qml; do
+    for _qml in BeginningPage.qml BlueGlassCard.qml BlueMetricRing.qml BlueStatusPill.qml CompatibilityPage.qml DesktopExperienceCard.qml HardwarePage.qml Main.qml PerformancePage.qml ProcessesPage.qml SystemState.qml UpdateReport.qml VaultPage.qml ZethropolButton.qml; do
         install -Dm644 "$srcdir/build/Zethropol/ControlCenter/qml/$_qml" \
             "$_qmlroot/qml/$_qml"
     done

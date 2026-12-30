@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(control_center LANGUAGES CXX)
+project(control_center VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
@@ -57,6 +57,9 @@ qt_add_qml_module(control_center
         qml/BeginningPage.qml
         qml/VaultPage.qml
         qml/DesktopExperienceCard.qml
+        qml/BlueGlassCard.qml
+        qml/BlueMetricRing.qml
+        qml/BlueStatusPill.qml
         qml/ZethropolButton.qml
         qml/UpdateReport.qml
         qml/SystemState.qml
@@ -122,7 +125,7 @@ if(BUILD_TESTING)
         ${ZETHROPOL_DBUS_SRCS})
     qt_add_resources(control_center_hardware_test "hardware_test_qml"
         PREFIX "/Zethropol/ControlCenter"
-        FILES qml/Main.qml qml/SystemState.qml qml/HardwarePage.qml qml/PerformancePage.qml qml/ProcessesPage.qml qml/CompatibilityPage.qml qml/BeginningPage.qml qml/VaultPage.qml qml/DesktopExperienceCard.qml qml/ZethropolButton.qml qml/UpdateReport.qml)
+        FILES qml/Main.qml qml/SystemState.qml qml/HardwarePage.qml qml/PerformancePage.qml qml/ProcessesPage.qml qml/CompatibilityPage.qml qml/BeginningPage.qml qml/VaultPage.qml qml/DesktopExperienceCard.qml qml/BlueGlassCard.qml qml/BlueMetricRing.qml qml/BlueStatusPill.qml qml/ZethropolButton.qml qml/UpdateReport.qml)
     qt_add_resources(control_center_hardware_test "hardware_test_icons"
         PREFIX "/icons"
         BASE "data"
@@ -178,7 +181,7 @@ if(BUILD_TESTING)
         ${ZETHROPOL_DBUS_SRCS})
     qt_add_resources(control_center_recovery_test "recovery_test_qml"
         PREFIX "/Zethropol/ControlCenter"
-        FILES qml/Main.qml qml/SystemState.qml qml/HardwarePage.qml qml/PerformancePage.qml qml/ProcessesPage.qml qml/CompatibilityPage.qml qml/BeginningPage.qml qml/VaultPage.qml qml/DesktopExperienceCard.qml qml/ZethropolButton.qml qml/UpdateReport.qml)
+        FILES qml/Main.qml qml/SystemState.qml qml/HardwarePage.qml qml/PerformancePage.qml qml/ProcessesPage.qml qml/CompatibilityPage.qml qml/BeginningPage.qml qml/VaultPage.qml qml/DesktopExperienceCard.qml qml/BlueGlassCard.qml qml/BlueMetricRing.qml qml/BlueStatusPill.qml qml/ZethropolButton.qml qml/UpdateReport.qml)
     qt_add_resources(control_center_recovery_test "recovery_test_icons"
         PREFIX "/icons"
         BASE "data"
@@ -204,7 +207,7 @@ if(BUILD_TESTING)
         ${ZETHROPOL_DBUS_SRCS})
     qt_add_resources(control_center_tabs_test "tabs_test_qml"
         PREFIX "/Zethropol/ControlCenter"
-        FILES qml/Main.qml qml/SystemState.qml qml/HardwarePage.qml qml/PerformancePage.qml qml/ProcessesPage.qml qml/CompatibilityPage.qml qml/BeginningPage.qml qml/VaultPage.qml qml/DesktopExperienceCard.qml qml/ZethropolButton.qml qml/UpdateReport.qml)
+        FILES qml/Main.qml qml/SystemState.qml qml/HardwarePage.qml qml/PerformancePage.qml qml/ProcessesPage.qml qml/CompatibilityPage.qml qml/BeginningPage.qml qml/VaultPage.qml qml/DesktopExperienceCard.qml qml/BlueGlassCard.qml qml/BlueMetricRing.qml qml/BlueStatusPill.qml qml/ZethropolButton.qml qml/UpdateReport.qml)
     qt_add_resources(control_center_tabs_test "tabs_test_icons"
         PREFIX "/icons"
         BASE "data"

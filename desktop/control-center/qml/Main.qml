@@ -121,30 +121,32 @@ ApplicationWindow {
     visible: true
     width: 1280
     height: 800
-    title: "Zethropol Control Center"
-    color: "#050818"
+    title: "Zethropol Control Center 0.2.0"
+    color: "#060E21"
+
+    readonly property var navSections: ["Overview", "Hardware", "Diagnostics", "System", "Performance", "Power", "Updates", "Recovery", "Security", "Services", "Applications", "Processes", "Compatibility", "Beginning", "ZCI Vault"]
 
     palette {
-        window: "#050818"
-        windowText: "#FFFFFF"
-        base: "#050818"
-        alternateBase: "#0A1030"
-        toolTipBase: "#0A1030"
-        toolTipText: "#FFFFFF"
-        text: "#FFFFFF"
-        placeholderText: "#B8D8FF"
-        button: "#0A1030"
-        buttonText: "#FFFFFF"
-        brightText: "#00E5FF"
-        light: "#182963"
-        midlight: "#131F4F"
-        mid: "#1F3370"
-        dark: "#030510"
-        shadow: "#02040C"
-        highlight: "#2979FF"
+        window: "#060E21"
+        windowText: "#EEF6FF"
+        base: "#081229"
+        alternateBase: "#0D1C3A"
+        toolTipBase: "#0F2246"
+        toolTipText: "#EEF6FF"
+        text: "#EEF6FF"
+        placeholderText: "#8BB4E0"
+        button: "#102348"
+        buttonText: "#EEF6FF"
+        brightText: "#60E5FF"
+        light: "#1B366B"
+        midlight: "#142954"
+        mid: "#1E3A6E"
+        dark: "#040916"
+        shadow: "#02050D"
+        highlight: "#0EA5E9"
         highlightedText: "#FFFFFF"
-        link: "#00E5FF"
-        linkVisited: "#7C4DFF"
+        link: "#38BDF8"
+        linkVisited: "#60A5FA"
     }
 
     RowLayout {
@@ -153,11 +155,16 @@ ApplicationWindow {
 
         Rectangle {
             objectName: "controlCenterSidebar"
-            color: "#070C24"
-            Layout.preferredWidth: 244
+            Layout.preferredWidth: 248
             Layout.fillHeight: true
 
-            // Top neon accent strip
+            gradient: Gradient {
+                orientation: Gradient.Vertical
+                GradientStop { position: 0.0; color: "#09152E" }
+                GradientStop { position: 1.0; color: "#060E21" }
+            }
+
+            // Top calming blue accent strip
             Rectangle {
                 anchors.top: parent.top
                 anchors.left: parent.left
@@ -165,36 +172,36 @@ ApplicationWindow {
                 height: 2
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "#00E5FF" }
-                    GradientStop { position: 0.5; color: "#2979FF" }
-                    GradientStop { position: 1.0; color: "#7C4DFF" }
+                    GradientStop { position: 0.0; color: "#60E5FF" }
+                    GradientStop { position: 0.5; color: "#38BDF8" }
+                    GradientStop { position: 1.0; color: "#2563EB" }
                 }
             }
 
-            // Right neon-navy divider
+            // Right soft blue divider
             Rectangle {
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 anchors.right: parent.right
                 width: 1
-                color: "#1F3370"
+                color: "#1B3566"
             }
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 18
-                spacing: 8
+                anchors.margins: 16
+                spacing: 6
 
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.bottomMargin: 12
+                    Layout.bottomMargin: 10
                     spacing: 10
 
                     Image {
                         objectName: "controlCenterBrandIcon"
                         source: "qrc:/icons/zethropol-control-center-256.png"
-                        Layout.preferredWidth: 32
-                        Layout.preferredHeight: 32
+                        Layout.preferredWidth: 34
+                        Layout.preferredHeight: 34
                         fillMode: Image.PreserveAspectFit
                         smooth: true
                         mipmap: true
@@ -206,13 +213,13 @@ ApplicationWindow {
                         spacing: 1
                         Label {
                             text: "Zethropol"
-                            color: "#FFFFFF"
-                            font.pixelSize: 20
+                            color: "#EEF6FF"
+                            font.pixelSize: 19
                             font.bold: true
                         }
                         Label {
-                            text: "Control Center"
-                            color: "#00E5FF"
+                            text: "Control Center · v0.2.0"
+                            color: "#38BDF8"
                             font.pixelSize: 11
                             font.bold: true
                         }
@@ -220,7 +227,7 @@ ApplicationWindow {
                 }
 
                 Repeater {
-                    model: ["Overview", "Hardware", "Diagnostics", "System", "Performance", "Power", "Updates", "Recovery", "Security", "Services", "Applications", "Processes", "Compatibility", "Beginning", "ZCI Vault"]
+                    model: rootWindow.navSections
 
                     delegate: ZethropolButton {
                         text: modelData
@@ -242,14 +249,62 @@ ApplicationWindow {
 
         Rectangle {
             objectName: "controlCenterContent"
-            color: "#050818"
             Layout.fillWidth: true
             Layout.fillHeight: true
 
+            gradient: Gradient {
+                orientation: Gradient.Vertical
+                GradientStop { position: 0.0; color: "#071126" }
+                GradientStop { position: 1.0; color: "#050B1A" }
+            }
+
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 32
-                spacing: 16
+                anchors.margins: 24
+                spacing: 14
+
+                // Calm Top System Pulse HUD Bar
+                BlueGlassCard {
+                    objectName: "controlCenterTopHud"
+                    Layout.fillWidth: true
+                    implicitHeight: 48
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 16
+                        anchors.rightMargin: 16
+                        spacing: 10
+
+                        Label {
+                            text: rootWindow.navSections[contentStack.currentIndex] || "Control Center"
+                            color: "#EEF6FF"
+                            font.pixelSize: 15
+                            font.bold: true
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        BlueStatusPill {
+                            text: "Sistem: " + String(SystemState.overallHealth || "OK")
+                            tone: String(SystemState.overallHealth).toUpperCase() === "WARNING" ? "warn" : "ok"
+                        }
+
+                        BlueStatusPill {
+                            text: ZciDaemonBridge.serviceAvailable
+                                ? ("ZCI: " + ZciDaemonBridge.passiveModelState + " · " + ZciDaemonBridge.passiveModelVramMb + " MB")
+                                : "ZCI: Bekleniyor"
+                            tone: ZciDaemonBridge.activeSecurityAlertCount > 0
+                                ? "danger"
+                                : (ZciDaemonBridge.serviceAvailable ? "info" : "warn")
+                        }
+
+                        BlueStatusPill {
+                            visible: ServiceBridge.failed > 0
+                            text: ServiceBridge.failed + " Hatalı Servis"
+                            tone: "danger"
+                        }
+                    }
+                }
 
                 StackLayout {
                     id: contentStack
