@@ -53,7 +53,9 @@ QVariantList SecurityAuditService::securityDeviceSummaries() const
             {QStringLiteral("permNotifications"), PermissionPolicy::isGranted(d.permissions, Capability::Notifications)},
             {QStringLiteral("permFileTransfer"), PermissionPolicy::isGranted(d.permissions, Capability::FileTransfer)},
             {QStringLiteral("permClipboardSync"), PermissionPolicy::isGranted(d.permissions, Capability::ClipboardSync)},
-            {QStringLiteral("permDeviceInfo"), PermissionPolicy::isGranted(d.permissions, Capability::DeviceInfo)}
+            {QStringLiteral("permDeviceInfo"), PermissionPolicy::isGranted(d.permissions, Capability::DeviceInfo)},
+            {QStringLiteral("permAppManagement"), PermissionPolicy::isGranted(d.permissions, Capability::AppManagement)},
+            {QStringLiteral("permRemoteControl"), PermissionPolicy::isGranted(d.permissions, Capability::RemoteControl)}
         });
     }
     return out;

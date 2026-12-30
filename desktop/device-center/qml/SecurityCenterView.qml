@@ -321,6 +321,22 @@ Item {
                                            "device_info", !modelData.permDeviceInfo)
                         }
 
+                        Button {
+                            enabled: modelData.isTrusted
+                            text: modelData.permAppManagement ? "Uygulamalar: Açık" : "Uygulamalar: Kapalı"
+                            onClicked: root.requestPermissionChange(
+                                           modelData.deviceId, modelData.displayName,
+                                           "app_management", !modelData.permAppManagement)
+                        }
+
+                        Button {
+                            enabled: modelData.isTrusted
+                            text: modelData.permRemoteControl ? "Uzaktan Kontrol: Açık" : "Uzaktan Kontrol: Kapalı"
+                            onClicked: root.requestPermissionChange(
+                                           modelData.deviceId, modelData.displayName,
+                                           "remote_control", !modelData.permRemoteControl)
+                        }
+
                         Item { Layout.fillWidth: true }
                     }
                 }

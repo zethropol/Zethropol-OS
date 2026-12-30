@@ -1,9 +1,11 @@
 #include "ui/DeviceCenterController.h"
 #include "ui/QrCodeImageProvider.h"
 #include "agent/AgentTransferSession.h"
+#include "apps/AgentApkDistributionManager.h"
 #include "apps/AgentAppManagementAdapter.h"
 #include "coexistence/KdeConnectCoexistenceCoordinator.h"
 #include "controls/AgentRemoteControlService.h"
+#include "settings/AutostartManager.h"
 #include "transfer/AgentTransferAdapter.h"
 #include "zethropol_agent_events_v1.pb.h"
 
@@ -2532,6 +2534,34 @@ QVariantMap DeviceCenterController::coexistencePlanForDevice(const QString &devi
                        static_cast<qint64>(m_coexistenceCoordinator->suppressedDuplicateCount(deviceId)));
     }
     return summary;
+}
+
+bool DeviceCenterController::autostartEnabled() const
+{
+    return AutostartManager().isEnabled();
+}
+
+QVariantMap DeviceCenterController::setAutostartEnabled(bool enabled)
+{
+    QString err;
+    const bool ok = AutostartManager().setEnabled(enabled, &err);
+    if (!ok) {
+        setLastError(err);
+        return {{QStringLiteral("ok"), false}, {QStringLiteral("error"), err}};
+    }
+    clearError();
+    emit appSettingsChanged();
+    return {{QStringLiteral("ok"), true}, {QStringLiteral("enabled"), enabled}};
+}
+
+QVariantMap DeviceCenterController::inspectAgentReleaseApk(const QString &apkPath,
+                                                           const QString &expectedSha256Hex,
+                                                           int installedVersionCode,
+                                                           int candidateVersionCode) const
+{
+    return AgentApkDistributionManager::inspectAndVerifyReleaseApk(
+               apkPath, expectedSha256Hex, installedVersionCode, candidateVersionCode)
+        .toVariantMap();
 }
 
 } // namespace zethropol::devicecenter

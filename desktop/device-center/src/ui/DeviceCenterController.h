@@ -292,6 +292,14 @@ public:
     // Stage 10: KDE Connect & Android Agent Coexistence API
     Q_INVOKABLE QVariantMap coexistencePlanForDevice(const QString &deviceId) const;
 
+    // Stage 13/14: Autostart & Android Agent APK Distribution APIs
+    Q_INVOKABLE bool autostartEnabled() const;
+    Q_INVOKABLE QVariantMap setAutostartEnabled(bool enabled);
+    Q_INVOKABLE QVariantMap inspectAgentReleaseApk(const QString &apkPath,
+                                                   const QString &expectedSha256Hex = QString(),
+                                                   int installedVersionCode = 0,
+                                                   int candidateVersionCode = 0) const;
+
 signals:
     void stateChanged();
     void lastErrorChanged();

@@ -196,6 +196,18 @@ Item {
                                     }
                                 }
                             }
+
+                            CheckBox {
+                                text: "Sistem başlangıcında otomatik başlat (tepside küçültülmüş)"
+                                checked: root.controller ? root.controller.autostartEnabled() : false
+                                onToggled: {
+                                    if (root.controller) {
+                                        root.handleResult(
+                                            root.controller.setAutostartEnabled(checked),
+                                            checked ? "Otomatik başlatma etkinleştirildi." : "Otomatik başlatma kapatıldı.")
+                                    }
+                                }
+                            }
                         }
 
                         // 1. Görünüm (delegates to WorkspaceLayoutModel & TrayController)
