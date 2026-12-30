@@ -585,6 +585,60 @@ private slots:
         QCOMPARE(loaded.alertsEnabled, false);
         QCOMPARE(loaded.geofenceRadiusKm, 25.0);
     }
+
+    void tileHostValidationOfflineVectorDataAndCacheManagement()
+    {
+        // URL normalization & security validation
+        QCOMPARE(AirRadarModel::normalizeTileHostUrl(QStringLiteral("https://tiles.example.org")),
+                 QStringLiteral("https://tiles.example.org/"));
+        QCOMPARE(AirRadarModel::normalizeTileHostUrl(QStringLiteral("http://127.0.0.1:8081/tiles/")),
+                 QStringLiteral("http://127.0.0.1:8081/tiles/"));
+        QVERIFY(AirRadarModel::normalizeTileHostUrl(QStringLiteral("file:///etc/passwd")).isEmpty());
+        QVERIFY(AirRadarModel::normalizeTileHostUrl(QStringLiteral("ftp://tiles.example.org")).isEmpty());
+        QVERIFY(AirRadarModel::normalizeTileHostUrl(QStringLiteral("")).isEmpty());
+
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        AirRadarModel model(std::make_unique<CountingMockProvider>(), tempDir.path(), false);
+
+        // Offline vector coastline & corridors present
+        QVERIFY(model.turkeyCoastline().size() >= 25);
+        QVERIFY(model.turkeyAirCorridors().size() >= 8);
+
+        // Effective tile host resolution across modes
+        QCOMPARE(model.effectiveTileHostUrl(), QStringLiteral("https://tile.openstreetmap.org/"));
+        model.setMapProviderId(QStringLiteral("offline-vector"));
+        QVERIFY(model.effectiveTileHostUrl().isEmpty());
+
+        model.setCustomTileHostUrl(QStringLiteral("https://mirror.zethropol.local/osm"));
+        model.setMapProviderId(QStringLiteral("custom-tile"));
+        QCOMPARE(model.effectiveTileHostUrl(), QStringLiteral("https://mirror.zethropol.local/osm/"));
+
+        // Invalid custom tile host is rejected without overwriting valid URL
+        model.setCustomTileHostUrl(QStringLiteral("javascript:alert(1)"));
+        QCOMPARE(model.customTileHostUrl(), QStringLiteral("https://mirror.zethropol.local/osm/"));
+
+        // Disk cache clamping, persistence, and clearTileCache()
+        model.setTileCacheMaxMb(999);
+        QCOMPARE(model.tileCacheMaxMb(), 512);
+        model.setTileCacheMaxMb(64);
+        QCOMPARE(model.tileCacheMaxMb(), 64);
+
+        AirRadarStore store(tempDir.path());
+        const AirRadarConfig persisted = store.loadConfig();
+        QCOMPARE(persisted.customTileHostUrl, QStringLiteral("https://mirror.zethropol.local/osm/"));
+        QCOMPARE(persisted.tileCacheMaxMb, 64);
+
+        QDir cacheDir(model.tileCacheDir());
+        QVERIFY(cacheDir.mkpath(QStringLiteral(".")));
+        QFile dummy(model.tileCacheDir() + QStringLiteral("/sample.png"));
+        QVERIFY(dummy.open(QIODevice::WriteOnly));
+        dummy.write("tile");
+        dummy.close();
+        QVERIFY(QFile::exists(dummy.fileName()));
+        QVERIFY(model.clearTileCache());
+        QVERIFY(!QFile::exists(dummy.fileName()));
+    }
 };
 
 QTEST_MAIN(AirRadarCoreTest)

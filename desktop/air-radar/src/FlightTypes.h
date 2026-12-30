@@ -47,7 +47,9 @@ struct AirRadarConfig {
     double centerLon = 28.9784;
     double radiusKm = 200.0;
     int refreshIntervalSec = 30;
-    QString mapProviderId = QStringLiteral("osm-standard");
+    QString mapProviderId = QStringLiteral("osm-standard"); // "osm-standard" | "offline-vector" | "custom-tile"
+    QString customTileHostUrl;
+    int tileCacheMaxMb = 0; // 0 = disk cache disabled (default)
     QString flightProviderMode = QStringLiteral("auto"); // "auto" | "adsb-lol" | "opensky" | "dump1090-local"
     QString localReceiverUrl = QStringLiteral("http://127.0.0.1:8080/data/aircraft.json");
     bool alertsEnabled = true;

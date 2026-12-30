@@ -77,6 +77,12 @@ AirRadarConfig AirRadarStore::loadConfig() const
                         if (ok) cfg.refreshIntervalSec = std::clamp(s, 10, 300);
                     } else if (k == QLatin1String("mapProviderId") && !v.isEmpty()) {
                         cfg.mapProviderId = v;
+                    } else if (k == QLatin1String("customTileHostUrl")) {
+                        cfg.customTileHostUrl = v.trimmed();
+                    } else if (k == QLatin1String("tileCacheMaxMb")) {
+                        bool ok = false;
+                        const int mb = v.toInt(&ok);
+                        if (ok) cfg.tileCacheMaxMb = std::clamp(mb, 0, 512);
                     } else if (k == QLatin1String("flightProviderMode")) {
                         if (v == QLatin1String("auto")
                             || v == QLatin1String("adsb-lol")
@@ -130,6 +136,8 @@ bool AirRadarStore::saveConfig(const AirRadarConfig &config) const
                 {QStringLiteral("radiusKm"), QString::number(config.radiusKm, 'f', 1)},
                 {QStringLiteral("refreshIntervalSec"), QString::number(std::clamp(config.refreshIntervalSec, 10, 300))},
                 {QStringLiteral("mapProviderId"), config.mapProviderId},
+                {QStringLiteral("customTileHostUrl"), config.customTileHostUrl.isEmpty() ? QStringLiteral("") : config.customTileHostUrl},
+                {QStringLiteral("tileCacheMaxMb"), QString::number(std::clamp(config.tileCacheMaxMb, 0, 512))},
                 {QStringLiteral("flightProviderMode"), config.flightProviderMode},
                 {QStringLiteral("localReceiverUrl"), config.localReceiverUrl},
                 {QStringLiteral("alertsEnabled"), config.alertsEnabled ? QStringLiteral("1") : QStringLiteral("0")},

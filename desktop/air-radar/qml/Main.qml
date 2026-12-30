@@ -490,12 +490,119 @@ ApplicationWindow {
                     id: providerCombo
                     objectName: "mapProviderCombo"
                     Layout.preferredWidth: 140
-                    model: ["osm-standard", "offline-vector"]
+                    model: ["osm-standard", "offline-vector", "custom-tile"]
                     Component.onCompleted: {
                         const idx = model.indexOf(AirRadar.mapProviderId)
                         if (idx >= 0) currentIndex = idx
                     }
                     onActivated: AirRadar.mapProviderId = currentText
+                }
+            }
+        }
+
+        // Optional Custom Tile Host & Disk Cache Bar (shown only when custom-tile is selected)
+        Rectangle {
+            objectName: "customTileConfigBar"
+            visible: AirRadar.mapProviderId === "custom-tile"
+            Layout.fillWidth: true
+            implicitHeight: 40
+            radius: 8
+            color: AirRadarTheme.bgSurface
+            border.width: 1
+            border.color: AirRadarTheme.chromeBorder
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                spacing: 8
+
+                Text {
+                    text: "Özel Karo URL:"
+                    color: AirRadarTheme.textSecondary
+                    font.pixelSize: 11
+                }
+
+                TextField {
+                    id: customTileInput
+                    objectName: "customTileHostInput"
+                    Layout.fillWidth: true
+                    placeholderText: "https://tile.openstreetmap.org/"
+                    color: AirRadarTheme.textPrimary
+                    placeholderTextColor: AirRadarTheme.textSecondary
+                    text: AirRadar.customTileHostUrl
+                    onEditingFinished: AirRadar.customTileHostUrl = text
+                    background: Rectangle {
+                        radius: 6
+                        color: AirRadarTheme.bgSurfaceElevated
+                        border.width: 1
+                        border.color: customTileInput.activeFocus ? AirRadarTheme.accentCyan : AirRadarTheme.chromeBorder
+                    }
+                }
+
+                Button {
+                    text: "Uygula"
+                    onClicked: AirRadar.customTileHostUrl = customTileInput.text
+                    background: Rectangle {
+                        radius: 6
+                        color: AirRadarTheme.bgSurfaceElevated
+                        border.width: 1
+                        border.color: AirRadarTheme.accentCyan
+                    }
+                    contentItem: Text {
+                        text: parent.text
+                        color: AirRadarTheme.accentCyan
+                        font.pixelSize: 11
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
+
+                Text {
+                    text: "Önbellek:"
+                    color: AirRadarTheme.textSecondary
+                    font.pixelSize: 11
+                }
+
+                ComboBox {
+                    objectName: "tileCacheCombo"
+                    Layout.preferredWidth: 96
+                    model: [
+                        { mb: 0, label: "Kapalı" },
+                        { mb: 64, label: "64 MB" },
+                        { mb: 256, label: "256 MB" }
+                    ]
+                    textRole: "label"
+                    Component.onCompleted: {
+                        for (let i = 0; i < model.length; ++i) {
+                            if (model[i].mb === AirRadar.tileCacheMaxMb) {
+                                currentIndex = i
+                                break
+                            }
+                        }
+                    }
+                    onActivated: function(index) {
+                        if (model[index]) AirRadar.tileCacheMaxMb = model[index].mb
+                    }
+                }
+
+                Button {
+                    objectName: "clearTileCacheButton"
+                    text: "Temizle"
+                    onClicked: AirRadar.clearTileCache()
+                    background: Rectangle {
+                        radius: 6
+                        color: AirRadarTheme.bgSurfaceElevated
+                        border.width: 1
+                        border.color: AirRadarTheme.chromeBorder
+                    }
+                    contentItem: Text {
+                        text: parent.text
+                        color: AirRadarTheme.chromeSilver
+                        font.pixelSize: 11
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
                 }
             }
         }

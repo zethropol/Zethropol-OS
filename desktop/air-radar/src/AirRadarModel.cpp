@@ -1,9 +1,13 @@
 #include "AirRadarModel.h"
 #include "Dump1090Provider.h"
 #include "FailoverFlightProvider.h"
+#include "TurkeyAirspaceData.h"
 #include "TurkeyRegionsData.h"
 
+#include <QDir>
 #include <QPointF>
+#include <QStandardPaths>
+#include <QUrl>
 #include <algorithm>
 #include <cmath>
 
@@ -78,6 +82,14 @@ AirRadarModel::AirRadarModel(std::unique_ptr<IFlightProvider> provider,
         m_activeProviderId = m_provider->providerId();
         m_activeProviderName = m_provider->displayName();
     }
+    if (!configDirOverride.trimmed().isEmpty()) {
+        m_tileCacheDir = configDirOverride.trimmed() + QStringLiteral("/tiles");
+    } else {
+        const QString cacheBase = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+        m_tileCacheDir = (!cacheBase.isEmpty() ? cacheBase : (QDir::homePath() + QStringLiteral("/.cache/zethropol-air-radar")))
+                         + QStringLiteral("/tiles");
+    }
+    m_config.customTileHostUrl = normalizeTileHostUrl(m_config.customTileHostUrl);
     m_airports = {
         {QStringLiteral("LTFM"), QStringLiteral("IST"), QStringLiteral("İstanbul Havalimanı"), 41.2753, 28.7519},
         {QStringLiteral("LTFJ"), QStringLiteral("SAW"), QStringLiteral("Sabiha Gökçen"), 40.8986, 29.3092},
@@ -263,6 +275,104 @@ void AirRadarModel::setMapProviderId(const QString &id)
     m_config.mapProviderId = trimmed;
     m_store.saveConfig(m_config);
     emit configChanged();
+}
+
+QString AirRadarModel::normalizeTileHostUrl(const QString &rawUrl)
+{
+    const QString trimmed = rawUrl.trimmed();
+    if (trimmed.isEmpty()) {
+        return {};
+    }
+    const QUrl parsed(trimmed);
+    if (!parsed.isValid()) {
+        return {};
+    }
+    const QString scheme = parsed.scheme().toLower();
+    if ((scheme != QLatin1String("http") && scheme != QLatin1String("https"))
+        || parsed.host().isEmpty()) {
+        return {};
+    }
+    QString out = parsed.toString(QUrl::RemoveFragment | QUrl::RemoveQuery);
+    if (!out.endsWith(QLatin1Char('/'))) {
+        out.append(QLatin1Char('/'));
+    }
+    return out;
+}
+
+void AirRadarModel::setCustomTileHostUrl(const QString &url)
+{
+    const QString trimmed = url.trimmed();
+    const QString normalized = trimmed.isEmpty() ? QString() : normalizeTileHostUrl(trimmed);
+    if (!trimmed.isEmpty() && normalized.isEmpty()) {
+        return;
+    }
+    if (m_config.customTileHostUrl == normalized) {
+        return;
+    }
+    m_config.customTileHostUrl = normalized;
+    m_store.saveConfig(m_config);
+    emit configChanged();
+}
+
+QString AirRadarModel::effectiveTileHostUrl() const
+{
+    if (m_config.mapProviderId == QLatin1String("offline-vector")) {
+        return {};
+    }
+    if (m_config.mapProviderId == QLatin1String("custom-tile") && !m_config.customTileHostUrl.isEmpty()) {
+        return m_config.customTileHostUrl;
+    }
+    return QStringLiteral("https://tile.openstreetmap.org/");
+}
+
+void AirRadarModel::setTileCacheMaxMb(int mb)
+{
+    const int clamped = std::clamp(mb, 0, 512);
+    if (m_config.tileCacheMaxMb == clamped) {
+        return;
+    }
+    m_config.tileCacheMaxMb = clamped;
+    m_store.saveConfig(m_config);
+    emit configChanged();
+}
+
+QVariantList AirRadarModel::turkeyCoastline() const
+{
+    QVariantList out;
+    out.reserve(static_cast<qsizetype>(kTurkeyCoastlinePolygon.size()));
+    for (const GeoVertex &v : kTurkeyCoastlinePolygon) {
+        out.append(QVariantMap{
+            {QStringLiteral("lat"), v.lat},
+            {QStringLiteral("lon"), v.lon},
+        });
+    }
+    return out;
+}
+
+QVariantList AirRadarModel::turkeyAirCorridors() const
+{
+    QVariantList out;
+    out.reserve(static_cast<qsizetype>(kTurkeyAirCorridors.size()));
+    for (const AirCorridorDef &c : kTurkeyAirCorridors) {
+        out.append(QVariantMap{
+            {QStringLiteral("id"), QString::fromUtf8(c.id)},
+            {QStringLiteral("label"), QString::fromUtf8(c.label)},
+            {QStringLiteral("fromLat"), c.fromLat},
+            {QStringLiteral("fromLon"), c.fromLon},
+            {QStringLiteral("toLat"), c.toLat},
+            {QStringLiteral("toLon"), c.toLon},
+        });
+    }
+    return out;
+}
+
+bool AirRadarModel::clearTileCache()
+{
+    QDir dir(m_tileCacheDir);
+    if (!dir.exists()) {
+        return true;
+    }
+    return dir.removeRecursively();
 }
 
 void AirRadarModel::setFlightProviderMode(const QString &mode)

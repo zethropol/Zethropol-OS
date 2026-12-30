@@ -15,11 +15,17 @@ Rectangle {
     property int reloadEpoch: 0
     property string mapErrorText: ""
     property string lastMapProviderId: ""
+    property string lastEffectiveTileHost: ""
+    property int lastTileCacheMaxMb: 0
 
-    Component.onCompleted: lastMapProviderId = AirRadar.mapProviderId
+    Component.onCompleted: {
+        lastMapProviderId = AirRadar.mapProviderId
+        lastEffectiveTileHost = AirRadar.effectiveTileHostUrl
+        lastTileCacheMaxMb = AirRadar.tileCacheMaxMb
+    }
 
     readonly property bool isOfflineMode: AirRadar.mapProviderId === "offline-vector"
-    readonly property string activeTileHostUrl: isOfflineMode ? "" : activeTileHost()
+    readonly property string activeTileHostUrl: AirRadar.effectiveTileHostUrl
     readonly property bool usingCustomMap: mapLoader.item !== null
                                            && !isOfflineMode
                                            && mapLoader.item.activeMapType !== undefined
@@ -29,7 +35,7 @@ Rectangle {
                                                 : ""
 
     function activeTileHost() {
-        return "https://tile.openstreetmap.org/"
+        return AirRadar.effectiveTileHostUrl || "https://tile.openstreetmap.org/"
     }
 
     function retryMapLoad() {
@@ -42,8 +48,12 @@ Rectangle {
     Connections {
         target: AirRadar
         function onConfigChanged() {
-            if (mapRoot.lastMapProviderId !== AirRadar.mapProviderId) {
+            if (mapRoot.lastMapProviderId !== AirRadar.mapProviderId
+                || mapRoot.lastEffectiveTileHost !== AirRadar.effectiveTileHostUrl
+                || mapRoot.lastTileCacheMaxMb !== AirRadar.tileCacheMaxMb) {
                 mapRoot.lastMapProviderId = AirRadar.mapProviderId
+                mapRoot.lastEffectiveTileHost = AirRadar.effectiveTileHostUrl
+                mapRoot.lastTileCacheMaxMb = AirRadar.tileCacheMaxMb
                 mapRoot.retryMapLoad()
             } else if (mapLoader.item && mapLoader.item.mapReady) {
                 mapLoader.item.center = QtPositioning.coordinate(AirRadar.centerLat, AirRadar.centerLon)
@@ -108,11 +118,15 @@ Rectangle {
                 }
                 PluginParameter {
                     name: "osm.mapping.cache.disk.size"
-                    value: 0
+                    value: AirRadar.tileCacheMaxMb * 1024 * 1024
+                }
+                PluginParameter {
+                    name: "osm.mapping.cache.directory"
+                    value: AirRadar.tileCacheDir
                 }
                 PluginParameter {
                     name: "osm.useragent"
-                    value: "ZethropolAirRadar/0.1.0"
+                    value: "ZethropolAirRadar/0.2.0 (+https://github.com/zethropol/Zethropol-OS)"
                 }
             }
 
@@ -157,6 +171,36 @@ Rectangle {
                 target: null
                 onTranslationChanged: function(delta) {
                     geoMap.pan(-delta.x, -delta.y)
+                }
+            }
+
+            // Offline vector layer: Turkey coastline/boundary + major ATS air corridors
+            MapPolygon {
+                visible: mapRoot.isOfflineMode
+                color: "#102042"
+                border.width: 2
+                border.color: "#5900E5FF"
+                path: {
+                    const pts = []
+                    const coast = AirRadar.turkeyCoastline
+                    for (let i = 0; i < coast.length; ++i) {
+                        pts.push(QtPositioning.coordinate(coast[i].lat, coast[i].lon))
+                    }
+                    return pts
+                }
+            }
+
+            MapItemView {
+                model: AirRadar.turkeyAirCorridors
+                delegate: MapPolyline {
+                    required property var modelData
+                    visible: mapRoot.isOfflineMode
+                    line.width: 1.2
+                    line.color: "#4D72F1FF"
+                    path: [
+                        QtPositioning.coordinate(modelData.fromLat, modelData.fromLon),
+                        QtPositioning.coordinate(modelData.toLat, modelData.toLon)
+                    ]
                 }
             }
 

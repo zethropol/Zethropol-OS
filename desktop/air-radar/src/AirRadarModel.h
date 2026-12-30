@@ -27,6 +27,12 @@ class AirRadarModel : public QAbstractListModel {
     Q_PROPERTY(int radiusNm READ radiusNm NOTIFY configChanged)
     Q_PROPERTY(int refreshIntervalSec READ refreshIntervalSec WRITE setRefreshIntervalSec NOTIFY configChanged)
     Q_PROPERTY(QString mapProviderId READ mapProviderId WRITE setMapProviderId NOTIFY configChanged)
+    Q_PROPERTY(QString customTileHostUrl READ customTileHostUrl WRITE setCustomTileHostUrl NOTIFY configChanged)
+    Q_PROPERTY(QString effectiveTileHostUrl READ effectiveTileHostUrl NOTIFY configChanged)
+    Q_PROPERTY(int tileCacheMaxMb READ tileCacheMaxMb WRITE setTileCacheMaxMb NOTIFY configChanged)
+    Q_PROPERTY(QString tileCacheDir READ tileCacheDir CONSTANT)
+    Q_PROPERTY(QVariantList turkeyCoastline READ turkeyCoastline CONSTANT)
+    Q_PROPERTY(QVariantList turkeyAirCorridors READ turkeyAirCorridors CONSTANT)
     Q_PROPERTY(QString flightProviderMode READ flightProviderMode WRITE setFlightProviderMode NOTIFY configChanged)
     Q_PROPERTY(QString localReceiverUrl READ localReceiverUrl WRITE setLocalReceiverUrl NOTIFY configChanged)
     Q_PROPERTY(bool alertsEnabled READ alertsEnabled WRITE setAlertsEnabled NOTIFY configChanged)
@@ -108,6 +114,14 @@ public:
     void setRefreshIntervalSec(int sec);
     QString mapProviderId() const { return m_config.mapProviderId; }
     void setMapProviderId(const QString &id);
+    QString customTileHostUrl() const { return m_config.customTileHostUrl; }
+    void setCustomTileHostUrl(const QString &url);
+    QString effectiveTileHostUrl() const;
+    int tileCacheMaxMb() const { return m_config.tileCacheMaxMb; }
+    void setTileCacheMaxMb(int mb);
+    QString tileCacheDir() const { return m_tileCacheDir; }
+    QVariantList turkeyCoastline() const;
+    QVariantList turkeyAirCorridors() const;
     QString flightProviderMode() const { return m_config.flightProviderMode; }
     void setFlightProviderMode(const QString &mode);
     QString localReceiverUrl() const { return m_config.localReceiverUrl; }
@@ -164,6 +178,9 @@ public:
     Q_INVOKABLE void clearSelection();
     Q_INVOKABLE void clearFilters();
     Q_INVOKABLE void clearAlerts();
+    Q_INVOKABLE bool clearTileCache();
+
+    static QString normalizeTileHostUrl(const QString &rawUrl);
 
     FlightAlertEngine &alertEngine() { return m_alertEngine; }
 
@@ -222,6 +239,7 @@ private:
     QString m_lastError;
     QString m_activeProviderId;
     QString m_activeProviderName;
+    QString m_tileCacheDir;
     bool m_failoverActive = false;
     int m_emergencyAircraftCount = 0;
     FlightAlertEngine m_alertEngine;
