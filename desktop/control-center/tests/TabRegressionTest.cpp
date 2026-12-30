@@ -3,6 +3,7 @@
 #include "PerformanceClient.h"
 #include "VaultServiceClient.h"
 #include "ZciDaemonClient.h"
+#include "DesktopIconProvider.h"
 #include "HardwareServiceClient.h"
 #include "NotificationService.h"
 #include "ProcessService.h"
@@ -123,6 +124,7 @@ private slots:
         QCOMPARE(recovery.snapshotCount(), 0);
 
         QQmlApplicationEngine engine;
+        engine.addImageProvider(QStringLiteral("appicon"), new DesktopIconProvider());
         QSignalSpy warnings(&engine, &QQmlEngine::warnings);
         for (const auto &pair : QList<QPair<QString, QObject *>>{
                  {"HardwareBridge", &hardware},
@@ -299,6 +301,7 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(!recovery.checking(), 5000);
 
         QQmlApplicationEngine engine;
+        engine.addImageProvider(QStringLiteral("appicon"), new DesktopIconProvider());
         QSignalSpy warnings(&engine, &QQmlEngine::warnings);
         for (const auto &pair : QList<QPair<QString, QObject *>>{
                  {"HardwareBridge", &hardware},
@@ -423,6 +426,7 @@ private slots:
         QVERIFY(!processes.processes().isEmpty());
 
         QQmlApplicationEngine engine;
+        engine.addImageProvider(QStringLiteral("appicon"), new DesktopIconProvider());
         QSignalSpy warnings(&engine, &QQmlEngine::warnings);
         for (const auto &pair : QList<QPair<QString, QObject *>>{
                  {"HardwareBridge", &hardware},

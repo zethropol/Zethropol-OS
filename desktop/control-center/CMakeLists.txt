@@ -32,6 +32,7 @@ set(CONTROL_CENTER_SRCS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PerformanceClient.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/VaultServiceClient.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/ZciDaemonClient.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/DesktopIconProvider.cpp
 )
 
 qt_add_executable(control_center

@@ -11,6 +11,7 @@
 #include "PerformanceClient.h"
 #include "VaultServiceClient.h"
 #include "ZciDaemonClient.h"
+#include "DesktopIconProvider.h"
 #include "core/zethropol_power_client.h"
 #include "core/zethropol_monitoring_client.h"
 #include <QDBusConnectionInterface>
@@ -433,6 +434,7 @@ private slots:
         VaultServiceClient vault;
         ZciDaemonClient zciDaemon;
         QQmlApplicationEngine engine;
+        engine.addImageProvider(QStringLiteral("appicon"), new DesktopIconProvider());
         QSignalSpy warnings(&engine, &QQmlEngine::warnings);
         for (const auto &pair : QList<QPair<QString, QObject *>>{
                  {"HardwareBridge", &client}, {"UpdateBridge", &scanner}, {"UpdateInstallBridge", &installer},
@@ -599,6 +601,7 @@ private:
         VaultServiceClient vault;
         ZciDaemonClient zciDaemon;
         QQmlApplicationEngine engine;
+        engine.addImageProvider(QStringLiteral("appicon"), new DesktopIconProvider());
         QSignalSpy warnings(&engine, &QQmlEngine::warnings);
         for (const auto &pair : QList<QPair<QString, QObject *>>{
                  {"HardwareBridge", &client}, {"UpdateBridge", &scanner}, {"UpdateInstallBridge", &installer},

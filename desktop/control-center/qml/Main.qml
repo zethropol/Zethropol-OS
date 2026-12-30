@@ -2407,16 +2407,27 @@ ApplicationWindow {
                                         anchors.margins: 12
                                         spacing: 16
 
-                                        ZethropolButton {
+                                        Rectangle {
                                             Layout.preferredWidth: 48
                                             Layout.preferredHeight: 48
-                                            flat: true
-                                            focusPolicy: Qt.NoFocus
-                                            icon.name: modelData.icon
-                                            icon.width: 32
-                                            icon.height: 32
-                                            icon.color: "transparent"
-                                            onClicked: {}
+                                            radius: 10
+                                            color: "#0F1736"
+                                            border.width: 1
+                                            border.color: "#253653"
+
+                                            Image {
+                                                anchors.centerIn: parent
+                                                width: 32
+                                                height: 32
+                                                sourceSize: Qt.size(32, 32)
+                                                fillMode: Image.PreserveAspectFit
+                                                smooth: true
+                                                mipmap: true
+                                                asynchronous: true
+                                                source: (modelData.icon !== undefined && modelData.icon !== "")
+                                                    ? ("image://appicon/" + encodeURIComponent(modelData.icon))
+                                                    : "image://appicon/application-x-executable"
+                                            }
                                         }
 
                                         ColumnLayout {

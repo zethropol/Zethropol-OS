@@ -18,6 +18,7 @@
 #include "PerformanceClient.h"
 #include "VaultServiceClient.h"
 #include "ZciDaemonClient.h"
+#include "DesktopIconProvider.h"
 #include "core/zethropol_power_client.h"
 #include "core/zethropol_monitoring_client.h"
 
@@ -76,6 +77,7 @@ int main(int argc, char *argv[])
     VaultServiceClient vaultServiceClient;
     ZciDaemonClient zciDaemonClient;
     QQmlApplicationEngine engine;
+    engine.addImageProvider(QStringLiteral("appicon"), new DesktopIconProvider());
     engine.rootContext()->setContextProperty(QStringLiteral("HardwareBridge"), &hardwareServiceClient);
     engine.rootContext()->setContextProperty(QStringLiteral("UpdateBridge"), &updateScanner);
     engine.rootContext()->setContextProperty(QStringLiteral("UpdateInstallBridge"), &updateInstaller);
