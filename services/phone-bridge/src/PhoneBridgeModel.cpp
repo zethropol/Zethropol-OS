@@ -198,4 +198,72 @@ int PhoneBridgeModel::flushQueue()
     return sent;
 }
 
+QVariantList PhoneBridgeModel::deviceProfiles() const
+{
+    QVariantList out;
+    const QString activeId = m_engine.activeDeviceId();
+    for (const DeviceProfile &dp : m_engine.devices()) {
+        out.append(QVariantMap{
+            {QStringLiteral("deviceId"), dp.deviceId},
+            {QStringLiteral("displayName"), dp.displayName},
+            {QStringLiteral("tailscaleEndpoint"), dp.tailscaleEndpoint},
+            {QStringLiteral("localLanEndpoint"), dp.localLanEndpoint},
+            {QStringLiteral("kdeConnectDeviceId"), dp.kdeConnectDeviceId},
+            {QStringLiteral("preferredTransport"), transportToString(dp.preferredTransport)},
+            {QStringLiteral("enabled"), dp.enabled},
+            {QStringLiteral("paired"), dp.paired},
+            {QStringLiteral("active"), dp.deviceId == activeId}
+        });
+    }
+    return out;
+}
+
+bool PhoneBridgeModel::selectDevice(const QString &deviceId)
+{
+    QString err;
+    const bool ok = m_engine.setActiveDevice(deviceId, &err);
+    m_statusBanner = ok ? QStringLiteral("Aktif cihaz değiştirildi: %1").arg(m_engine.device().displayName) : err;
+    emit stateChanged();
+    return ok;
+}
+
+bool PhoneBridgeModel::addDeviceProfile(const QString &deviceId,
+                                        const QString &displayName,
+                                        const QString &tailscaleEndpoint,
+                                        const QString &localLanEndpoint,
+                                        const QString &kdeConnectId)
+{
+    DeviceProfile p;
+    p.deviceId = deviceId;
+    p.displayName = displayName;
+    p.tailscaleEndpoint = tailscaleEndpoint;
+    p.localLanEndpoint = localLanEndpoint;
+    p.kdeConnectDeviceId = kdeConnectId;
+    p.passiveOnly = true;
+    p.enabled = true;
+    QString err;
+    const bool ok = m_engine.addOrUpdateDeviceProfile(p, &err);
+    m_statusBanner = ok ? QStringLiteral("Cihaz profili kaydedildi: %1").arg(displayName) : err;
+    emit stateChanged();
+    return ok;
+}
+
+bool PhoneBridgeModel::setDeviceProfileEnabled(const QString &deviceId, bool enabled)
+{
+    QString err;
+    const bool ok = m_engine.setDeviceEnabled(deviceId, enabled, &err);
+    m_statusBanner = ok ? (enabled ? QStringLiteral("Cihaz profili etkinleştirildi.") : QStringLiteral("Cihaz profili devre dışı bırakıldı.")) : err;
+    emit stateChanged();
+    return ok;
+}
+
+bool PhoneBridgeModel::removeDeviceProfile(const QString &deviceId)
+{
+    QString err;
+    const bool ok = m_engine.removeDeviceProfile(deviceId, &err);
+    m_statusBanner = ok ? QStringLiteral("Cihaz profili kaldırıldı.") : err;
+    emit stateChanged();
+    return ok;
+}
+
 } // namespace zethropol::phonebridge

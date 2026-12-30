@@ -320,6 +320,7 @@ QJsonObject DeviceProfile::toJson() const
         {QStringLiteral("remoteControlHosts"), hosts},
         {QStringLiteral("preferredTransport"), transportToString(preferredTransport)},
         {QStringLiteral("passiveOnly"), passiveOnly},
+        {QStringLiteral("enabled"), enabled},
         {QStringLiteral("paired"), paired},
         {QStringLiteral("pairingCode"), pairingCode},
         {QStringLiteral("pairedAtUtc"), pairedAtUtc.isValid() ? pairedAtUtc.toUTC().toString(Qt::ISODateWithMs) : QString()},
@@ -351,6 +352,7 @@ DeviceProfile DeviceProfile::fromJson(const QJsonObject &obj)
     }
     p.preferredTransport = transportFromString(obj.value(QStringLiteral("preferredTransport")).toString(QStringLiteral("auto")));
     p.passiveOnly = obj.value(QStringLiteral("passiveOnly")).toBool(true);
+    p.enabled = obj.value(QStringLiteral("enabled")).toBool(true);
     p.paired = obj.value(QStringLiteral("paired")).toBool(false);
     p.pairingCode = obj.value(QStringLiteral("pairingCode")).toString();
     const QString pairedStr = obj.value(QStringLiteral("pairedAtUtc")).toString();
@@ -411,6 +413,9 @@ QJsonObject RelayNotification::toJson() const
     if (nextRetryAtUtc.isValid()) {
         obj.insert(QStringLiteral("nextRetryAtUtc"), nextRetryAtUtc.toUTC().toString(Qt::ISODateWithMs));
     }
+    if (!targetDeviceId.trimmed().isEmpty()) {
+        obj.insert(QStringLiteral("targetDeviceId"), targetDeviceId.trimmed());
+    }
     return obj;
 }
 
@@ -418,6 +423,7 @@ RelayNotification RelayNotification::fromJson(const QJsonObject &obj)
 {
     RelayNotification n;
     n.id = obj.value(QStringLiteral("id")).toString();
+    n.targetDeviceId = obj.value(QStringLiteral("targetDeviceId")).toString().trimmed();
     n.title = obj.value(QStringLiteral("title")).toString();
     n.body = obj.value(QStringLiteral("body")).toString();
     n.sourceService = obj.value(QStringLiteral("sourceService")).toString(QStringLiteral("dev-pc"));

@@ -13,6 +13,7 @@ class PhoneBridgeModel : public QObject {
     Q_OBJECT
 
     Q_PROPERTY(QString deviceName READ deviceName NOTIFY stateChanged)
+    Q_PROPERTY(QString activeDeviceId READ activeDeviceId NOTIFY stateChanged)
     Q_PROPERTY(QString sourceHost READ sourceHost NOTIFY stateChanged)
     Q_PROPERTY(QString tailscaleEndpoint READ tailscaleEndpoint NOTIFY stateChanged)
     Q_PROPERTY(QString localLanEndpoint READ localLanEndpoint NOTIFY stateChanged)
@@ -41,6 +42,7 @@ public:
                               QObject *parent = nullptr);
 
     QString deviceName() const { return m_engine.device().displayName; }
+    QString activeDeviceId() const { return m_engine.activeDeviceId(); }
     QString sourceHost() const { return m_engine.device().sourceHost; }
     QString tailscaleEndpoint() const { return m_engine.device().tailscaleEndpoint; }
     QString localLanEndpoint() const { return m_engine.device().localLanEndpoint; }
@@ -65,6 +67,15 @@ public:
 
     Q_INVOKABLE QVariantList recentEvents() const;
     Q_INVOKABLE QVariantList queuedEvents() const;
+    Q_INVOKABLE QVariantList deviceProfiles() const;
+    Q_INVOKABLE bool selectDevice(const QString &deviceId);
+    Q_INVOKABLE bool addDeviceProfile(const QString &deviceId,
+                                      const QString &displayName,
+                                      const QString &tailscaleEndpoint,
+                                      const QString &localLanEndpoint,
+                                      const QString &kdeConnectId = QString());
+    Q_INVOKABLE bool setDeviceProfileEnabled(const QString &deviceId, bool enabled);
+    Q_INVOKABLE bool removeDeviceProfile(const QString &deviceId);
 
     Q_INVOKABLE bool pairDevice(const QString &tailscaleEndpoint,
                                 const QString &localLanEndpoint,

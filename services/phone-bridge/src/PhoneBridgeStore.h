@@ -8,8 +8,10 @@
 namespace zethropol::phonebridge {
 
 struct BridgePersistedState {
-    int schemaVersion = 1;
+    int schemaVersion = 2;
     DeviceProfile device;
+    QList<DeviceProfile> devices;
+    QString activeDeviceId;
     RelayFilterPolicy filterPolicy;
     QList<RelayNotification> queue;
     QList<RelayNotification> history;

@@ -65,6 +65,34 @@ bool PhoneBridgeStore::load(BridgePersistedState *outState, QString *errorOut) c
     if (root.contains(QStringLiteral("device")) && root.value(QStringLiteral("device")).isObject()) {
         loaded.device = DeviceProfile::fromJson(root.value(QStringLiteral("device")).toObject());
     }
+    if (root.contains(QStringLiteral("devices")) && root.value(QStringLiteral("devices")).isArray()) {
+        for (const QJsonValue &v : root.value(QStringLiteral("devices")).toArray()) {
+            if (v.isObject()) {
+                loaded.devices.append(DeviceProfile::fromJson(v.toObject()));
+            }
+        }
+    }
+    loaded.activeDeviceId = root.value(QStringLiteral("activeDeviceId")).toString().trimmed();
+    if (loaded.devices.isEmpty()) {
+        loaded.devices.append(loaded.device);
+        loaded.activeDeviceId = loaded.device.deviceId;
+    } else {
+        if (loaded.activeDeviceId.isEmpty()) {
+            loaded.activeDeviceId = loaded.device.deviceId;
+        }
+        bool matched = false;
+        for (const DeviceProfile &dp : loaded.devices) {
+            if (dp.deviceId == loaded.activeDeviceId) {
+                loaded.device = dp;
+                matched = true;
+                break;
+            }
+        }
+        if (!matched) {
+            loaded.device = loaded.devices.first();
+            loaded.activeDeviceId = loaded.device.deviceId;
+        }
+    }
     if (root.contains(QStringLiteral("filterPolicy")) && root.value(QStringLiteral("filterPolicy")).isObject()) {
         loaded.filterPolicy = RelayFilterPolicy::fromJson(root.value(QStringLiteral("filterPolicy")).toObject());
     }
@@ -91,6 +119,14 @@ bool PhoneBridgeStore::save(const BridgePersistedState &state, QString *errorOut
         return false;
     }
 
+    QJsonArray devicesArr;
+    if (state.devices.isEmpty()) {
+        devicesArr.append(state.device.toJson());
+    } else {
+        for (const DeviceProfile &dp : state.devices) {
+            devicesArr.append(dp.toJson());
+        }
+    }
     QJsonArray queueArr;
     for (const RelayNotification &n : state.queue) {
         queueArr.append(n.toJson());
@@ -101,8 +137,10 @@ bool PhoneBridgeStore::save(const BridgePersistedState &state, QString *errorOut
     }
 
     const QJsonObject root{
-        {QStringLiteral("schemaVersion"), state.schemaVersion},
+        {QStringLiteral("schemaVersion"), 2},
         {QStringLiteral("device"), state.device.toJson()},
+        {QStringLiteral("devices"), devicesArr},
+        {QStringLiteral("activeDeviceId"), state.activeDeviceId.isEmpty() ? state.device.deviceId : state.activeDeviceId},
         {QStringLiteral("filterPolicy"), state.filterPolicy.toJson()},
         {QStringLiteral("queue"), queueArr},
         {QStringLiteral("history"), historyArr}

@@ -665,6 +665,72 @@ private slots:
         QCOMPARE(legacy.id, QStringLiteral("legacy-1"));
         QVERIFY(!legacy.nextRetryAtUtc.isValid());
     }
+
+    void multiDeviceProfilesIsolationPersistenceAndFanout()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        auto kdeExec = std::make_shared<FakeKdeConnectExecutor>();
+        kdeExec->availableDevices = {
+            {QStringLiteral("kde_a04s"), QStringLiteral("Samsung A04S")},
+            {QStringLiteral("kde_matepad"), QStringLiteral("Huawei MatePad T10s")}
+        };
+        auto transport = std::make_shared<SystemRelayTransport>(true, kdeExec);
+
+        PhoneRelayEngine engine(dir.path(), transport);
+        QString code, err;
+        QVERIFY(engine.pairDevice(QStringLiteral("100.64.0.47:17160"), QStringLiteral("kde_a04s"), &code, &err));
+
+        // 1. Add second profile: Huawei MatePad T10s
+        DeviceProfile matepad;
+        matepad.deviceId = QStringLiteral("huawei-matepad-t10s");
+        matepad.displayName = QStringLiteral("Huawei MatePad T10s");
+        matepad.tailscaleEndpoint = QStringLiteral("100.64.0.88:17160");
+        matepad.localLanEndpoint = QStringLiteral("192.168.1.88:1716");
+        matepad.kdeConnectDeviceId = QStringLiteral("kde_matepad");
+        matepad.paired = true;
+        matepad.enabled = true;
+        matepad.passiveOnly = false; // engine MUST force passiveOnly=true!
+        QVERIFY2(engine.addOrUpdateDeviceProfile(matepad, &err), qPrintable(err));
+        QCOMPARE(engine.devices().size(), 2);
+
+        // 2. Fan-out delivers to BOTH enabled paired devices with independent targetDeviceId
+        const QList<RelayNotification> fanout = engine.sendNotificationToAllEnabled(
+            QStringLiteral("Çoklu Cihaz Testi"),
+            QStringLiteral("Her iki cihaza iletildi"),
+            EventCategory::TaskComplete,
+            EventSeverity::Normal,
+            QStringLiteral("Antigravity"),
+            &err);
+        QCOMPARE(fanout.size(), 2);
+        QCOMPARE(fanout.at(0).status, DeliveryStatus::Delivered);
+        QCOMPARE(fanout.at(1).status, DeliveryStatus::Delivered);
+        QVERIFY(fanout.at(0).targetDeviceId != fanout.at(1).targetDeviceId);
+        QCOMPARE(kdeExec->pingCalls, 2);
+
+        // 3. Disable MatePad -> fan-out delivers ONLY to Galaxy A04s
+        QVERIFY(engine.setDeviceEnabled(QStringLiteral("huawei-matepad-t10s"), false, &err));
+        const QList<RelayNotification> fanoutOne = engine.sendNotificationToAllEnabled(
+            QStringLiteral("Tek Cihaz"), QStringLiteral("Sadece A04s"),
+            EventCategory::SystemEvent, EventSeverity::Normal, QStringLiteral("dev-pc"), &err);
+        QCOMPARE(fanoutOne.size(), 1);
+        QCOMPARE(fanoutOne.first().targetDeviceId, QStringLiteral("sm-a047f-ds"));
+
+        // 4. Switch active device & verify v2 persistence across reload
+        QVERIFY(engine.setActiveDevice(QStringLiteral("huawei-matepad-t10s"), &err));
+        QCOMPARE(engine.activeDeviceId(), QStringLiteral("huawei-matepad-t10s"));
+        QVERIFY(engine.device().passiveOnly); // forced true!
+
+        PhoneRelayEngine reloaded(dir.path(), transport);
+        QCOMPARE(reloaded.devices().size(), 2);
+        QCOMPARE(reloaded.activeDeviceId(), QStringLiteral("huawei-matepad-t10s"));
+
+        // 5. Remove MatePad succeeds; removing last remaining device is blocked
+        QVERIFY(reloaded.removeDeviceProfile(QStringLiteral("huawei-matepad-t10s"), &err));
+        QCOMPARE(reloaded.devices().size(), 1);
+        QVERIFY(!reloaded.removeDeviceProfile(QStringLiteral("sm-a047f-ds"), &err));
+    }
 };
 
 QTEST_MAIN(PhoneBridgeCoreTest)

@@ -122,6 +122,8 @@ public:
                               std::shared_ptr<IRelayTransport> transport = nullptr);
 
     const DeviceProfile &device() const { return m_state.device; }
+    const QList<DeviceProfile> &devices() const { return m_state.devices; }
+    QString activeDeviceId() const { return m_state.activeDeviceId.isEmpty() ? m_state.device.deviceId : m_state.activeDeviceId; }
     const RelayFilterPolicy &filterPolicy() const { return m_state.filterPolicy; }
     const QList<RelayNotification> &queue() const { return m_state.queue; }
     const QList<RelayNotification> &history() const { return m_state.history; }
@@ -147,6 +149,18 @@ public:
                     QString *errorOut = nullptr);
 
     bool unpairDevice(QString *errorOut = nullptr);
+
+    // Stage 2: Multi-device profile management (e.g. Samsung Galaxy A04s + Huawei MatePad T10s)
+    bool addOrUpdateDeviceProfile(const DeviceProfile &profile, QString *errorOut = nullptr);
+    bool removeDeviceProfile(const QString &deviceId, QString *errorOut = nullptr);
+    bool setActiveDevice(const QString &deviceId, QString *errorOut = nullptr);
+    bool setDeviceEnabled(const QString &deviceId, bool enabled, QString *errorOut = nullptr);
+    QList<RelayNotification> sendNotificationToAllEnabled(const QString &title,
+                                                          const QString &body,
+                                                          EventCategory category = EventCategory::SystemEvent,
+                                                          EventSeverity severity = EventSeverity::Normal,
+                                                          const QString &sourceService = QStringLiteral("dev-pc"),
+                                                          QString *errorOut = nullptr);
 
     FilterDecision evaluateFilter(EventCategory category, EventSeverity severity) const;
 
@@ -183,6 +197,8 @@ private:
     void pruneRecentDedup(const QDateTime &nowUtc);
     bool enqueueWithPriority(const RelayNotification &item);
     static int computeBackoffSeconds(int attempts);
+    void syncActiveDeviceIntoList();
+    const DeviceProfile *findDeviceProfile(const QString &deviceId) const;
     bool persist(QString *errorOut = nullptr);
     void appendHistory(const RelayNotification &item);
 

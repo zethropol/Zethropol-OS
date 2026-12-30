@@ -59,6 +59,7 @@ struct DeviceProfile {
     };
     TransportKind preferredTransport = TransportKind::Auto;
     bool passiveOnly = true;
+    bool enabled = true;
     bool paired = false;
     QString pairingCode;
     QDateTime pairedAtUtc;
@@ -84,6 +85,7 @@ struct RelayFilterPolicy {
 
 struct RelayNotification {
     QString id;
+    QString targetDeviceId;
     QString title;
     QString body;
     QString sourceService = QStringLiteral("dev-pc");

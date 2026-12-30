@@ -463,11 +463,43 @@ bool PhoneRelayEngine::reload(QString *errorOut)
         return false;
     }
     m_state = loaded;
+    syncActiveDeviceIntoList();
     return true;
+}
+
+void PhoneRelayEngine::syncActiveDeviceIntoList()
+{
+    if (m_state.device.deviceId.trimmed().isEmpty()) {
+        m_state.device.deviceId = QStringLiteral("sm-a047f-ds");
+    }
+    m_state.device.passiveOnly = true;
+    m_state.activeDeviceId = m_state.device.deviceId;
+    for (DeviceProfile &dp : m_state.devices) {
+        if (dp.deviceId == m_state.device.deviceId) {
+            dp = m_state.device;
+            return;
+        }
+    }
+    m_state.devices.append(m_state.device);
+}
+
+const DeviceProfile *PhoneRelayEngine::findDeviceProfile(const QString &deviceId) const
+{
+    const QString target = deviceId.trimmed();
+    if (target.isEmpty()) {
+        return &m_state.device;
+    }
+    for (const DeviceProfile &dp : m_state.devices) {
+        if (dp.deviceId == target) {
+            return &dp;
+        }
+    }
+    return nullptr;
 }
 
 bool PhoneRelayEngine::persist(QString *errorOut)
 {
+    syncActiveDeviceIntoList();
     return m_store.save(m_state, errorOut);
 }
 
@@ -594,6 +626,172 @@ bool PhoneRelayEngine::unpairDevice(QString *errorOut)
     m_state.device.pairingCode.clear();
     m_state.device.pairedAtUtc = QDateTime();
     return persist(errorOut);
+}
+
+bool PhoneRelayEngine::addOrUpdateDeviceProfile(const DeviceProfile &profile, QString *errorOut)
+{
+    DeviceProfile clean = profile;
+    clean.deviceId = clean.deviceId.trimmed();
+    clean.displayName = clean.displayName.trimmed();
+    clean.passiveOnly = true; // Passive-only boundary always enforced
+    if (clean.deviceId.isEmpty() || clean.displayName.isEmpty()) {
+        if (errorOut) *errorOut = QStringLiteral("Cihaz kimliği ve görünen ad boş olamaz.");
+        return false;
+    }
+    if (!clean.tailscaleEndpoint.trimmed().isEmpty()) {
+        const EndpointValidationResult tsRes = validateRelayEndpoint(clean.tailscaleEndpoint);
+        if (!tsRes.valid || !tsRes.isTailscale) {
+            if (errorOut) *errorOut = tsRes.valid ? QStringLiteral("Geçersiz Tailscale uç noktası.") : tsRes.reason;
+            return false;
+        }
+        clean.tailscaleEndpoint = tsRes.normalizedEndpoint;
+    }
+    if (!clean.localLanEndpoint.trimmed().isEmpty()) {
+        const EndpointValidationResult lanRes = validateRelayEndpoint(clean.localLanEndpoint);
+        if (!lanRes.valid || !lanRes.isLocalLan) {
+            if (errorOut) *errorOut = lanRes.valid ? QStringLiteral("Geçersiz yerel LAN uç noktası.") : lanRes.reason;
+            return false;
+        }
+        clean.localLanEndpoint = lanRes.normalizedEndpoint;
+    }
+    if (!clean.webhookEndpoint.trimmed().isEmpty()) {
+        const EndpointValidationResult whRes = validateWebhookEndpoint(clean.webhookEndpoint);
+        if (!whRes.valid) {
+            if (errorOut) *errorOut = whRes.reason;
+            return false;
+        }
+        clean.webhookEndpoint = whRes.normalizedEndpoint;
+    }
+
+    syncActiveDeviceIntoList();
+    bool updated = false;
+    for (DeviceProfile &dp : m_state.devices) {
+        if (dp.deviceId == clean.deviceId) {
+            dp = clean;
+            updated = true;
+            break;
+        }
+    }
+    if (!updated) {
+        m_state.devices.append(clean);
+    }
+    if (m_state.device.deviceId == clean.deviceId) {
+        m_state.device = clean;
+    }
+    return persist(errorOut);
+}
+
+bool PhoneRelayEngine::removeDeviceProfile(const QString &deviceId, QString *errorOut)
+{
+    syncActiveDeviceIntoList();
+    const QString target = deviceId.trimmed();
+    if (m_state.devices.size() <= 1) {
+        if (errorOut) *errorOut = QStringLiteral("Son kalan cihaz profili silinemez.");
+        return false;
+    }
+    int idx = -1;
+    for (int i = 0; i < m_state.devices.size(); ++i) {
+        if (m_state.devices[i].deviceId == target) {
+            idx = i;
+            break;
+        }
+    }
+    if (idx < 0) {
+        if (errorOut) *errorOut = QStringLiteral("Cihaz profili bulunamadı: %1").arg(target);
+        return false;
+    }
+    m_state.devices.removeAt(idx);
+    if (m_state.device.deviceId == target) {
+        m_state.device = m_state.devices.first();
+        m_state.activeDeviceId = m_state.device.deviceId;
+    }
+    return persist(errorOut);
+}
+
+bool PhoneRelayEngine::setActiveDevice(const QString &deviceId, QString *errorOut)
+{
+    syncActiveDeviceIntoList();
+    const QString target = deviceId.trimmed();
+    for (const DeviceProfile &dp : m_state.devices) {
+        if (dp.deviceId == target) {
+            m_state.device = dp;
+            m_state.activeDeviceId = dp.deviceId;
+            return persist(errorOut);
+        }
+    }
+    if (errorOut) *errorOut = QStringLiteral("Cihaz profili bulunamadı: %1").arg(target);
+    return false;
+}
+
+bool PhoneRelayEngine::setDeviceEnabled(const QString &deviceId, bool enabled, QString *errorOut)
+{
+    syncActiveDeviceIntoList();
+    const QString target = deviceId.trimmed();
+    for (DeviceProfile &dp : m_state.devices) {
+        if (dp.deviceId == target) {
+            dp.enabled = enabled;
+            if (m_state.device.deviceId == target) {
+                m_state.device.enabled = enabled;
+            }
+            return persist(errorOut);
+        }
+    }
+    if (errorOut) *errorOut = QStringLiteral("Cihaz profili bulunamadı: %1").arg(target);
+    return false;
+}
+
+QList<RelayNotification> PhoneRelayEngine::sendNotificationToAllEnabled(const QString &title,
+                                                                        const QString &body,
+                                                                        EventCategory category,
+                                                                        EventSeverity severity,
+                                                                        const QString &sourceService,
+                                                                        QString *errorOut)
+{
+    syncActiveDeviceIntoList();
+    QList<RelayNotification> results;
+    const QString prevActiveId = m_state.device.deviceId;
+
+    // Collect enabled & paired device IDs first so switching active device doesn't invalidate references
+    QStringList targetIds;
+    for (const DeviceProfile &dp : m_state.devices) {
+        if (dp.enabled && dp.paired) {
+            targetIds.append(dp.deviceId);
+        }
+    }
+    for (const QString &id : targetIds) {
+        for (const DeviceProfile &dp : m_state.devices) {
+            if (dp.deviceId == id) {
+                m_state.device = dp;
+                m_state.activeDeviceId = dp.deviceId;
+                break;
+            }
+        }
+        // Bypass cross-device dedup collision by scoping dedup key per device inside fan-out
+        m_recentDedup.clear();
+        RelayNotification res = sendNotification(title, body, category, severity, sourceService, errorOut);
+        res.targetDeviceId = id;
+        if (!m_state.history.isEmpty() && m_state.history.first().id == res.id) {
+            m_state.history.first().targetDeviceId = id;
+        }
+        for (RelayNotification &qItem : m_state.queue) {
+            if (qItem.id == res.id) {
+                qItem.targetDeviceId = id;
+                break;
+            }
+        }
+        results.append(res);
+    }
+
+    // Restore original active device
+    for (const DeviceProfile &dp : m_state.devices) {
+        if (dp.deviceId == prevActiveId) {
+            m_state.device = dp;
+            m_state.activeDeviceId = dp.deviceId;
+            break;
+        }
+    }
+    persist(errorOut);
+    return results;
 }
 
 FilterDecision PhoneRelayEngine::evaluateFilter(EventCategory category, EventSeverity severity) const
@@ -782,7 +980,9 @@ int PhoneRelayEngine::flushQueue(QString *errorOut)
         }
 
         item.attempts += 1;
-        const TransportSendResult sendRes = m_transport->deliver(m_state.device, item);
+        const DeviceProfile *targetProfile = findDeviceProfile(item.targetDeviceId);
+        const DeviceProfile &deliveryDevice = targetProfile ? *targetProfile : m_state.device;
+        const TransportSendResult sendRes = m_transport->deliver(deliveryDevice, item);
         item.transportUsed = sendRes.usedTransport;
         if (sendRes.delivered) {
             item.status = DeliveryStatus::Delivered;
