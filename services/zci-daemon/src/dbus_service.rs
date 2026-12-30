@@ -1942,6 +1942,34 @@ impl ZciDaemonService {
         ))
     }
 
+    /// Stage 3 (0.2.0-2) — Read-only persistent JSONL audit history query (clamped 1..=200).
+    async fn get_audit_history(&self, limit: u32) -> zbus::fdo::Result<HashMap<String, OwnedValue>> {
+        let operation_id = Uuid::new_v4().to_string();
+        let cap = (limit as usize).clamp(1, 200);
+        let (events, persisted, audit_path) = {
+            let guard = self
+                .registry
+                .lock()
+                .map_err(|_| zbus::fdo::Error::Failed("Daemon registry lock poisoned".to_string()))?;
+            guard.persisted_audit_history(cap)
+        };
+        let mut data = HashMap::new();
+        data.insert("count".to_string(), OwnedValue::from(events.len() as u64));
+        data.insert("persisted".to_string(), OwnedValue::from(persisted));
+        data.insert(
+            "audit_log_path".to_string(),
+            OwnedValue::from(Str::from(audit_path.as_str())),
+        );
+        data.insert("events_json".to_string(), vec_to_owned(&events));
+        Ok(envelope(
+            true,
+            "ok",
+            "ZCI Daemon audit history retrieved.",
+            &operation_id,
+            data,
+        ))
+    }
+
     /// 10.05 — Polkit `org.zethropol.zci.daemon.admin` (`auth_admin`) gated session termination.
     async fn terminate_session(
         &self,

@@ -168,6 +168,10 @@ class ZciDaemonClient:
     def list_sessions(self) -> GatewayActionResult:
         return self._call_method("ListSessions", "")
 
+    def get_audit_history(self, limit: int = 50) -> GatewayActionResult:
+        clamped = max(1, min(200, int(limit)))
+        return self._call_method("GetAuditHistory", "u", str(clamped))
+
     def terminate_session(self, session_id: str, reason: str = "") -> GatewayActionResult:
         return self._call_method("TerminateSession", "ss", str(session_id), str(reason))
 

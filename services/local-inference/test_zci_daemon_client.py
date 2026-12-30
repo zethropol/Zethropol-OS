@@ -232,6 +232,12 @@ class ZciDaemonCrossServiceDbusTests(unittest.TestCase):
         self.assertEqual(bg_deny.code, "ai-gate-denied")
         self.assertTrue(bg_deny.data["blocked_by_gate"])
 
+        # 7. Read-only GetAuditHistory returns recorded audit events
+        hist = self.client.get_audit_history(10)
+        self.assertTrue(hist.success)
+        self.assertGreaterEqual(hist.data["count"], 2)
+        self.assertIsInstance(hist.data["events_json"], list)
+
 
 if __name__ == "__main__":
     unittest.main()

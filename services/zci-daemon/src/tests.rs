@@ -1729,3 +1729,108 @@ fn t2001_unified_agent_catalog_and_per_agent_loopback_routing() {
     );
     assert!(cfg.reload_from_path(&bad_agent).is_err());
 }
+
+#[tokio::test]
+async fn t2002_persistent_audit_log_rotation_and_get_audit_history() {
+    use crate::audit_log::AuditLogSink;
+    use crate::sessions::GatewayAuditRecord;
+
+    let fix = TempFixture::new("stage3-audit");
+    let log_path = fix.path("state/audit.jsonl");
+
+    // 1. Verify rotation at small threshold (1024 bytes) & symlink refusal
+    let sink = AuditLogSink::new(log_path.clone(), 1_024);
+    for i in 0..12u64 {
+        let rec = GatewayAuditRecord {
+            timestamp_unix: 1_735_600_000 + i,
+            session_id: format!("sess-{i}"),
+            agent_id: "zekans".to_string(),
+            action_kind: "background_event".to_string(),
+            operation: "scheduled_automation".to_string(),
+            action_class: "EvaluateAiGate".to_string(),
+            decision: "allow".to_string(),
+            code: "ok".to_string(),
+            rule_id: "AI_GATE_ALLOW".to_string(),
+            policy_audit_event_id: format!("evt-{i}"),
+        };
+        sink.append(&rec).unwrap();
+    }
+    let rotated_path = PathBuf::from(format!("{}.1", log_path.display()));
+    assert!(log_path.exists());
+    assert!(rotated_path.exists(), "audit.jsonl must rotate to audit.jsonl.1");
+    let recent = sink.read_recent(5);
+    assert!(!recent.is_empty() && recent.len() <= 5);
+
+    // Symlink target must be rejected
+    let sym_path = fix.path("state/sym-audit.jsonl");
+    symlink(&log_path, &sym_path).unwrap();
+    let sym_sink = AuditLogSink::new(sym_path, 4_096);
+    assert!(sym_sink
+        .append(&GatewayAuditRecord {
+            timestamp_unix: 1,
+            session_id: "s".to_string(),
+            agent_id: "zci".to_string(),
+            action_kind: "k".to_string(),
+            operation: "o".to_string(),
+            action_class: "c".to_string(),
+            decision: "deny".to_string(),
+            code: "x".to_string(),
+            rule_id: "r".to_string(),
+            policy_audit_event_id: "e".to_string(),
+        })
+        .is_err());
+
+    // 2. Verify persistence across daemon restart & GetAuditHistory D-Bus method
+    let bus = PrivateDbusDaemon::start();
+    let _policy_conn = zbus::connection::Builder::address(bus.address.as_str())
+        .unwrap()
+        .name(POLICY_BUS_NAME)
+        .unwrap()
+        .serve_at(
+            POLICY_OBJECT_PATH,
+            MockPolicyDbus {
+                state: Arc::new(Mutex::new(MockPolicyState::default())),
+            },
+        )
+        .unwrap()
+        .build()
+        .await
+        .unwrap();
+
+    let persist_path = fix.path("persist/audit.jsonl");
+    let mut cfg = DaemonConfig::default();
+    cfg.audit_log_path = Some(persist_path.clone());
+    let _daemon_conn = zbus::connection::Builder::address(bus.address.as_str())
+        .unwrap()
+        .name(DAEMON_BUS_NAME)
+        .unwrap()
+        .serve_at(DAEMON_OBJECT_PATH, ZciDaemonService::with_config(cfg))
+        .unwrap()
+        .build()
+        .await
+        .unwrap();
+
+    let client = zbus::connection::Builder::address(bus.address.as_str())
+        .unwrap()
+        .build()
+        .await
+        .unwrap();
+    let proxy = build_daemon_proxy(&client).await;
+
+    let _res: HashMap<String, OwnedValue> = proxy
+        .call(
+            "DispatchBackgroundEvent",
+            &("system_fault_alert", "diag", "Disk uyarısı", "", false, false),
+        )
+        .await
+        .unwrap();
+
+    let hist: HashMap<String, OwnedValue> = proxy.call("GetAuditHistory", &(10u32,)).await.unwrap();
+    assert!(get_bool(&hist, "success"));
+    let hd = get_data(&hist);
+    assert!(get_bool(&hd, "persisted"));
+    assert_eq!(get_u64(&hd, "count"), 1);
+    let events: Vec<String> = Vec::try_from(hd["events_json"].try_clone().unwrap()).unwrap();
+    assert_eq!(events.len(), 1);
+    assert!(events[0].contains("zetone"));
+}

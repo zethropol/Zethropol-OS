@@ -4,7 +4,7 @@ use std::fs;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 
-pub const DAEMON_VERSION: &str = "0.2.0-stage2";
+pub const DAEMON_VERSION: &str = "0.2.0-stage3";
 pub const DAEMON_BUS_NAME: &str = "org.zethropol.ZciDaemon";
 pub const DAEMON_OBJECT_PATH: &str = "/org/zethropol/ZciDaemon";
 #[cfg_attr(not(test), allow(dead_code))]
@@ -102,6 +102,8 @@ pub struct DaemonConfig {
     pub agent_model_aliases: BTreeMap<String, String>,
     pub model_runtime_dir_override: Option<PathBuf>,
     pub passive_model_active_vram_estimate_mb: u64,
+    pub audit_log_path: Option<PathBuf>,
+    pub audit_log_max_bytes: u64,
 }
 
 impl Default for DaemonConfig {
@@ -132,6 +134,8 @@ impl Default for DaemonConfig {
             agent_model_aliases: BTreeMap::new(),
             model_runtime_dir_override: None,
             passive_model_active_vram_estimate_mb: 1_536,
+            audit_log_path: Some(PathBuf::from(crate::audit_log::DEFAULT_AUDIT_LOG_PATH)),
+            audit_log_max_bytes: crate::audit_log::DEFAULT_AUDIT_LOG_MAX_BYTES,
         }
     }
 }

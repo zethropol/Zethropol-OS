@@ -1,6 +1,6 @@
 pkgname=zethropol-zci-daemon
 pkgver=0.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Zethropol ZCI Daemon & Policy-Gated Action Gateway D-Bus service"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -8,7 +8,7 @@ license=("MIT")
 depends=("glibc" "gcc-libs" "dbus" "systemd" "polkit" "zethropol-security>=0.1.0-3")
 makedepends=("cargo")
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("e738387c29e629b459fb44c99fc0efce8a84771b9ae3f715d51651e0d9ccfa86")
+sha256sums=("0fa78e7af0d37f05ca510eb55db318b5daef9fdd5aa64f04a99af6ec258bfa66")
 
 build() {
     cd "$srcdir/${pkgname}-${pkgver}/services/zci-daemon"

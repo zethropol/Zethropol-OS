@@ -1,4 +1,5 @@
 mod actions;
+mod audit_log;
 mod config;
 mod dbus_service;
 mod event_bus;

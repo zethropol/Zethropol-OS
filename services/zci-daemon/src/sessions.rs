@@ -1,3 +1,4 @@
+use crate::audit_log::AuditLogSink;
 use crate::config::{
     DaemonConfig, DEFAULT_PASSIVE_MODEL_ID, DEFAULT_PASSIVE_MODEL_PROFILE,
 };
@@ -114,11 +115,16 @@ pub struct SessionRegistry {
     pub metrics: GatewayMetrics,
     pub last_policy_health: PolicyHealthSnapshot,
     recent_events: VecDeque<GatewayAuditRecord>,
+    audit_sink: Option<AuditLogSink>,
 }
 
 impl SessionRegistry {
     pub fn new(mut config: DaemonConfig) -> Self {
         config.clamp_bounds();
+        let audit_sink = config
+            .audit_log_path
+            .clone()
+            .map(|p| AuditLogSink::new(p, config.audit_log_max_bytes));
         Self {
             config,
             sessions: BTreeMap::new(),
@@ -130,6 +136,7 @@ impl SessionRegistry {
             metrics: GatewayMetrics::default(),
             last_policy_health: PolicyHealthSnapshot::default(),
             recent_events: VecDeque::with_capacity(MAX_RECENT_EVENTS),
+            audit_sink,
         }
     }
 
@@ -446,7 +453,7 @@ impl SessionRegistry {
         if self.recent_events.len() >= MAX_RECENT_EVENTS {
             self.recent_events.pop_front();
         }
-        self.recent_events.push_back(GatewayAuditRecord {
+        let record = GatewayAuditRecord {
             timestamp_unix: now,
             session_id: session_id.to_string(),
             agent_id: agent_id.to_string(),
@@ -461,7 +468,11 @@ impl SessionRegistry {
             code: code.to_string(),
             rule_id: rule_id.to_string(),
             policy_audit_event_id: policy_audit_event_id.to_string(),
-        });
+        };
+        if let Some(ref sink) = self.audit_sink {
+            let _ = sink.append(&record);
+        }
+        self.recent_events.push_back(record);
     }
 
     pub fn record_wrapped_payload(&mut self, injection_detected: bool) {
@@ -485,6 +496,18 @@ impl SessionRegistry {
             .iter()
             .filter_map(|ev| serde_json::to_string(ev).ok())
             .collect()
+    }
+
+    pub fn persisted_audit_history(&self, limit: usize) -> (Vec<String>, bool, String) {
+        if let Some(ref sink) = self.audit_sink {
+            let path_str = sink.path().display().to_string();
+            let disk = sink.read_recent(limit);
+            if !disk.is_empty() {
+                return (disk, true, path_str);
+            }
+            return (self.recent_events_json(), false, path_str);
+        }
+        (self.recent_events_json(), false, String::new())
     }
 
     pub fn passive_model_summary(&self) -> PassiveModelSummary {
