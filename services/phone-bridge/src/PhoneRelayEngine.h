@@ -82,11 +82,25 @@ public:
     virtual TransportSendResult deliver(const DeviceProfile &profile, const RelayNotification &notification) const = 0;
 };
 
+struct AgentRelayExecResult {
+    bool ok = false;
+    QString detail;
+};
+
+class IZethropolAgentRelayExecutor {
+public:
+    virtual ~IZethropolAgentRelayExecutor() = default;
+    virtual AgentRelayExecResult probe(const QString &agentDeviceId) const = 0;
+    virtual AgentRelayExecResult sendNotification(const QString &agentDeviceId,
+                                                  const RelayNotification &notification) const = 0;
+};
+
 class SystemRelayTransport final : public IRelayTransport {
 public:
     explicit SystemRelayTransport(bool allowLiveNetwork = true,
                                   std::shared_ptr<IKdeConnectExecutor> kdeExecutor = nullptr,
-                                  std::shared_ptr<IWebhookExecutor> webhookExecutor = nullptr);
+                                  std::shared_ptr<IWebhookExecutor> webhookExecutor = nullptr,
+                                  std::shared_ptr<IZethropolAgentRelayExecutor> agentExecutor = nullptr);
 
     TransportProbeResult probe(const DeviceProfile &profile) const override;
     TransportSendResult deliver(const DeviceProfile &profile, const RelayNotification &notification) const override;
@@ -98,6 +112,7 @@ private:
     bool m_allowLiveNetwork = true;
     std::shared_ptr<IKdeConnectExecutor> m_kdeExecutor;
     std::shared_ptr<IWebhookExecutor> m_webhookExecutor;
+    std::shared_ptr<IZethropolAgentRelayExecutor> m_agentExecutor;
 };
 
 struct FilterDecision {
@@ -163,6 +178,8 @@ public:
                                                           QString *errorOut = nullptr);
 
     FilterDecision evaluateFilter(EventCategory category, EventSeverity severity) const;
+    static bool isWithinQuietHours(const RelayFilterPolicy &policy, const QTime &timeUtc);
+    static QString sanitizeSensitiveBody(const QString &body, bool maskEnabled);
 
     RelayNotification sendNotification(const QString &title,
                                        const QString &body,

@@ -280,10 +280,12 @@ WebhookExecResult QtNetworkWebhookExecutor::postNotification(const QString &urlS
 
 SystemRelayTransport::SystemRelayTransport(bool allowLiveNetwork,
                                            std::shared_ptr<IKdeConnectExecutor> kdeExecutor,
-                                           std::shared_ptr<IWebhookExecutor> webhookExecutor)
+                                           std::shared_ptr<IWebhookExecutor> webhookExecutor,
+                                           std::shared_ptr<IZethropolAgentRelayExecutor> agentExecutor)
     : m_allowLiveNetwork(allowLiveNetwork)
     , m_kdeExecutor(kdeExecutor ? std::move(kdeExecutor) : std::make_shared<ProcessKdeConnectExecutor>())
     , m_webhookExecutor(webhookExecutor ? std::move(webhookExecutor) : std::make_shared<QtNetworkWebhookExecutor>())
+    , m_agentExecutor(std::move(agentExecutor))
 {
 }
 
@@ -327,8 +329,26 @@ TransportProbeResult SystemRelayTransport::probe(const DeviceProfile &profile) c
 
     QStringList errors;
 
+    // Stage 3: Prefer Zethropol Android Agent when configured and available (Auto or explicit ZethropolAgent)
+    const bool tryAgent = m_agentExecutor
+        && !profile.agentDeviceId.trimmed().isEmpty()
+        && (profile.preferredTransport == TransportKind::ZethropolAgent
+            || profile.preferredTransport == TransportKind::Auto);
+    if (tryAgent) {
+        const AgentRelayExecResult agRes = m_agentExecutor->probe(profile.agentDeviceId.trimmed());
+        if (agRes.ok) {
+            res.reachable = true;
+            res.activeTransport = TransportKind::ZethropolAgent;
+            res.endpoint = QStringLiteral("zethropol-agent://%1").arg(profile.agentDeviceId.trimmed());
+            res.detail = agRes.detail.isEmpty() ? QStringLiteral("Zethropol Android Agent erişilebilir.") : agRes.detail;
+            return res;
+        }
+        errors.append(QStringLiteral("Zethropol Agent: %1").arg(agRes.detail));
+    }
+
     const bool tryKde = (profile.preferredTransport != TransportKind::Webhook
-                         && profile.preferredTransport != TransportKind::TailscaleRelay);
+                         && profile.preferredTransport != TransportKind::TailscaleRelay
+                         && profile.preferredTransport != TransportKind::ZethropolAgent);
     if (tryKde) {
         QList<KdeConnectDeviceInfo> available;
         QString kdeErr;
@@ -391,8 +411,25 @@ TransportSendResult SystemRelayTransport::deliver(const DeviceProfile &profile, 
 
     QStringList errors;
 
+    // Stage 3: Prefer Zethropol Android Agent when configured and available (Auto or explicit ZethropolAgent)
+    const bool tryAgent = m_agentExecutor
+        && !profile.agentDeviceId.trimmed().isEmpty()
+        && (profile.preferredTransport == TransportKind::ZethropolAgent
+            || profile.preferredTransport == TransportKind::Auto);
+    if (tryAgent) {
+        const AgentRelayExecResult agRes = m_agentExecutor->sendNotification(profile.agentDeviceId.trimmed(), notification);
+        if (agRes.ok) {
+            res.delivered = true;
+            res.usedTransport = TransportKind::ZethropolAgent;
+            res.detail = agRes.detail.isEmpty() ? QStringLiteral("Zethropol Android Agent üzerinden iletildi.") : agRes.detail;
+            return res;
+        }
+        errors.append(QStringLiteral("Zethropol Agent: %1").arg(agRes.detail));
+    }
+
     const bool tryKde = (profile.preferredTransport != TransportKind::Webhook
-                         && profile.preferredTransport != TransportKind::TailscaleRelay);
+                         && profile.preferredTransport != TransportKind::TailscaleRelay
+                         && profile.preferredTransport != TransportKind::ZethropolAgent);
     if (tryKde) {
         QList<KdeConnectDeviceInfo> available;
         QString kdeErr;
@@ -823,6 +860,41 @@ FilterDecision PhoneRelayEngine::evaluateFilter(EventCategory category, EventSev
     return {true, QStringLiteral("Pasif bildirim filtresinden geçti.")};
 }
 
+bool PhoneRelayEngine::isWithinQuietHours(const RelayFilterPolicy &policy, const QTime &timeUtc)
+{
+    if (!policy.quietHoursEnabled || !timeUtc.isValid()) {
+        return false;
+    }
+    const int hour = timeUtc.hour();
+    const int start = qBound(0, policy.quietStartHour, 23);
+    const int end = qBound(0, policy.quietEndHour, 23);
+    if (start == end) {
+        return false;
+    }
+    if (start < end) {
+        return hour >= start && hour < end;
+    }
+    return hour >= start || hour < end;
+}
+
+QString PhoneRelayEngine::sanitizeSensitiveBody(const QString &body, bool maskEnabled)
+{
+    if (!maskEnabled || body.trimmed().isEmpty()) {
+        return body.trimmed();
+    }
+    QString out = body.trimmed();
+    static const QRegularExpression kSensitiveKeywordRx(
+        QStringLiteral("(otp|2fa|doğrulama\\s*kodu|dogrulama\\s*kodu|parola|şifre|sifre|password|passcode|pin\\s*kodu|access\\s*token)"),
+        QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression kDigitCodeRx(QStringLiteral("\\b\\d{6,8}\\b"));
+
+    if (kSensitiveKeywordRx.match(out).hasMatch()) {
+        return QStringLiteral("[Hassas içerik gizlendi]");
+    }
+    out.replace(kDigitCodeRx, QStringLiteral("******"));
+    return out;
+}
+
 RelayNotification PhoneRelayEngine::sendNotification(const QString &title,
                                                      const QString &body,
                                                      EventCategory category,
@@ -833,12 +905,33 @@ RelayNotification PhoneRelayEngine::sendNotification(const QString &title,
     RelayNotification n;
     n.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     n.title = title.trimmed().isEmpty() ? QStringLiteral("Zethropol Bildirimi") : title.trimmed();
-    n.body = body.trimmed();
+    n.body = sanitizeSensitiveBody(body, m_state.filterPolicy.maskSensitiveContent);
     n.sourceService = sourceService.trimmed().isEmpty() ? m_state.device.sourceHost : sourceService.trimmed();
     n.category = category;
     n.severity = severity;
     const QDateTime nowUtc = currentUtc();
     n.createdAtUtc = nowUtc;
+
+    for (const QString &blocked : m_state.filterPolicy.blockedSourceApps) {
+        if (!blocked.trimmed().isEmpty()
+            && n.sourceService.compare(blocked.trimmed(), Qt::CaseInsensitive) == 0) {
+            n.status = DeliveryStatus::Filtered;
+            n.statusDetail = QStringLiteral("Kaynak uygulama engelleme listesinde: %1").arg(n.sourceService);
+            appendHistory(n);
+            persist(errorOut);
+            return n;
+        }
+    }
+
+    if (severity != EventSeverity::Critical && isWithinQuietHours(m_state.filterPolicy, nowUtc.time())) {
+        n.status = DeliveryStatus::Filtered;
+        n.statusDetail = QStringLiteral("Sessiz saatler (%1:00–%2:00) nedeniyle filtrelendi.")
+                             .arg(m_state.filterPolicy.quietStartHour, 2, 10, QLatin1Char('0'))
+                             .arg(m_state.filterPolicy.quietEndHour, 2, 10, QLatin1Char('0'));
+        appendHistory(n);
+        persist(errorOut);
+        return n;
+    }
 
     const FilterDecision decision = evaluateFilter(category, severity);
     if (!decision.allowed) {

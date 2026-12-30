@@ -11,6 +11,7 @@ enum class TransportKind {
     TailscaleRelay,
     LocalKdeConnect,
     Webhook,
+    ZethropolAgent,
     Auto
 };
 
@@ -51,6 +52,7 @@ struct DeviceProfile {
     QString sourceHost = QStringLiteral("dev-pc");
     QString tailscaleEndpoint = QStringLiteral("100.64.0.47:17160");
     QString kdeConnectDeviceId;
+    QString agentDeviceId;
     QString localLanEndpoint = QStringLiteral("192.168.1.47:1716");
     QString webhookEndpoint;
     QStringList remoteControlHosts = {
@@ -78,6 +80,12 @@ struct RelayFilterPolicy {
     bool dropNoise = true;
     EventSeverity minimumSeverity = EventSeverity::Normal;
     int maxQueueSize = 200;
+    // Stage 4: Quiet hours, sensitive content masking, and per-app blocklist
+    bool quietHoursEnabled = false;
+    int quietStartHour = 23; // 0..23
+    int quietEndHour = 7;    // 0..23
+    bool maskSensitiveContent = true;
+    QStringList blockedSourceApps;
 
     QJsonObject toJson() const;
     static RelayFilterPolicy fromJson(const QJsonObject &obj);

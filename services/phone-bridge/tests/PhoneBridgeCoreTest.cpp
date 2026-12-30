@@ -731,6 +731,90 @@ private slots:
         QCOMPARE(reloaded.devices().size(), 1);
         QVERIFY(!reloaded.removeDeviceProfile(QStringLiteral("sm-a047f-ds"), &err));
     }
+
+    void zethropolAgentTransportQuietHoursSensitiveMaskingAndBlockedApps()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        class FakeAgentRelayExecutor : public IZethropolAgentRelayExecutor {
+        public:
+            bool online = true;
+            mutable int sendCalls = 0;
+            mutable QString lastBody;
+            AgentRelayExecResult probe(const QString &) const override {
+                return {online, online ? QStringLiteral("Agent TLS+P-256 aktif") : QStringLiteral("Agent çevrimdışı")};
+            }
+            AgentRelayExecResult sendNotification(const QString &, const RelayNotification &n) const override {
+                if (!online) return {false, QStringLiteral("Agent çevrimdışı")};
+                ++sendCalls;
+                lastBody = n.body;
+                return {true, QStringLiteral("Agent iletildi")};
+            }
+        };
+
+        auto kdeExec = std::make_shared<FakeKdeConnectExecutor>();
+        kdeExec->availableDevices = {{QStringLiteral("kde_a04s"), QStringLiteral("Samsung A04S")}};
+        auto agentExec = std::make_shared<FakeAgentRelayExecutor>();
+        auto transport = std::make_shared<SystemRelayTransport>(true, kdeExec, nullptr, agentExec);
+
+        PhoneRelayEngine engine(dir.path(), transport);
+        QDateTime fakeNow(QDate(2026, 12, 30), QTime(14, 0, 0), QTimeZone::utc());
+        engine.setClockForTesting([&fakeNow]() { return fakeNow; });
+
+        QString code, err;
+        QVERIFY(engine.pairDevice(QStringLiteral("100.64.0.47:17160"), QStringLiteral("kde_a04s"), &code, &err));
+        DeviceProfile dev = engine.device();
+        dev.agentDeviceId = QStringLiteral("22222222-2222-4222-8222-222222222222");
+        dev.preferredTransport = TransportKind::Auto;
+        QVERIFY(engine.addOrUpdateDeviceProfile(dev, &err));
+
+        // 1. Auto prefers ZethropolAgent over KDE Connect when Agent is online + masks OTP!
+        const RelayNotification r1 = engine.sendNotification(
+            QStringLiteral("Banka"), QStringLiteral("Doğrulama kodunuz 482910"),
+            EventCategory::SystemEvent, EventSeverity::Normal, QStringLiteral("bank-app"));
+        QCOMPARE(r1.status, DeliveryStatus::Delivered);
+        QCOMPARE(r1.transportUsed, TransportKind::ZethropolAgent);
+        QCOMPARE(agentExec->sendCalls, 1);
+        QCOMPARE(agentExec->lastBody, QStringLiteral("[Hassas içerik gizlendi]"));
+        QCOMPARE(kdeExec->pingCalls, 0);
+
+        // 2. When Agent goes offline, Auto falls back seamlessly to KDE Connect
+        agentExec->online = false;
+        const RelayNotification r2 = engine.sendNotification(
+            QStringLiteral("Derleme"), QStringLiteral("Paket hazır"),
+            EventCategory::TaskComplete, EventSeverity::Normal, QStringLiteral("Antigravity"));
+        QCOMPARE(r2.status, DeliveryStatus::Delivered);
+        QCOMPARE(r2.transportUsed, TransportKind::LocalKdeConnect);
+        QCOMPARE(kdeExec->pingCalls, 1);
+
+        // 3. Quiet hours (23:00-07:00): blocks Normal at 01:30, allows Critical!
+        agentExec->online = true;
+        RelayFilterPolicy pol = engine.filterPolicy();
+        pol.quietHoursEnabled = true;
+        pol.quietStartHour = 23;
+        pol.quietEndHour = 7;
+        pol.blockedSourceApps = {QStringLiteral("NoisyChat")};
+        QVERIFY(engine.updateFilterPolicy(pol, &err));
+
+        fakeNow = QDateTime(QDate(2026, 12, 31), QTime(1, 30, 0), QTimeZone::utc());
+        const RelayNotification quietNormal = engine.sendNotification(
+            QStringLiteral("Gece"), QStringLiteral("Normal bildirim"),
+            EventCategory::SystemEvent, EventSeverity::Normal, QStringLiteral("dev-pc"));
+        QCOMPARE(quietNormal.status, DeliveryStatus::Filtered);
+
+        const RelayNotification quietCrit = engine.sendNotification(
+            QStringLiteral("Kritik"), QStringLiteral("Disk dolu"),
+            EventCategory::ServiceAlert, EventSeverity::Critical, QStringLiteral("systemd"));
+        QCOMPARE(quietCrit.status, DeliveryStatus::Delivered);
+
+        // 4. Blocked source app filtered even outside quiet hours
+        fakeNow = QDateTime(QDate(2026, 12, 31), QTime(12, 0, 0), QTimeZone::utc());
+        const RelayNotification blocked = engine.sendNotification(
+            QStringLiteral("Sohbet"), QStringLiteral("Selam"),
+            EventCategory::SystemEvent, EventSeverity::Normal, QStringLiteral("noisychat"));
+        QCOMPARE(blocked.status, DeliveryStatus::Filtered);
+    }
 };
 
 QTEST_MAIN(PhoneBridgeCoreTest)

@@ -67,6 +67,8 @@ QString transportToString(TransportKind kind)
         return QStringLiteral("kdeconnect-lan");
     case TransportKind::Webhook:
         return QStringLiteral("webhook");
+    case TransportKind::ZethropolAgent:
+        return QStringLiteral("zethropol-agent");
     case TransportKind::Auto:
         return QStringLiteral("auto");
     }
@@ -84,6 +86,9 @@ TransportKind transportFromString(const QString &value)
     }
     if (v == QStringLiteral("webhook") || v == QStringLiteral("http") || v == QStringLiteral("https")) {
         return TransportKind::Webhook;
+    }
+    if (v == QStringLiteral("zethropol-agent") || v == QStringLiteral("agent")) {
+        return TransportKind::ZethropolAgent;
     }
     return TransportKind::Auto;
 }
@@ -315,6 +320,7 @@ QJsonObject DeviceProfile::toJson() const
         {QStringLiteral("sourceHost"), sourceHost},
         {QStringLiteral("tailscaleEndpoint"), tailscaleEndpoint},
         {QStringLiteral("kdeConnectDeviceId"), kdeConnectDeviceId},
+        {QStringLiteral("agentDeviceId"), agentDeviceId},
         {QStringLiteral("localLanEndpoint"), localLanEndpoint},
         {QStringLiteral("webhookEndpoint"), webhookEndpoint},
         {QStringLiteral("remoteControlHosts"), hosts},
@@ -336,6 +342,7 @@ DeviceProfile DeviceProfile::fromJson(const QJsonObject &obj)
     if (obj.contains(QStringLiteral("sourceHost"))) p.sourceHost = obj.value(QStringLiteral("sourceHost")).toString(p.sourceHost);
     if (obj.contains(QStringLiteral("tailscaleEndpoint"))) p.tailscaleEndpoint = obj.value(QStringLiteral("tailscaleEndpoint")).toString(p.tailscaleEndpoint);
     if (obj.contains(QStringLiteral("kdeConnectDeviceId"))) p.kdeConnectDeviceId = obj.value(QStringLiteral("kdeConnectDeviceId")).toString();
+    if (obj.contains(QStringLiteral("agentDeviceId"))) p.agentDeviceId = obj.value(QStringLiteral("agentDeviceId")).toString().trimmed();
     if (obj.contains(QStringLiteral("localLanEndpoint"))) p.localLanEndpoint = obj.value(QStringLiteral("localLanEndpoint")).toString(p.localLanEndpoint);
     if (obj.contains(QStringLiteral("webhookEndpoint"))) p.webhookEndpoint = obj.value(QStringLiteral("webhookEndpoint")).toString();
     if (obj.contains(QStringLiteral("remoteControlHosts")) && obj.value(QStringLiteral("remoteControlHosts")).isArray()) {
@@ -368,6 +375,12 @@ DeviceProfile DeviceProfile::fromJson(const QJsonObject &obj)
 
 QJsonObject RelayFilterPolicy::toJson() const
 {
+    QJsonArray blockedArr;
+    for (const QString &app : blockedSourceApps) {
+        if (!app.trimmed().isEmpty()) {
+            blockedArr.append(app.trimmed());
+        }
+    }
     return QJsonObject{
         {QStringLiteral("allowSystemEvents"), allowSystemEvents},
         {QStringLiteral("allowServiceAlerts"), allowServiceAlerts},
@@ -376,7 +389,12 @@ QJsonObject RelayFilterPolicy::toJson() const
         {QStringLiteral("blockDesktopControl"), blockDesktopControl},
         {QStringLiteral("dropNoise"), dropNoise},
         {QStringLiteral("minimumSeverity"), severityToString(minimumSeverity)},
-        {QStringLiteral("maxQueueSize"), maxQueueSize}
+        {QStringLiteral("maxQueueSize"), maxQueueSize},
+        {QStringLiteral("quietHoursEnabled"), quietHoursEnabled},
+        {QStringLiteral("quietStartHour"), quietStartHour},
+        {QStringLiteral("quietEndHour"), quietEndHour},
+        {QStringLiteral("maskSensitiveContent"), maskSensitiveContent},
+        {QStringLiteral("blockedSourceApps"), blockedArr}
     };
 }
 
@@ -391,6 +409,18 @@ RelayFilterPolicy RelayFilterPolicy::fromJson(const QJsonObject &obj)
     f.dropNoise = obj.value(QStringLiteral("dropNoise")).toBool(true);
     f.minimumSeverity = severityFromString(obj.value(QStringLiteral("minimumSeverity")).toString(QStringLiteral("normal")));
     f.maxQueueSize = qBound(10, obj.value(QStringLiteral("maxQueueSize")).toInt(200), 2000);
+    f.quietHoursEnabled = obj.value(QStringLiteral("quietHoursEnabled")).toBool(false);
+    f.quietStartHour = qBound(0, obj.value(QStringLiteral("quietStartHour")).toInt(23), 23);
+    f.quietEndHour = qBound(0, obj.value(QStringLiteral("quietEndHour")).toInt(7), 23);
+    f.maskSensitiveContent = obj.value(QStringLiteral("maskSensitiveContent")).toBool(true);
+    if (obj.value(QStringLiteral("blockedSourceApps")).isArray()) {
+        for (const QJsonValue &v : obj.value(QStringLiteral("blockedSourceApps")).toArray()) {
+            const QString s = v.toString().trimmed();
+            if (!s.isEmpty()) {
+                f.blockedSourceApps.append(s);
+            }
+        }
+    }
     return f;
 }
 
