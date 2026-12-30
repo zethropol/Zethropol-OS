@@ -128,6 +128,8 @@ add_library(zethropol_device_center_core STATIC
     src/apps/AgentAppManagementAdapter.cpp
     src/controls/AgentRemoteControlService.h
     src/controls/AgentRemoteControlService.cpp
+    src/coexistence/KdeConnectCoexistenceCoordinator.h
+    src/coexistence/KdeConnectCoexistenceCoordinator.cpp
     src/apps/IOSAppManagementAdapter.h
     src/apps/IOSAppManagementAdapter.cpp
     src/apps/AppManager.h
@@ -554,7 +556,17 @@ if(BUILD_TESTING)
     )
     add_test(NAME device_center_controls_test COMMAND device_center_controls_test)
 
-    set_tests_properties(device_center_core_test device_center_transport_test device_center_pairing_test device_center_integration_test device_center_workspace_test device_center_transfer_test device_center_apps_test device_center_storage_test device_center_performance_test device_center_notifications_test device_center_tray_test device_center_clipboard_test device_center_security_test device_center_history_test device_center_settings_test device_center_interaction_test device_center_qml_smoke_test device_center_agent_test device_center_controls_test PROPERTIES
+    add_executable(device_center_coexistence_test
+        tests/DeviceCenterCoexistenceTest.cpp
+    )
+    target_compile_options(device_center_coexistence_test PRIVATE -Wall -Wextra)
+    target_link_libraries(device_center_coexistence_test PRIVATE
+        zethropol_device_center_core
+        Qt6::Test
+    )
+    add_test(NAME device_center_coexistence_test COMMAND device_center_coexistence_test)
+
+    set_tests_properties(device_center_core_test device_center_transport_test device_center_pairing_test device_center_integration_test device_center_workspace_test device_center_transfer_test device_center_apps_test device_center_storage_test device_center_performance_test device_center_notifications_test device_center_tray_test device_center_clipboard_test device_center_security_test device_center_history_test device_center_settings_test device_center_interaction_test device_center_qml_smoke_test device_center_agent_test device_center_controls_test device_center_coexistence_test PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;QT_QUICK_CONTROLS_STYLE=Basic;QT_QPA_PLATFORMTHEME="
     )
 endif()

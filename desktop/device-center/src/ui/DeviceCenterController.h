@@ -289,6 +289,9 @@ public:
                                                  const QVariantMap &params = {});
     Q_INVOKABLE QVariantMap remoteControlStateForDevice(const QString &deviceId) const;
 
+    // Stage 10: KDE Connect & Android Agent Coexistence API
+    Q_INVOKABLE QVariantMap coexistencePlanForDevice(const QString &deviceId) const;
+
 signals:
     void stateChanged();
     void lastErrorChanged();
@@ -334,6 +337,7 @@ private:
     TransferManager *m_transferManager = nullptr;
     AppManager *m_appManager = nullptr;
     class AgentRemoteControlService *m_remoteControlService = nullptr;
+    class KdeConnectCoexistenceCoordinator *m_coexistenceCoordinator = nullptr;
     StorageManager *m_storageManager = nullptr;
     PerformanceManager *m_performanceManager = nullptr;
     NotificationService *m_notificationService = nullptr;

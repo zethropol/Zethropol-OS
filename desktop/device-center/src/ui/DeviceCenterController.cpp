@@ -2,6 +2,7 @@
 #include "ui/QrCodeImageProvider.h"
 #include "agent/AgentTransferSession.h"
 #include "apps/AgentAppManagementAdapter.h"
+#include "coexistence/KdeConnectCoexistenceCoordinator.h"
 #include "controls/AgentRemoteControlService.h"
 #include "transfer/AgentTransferAdapter.h"
 #include "zethropol_agent_events_v1.pb.h"
@@ -33,6 +34,7 @@ DeviceCenterController::DeviceCenterController(DeviceRegistry *registry,
     , m_transferManager(new TransferManager(registry, connectionManager, this))
     , m_appManager(new AppManager(registry, connectionManager, nullptr, this))
     , m_remoteControlService(new AgentRemoteControlService(registry, nullptr, this))
+    , m_coexistenceCoordinator(new KdeConnectCoexistenceCoordinator(KdeConnectCoexistenceCoordinator::kDefaultDedupWindowMs, this))
     , m_storageManager(new StorageManager(registry, connectionManager, this))
     , m_performanceManager(new PerformanceManager(registry, connectionManager, m_storageManager, this))
     , m_notificationService(new NotificationService(registry ? registry->store().baseDir() : QString(), this))
@@ -803,6 +805,15 @@ void DeviceCenterController::attachAgentServer(agent::AgentIdentityStore *identi
                 // Defense-in-depth: SECRET notifications are NEVER stored, toasted, or logged.
                 if (ev.visibility() == zethropol::agent::events::v1::NOTIFICATION_VISIBILITY_SECRET) {
                     return;
+                }
+                if (m_coexistenceCoordinator) {
+                    const QString fp = KdeConnectCoexistenceCoordinator::buildEventFingerprint(
+                        QStringLiteral("notification"),
+                        rawPkg.isEmpty() ? rawApp : rawPkg,
+                        rawTitle,
+                        rawText);
+                    m_coexistenceCoordinator->shouldSuppressDuplicate(
+                        regDeviceId, EventSource::AndroidAgent, fp, QDateTime::currentMSecsSinceEpoch());
                 }
 
                 const QString safeApp = agent::AgentWireDispatcher::sanitizeDeviceName(
@@ -2487,6 +2498,40 @@ QVariantMap DeviceCenterController::requestRemoteControl(const QString &deviceId
 QVariantMap DeviceCenterController::remoteControlStateForDevice(const QString &deviceId) const
 {
     return m_remoteControlService ? m_remoteControlService->lastStateForDevice(deviceId) : QVariantMap{};
+}
+
+QVariantMap DeviceCenterController::coexistencePlanForDevice(const QString &deviceId) const
+{
+    if (!m_registry) {
+        return {};
+    }
+    const auto recOpt = m_registry->findByDeviceId(deviceId);
+    if (!recOpt.has_value()) {
+        return {};
+    }
+    QString clientDeviceId;
+    for (const IdentityEvidence &ev : recOpt->identityEvidences) {
+        if (ev.tier == IdentityEvidenceTier::TrustedUnique
+            && ev.kind == QStringLiteral("agent_client_device_id")
+            && !ev.value.trimmed().isEmpty()) {
+            clientDeviceId = ev.value.trimmed().toLower();
+            break;
+        }
+    }
+    const bool agentConnected = m_agentWireDispatcher && !clientDeviceId.isEmpty()
+        && m_agentWireDispatcher->hasAuthenticatedSessionForClient(clientDeviceId);
+    const bool kdeConnected = m_connectionManager
+        && m_connectionManager->transportStatus(deviceId, TransportType::KdeConnect).state == ConnectionState::Connected;
+    const bool adbConnected = m_connectionManager
+        && m_connectionManager->transportStatus(deviceId, TransportType::Adb).state == ConnectionState::Connected;
+    const bool kdeDaemon = KdeConnectCoexistenceCoordinator::isKdeConnectDaemonRegisteredOnSessionBus();
+    QVariantMap summary = KdeConnectCoexistenceCoordinator::buildDeviceCoexistenceSummary(
+        *recOpt, agentConnected, kdeConnected, adbConnected, kdeDaemon);
+    if (m_coexistenceCoordinator) {
+        summary.insert(QStringLiteral("suppressedDuplicates"),
+                       static_cast<qint64>(m_coexistenceCoordinator->suppressedDuplicateCount(deviceId)));
+    }
+    return summary;
 }
 
 } // namespace zethropol::devicecenter
