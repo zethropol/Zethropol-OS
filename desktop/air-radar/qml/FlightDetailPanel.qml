@@ -29,6 +29,31 @@ Rectangle {
                 elide: Text.ElideRight
             }
             Button {
+                objectName: "watchlistToggle"
+                visible: panel.hasSelection
+                text: panel.flight.isWatched === true ? "★ İzleniyor" : "☆ İzle"
+                onClicked: {
+                    const token = (panel.flight.callsign && panel.flight.callsign !== "Bilinmiyor")
+                        ? panel.flight.callsign
+                        : panel.flight.icao24
+                    AirRadar.toggleWatchlist(token)
+                }
+                background: Rectangle {
+                    radius: 6
+                    color: panel.flight.isWatched === true ? "#3A2D00" : AirRadarTheme.bgSurfaceElevated
+                    border.width: 1
+                    border.color: panel.flight.isWatched === true ? "#FFD54F" : AirRadarTheme.chromeBorder
+                }
+                contentItem: Text {
+                    text: parent.text
+                    color: panel.flight.isWatched === true ? "#FFD54F" : AirRadarTheme.chromeSilver
+                    font.pixelSize: 11
+                    font.bold: panel.flight.isWatched === true
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+            }
+            Button {
                 objectName: "followSelectedToggle"
                 visible: panel.hasSelection
                 text: AirRadar.followSelected ? "Takibi Durdur" : "Uçağı Takip Et"
@@ -112,6 +137,109 @@ Rectangle {
                         color: "#FF8A9B"
                         font.pixelSize: 12
                         font.bold: true
+                    }
+                }
+
+                // Altitude & Ground Speed Profile Mini Chart (from bounded telemetry history)
+                Rectangle {
+                    objectName: "telemetryProfileChartCard"
+                    visible: panel.hasSelection && panel.flight.telemetryProfile && panel.flight.telemetryProfile.length > 0
+                    Layout.fillWidth: true
+                    implicitHeight: 92
+                    radius: 8
+                    color: "#091224"
+                    border.width: 1
+                    border.color: "#1B2E59"
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 8
+                        spacing: 4
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text {
+                                text: "İrtifa / Hız Profili"
+                                color: AirRadarTheme.textSecondary
+                                font.pixelSize: 10
+                                font.bold: true
+                            }
+                            Item { Layout.fillWidth: true }
+                            Text {
+                                text: "■ İrtifa  ■ Hız"
+                                color: AirRadarTheme.accentCyan
+                                font.pixelSize: 9
+                            }
+                        }
+
+                        Canvas {
+                            id: profileCanvas
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            property var samples: panel.hasSelection && panel.flight.telemetryProfile
+                                ? panel.flight.telemetryProfile : []
+                            onSamplesChanged: requestPaint()
+                            onPaint: {
+                                const ctx = getContext("2d")
+                                ctx.reset()
+                                const pts = samples || []
+                                if (pts.length === 0) return
+
+                                ctx.strokeStyle = "rgba(114, 241, 255, 0.14)"
+                                ctx.lineWidth = 1
+                                for (let g = 1; g <= 2; ++g) {
+                                    const gy = height * (g / 3.0)
+                                    ctx.beginPath()
+                                    ctx.moveTo(0, gy)
+                                    ctx.lineTo(width, gy)
+                                    ctx.stroke()
+                                }
+
+                                let minAlt = 1e9, maxAlt = -1e9
+                                let minGs = 1e9, maxGs = -1e9
+                                for (let i = 0; i < pts.length; ++i) {
+                                    if (pts[i].alt >= 0) {
+                                        minAlt = Math.min(minAlt, pts[i].alt)
+                                        maxAlt = Math.max(maxAlt, pts[i].alt)
+                                    }
+                                    if (pts[i].gs >= 0) {
+                                        minGs = Math.min(minGs, pts[i].gs)
+                                        maxGs = Math.max(maxGs, pts[i].gs)
+                                    }
+                                }
+                                const altSpan = Math.max(1000, maxAlt - minAlt)
+                                const gsSpan = Math.max(30, maxGs - minGs)
+                                const stepX = pts.length > 1 ? (width - 8) / (pts.length - 1) : 0
+
+                                // Altitude trace (cyan)
+                                ctx.strokeStyle = "#00E5FF"
+                                ctx.lineWidth = 1.8
+                                ctx.beginPath()
+                                let started = false
+                                for (let i = 0; i < pts.length; ++i) {
+                                    if (pts[i].alt < 0) continue
+                                    const x = 4 + i * stepX
+                                    const y = height - 6 - ((pts[i].alt - minAlt) / altSpan) * (height - 12)
+                                    if (!started) { ctx.moveTo(x, y); started = true }
+                                    else ctx.lineTo(x, y)
+                                }
+                                if (started) ctx.stroke()
+
+                                // Ground speed trace (phosphor green)
+                                ctx.strokeStyle = "#20D6A0"
+                                ctx.lineWidth = 1.5
+                                ctx.beginPath()
+                                started = false
+                                for (let i = 0; i < pts.length; ++i) {
+                                    if (pts[i].gs < 0) continue
+                                    const x = 4 + i * stepX
+                                    const y = height - 6 - ((pts[i].gs - minGs) / gsSpan) * (height - 12)
+                                    if (!started) { ctx.moveTo(x, y); started = true }
+                                    else ctx.lineTo(x, y)
+                                }
+                                if (started) ctx.stroke()
+                            }
+                        }
                     }
                 }
 

@@ -1,4 +1,5 @@
 #include "AirRadarModel.h"
+#include "AirlineEnrichment.h"
 #include "Dump1090Provider.h"
 #include "FailoverFlightProvider.h"
 #include "TurkeyAirspaceData.h"
@@ -203,6 +204,8 @@ QVariant AirRadarModel::data(const QModelIndex &index, int role) const
         return rec.squawk.isEmpty() ? unknownLabel() : rec.squawk;
     case IsEmergencyRole:
         return FlightAlertEngine::isEmergencySquawk(rec.squawk);
+    case WatchedRole:
+        return isWatched(rec.icao24, rec.callsign);
     default:
         return {};
     }
@@ -227,6 +230,7 @@ QHash<int, QByteArray> AirRadarModel::roleNames() const
         {SelectedRole, "selected"},
         {SquawkRole, "squawk"},
         {IsEmergencyRole, "isEmergency"},
+        {WatchedRole, "isWatched"},
     };
 }
 
@@ -475,6 +479,87 @@ void AirRadarModel::clearAlerts()
     emit alertsChanged();
 }
 
+void AirRadarModel::setWatchlistOnly(bool only)
+{
+    if (m_watchlistOnly == only) {
+        return;
+    }
+    m_watchlistOnly = only;
+    rebuildFilteredIndices();
+    emit filterChanged();
+}
+
+bool AirRadarModel::addToWatchlist(const QString &token)
+{
+    const QString norm = token.trimmed().toUpper();
+    if (norm.isEmpty() || m_config.watchlist.contains(norm)) {
+        return false;
+    }
+    m_config.watchlist.append(norm);
+    m_store.saveConfig(m_config);
+    m_watchedActiveCount = 0;
+    for (const FlightRecord &rec : m_flights) {
+        if (isWatched(rec.icao24, rec.callsign)) {
+            ++m_watchedActiveCount;
+        }
+    }
+    emit watchlistChanged();
+    emit selectionChanged();
+    rebuildFilteredIndices();
+    return true;
+}
+
+bool AirRadarModel::removeFromWatchlist(const QString &token)
+{
+    const QString norm = token.trimmed().toUpper();
+    if (norm.isEmpty() || !m_config.watchlist.removeOne(norm)) {
+        return false;
+    }
+    m_store.saveConfig(m_config);
+    m_watchedActiveCount = 0;
+    for (const FlightRecord &rec : m_flights) {
+        if (isWatched(rec.icao24, rec.callsign)) {
+            ++m_watchedActiveCount;
+        }
+    }
+    emit watchlistChanged();
+    emit selectionChanged();
+    rebuildFilteredIndices();
+    return true;
+}
+
+bool AirRadarModel::toggleWatchlist(const QString &token)
+{
+    const QString norm = token.trimmed().toUpper();
+    if (norm.isEmpty()) {
+        return false;
+    }
+    if (m_config.watchlist.contains(norm)) {
+        removeFromWatchlist(norm);
+        return false;
+    }
+    addToWatchlist(norm);
+    return true;
+}
+
+bool AirRadarModel::isWatched(const QString &icao24, const QString &callsign) const
+{
+    if (m_config.watchlist.isEmpty()) {
+        return false;
+    }
+    const QString icaoUp = icao24.trimmed().toUpper();
+    const QString csUp = callsign.trimmed().toUpper();
+    for (const QString &entry : m_config.watchlist) {
+        if (!icaoUp.isEmpty() && entry == icaoUp) {
+            return true;
+        }
+        if (!csUp.isEmpty() && (csUp == entry || csUp.startsWith(entry))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 QStringList AirRadarModel::availableFlightProviders() const
 {
     return {
@@ -503,19 +588,27 @@ QString AirRadarModel::lastUpdatedText() const
 QVariantMap AirRadarModel::flightToVariantMap(const FlightRecord &rec) const
 {
     QVariantList trailList;
+    QVariantList telemetryProfile;
     for (const TrackPoint &pt : rec.trail) {
         trailList.append(QVariantMap{
             {QStringLiteral("lat"), pt.latitude},
             {QStringLiteral("lon"), pt.longitude},
         });
+        telemetryProfile.append(QVariantMap{
+            {QStringLiteral("alt"), pt.altitudeFeet},
+            {QStringLiteral("gs"), pt.groundSpeedKnots},
+            {QStringLiteral("ts"), pt.timestampMs},
+        });
     }
     const bool isEmerg = FlightAlertEngine::isEmergencySquawk(rec.squawk);
+    const bool watched = isWatched(rec.icao24, rec.callsign);
     return {
         {QStringLiteral("icao24"), rec.icao24.toUpper()},
         {QStringLiteral("rawIcao24"), rec.icao24},
         {QStringLiteral("callsign"), rec.callsign.isEmpty() ? unknownLabel() : rec.callsign},
         {QStringLiteral("squawk"), rec.squawk.isEmpty() ? unknownLabel() : rec.squawk},
         {QStringLiteral("isEmergency"), isEmerg},
+        {QStringLiteral("isWatched"), watched},
         {QStringLiteral("emergencyLabel"), FlightAlertEngine::emergencySquawkLabel(rec.squawk)},
         {QStringLiteral("aircraftModel"), rec.aircraftModel.isEmpty() ? unknownLabel() : rec.aircraftModel},
         {QStringLiteral("operatorName"), rec.operatorName.isEmpty() ? unknownLabel() : rec.operatorName},
@@ -532,6 +625,7 @@ QVariantMap AirRadarModel::flightToVariantMap(const FlightRecord &rec) const
         {QStringLiteral("lastSeenText"), formatLastSeen(rec.lastSeenUtc)},
         {QStringLiteral("trailCount"), rec.trail.size()},
         {QStringLiteral("trail"), trailList},
+        {QStringLiteral("telemetryProfile"), telemetryProfile},
     };
 }
 
@@ -740,7 +834,8 @@ bool AirRadarModel::selectCity(const QString &cityName)
 void AirRadarModel::clearFilters()
 {
     const bool changed = !m_searchQuery.isEmpty() || !m_modelFilter.isEmpty()
-                         || m_minAltitudeFt != 0 || m_maxAltitudeFt != 50000;
+                         || m_minAltitudeFt != 0 || m_maxAltitudeFt != 50000
+                         || m_watchlistOnly;
     if (!changed) {
         return;
     }
@@ -748,12 +843,16 @@ void AirRadarModel::clearFilters()
     m_modelFilter.clear();
     m_minAltitudeFt = 0;
     m_maxAltitudeFt = 50000;
+    m_watchlistOnly = false;
     rebuildFilteredIndices();
     emit filterChanged();
 }
 
 bool AirRadarModel::matchesFilters(const FlightRecord &rec) const
 {
+    if (m_watchlistOnly && !isWatched(rec.icao24, rec.callsign)) {
+        return false;
+    }
     if (!m_searchQuery.isEmpty()) {
         const bool matchCallsign = rec.callsign.contains(m_searchQuery, Qt::CaseInsensitive);
         const bool matchIcao = rec.icao24.contains(m_searchQuery, Qt::CaseInsensitive);
@@ -967,12 +1066,30 @@ void AirRadarModel::applyProviderResult(const ProviderFetchResult &result)
     QVector<FlightRecord> updated = result.flights;
     QSet<QString> activeIcaos;
     for (FlightRecord &rec : updated) {
+        // Local airline & aircraft type enrichment (zero network)
+        if (!rec.callsign.isEmpty()) {
+            const QString enrichedAirline = lookupAirlineByCallsign(rec.callsign);
+            if (!enrichedAirline.isEmpty()
+                && (rec.operatorName.isEmpty() || rec.operatorName == QLatin1String("Turkey"))) {
+                rec.operatorName = enrichedAirline;
+            }
+        }
+        if (!rec.aircraftModel.isEmpty()) {
+            const QString enrichedModel = lookupAircraftTypeName(rec.aircraftModel);
+            if (!enrichedModel.isEmpty()) {
+                rec.aircraftModel = enrichedModel;
+            }
+        }
+
         activeIcaos.insert(rec.icao24);
         auto &trail = m_trailsByIcao[rec.icao24];
+        const int altSample = rec.hasAltitude ? rec.altitudeFeet : -1;
+        const double gsSample = rec.hasGroundSpeed ? rec.groundSpeedKnots : -1.0;
         if (trail.isEmpty()
             || std::abs(trail.last().latitude - rec.latitude) > 0.0002
-            || std::abs(trail.last().longitude - rec.longitude) > 0.0002) {
-            trail.append(TrackPoint{rec.latitude, rec.longitude, tsMs});
+            || std::abs(trail.last().longitude - rec.longitude) > 0.0002
+            || trail.last().altitudeFeet != altSample) {
+            trail.append(TrackPoint{rec.latitude, rec.longitude, tsMs, altSample, gsSample});
             if (trail.size() > kMaxTrailPointsPerAircraft) {
                 trail.remove(0, trail.size() - kMaxTrailPointsPerAircraft);
             }
@@ -991,9 +1108,13 @@ void AirRadarModel::applyProviderResult(const ProviderFetchResult &result)
 
     m_flights = std::move(updated);
     m_emergencyAircraftCount = 0;
+    m_watchedActiveCount = 0;
     for (const FlightRecord &rec : m_flights) {
         if (FlightAlertEngine::isEmergencySquawk(rec.squawk)) {
             ++m_emergencyAircraftCount;
+        }
+        if (isWatched(rec.icao24, rec.callsign)) {
+            ++m_watchedActiveCount;
         }
     }
 

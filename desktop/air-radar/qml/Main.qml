@@ -302,6 +302,26 @@ ApplicationWindow {
                 }
 
                 Button {
+                    objectName: "watchlistOnlyButton"
+                    text: "★ (" + AirRadar.watchedActiveCount + ")"
+                    onClicked: AirRadar.watchlistOnly = !AirRadar.watchlistOnly
+                    background: Rectangle {
+                        radius: 6
+                        color: AirRadar.watchlistOnly ? "#3A2D00" : AirRadarTheme.bgSurfaceElevated
+                        border.width: 1
+                        border.color: AirRadar.watchlistOnly ? "#FFD54F" : AirRadarTheme.chromeBorder
+                    }
+                    contentItem: Text {
+                        text: parent.text
+                        color: AirRadar.watchlistOnly ? "#FFD54F" : AirRadarTheme.chromeSilver
+                        font.pixelSize: 11
+                        font.bold: AirRadar.watchlistOnly
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
+
+                Button {
                     objectName: "clearFiltersButton"
                     text: "Temizle"
                     onClicked: {

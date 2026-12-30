@@ -11,6 +11,8 @@ struct TrackPoint {
     double latitude = 0.0;
     double longitude = 0.0;
     qint64 timestampMs = 0;
+    int altitudeFeet = -1;
+    double groundSpeedKnots = -1.0;
 };
 
 struct FlightRecord {
@@ -54,6 +56,7 @@ struct AirRadarConfig {
     QString localReceiverUrl = QStringLiteral("http://127.0.0.1:8080/data/aircraft.json");
     bool alertsEnabled = true;
     double geofenceRadiusKm = 0.0; // 0 = disabled
+    QStringList watchlist;
 
     int radiusNauticalMiles() const {
         return std::max(1, static_cast<int>(std::lround(radiusKm / 1.852)));

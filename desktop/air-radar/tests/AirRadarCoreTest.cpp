@@ -1,4 +1,5 @@
 #include "AdsbLolProvider.h"
+#include "AirlineEnrichment.h"
 #include "AirRadarModel.h"
 #include "AirRadarStore.h"
 #include "Dump1090Provider.h"
@@ -638,6 +639,64 @@ private slots:
         QVERIFY(QFile::exists(dummy.fileName()));
         QVERIFY(model.clearTileCache());
         QVERIFY(!QFile::exists(dummy.fileName()));
+    }
+
+    void watchlistFilterPersistenceTelemetryHistoryAndAirlineEnrichment()
+    {
+        // Local airline & aircraft type lookup (zero network)
+        QCOMPARE(lookupAirlineByCallsign(QStringLiteral("THY1923")), QStringLiteral("Turkish Airlines"));
+        QCOMPARE(lookupAirlineByCallsign(QStringLiteral("PGT45")), QStringLiteral("Pegasus Airlines"));
+        QCOMPARE(lookupAirlineByCallsign(QStringLiteral("TKJ101")), QStringLiteral("AJet"));
+        QCOMPARE(lookupAircraftTypeName(QStringLiteral("A21N")), QStringLiteral("Airbus A321neo"));
+        QCOMPARE(lookupAircraftTypeName(QStringLiteral("B738")), QStringLiteral("Boeing 737-800"));
+
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        AirRadarModel model(std::make_unique<CountingMockProvider>(), tempDir.path(), false);
+
+        const QDateTime t0 = QDateTime::fromSecsSinceEpoch(1735583000, QTimeZone::UTC);
+        const QByteArray p1 = R"json({
+            "msg": "No error",
+            "ac": [
+                {"hex": "4ba100", "flight": "THY100", "t": "A21N", "alt_baro": 28000, "gs": 420.0, "lat": 41.05, "lon": 29.00},
+                {"hex": "4ba200", "flight": "PGT200", "t": "B738", "alt_baro": 31000, "gs": 440.0, "lat": 41.15, "lon": 29.10}
+            ]
+        })json";
+        model.applyProviderResult(AdsbLolProvider::parsePointResponse(p1, t0));
+
+        const QByteArray p2 = R"json({
+            "msg": "No error",
+            "ac": [
+                {"hex": "4ba100", "flight": "THY100", "t": "A21N", "alt_baro": 30000, "gs": 435.0, "lat": 41.06, "lon": 29.02},
+                {"hex": "4ba200", "flight": "PGT200", "t": "B738", "alt_baro": 31000, "gs": 440.0, "lat": 41.15, "lon": 29.10}
+            ]
+        })json";
+        model.applyProviderResult(AdsbLolProvider::parsePointResponse(p2, t0.addSecs(30)));
+
+        // Verify enrichment & telemetry profile history
+        model.selectAircraft(QStringLiteral("4ba100"));
+        const QVariantMap sel = model.selectedFlight();
+        QCOMPARE(sel.value(QStringLiteral("operatorName")).toString(), QStringLiteral("Turkish Airlines"));
+        QCOMPARE(sel.value(QStringLiteral("aircraftModel")).toString(), QStringLiteral("Airbus A321neo"));
+        const QVariantList profile = sel.value(QStringLiteral("telemetryProfile")).toList();
+        QCOMPARE(profile.size(), 2);
+        QCOMPARE(profile[0].toMap().value(QStringLiteral("alt")).toInt(), 28000);
+        QCOMPARE(profile[1].toMap().value(QStringLiteral("alt")).toInt(), 30000);
+
+        // Watchlist toggle, filtering, and SQLite persistence
+        QVERIFY(model.toggleWatchlist(QStringLiteral("THY100")));
+        QCOMPARE(model.watchedActiveCount(), 1);
+        QVERIFY(model.isWatched(QStringLiteral("4ba100"), QStringLiteral("THY100")));
+        QVERIFY(!model.isWatched(QStringLiteral("4ba200"), QStringLiteral("PGT200")));
+
+        model.setWatchlistOnly(true);
+        QCOMPARE(model.filteredAircraftCount(), 1);
+        model.setWatchlistOnly(false);
+        QCOMPARE(model.filteredAircraftCount(), 2);
+
+        AirRadarStore store(tempDir.path());
+        const AirRadarConfig persisted = store.loadConfig();
+        QCOMPARE(persisted.watchlist, QStringList{QStringLiteral("THY100")});
     }
 };
 

@@ -284,12 +284,13 @@ Rectangle {
                     required property var modelData
                     readonly property bool isSelected: modelData.rawIcao24 === AirRadar.selectedIcao24
                     readonly property bool isEmergency: modelData.isEmergency === true
+                    readonly property bool isWatched: modelData.isWatched === true
                     coordinate: QtPositioning.coordinate(modelData.latitude, modelData.longitude)
                     anchorPoint.x: 10
                     anchorPoint.y: 10
-                    z: isEmergency ? 30 : (isSelected ? 20 : 10)
+                    z: isEmergency ? 30 : (isSelected ? 20 : (isWatched ? 15 : 10))
                     sourceItem: Item {
-                        width: isEmergency ? 132 : 96
+                        width: (isEmergency || isWatched) ? 136 : 96
                         height: 24
 
                         Canvas {
@@ -303,9 +304,11 @@ Rectangle {
                             onPaint: {
                                 const ctx = getContext("2d")
                                 ctx.reset()
-                                ctx.fillStyle = isEmergency ? "#FF2E4D" : (isSelected ? "#00E5FF" : "#ECF4FF")
-                                ctx.strokeStyle = isEmergency ? "#FFFFFF" : (isSelected ? "#FFFFFF" : "#2979FF")
-                                ctx.lineWidth = isEmergency ? 1.8 : 1.4
+                                ctx.fillStyle = isEmergency ? "#FF2E4D"
+                                    : (isSelected ? "#00E5FF" : (isWatched ? "#FFD54F" : "#ECF4FF"))
+                                ctx.strokeStyle = isEmergency ? "#FFFFFF"
+                                    : (isSelected ? "#FFFFFF" : (isWatched ? "#FFB300" : "#2979FF"))
+                                ctx.lineWidth = (isEmergency || isWatched) ? 1.8 : 1.4
                                 ctx.beginPath()
                                 ctx.moveTo(10, 2)
                                 ctx.lineTo(16, 17)
@@ -318,16 +321,18 @@ Rectangle {
                             Connections {
                                 target: AirRadar
                                 function onSelectionChanged() { planeIcon.requestPaint() }
+                                function onWatchlistChanged() { planeIcon.requestPaint() }
                             }
                         }
 
                         Text {
                             x: 22; y: 3
-                            text: (isEmergency ? ("⚠ " + modelData.squawk + " ") : "")
+                            text: (isEmergency ? ("⚠ " + modelData.squawk + " ") : (isWatched ? "★ " : ""))
                                   + (modelData.callsign !== "Bilinmiyor" ? modelData.callsign : modelData.icao24)
-                            color: isEmergency ? "#FF5268" : (isSelected ? AirRadarTheme.accentCyan : AirRadarTheme.textPrimary)
+                            color: isEmergency ? "#FF5268"
+                                : (isSelected ? AirRadarTheme.accentCyan : (isWatched ? "#FFD54F" : AirRadarTheme.textPrimary))
                             font.pixelSize: 10
-                            font.bold: isEmergency || isSelected
+                            font.bold: isEmergency || isSelected || isWatched
                         }
 
                         MouseArea {

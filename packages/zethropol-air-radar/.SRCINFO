@@ -1,7 +1,7 @@
 pkgbase = zethropol-air-radar
 	pkgdesc = Zethropol Air Radar — Canlı hava trafik haritası ve retro radar masaüstü uygulaması
 	pkgver = 0.2.0
-	pkgrel = 3
+	pkgrel = 4
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -15,7 +15,7 @@ pkgbase = zethropol-air-radar
 	depends = qt6-positioning
 	depends = sqlite
 	depends = hicolor-icon-theme
-	source = zethropol-air-radar-0.2.0-3-src.tar.gz
-	sha256sums = 702ffc6e9ddd2b5a3f393b241b905645991ce5010f73446af391fe643c8f1546
+	source = zethropol-air-radar-0.2.0-4-src.tar.gz
+	sha256sums = 421cafb19c74e3063aa0172f69603e8d76c3888e08748401653292e98f375948
 
 pkgname = zethropol-air-radar

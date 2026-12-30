@@ -102,6 +102,15 @@ AirRadarConfig AirRadarStore::loadConfig() const
                         if (ok && d >= 0.0 && d <= 250.0) {
                             cfg.geofenceRadiusKm = d;
                         }
+                    } else if (k == QLatin1String("watchlist")) {
+                        cfg.watchlist.clear();
+                        const QStringList parts = v.split(QLatin1Char(','), Qt::SkipEmptyParts);
+                        for (const QString &p : parts) {
+                            const QString clean = p.trimmed().toUpper();
+                            if (!clean.isEmpty() && !cfg.watchlist.contains(clean)) {
+                                cfg.watchlist.append(clean);
+                            }
+                        }
                     }
                 }
             }
@@ -142,6 +151,7 @@ bool AirRadarStore::saveConfig(const AirRadarConfig &config) const
                 {QStringLiteral("localReceiverUrl"), config.localReceiverUrl},
                 {QStringLiteral("alertsEnabled"), config.alertsEnabled ? QStringLiteral("1") : QStringLiteral("0")},
                 {QStringLiteral("geofenceRadiusKm"), QString::number(std::clamp(config.geofenceRadiusKm, 0.0, 250.0), 'f', 1)},
+                {QStringLiteral("watchlist"), config.watchlist.isEmpty() ? QStringLiteral("") : config.watchlist.join(QLatin1Char(','))},
             };
 
             saved = true;

@@ -123,12 +123,14 @@ Rectangle {
 
                 const selected = (f.rawIcao24 === AirRadar.selectedIcao24)
                 const emergency = (f.isEmergency === true)
+                const watched = (f.isWatched === true)
 
                 // Trail
                 if (f.trail && f.trail.length > 1) {
                     ctx.strokeStyle = emergency ? "rgba(255, 46, 77, 0.9)"
-                        : (selected ? "rgba(0, 229, 255, 0.85)" : "rgba(0, 255, 102, 0.35)")
-                    ctx.lineWidth = (emergency || selected) ? 1.8 : 1.0
+                        : (selected ? "rgba(0, 229, 255, 0.85)"
+                            : (watched ? "rgba(255, 213, 79, 0.75)" : "rgba(0, 255, 102, 0.35)"))
+                    ctx.lineWidth = (emergency || selected || watched) ? 1.8 : 1.0
                     ctx.beginPath()
                     for (let t = 0; t < f.trail.length; ++t) {
                         const tp = radarRoot.geoToRadar(f.trail[t].lat, f.trail[t].lon)
@@ -157,14 +159,15 @@ Rectangle {
                 }
 
                 // Blip + heading vector tick
-                ctx.fillStyle = emergency ? "#FF2E4D" : (selected ? "#00E5FF" : (AirRadar.dataStale ? "#FFB300" : "#00FF66"))
+                ctx.fillStyle = emergency ? "#FF2E4D"
+                    : (selected ? "#00E5FF" : (watched ? "#FFD54F" : (AirRadar.dataStale ? "#FFB300" : "#00FF66")))
                 ctx.beginPath()
-                ctx.arc(p.x, p.y, (emergency || selected) ? 4.8 : 3.2, 0, Math.PI * 2)
+                ctx.arc(p.x, p.y, (emergency || selected || watched) ? 4.8 : 3.2, 0, Math.PI * 2)
                 ctx.fill()
 
                 if (f.hasHeading) {
                     const hRad = ((f.headingDeg || 0) - 90.0) * Math.PI / 180.0
-                    ctx.strokeStyle = emergency ? "#FF5268" : (selected ? "#00E5FF" : "#00FF66")
+                    ctx.strokeStyle = emergency ? "#FF5268" : (selected ? "#00E5FF" : (watched ? "#FFD54F" : "#00FF66"))
                     ctx.lineWidth = 1.2
                     ctx.beginPath()
                     ctx.moveTo(p.x, p.y)
@@ -172,9 +175,9 @@ Rectangle {
                     ctx.stroke()
                 }
 
-                ctx.fillStyle = emergency ? "#FF5268" : (selected ? "#00E5FF" : "#66FF99")
-                ctx.font = (emergency || selected) ? "bold 11px monospace" : "10px monospace"
-                const label = (emergency ? ("⚠" + f.squawk + " ") : "")
+                ctx.fillStyle = emergency ? "#FF5268" : (selected ? "#00E5FF" : (watched ? "#FFD54F" : "#66FF99"))
+                ctx.font = (emergency || selected || watched) ? "bold 11px monospace" : "10px monospace"
+                const label = (emergency ? ("⚠" + f.squawk + " ") : (watched ? "★ " : ""))
                               + (f.callsign !== "Bilinmiyor" ? f.callsign : f.icao24)
                 ctx.fillText(label, p.x + 8, p.y - 3)
             }

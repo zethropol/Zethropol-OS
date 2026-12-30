@@ -38,6 +38,9 @@ class AirRadarModel : public QAbstractListModel {
     Q_PROPERTY(bool alertsEnabled READ alertsEnabled WRITE setAlertsEnabled NOTIFY configChanged)
     Q_PROPERTY(double geofenceRadiusKm READ geofenceRadiusKm WRITE setGeofenceRadiusKm NOTIFY configChanged)
     Q_PROPERTY(int emergencyAircraftCount READ emergencyAircraftCount NOTIFY flightsChanged)
+    Q_PROPERTY(int watchedActiveCount READ watchedActiveCount NOTIFY flightsChanged)
+    Q_PROPERTY(QStringList watchlist READ watchlist NOTIFY watchlistChanged)
+    Q_PROPERTY(bool watchlistOnly READ watchlistOnly WRITE setWatchlistOnly NOTIFY filterChanged)
     Q_PROPERTY(QVariantList activeAlerts READ activeAlerts NOTIFY alertsChanged)
     Q_PROPERTY(QStringList availableFlightProviders READ availableFlightProviders CONSTANT)
     Q_PROPERTY(QString providerName READ providerName NOTIFY statusChanged)
@@ -88,7 +91,8 @@ public:
         TrailRole,
         SelectedRole,
         SquawkRole,
-        IsEmergencyRole
+        IsEmergencyRole,
+        WatchedRole
     };
 
     explicit AirRadarModel(std::unique_ptr<IFlightProvider> provider = nullptr,
@@ -131,6 +135,10 @@ public:
     double geofenceRadiusKm() const { return m_config.geofenceRadiusKm; }
     void setGeofenceRadiusKm(double km);
     int emergencyAircraftCount() const { return m_emergencyAircraftCount; }
+    int watchedActiveCount() const { return m_watchedActiveCount; }
+    QStringList watchlist() const { return m_config.watchlist; }
+    bool watchlistOnly() const { return m_watchlistOnly; }
+    void setWatchlistOnly(bool only);
     QVariantList activeAlerts() const;
     QStringList availableFlightProviders() const;
 
@@ -179,6 +187,10 @@ public:
     Q_INVOKABLE void clearFilters();
     Q_INVOKABLE void clearAlerts();
     Q_INVOKABLE bool clearTileCache();
+    Q_INVOKABLE bool addToWatchlist(const QString &token);
+    Q_INVOKABLE bool removeFromWatchlist(const QString &token);
+    Q_INVOKABLE bool toggleWatchlist(const QString &token);
+    Q_INVOKABLE bool isWatched(const QString &icao24, const QString &callsign = QString()) const;
 
     static QString normalizeTileHostUrl(const QString &rawUrl);
 
@@ -206,6 +218,7 @@ signals:
     void statusChanged();
     void selectionChanged();
     void alertsChanged();
+    void watchlistChanged();
 
 private:
     void rebuildFilteredIndices();
@@ -241,7 +254,9 @@ private:
     QString m_activeProviderName;
     QString m_tileCacheDir;
     bool m_failoverActive = false;
+    bool m_watchlistOnly = false;
     int m_emergencyAircraftCount = 0;
+    int m_watchedActiveCount = 0;
     FlightAlertEngine m_alertEngine;
     QDateTime m_lastSuccessfulFetchUtc;
 
