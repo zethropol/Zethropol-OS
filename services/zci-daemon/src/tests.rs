@@ -548,6 +548,44 @@ impl MockPolicyDbus {
         );
         Ok(make_envelope(true, "ok", "Summary.", data))
     }
+
+    fn evaluate_ai_gate(
+        &self,
+        agent_id: String,
+        payload: String,
+        subvolume: String,
+        write_requested: bool,
+        network_requested: bool,
+    ) -> String {
+        if subvolume == "@zci-core" && write_requested {
+            return serde_json::json!({
+                "allowed": false,
+                "agent_id": agent_id,
+                "rule_id": "AI_GATE_SUBVOL_READONLY",
+                "reason": "@zci-core salt-okunurdur",
+                "untrusted_flags": []
+            })
+            .to_string();
+        }
+        if payload.contains("rollback_execution_enabled=true") || network_requested {
+            return serde_json::json!({
+                "allowed": false,
+                "agent_id": agent_id,
+                "rule_id": "AI_GATE_POLICY_BLOCKED",
+                "reason": "Güvenlik politikası isteği engelledi",
+                "untrusted_flags": ["policy_blocked"]
+            })
+            .to_string();
+        }
+        serde_json::json!({
+            "allowed": true,
+            "agent_id": agent_id,
+            "rule_id": "AI_GATE_ALLOW",
+            "reason": "ok",
+            "untrusted_flags": []
+        })
+        .to_string()
+    }
 }
 
 struct MockDiagnosticsDbus;
@@ -1503,4 +1541,123 @@ async fn t1006_t1007_userspace_preflight_zero_host_writes_and_observability_coun
     assert_eq!(get_u64(&sd, "denied_actions"), 3);
     let events: Vec<String> = Vec::try_from(sd["recent_events_json"].try_clone().unwrap()).unwrap();
     assert_eq!(events.len(), 4);
+}
+
+#[tokio::test]
+async fn t1008_dispatch_background_event_mandatory_ai_gate_and_fail_closed() {
+    let bus = PrivateDbusDaemon::start();
+
+    // 1. Fail-closed when org.zethropol.Security is unreachable
+    let mut cfg = DaemonConfig::default();
+    cfg.policy_timeout_ms = 600;
+    let _daemon_conn = zbus::connection::Builder::address(bus.address.as_str())
+        .unwrap()
+        .name(DAEMON_BUS_NAME)
+        .unwrap()
+        .serve_at(DAEMON_OBJECT_PATH, ZciDaemonService::with_config(cfg))
+        .unwrap()
+        .build()
+        .await
+        .unwrap();
+    let client = zbus::connection::Builder::address(bus.address.as_str())
+        .unwrap()
+        .build()
+        .await
+        .unwrap();
+    let proxy = build_daemon_proxy(&client).await;
+
+    let fail_closed_res: HashMap<String, OwnedValue> = proxy
+        .call(
+            "DispatchBackgroundEvent",
+            &(
+                "system_fault_alert",
+                "zethropol-diagnostics",
+                "Disk sıcaklığı 78C eşik değerini aştı.",
+                "",
+                false,
+                false,
+            ),
+        )
+        .await
+        .unwrap();
+    assert!(!get_bool(&fail_closed_res, "success"));
+    assert_eq!(get_str(&fail_closed_res, "code"), "ai-gate-unavailable");
+    let fcd = get_data(&fail_closed_res);
+    assert!(!get_bool(&fcd, "dispatched"));
+    assert!(get_bool(&fcd, "blocked_by_gate"));
+    assert_eq!(get_str(&fcd, "blocked_layer"), "gate_unavailable");
+
+    // 2. Start MockPolicyDbus with EvaluateAiGate -> allowed event routes to ZETONE
+    let _policy_conn = zbus::connection::Builder::address(bus.address.as_str())
+        .unwrap()
+        .name(POLICY_BUS_NAME)
+        .unwrap()
+        .serve_at(
+            POLICY_OBJECT_PATH,
+            MockPolicyDbus {
+                state: Arc::new(Mutex::new(MockPolicyState::default())),
+            },
+        )
+        .unwrap()
+        .build()
+        .await
+        .unwrap();
+
+    let ok_res: HashMap<String, OwnedValue> = proxy
+        .call(
+            "DispatchBackgroundEvent",
+            &(
+                "system_fault_alert",
+                "zethropol-diagnostics",
+                "Disk sıcaklığı 78C eşik değerini aştı.",
+                "",
+                false,
+                false,
+            ),
+        )
+        .await
+        .unwrap();
+    assert!(get_bool(&ok_res, "success"));
+    assert_eq!(get_str(&ok_res, "code"), "ok");
+    let okd = get_data(&ok_res);
+    assert!(get_bool(&okd, "dispatched"));
+    assert!(get_bool(&okd, "gate_verified"));
+    assert!(!get_bool(&okd, "blocked_by_gate"));
+    assert_eq!(get_str(&okd, "target_agent"), "zetone");
+    assert_eq!(get_str(&okd, "target_subvolume"), "@zci_runtime");
+    assert_eq!(get_str(&okd, "rule_id"), "AI_GATE_ALLOW");
+
+    // 3. Write to read-only @zci-core is denied by EvaluateAiGate
+    let deny_res: HashMap<String, OwnedValue> = proxy
+        .call(
+            "DispatchBackgroundEvent",
+            &(
+                "scheduled_automation",
+                "systemd-timer",
+                "Günlük özet yaz",
+                "@zci-core",
+                true,
+                false,
+            ),
+        )
+        .await
+        .unwrap();
+    assert!(!get_bool(&deny_res, "success"));
+    assert_eq!(get_str(&deny_res, "code"), "ai-gate-denied");
+    let dd = get_data(&deny_res);
+    assert!(!get_bool(&dd, "dispatched"));
+    assert!(get_bool(&dd, "blocked_by_gate"));
+    assert_eq!(get_str(&dd, "target_agent"), "zekans");
+    assert_eq!(get_str(&dd, "rule_id"), "AI_GATE_SUBVOL_READONLY");
+
+    // 4. Unknown event kind rejected fail-closed
+    let bad_kind: HashMap<String, OwnedValue> = proxy
+        .call(
+            "DispatchBackgroundEvent",
+            &("unknown_kind", "svc", "payload", "", false, false),
+        )
+        .await
+        .unwrap();
+    assert!(!get_bool(&bad_kind, "success"));
+    assert_eq!(get_str(&bad_kind, "code"), "invalid-event-kind");
 }

@@ -211,6 +211,27 @@ class ZciDaemonCrossServiceDbusTests(unittest.TestCase):
         self.assertTrue(ok_term.success)
         self.assertEqual(ok_term.data["terminated_count"], 1)
 
+        # 6. Event-driven background AI router via real org.zethropol.Security.Policy.v1.EvaluateAiGate
+        bg_ok = self.client.dispatch_background_event(
+            "system_fault_alert",
+            "zethropol-diagnostics",
+            "Disk sıcaklığı 78C eşik değerini aştı.",
+        )
+        self.assertTrue(bg_ok.success)
+        self.assertEqual(bg_ok.data["target_agent"], "zetone")
+        self.assertTrue(bg_ok.data["gate_verified"])
+
+        bg_deny = self.client.dispatch_background_event(
+            "scheduled_automation",
+            "systemd-timer",
+            "Günlük özet yaz",
+            target_subvolume="@zci-core",
+            write_requested=True,
+        )
+        self.assertFalse(bg_deny.success)
+        self.assertEqual(bg_deny.code, "ai-gate-denied")
+        self.assertTrue(bg_deny.data["blocked_by_gate"])
+
 
 if __name__ == "__main__":
     unittest.main()

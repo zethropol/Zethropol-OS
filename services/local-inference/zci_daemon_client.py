@@ -173,3 +173,24 @@ class ZciDaemonClient:
 
     def reload_config(self, reason: str = "") -> GatewayActionResult:
         return self._call_method("ReloadConfig", "s", str(reason))
+
+    def dispatch_background_event(
+        self,
+        event_kind: str,
+        source_service: str,
+        payload: str,
+        *,
+        target_subvolume: str = "",
+        write_requested: bool = False,
+        network_requested: bool = False,
+    ) -> GatewayActionResult:
+        return self._call_method(
+            "DispatchBackgroundEvent",
+            "ssssbb",
+            str(event_kind),
+            str(source_service),
+            str(payload),
+            str(target_subvolume),
+            "true" if write_requested else "false",
+            "true" if network_requested else "false",
+        )

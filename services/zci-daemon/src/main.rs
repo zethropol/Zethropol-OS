@@ -1,6 +1,7 @@
 mod actions;
 mod config;
 mod dbus_service;
+mod event_bus;
 mod policy_client;
 mod sessions;
 

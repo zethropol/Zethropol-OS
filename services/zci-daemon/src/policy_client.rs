@@ -348,3 +348,70 @@ pub async fn probe_policy_health(
         },
     }
 }
+
+/// Mandatory fail-closed call to `org.zethropol.Security.Policy.v1.EvaluateAiGate`
+/// for background event routing (`event_bus.rs`).
+pub async fn evaluate_ai_gate_remote(
+    connection: &zbus::Connection,
+    cfg: &DaemonConfig,
+    agent_id: &str,
+    payload: &str,
+    subvolume: &str,
+    write_requested: bool,
+    network_requested: bool,
+) -> crate::event_bus::AiGateDecision {
+    let timeout = Duration::from_millis(cfg.policy_timeout_ms);
+    let proxy = match tokio::time::timeout(timeout, build_policy_proxy(connection, cfg)).await {
+        Ok(Ok(p)) => p,
+        Ok(Err(e)) => {
+            return crate::event_bus::AiGateDecision::fail_closed(
+                agent_id,
+                format!("Security Policy proxy oluşturulamadı: {e}"),
+            );
+        }
+        Err(_) => {
+            return crate::event_bus::AiGateDecision::fail_closed(
+                agent_id,
+                "Security Policy Engine bağlantısı zaman aşımına uğradı.",
+            );
+        }
+    };
+
+    let raw_json: String = match tokio::time::timeout(
+        timeout,
+        proxy.call(
+            "EvaluateAiGate",
+            &(
+                agent_id.to_string(),
+                payload.to_string(),
+                subvolume.to_string(),
+                write_requested,
+                network_requested,
+            ),
+        ),
+    )
+    .await
+    {
+        Ok(Ok(s)) => s,
+        Ok(Err(e)) => {
+            return crate::event_bus::AiGateDecision::fail_closed(
+                agent_id,
+                format!("EvaluateAiGate D-Bus çağrısı başarısız: {e}"),
+            );
+        }
+        Err(_) => {
+            return crate::event_bus::AiGateDecision::fail_closed(
+                agent_id,
+                "EvaluateAiGate yanıtı zaman aşımına uğradı.",
+            );
+        }
+    };
+
+    match serde_json::from_str::<crate::event_bus::AiGateDecision>(&raw_json) {
+        Ok(dec) => dec,
+        Err(e) => crate::event_bus::AiGateDecision::fail_closed(
+            agent_id,
+            format!("EvaluateAiGate geçersiz JSON döndürdü: {e}"),
+        ),
+    }
+}

@@ -6,9 +6,12 @@ use crate::config::{
     is_supported_agent, supported_agent_list, DaemonConfig, DAEMON_BUS_NAME, DAEMON_VERSION,
     POLKIT_ACTION_DAEMON_ADMIN,
 };
+use crate::event_bus::{
+    dispatch_with_mandatory_gate, BackgroundEventKind, BackgroundEventRequest,
+};
 use crate::policy_client::{
-    evaluate_action_remote, get_agent_status_remote, is_gateway_permitted_action_class,
-    probe_policy_health, wrap_untrusted_remote,
+    evaluate_action_remote, evaluate_ai_gate_remote, get_agent_status_remote,
+    is_gateway_permitted_action_class, probe_policy_health, wrap_untrusted_remote,
 };
 use crate::sessions::{SessionRegistry, SessionState, SlotAcquireError};
 use std::collections::HashMap;
@@ -2121,6 +2124,187 @@ impl ZciDaemonService {
         }
     }
 
+    /// Stage 1 (0.1.0-3) — Event-driven background AI router with mandatory fail-closed
+    /// `org.zethropol.Security.Policy.v1.EvaluateAiGate` verification.
+    #[allow(clippy::too_many_arguments)]
+    async fn dispatch_background_event(
+        &self,
+        #[zbus(connection)] connection: &zbus::Connection,
+        #[zbus(signal_emitter)] ctxt: SignalEmitter<'_>,
+        event_kind: String,
+        source_service: String,
+        payload: String,
+        target_subvolume: String,
+        write_requested: bool,
+        network_requested: bool,
+    ) -> zbus::fdo::Result<HashMap<String, OwnedValue>> {
+        let operation_id = Uuid::new_v4().to_string();
+
+        if has_control_or_nul(&event_kind)
+            || has_control_or_nul(&source_service)
+            || has_control_or_nul(&target_subvolume)
+            || payload.contains('\0')
+            || payload.len() > 65_536
+        {
+            return Ok(envelope(
+                false,
+                "invalid-background-event-input",
+                "Background event input failed control-character or 64 KiB payload validation.",
+                &operation_id,
+                HashMap::new(),
+            ));
+        }
+
+        let Some(kind) = BackgroundEventKind::from_str_kind(&event_kind) else {
+            return Ok(envelope(
+                false,
+                "invalid-event-kind",
+                "Unsupported background event kind.",
+                &operation_id,
+                HashMap::new(),
+            ));
+        };
+
+        let req = BackgroundEventRequest {
+            event_id: operation_id.clone(),
+            kind,
+            source_service: source_service.trim().to_string(),
+            payload: payload.clone(),
+            target_subvolume: if target_subvolume.trim().is_empty() {
+                None
+            } else {
+                Some(target_subvolume.trim().to_string())
+            },
+            write_requested,
+            network_requested,
+        };
+
+        let cfg = self.snapshot_config()?;
+        let agent = kind.target_agent();
+        let subvol = req
+            .target_subvolume
+            .as_deref()
+            .unwrap_or_else(|| kind.default_subvolume());
+
+        // Mandatory fail-closed Security S5 EvaluateAiGate check over D-Bus
+        let gate_decision = if req.source_service.is_empty() || req.payload.trim().is_empty() {
+            crate::event_bus::AiGateDecision::fail_closed(
+                agent,
+                "Boş kaynak servis veya olay yükü reddedildi (fail-closed).",
+            )
+        } else {
+            evaluate_ai_gate_remote(
+                connection,
+                &cfg,
+                agent,
+                &req.payload,
+                subvol,
+                req.write_requested,
+                req.network_requested,
+            )
+            .await
+        };
+
+        let result = dispatch_with_mandatory_gate(&req, |_, _, _, _, _| gate_decision);
+        let fail_closed = result.blocked_layer.as_deref() == Some("gate_unavailable");
+        let code = if result.dispatched {
+            "ok"
+        } else if fail_closed {
+            "ai-gate-unavailable"
+        } else {
+            "ai-gate-denied"
+        };
+
+        if let Ok(mut guard) = self.registry.lock() {
+            guard.record_action_outcome(
+                "background-event-bus",
+                &result.target_agent,
+                "background_event",
+                &event_kind,
+                "EvaluateAiGate",
+                result.dispatched,
+                code,
+                &result.rule_id,
+                &result.event_id,
+                fail_closed,
+                false,
+            );
+        }
+
+        let _ = Self::action_audited(
+            &ctxt,
+            result.target_agent.clone(),
+            "background_event".to_string(),
+            event_kind.clone(),
+            "EvaluateAiGate".to_string(),
+            if result.dispatched {
+                "allow".to_string()
+            } else {
+                "deny".to_string()
+            },
+            code.to_string(),
+            result.rule_id.clone(),
+        )
+        .await;
+
+        let _ = Self::background_event_dispatched(
+            &ctxt,
+            result.event_id.clone(),
+            result.target_agent.clone(),
+            result.target_subvolume.clone(),
+            result.dispatched,
+            result.rule_id.clone(),
+        )
+        .await;
+
+        let mut data = HashMap::new();
+        data.insert(
+            "event_id".to_string(),
+            OwnedValue::from(Str::from(result.event_id.as_str())),
+        );
+        data.insert(
+            "target_agent".to_string(),
+            OwnedValue::from(Str::from(result.target_agent.as_str())),
+        );
+        data.insert(
+            "target_subvolume".to_string(),
+            OwnedValue::from(Str::from(result.target_subvolume.as_str())),
+        );
+        data.insert("dispatched".to_string(), OwnedValue::from(result.dispatched));
+        data.insert(
+            "gate_verified".to_string(),
+            OwnedValue::from(result.gate_verified),
+        );
+        data.insert(
+            "blocked_by_gate".to_string(),
+            OwnedValue::from(result.blocked_by_gate),
+        );
+        data.insert(
+            "blocked_layer".to_string(),
+            OwnedValue::from(Str::from(result.blocked_layer.as_deref().unwrap_or(""))),
+        );
+        data.insert(
+            "rule_id".to_string(),
+            OwnedValue::from(Str::from(result.rule_id.as_str())),
+        );
+        data.insert(
+            "action_summary".to_string(),
+            OwnedValue::from(Str::from(result.action_summary.as_str())),
+        );
+        data.insert(
+            "reason".to_string(),
+            OwnedValue::from(Str::from(result.reason.as_str())),
+        );
+
+        Ok(envelope(
+            result.dispatched,
+            code,
+            &result.reason,
+            &operation_id,
+            data,
+        ))
+    }
+
     #[zbus(signal)]
     async fn session_state_changed(
         ctxt: &SignalEmitter<'_>,
@@ -2140,6 +2324,16 @@ impl ZciDaemonService {
         action_class: String,
         decision: String,
         code: String,
+        rule_id: String,
+    ) -> zbus::Result<()>;
+
+    #[zbus(signal)]
+    async fn background_event_dispatched(
+        ctxt: &SignalEmitter<'_>,
+        event_id: String,
+        target_agent: String,
+        target_subvolume: String,
+        dispatched: bool,
         rule_id: String,
     ) -> zbus::Result<()>;
 }
