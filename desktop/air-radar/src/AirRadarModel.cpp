@@ -1,5 +1,6 @@
 #include "AirRadarModel.h"
-#include "AdsbLolProvider.h"
+#include "Dump1090Provider.h"
+#include "FailoverFlightProvider.h"
 #include "TurkeyRegionsData.h"
 
 #include <QPointF>
@@ -65,9 +66,17 @@ AirRadarModel::AirRadarModel(std::unique_ptr<IFlightProvider> provider,
     : QAbstractListModel(parent)
     , m_store(configDirOverride)
     , m_config(m_store.loadConfig())
-    , m_provider(provider ? std::move(provider) : std::make_unique<AdsbLolProvider>())
+    , m_provider(provider ? std::move(provider) : std::make_unique<FailoverFlightProvider>())
     , m_autoPolling(autoStartPolling)
 {
+    if (auto *failover = qobject_cast<FailoverFlightProvider *>(m_provider.get())) {
+        failover->setLocalReceiverUrl(m_config.localReceiverUrl);
+        failover->setMode(m_config.flightProviderMode);
+    }
+    if (m_provider) {
+        m_activeProviderId = m_provider->providerId();
+        m_activeProviderName = m_provider->displayName();
+    }
     m_airports = {
         {QStringLiteral("LTFM"), QStringLiteral("IST"), QStringLiteral("İstanbul Havalimanı"), 41.2753, 28.7519},
         {QStringLiteral("LTFJ"), QStringLiteral("SAW"), QStringLiteral("Sabiha Gökçen"), 40.8986, 29.3092},
@@ -249,8 +258,63 @@ void AirRadarModel::setMapProviderId(const QString &id)
     emit configChanged();
 }
 
+void AirRadarModel::setFlightProviderMode(const QString &mode)
+{
+    QString normalized = mode.trimmed().toLower();
+    if (normalized != QLatin1String("auto")
+        && normalized != QLatin1String("adsb-lol")
+        && normalized != QLatin1String("opensky")
+        && normalized != QLatin1String("dump1090-local")) {
+        normalized = QStringLiteral("auto");
+    }
+    if (m_config.flightProviderMode == normalized) {
+        return;
+    }
+    m_config.flightProviderMode = normalized;
+    m_store.saveConfig(m_config);
+    if (auto *failover = qobject_cast<FailoverFlightProvider *>(m_provider.get())) {
+        failover->setMode(normalized);
+        m_activeProviderId = failover->activeProviderId();
+        m_activeProviderName = failover->activeProviderName();
+        m_failoverActive = failover->failoverActive();
+    }
+    emit configChanged();
+    emit statusChanged();
+    if (!m_paused && m_autoPolling) {
+        m_loading = false;
+        refreshNow();
+    }
+}
+
+void AirRadarModel::setLocalReceiverUrl(const QString &url)
+{
+    const QString trimmed = url.trimmed();
+    if (!Dump1090Provider::isValidEndpointUrl(trimmed) || m_config.localReceiverUrl == trimmed) {
+        return;
+    }
+    m_config.localReceiverUrl = trimmed;
+    m_store.saveConfig(m_config);
+    if (auto *failover = qobject_cast<FailoverFlightProvider *>(m_provider.get())) {
+        failover->setLocalReceiverUrl(trimmed);
+    }
+    emit configChanged();
+}
+
+QStringList AirRadarModel::availableFlightProviders() const
+{
+    return {
+        QStringLiteral("auto"),
+        QStringLiteral("adsb-lol"),
+        QStringLiteral("opensky"),
+        QStringLiteral("dump1090-local"),
+    };
+}
+
 QString AirRadarModel::providerName() const
 {
+    if (!m_activeProviderName.isEmpty()) {
+        return m_activeProviderName;
+    }
     return m_provider ? m_provider->displayName() : QStringLiteral("Yok");
 }
 
@@ -701,6 +765,18 @@ void AirRadarModel::applyProviderResult(const ProviderFetchResult &result)
         return;
     }
 
+    if (!result.providerId.isEmpty()) {
+        m_activeProviderId = result.providerId;
+    } else if (m_provider) {
+        m_activeProviderId = m_provider->providerId();
+    }
+    if (!result.providerDisplayName.isEmpty()) {
+        m_activeProviderName = result.providerDisplayName;
+    } else if (m_provider) {
+        m_activeProviderName = m_provider->displayName();
+    }
+    m_failoverActive = result.failoverUsed;
+
     m_consecutiveFailures = 0;
     m_lastError.clear();
     m_lastSuccessfulFetchUtc = incomingTs;
@@ -737,7 +813,11 @@ void AirRadarModel::applyProviderResult(const ProviderFetchResult &result)
     m_flights = std::move(updated);
     rebuildFilteredIndices();
 
-    m_statusMessage = QStringLiteral("Canlı — %1 uçak (%2, %3 km / %4 NM)")
+    const QString modePrefix = m_failoverActive
+        ? QStringLiteral("Yedek [%1]").arg(providerName())
+        : QStringLiteral("Canlı [%1]").arg(providerName());
+    m_statusMessage = QStringLiteral("%1 — %2 uçak (%3, %4 km / %5 NM)")
+                          .arg(modePrefix)
                           .arg(m_flights.size())
                           .arg(m_config.centerName)
                           .arg(QString::number(m_config.radiusKm, 'f', 0))

@@ -47,6 +47,8 @@ struct AirRadarConfig {
     double radiusKm = 200.0;
     int refreshIntervalSec = 30;
     QString mapProviderId = QStringLiteral("osm-standard");
+    QString flightProviderMode = QStringLiteral("auto"); // "auto" | "adsb-lol" | "opensky" | "dump1090-local"
+    QString localReceiverUrl = QStringLiteral("http://127.0.0.1:8080/data/aircraft.json");
 
     int radiusNauticalMiles() const {
         return std::max(1, static_cast<int>(std::lround(radiusKm / 1.852)));
@@ -56,8 +58,11 @@ struct AirRadarConfig {
 struct ProviderFetchResult {
     bool ok = false;
     bool rateLimited = false;
+    bool failoverUsed = false;
     int retryAfterSec = 0;
     int httpStatus = 0;
+    QString providerId;
+    QString providerDisplayName;
     QString errorMessage;
     QVector<FlightRecord> flights;
     QDateTime fetchedAtUtc;

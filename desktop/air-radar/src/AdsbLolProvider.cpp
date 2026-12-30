@@ -56,6 +56,8 @@ int AdsbLolProvider::parseRetryAfterSeconds(const QByteArray &headerValue, int d
 ProviderFetchResult AdsbLolProvider::parsePointResponse(const QByteArray &rawJson, const QDateTime &nowUtc)
 {
     ProviderFetchResult res;
+    res.providerId = QStringLiteral("adsb-lol");
+    res.providerDisplayName = QStringLiteral("ADSB.lol");
     res.fetchedAtUtc = nowUtc.isValid() ? nowUtc.toUTC() : QDateTime::currentDateTimeUtc();
 
     const QJsonDocument doc = QJsonDocument::fromJson(rawJson);
@@ -191,6 +193,8 @@ void AdsbLolProvider::fetchPoint(double latitude, double longitude, int radiusNm
             res.ok = false;
             res.rateLimited = true;
             res.httpStatus = 429;
+            res.providerId = providerId();
+            res.providerDisplayName = displayName();
             res.retryAfterSec = parseRetryAfterSeconds(retryAfter, 60);
             res.fetchedAtUtc = QDateTime::currentDateTimeUtc();
             res.errorMessage = QStringLiteral("API hız sınırına ulaşıldı (HTTP 429). %1 sn sonra yeniden denenecek.")
@@ -203,6 +207,8 @@ void AdsbLolProvider::fetchPoint(double latitude, double longitude, int radiusNm
             ProviderFetchResult res;
             res.ok = false;
             res.httpStatus = statusCode;
+            res.providerId = providerId();
+            res.providerDisplayName = displayName();
             res.fetchedAtUtc = QDateTime::currentDateTimeUtc();
             res.errorMessage = QStringLiteral("ADSB.lol bağlantı hatası: %1").arg(errStr);
             emit fetchCompleted(res);

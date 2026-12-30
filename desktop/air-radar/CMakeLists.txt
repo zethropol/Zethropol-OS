@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(zethropol-air-radar VERSION 0.1.0 LANGUAGES CXX)
+project(zethropol-air-radar VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -13,6 +13,12 @@ add_library(zethropol_air_radar_core STATIC
     src/IFlightProvider.h
     src/AdsbLolProvider.h
     src/AdsbLolProvider.cpp
+    src/OpenSkyProvider.h
+    src/OpenSkyProvider.cpp
+    src/Dump1090Provider.h
+    src/Dump1090Provider.cpp
+    src/FailoverFlightProvider.h
+    src/FailoverFlightProvider.cpp
     src/AirRadarStore.h
     src/AirRadarStore.cpp
     src/AirRadarModel.h

@@ -1,4 +1,5 @@
 #include "AirRadarStore.h"
+#include "Dump1090Provider.h"
 
 #include <QDir>
 #include <QSqlDatabase>
@@ -76,6 +77,17 @@ AirRadarConfig AirRadarStore::loadConfig() const
                         if (ok) cfg.refreshIntervalSec = std::clamp(s, 10, 300);
                     } else if (k == QLatin1String("mapProviderId") && !v.isEmpty()) {
                         cfg.mapProviderId = v;
+                    } else if (k == QLatin1String("flightProviderMode")) {
+                        if (v == QLatin1String("auto")
+                            || v == QLatin1String("adsb-lol")
+                            || v == QLatin1String("opensky")
+                            || v == QLatin1String("dump1090-local")) {
+                            cfg.flightProviderMode = v;
+                        }
+                    } else if (k == QLatin1String("localReceiverUrl")) {
+                        if (Dump1090Provider::isValidEndpointUrl(v)) {
+                            cfg.localReceiverUrl = v.trimmed();
+                        }
                     }
                 }
             }
@@ -110,6 +122,8 @@ bool AirRadarStore::saveConfig(const AirRadarConfig &config) const
                 {QStringLiteral("radiusKm"), QString::number(config.radiusKm, 'f', 1)},
                 {QStringLiteral("refreshIntervalSec"), QString::number(std::clamp(config.refreshIntervalSec, 10, 300))},
                 {QStringLiteral("mapProviderId"), config.mapProviderId},
+                {QStringLiteral("flightProviderMode"), config.flightProviderMode},
+                {QStringLiteral("localReceiverUrl"), config.localReceiverUrl},
             };
 
             saved = true;

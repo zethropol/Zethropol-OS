@@ -26,7 +26,12 @@ class AirRadarModel : public QAbstractListModel {
     Q_PROPERTY(int radiusNm READ radiusNm NOTIFY configChanged)
     Q_PROPERTY(int refreshIntervalSec READ refreshIntervalSec WRITE setRefreshIntervalSec NOTIFY configChanged)
     Q_PROPERTY(QString mapProviderId READ mapProviderId WRITE setMapProviderId NOTIFY configChanged)
+    Q_PROPERTY(QString flightProviderMode READ flightProviderMode WRITE setFlightProviderMode NOTIFY configChanged)
+    Q_PROPERTY(QString localReceiverUrl READ localReceiverUrl WRITE setLocalReceiverUrl NOTIFY configChanged)
+    Q_PROPERTY(QStringList availableFlightProviders READ availableFlightProviders CONSTANT)
     Q_PROPERTY(QString providerName READ providerName NOTIFY statusChanged)
+    Q_PROPERTY(QString activeProviderId READ activeProviderId NOTIFY statusChanged)
+    Q_PROPERTY(bool failoverActive READ failoverActive NOTIFY statusChanged)
     Q_PROPERTY(int aircraftCount READ aircraftCount NOTIFY flightsChanged)
     Q_PROPERTY(int filteredAircraftCount READ filteredAircraftCount NOTIFY flightsChanged)
     Q_PROPERTY(QString searchQuery READ searchQuery WRITE setSearchQuery NOTIFY filterChanged)
@@ -96,8 +101,15 @@ public:
     void setRefreshIntervalSec(int sec);
     QString mapProviderId() const { return m_config.mapProviderId; }
     void setMapProviderId(const QString &id);
+    QString flightProviderMode() const { return m_config.flightProviderMode; }
+    void setFlightProviderMode(const QString &mode);
+    QString localReceiverUrl() const { return m_config.localReceiverUrl; }
+    void setLocalReceiverUrl(const QString &url);
+    QStringList availableFlightProviders() const;
 
     QString providerName() const;
+    QString activeProviderId() const { return m_activeProviderId; }
+    bool failoverActive() const { return m_failoverActive; }
     int aircraftCount() const { return m_flights.size(); }
     int filteredAircraftCount() const { return m_filteredIndices.size(); }
     QString searchQuery() const { return m_searchQuery; }
@@ -190,6 +202,9 @@ private:
     int m_consecutiveFailures = 0;
     QString m_statusMessage = QStringLiteral("Bağlantı bekleniyor...");
     QString m_lastError;
+    QString m_activeProviderId;
+    QString m_activeProviderName;
+    bool m_failoverActive = false;
     QDateTime m_lastSuccessfulFetchUtc;
 
     QTimer m_pollTimer;

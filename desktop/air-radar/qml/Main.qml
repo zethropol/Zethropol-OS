@@ -62,6 +62,26 @@ ApplicationWindow {
 
                 Item { Layout.fillWidth: true }
 
+                // Active data source badge (highlights automatic failover in amber)
+                Rectangle {
+                    objectName: "providerSourcePill"
+                    implicitWidth: sourcePillText.implicitWidth + 16
+                    implicitHeight: 28
+                    radius: 14
+                    color: AirRadar.failoverActive ? "#3A2600" : AirRadarTheme.bgSurfaceElevated
+                    border.width: 1
+                    border.color: AirRadar.failoverActive ? AirRadarTheme.statusStale : AirRadarTheme.chromeBorder
+
+                    Text {
+                        id: sourcePillText
+                        anchors.centerIn: parent
+                        text: (AirRadar.failoverActive ? "YEDEK: " : "KAYNAK: ") + AirRadar.providerName
+                        color: AirRadar.failoverActive ? AirRadarTheme.statusStale : AirRadarTheme.accentCyan
+                        font.pixelSize: 10
+                        font.bold: true
+                    }
+                }
+
                 // Live / Delayed / Stale / Paused / Error status pill
                 Rectangle {
                     objectName: "liveStatusPill"
@@ -340,6 +360,43 @@ ApplicationWindow {
                         const item = AirRadar.regionCities[index]
                         if (item && item.name) {
                             AirRadar.selectCity(item.name)
+                        }
+                    }
+                }
+
+                Text {
+                    text: "Kaynak:"
+                    color: AirRadarTheme.textSecondary
+                    font.pixelSize: 11
+                }
+
+                ComboBox {
+                    id: flightProviderCombo
+                    objectName: "flightProviderCombo"
+                    Layout.preferredWidth: 145
+                    model: [
+                        { id: "auto", label: "Otomatik (Yedekli)" },
+                        { id: "adsb-lol", label: "ADSB.lol" },
+                        { id: "opensky", label: "OpenSky Network" },
+                        { id: "dump1090-local", label: "Yerel (dump1090)" }
+                    ]
+                    textRole: "label"
+                    function syncToActiveMode() {
+                        for (let i = 0; i < model.length; ++i) {
+                            if (model[i].id === AirRadar.flightProviderMode) {
+                                if (currentIndex !== i) currentIndex = i
+                                return
+                            }
+                        }
+                    }
+                    Component.onCompleted: syncToActiveMode()
+                    Connections {
+                        target: AirRadar
+                        function onConfigChanged() { flightProviderCombo.syncToActiveMode() }
+                    }
+                    onActivated: function(index) {
+                        if (model[index] && model[index].id) {
+                            AirRadar.flightProviderMode = model[index].id
                         }
                     }
                 }

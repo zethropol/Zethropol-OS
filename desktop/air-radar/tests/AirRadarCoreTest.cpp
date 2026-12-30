@@ -1,8 +1,13 @@
 #include "AdsbLolProvider.h"
 #include "AirRadarModel.h"
 #include "AirRadarStore.h"
+#include "Dump1090Provider.h"
+#include "FailoverFlightProvider.h"
+#include "OpenSkyProvider.h"
 
+#include <QFile>
 #include <QTemporaryDir>
+#include <QTimeZone>
 #include <QtTest/QtTest>
 
 using namespace zethropol::airradar;
@@ -16,6 +21,30 @@ public:
     QString providerId() const override { return QStringLiteral("mock"); }
     QString displayName() const override { return QStringLiteral("Mock"); }
     void fetchPoint(double, double, int) override { ++fetchCount; }
+    void cancel() override {}
+};
+
+class ScriptedMockProvider : public IFlightProvider {
+    Q_OBJECT
+public:
+    QString id;
+    QString name;
+    int fetchCount = 0;
+    ProviderFetchResult nextResult;
+
+    ScriptedMockProvider(QString pid, QString pname)
+        : id(std::move(pid)), name(std::move(pname)) {}
+
+    QString providerId() const override { return id; }
+    QString displayName() const override { return name; }
+    void fetchPoint(double, double, int) override
+    {
+        ++fetchCount;
+        ProviderFetchResult res = nextResult;
+        if (res.providerId.isEmpty()) res.providerId = id;
+        if (res.providerDisplayName.isEmpty()) res.providerDisplayName = name;
+        emit fetchCompleted(res);
+    }
     void cancel() override {}
 };
 
@@ -264,6 +293,191 @@ private slots:
         QCOMPARE(reloaded.centerName(), QStringLiteral("Tüm Türkiye"));
         QCOMPARE(reloaded.selectedRegion(), QStringLiteral("Tüm Türkiye"));
         QCOMPARE(reloaded.radiusKm(), 450.0);
+    }
+
+    void openSkyBoundingBoxAndStatesParsing()
+    {
+        const QString url = OpenSkyProvider::buildBoundingBoxUrl(41.0082, 28.9784, 108);
+        QVERIFY(url.startsWith(QStringLiteral("https://opensky-network.org/api/states/all?lamin=")));
+        QVERIFY(url.contains(QStringLiteral("&lomin=")));
+        QVERIFY(url.contains(QStringLiteral("&lamax=")));
+        QVERIFY(url.contains(QStringLiteral("&lomax=")));
+
+        const QByteArray payload = R"json({
+            "time": 1735580000,
+            "states": [
+                ["4BA9C1", "THY101  ", "Turkey", 1735579998, 1735579999, 28.95, 41.12, 10000.0, false, 230.0, 120.5, 5.0, null, 10200.0],
+                ["4ba9c1", "THY101", "Turkey", 1735579999, 1735580000, 28.96, 41.13, 10100.0, false, 232.0, 121.0, 4.0, null, 10300.0],
+                ["4bb002", "", "Germany", 1735579990, 1735579995, 29.10, 40.95, null, true, null, null, null, null, null]
+            ]
+        })json";
+
+        const ProviderFetchResult res = OpenSkyProvider::parseStatesResponse(payload);
+        QVERIFY(res.ok);
+        QCOMPARE(res.providerId, QStringLiteral("opensky"));
+        QCOMPARE(res.providerDisplayName, QStringLiteral("OpenSky Network"));
+        QCOMPARE(res.flights.size(), 2);
+        QCOMPARE(res.flights[0].icao24, QStringLiteral("4ba9c1"));
+        QCOMPARE(res.flights[0].callsign, QStringLiteral("THY101"));
+        QVERIFY(res.flights[0].hasAltitude);
+        QVERIFY(std::abs(res.flights[0].altitudeFeet - 33136) <= 5);
+        QVERIFY(res.flights[0].hasGroundSpeed);
+        QVERIFY(std::abs(res.flights[0].groundSpeedKnots - 450.97) < 0.5);
+        QVERIFY(res.flights[0].hasVerticalRate);
+        QVERIFY(std::abs(res.flights[0].verticalRateFpm - 787) <= 5);
+
+        // Ground aircraft has altitude = 0 ft and unknown speed/heading
+        QCOMPARE(res.flights[1].icao24, QStringLiteral("4bb002"));
+        QVERIFY(res.flights[1].hasAltitude);
+        QCOMPARE(res.flights[1].altitudeFeet, 0);
+        QVERIFY(!res.flights[1].hasGroundSpeed);
+        QVERIFY(!res.flights[1].hasHeading);
+    }
+
+    void dump1090AircraftJsonParsingAndLocalFileFetch()
+    {
+        QVERIFY(Dump1090Provider::isValidEndpointUrl(QStringLiteral("http://127.0.0.1:8080/data/aircraft.json")));
+        QVERIFY(Dump1090Provider::isValidEndpointUrl(QStringLiteral("file:///run/readsb/aircraft.json")));
+        QVERIFY(Dump1090Provider::isValidEndpointUrl(QStringLiteral("/run/readsb/aircraft.json")));
+        QVERIFY(!Dump1090Provider::isValidEndpointUrl(QStringLiteral("ftp://example.com/aircraft.json")));
+        QVERIFY(!Dump1090Provider::isValidEndpointUrl(QStringLiteral("")));
+
+        // 1 aircraft near Istanbul (inside 100 NM), 1 aircraft in Ankara (~350 km > 100 NM, filtered out)
+        const QByteArray payload = R"json({
+            "now": 1735580000.0,
+            "aircraft": [
+                {"hex": "4BA111", "flight": "PGT22  ", "t": "A20N", "alt_baro": 18500, "gs": 360.0, "track": 270.0, "baro_rate": -800, "lat": 41.05, "lon": 29.02, "seen_pos": 1.5},
+                {"hex": "4BA222", "flight": "THY999", "altitude": 35000, "speed": 460.0, "track": 90.0, "vert_rate": 0, "lat": 39.93, "lon": 32.85, "seen": 2.0}
+            ]
+        })json";
+
+        const ProviderFetchResult parsed = Dump1090Provider::parseAircraftJson(payload, 41.0082, 28.9784, 100);
+        QVERIFY(parsed.ok);
+        QCOMPARE(parsed.providerId, QStringLiteral("dump1090-local"));
+        QCOMPARE(parsed.flights.size(), 1);
+        QCOMPARE(parsed.flights[0].icao24, QStringLiteral("4ba111"));
+        QCOMPARE(parsed.flights[0].callsign, QStringLiteral("PGT22"));
+        QCOMPARE(parsed.flights[0].altitudeFeet, 18500);
+        QCOMPARE(parsed.flights[0].verticalRateFpm, -800);
+
+        // Verify local file fetch end-to-end
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        const QString jsonPath = tempDir.path() + QStringLiteral("/aircraft.json");
+        QFile f(jsonPath);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(payload);
+        f.close();
+
+        Dump1090Provider provider(jsonPath);
+        ProviderFetchResult emitted;
+        bool received = false;
+        QObject::connect(&provider, &IFlightProvider::fetchCompleted,
+                         &provider, [&](const ProviderFetchResult &r) {
+                             emitted = r;
+                             received = true;
+                         });
+        provider.fetchPoint(41.0082, 28.9784, 100);
+        QVERIFY(received);
+        QVERIFY(emitted.ok);
+        QCOMPARE(emitted.flights.size(), 1);
+        QCOMPARE(emitted.flights[0].icao24, QStringLiteral("4ba111"));
+    }
+
+    void failoverSwitchesOnRateLimitRecoversAndPersistsMode()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+
+        auto primary = std::make_unique<ScriptedMockProvider>(QStringLiteral("adsb-lol"), QStringLiteral("ADSB.lol"));
+        auto secondary = std::make_unique<ScriptedMockProvider>(QStringLiteral("opensky"), QStringLiteral("OpenSky Network"));
+        auto local = std::make_unique<ScriptedMockProvider>(QStringLiteral("dump1090-local"), QStringLiteral("Yerel ADS-B (dump1090)"));
+        auto *primaryPtr = primary.get();
+        auto *secondaryPtr = secondary.get();
+        auto *localPtr = local.get();
+
+        const QDateTime t0 = QDateTime::fromSecsSinceEpoch(1735580000, QTimeZone::UTC);
+
+        // Primary hits HTTP 429 rate-limit -> Failover must immediately query secondary and succeed
+        primaryPtr->nextResult = ProviderFetchResult{};
+        primaryPtr->nextResult.ok = false;
+        primaryPtr->nextResult.rateLimited = true;
+        primaryPtr->nextResult.httpStatus = 429;
+        primaryPtr->nextResult.retryAfterSec = 120;
+        primaryPtr->nextResult.errorMessage = QStringLiteral("HTTP 429");
+        primaryPtr->nextResult.fetchedAtUtc = t0;
+
+        FlightRecord secFlight;
+        secFlight.icao24 = QStringLiteral("4bb555");
+        secFlight.callsign = QStringLiteral("THY555");
+        secFlight.latitude = 41.10;
+        secFlight.longitude = 29.00;
+        secFlight.hasAltitude = true;
+        secFlight.altitudeFeet = 30000;
+        secFlight.lastSeenUtc = t0;
+
+        secondaryPtr->nextResult = ProviderFetchResult{};
+        secondaryPtr->nextResult.ok = true;
+        secondaryPtr->nextResult.httpStatus = 200;
+        secondaryPtr->nextResult.flights = {secFlight};
+        secondaryPtr->nextResult.fetchedAtUtc = t0;
+
+        auto failover = std::make_unique<FailoverFlightProvider>(
+            std::move(primary), std::move(secondary), std::move(local));
+        auto *failoverPtr = failover.get();
+        failoverPtr->setTestClockUtc(t0);
+
+        AirRadarModel model(std::move(failover), tempDir.path(), false);
+        QCOMPARE(model.flightProviderMode(), QStringLiteral("auto"));
+
+        model.refreshNow();
+        QCOMPARE(primaryPtr->fetchCount, 1);
+        QCOMPARE(secondaryPtr->fetchCount, 1);
+        QVERIFY(model.failoverActive());
+        QCOMPARE(model.activeProviderId(), QStringLiteral("opensky"));
+        QCOMPARE(model.providerName(), QStringLiteral("OpenSky Network"));
+        QCOMPARE(model.aircraftCount(), 1);
+        QVERIFY(model.statusMessage().contains(QStringLiteral("Yedek [OpenSky Network]")));
+
+        // During cooldown (t0 + 60s), auto mode goes straight to secondary without hammering primary
+        failoverPtr->setTestClockUtc(t0.addSecs(60));
+        secondaryPtr->nextResult.fetchedAtUtc = t0.addSecs(60);
+        model.refreshNow();
+        QCOMPARE(primaryPtr->fetchCount, 1);
+        QCOMPARE(secondaryPtr->fetchCount, 2);
+        QVERIFY(model.failoverActive());
+
+        // After cooldown expires (t0 + 130s), primary recovers and failover clears
+        failoverPtr->setTestClockUtc(t0.addSecs(130));
+        primaryPtr->nextResult = ProviderFetchResult{};
+        primaryPtr->nextResult.ok = true;
+        primaryPtr->nextResult.httpStatus = 200;
+        primaryPtr->nextResult.flights = {secFlight};
+        primaryPtr->nextResult.fetchedAtUtc = t0.addSecs(130);
+
+        model.refreshNow();
+        QCOMPARE(primaryPtr->fetchCount, 2);
+        QVERIFY(!model.failoverActive());
+        QCOMPARE(model.activeProviderId(), QStringLiteral("adsb-lol"));
+        QVERIFY(model.statusMessage().contains(QStringLiteral("Canlı [ADSB.lol]")));
+
+        // Manual switch to dump1090-local persists in SQLite
+        localPtr->nextResult = ProviderFetchResult{};
+        localPtr->nextResult.ok = true;
+        localPtr->nextResult.httpStatus = 200;
+        localPtr->nextResult.flights = {secFlight};
+        localPtr->nextResult.fetchedAtUtc = t0.addSecs(140);
+
+        model.setFlightProviderMode(QStringLiteral("dump1090-local"));
+        model.setLocalReceiverUrl(QStringLiteral("http://127.0.0.1:8080/data/aircraft.json"));
+        model.refreshNow();
+        QCOMPARE(localPtr->fetchCount, 1);
+        QCOMPARE(model.activeProviderId(), QStringLiteral("dump1090-local"));
+
+        AirRadarStore store(tempDir.path());
+        const AirRadarConfig persisted = store.loadConfig();
+        QCOMPARE(persisted.flightProviderMode, QStringLiteral("dump1090-local"));
+        QCOMPARE(persisted.localReceiverUrl, QStringLiteral("http://127.0.0.1:8080/data/aircraft.json"));
     }
 };
 
