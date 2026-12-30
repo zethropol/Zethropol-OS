@@ -3,6 +3,7 @@
 #include "AirRadarStore.h"
 #include "Dump1090Provider.h"
 #include "FailoverFlightProvider.h"
+#include "FlightAlertEngine.h"
 #include "OpenSkyProvider.h"
 
 #include <QFile>
@@ -478,6 +479,111 @@ private slots:
         const AirRadarConfig persisted = store.loadConfig();
         QCOMPARE(persisted.flightProviderMode, QStringLiteral("dump1090-local"));
         QCOMPARE(persisted.localReceiverUrl, QStringLiteral("http://127.0.0.1:8080/data/aircraft.json"));
+    }
+
+    void squawkParsingAndEmergencyAlertDeduplication()
+    {
+        QVERIFY(FlightAlertEngine::isEmergencySquawk(QStringLiteral("7500")));
+        QVERIFY(FlightAlertEngine::isEmergencySquawk(QStringLiteral("7600")));
+        QVERIFY(FlightAlertEngine::isEmergencySquawk(QStringLiteral("7700")));
+        QVERIFY(!FlightAlertEngine::isEmergencySquawk(QStringLiteral("1200")));
+        QVERIFY(FlightAlertEngine::emergencySquawkLabel(QStringLiteral("7700")).contains(QStringLiteral("7700")));
+
+        // Verify squawk parsing across ADSB.lol, OpenSky, and dump1090
+        const QByteArray adsbPayload = R"json({
+            "msg": "No error",
+            "ac": [{"hex": "4ba777", "flight": "THY777", "squawk": "7700", "alt_baro": 24000, "lat": 41.10, "lon": 29.00}]
+        })json";
+        const QDateTime t0 = QDateTime::fromSecsSinceEpoch(1735581000, QTimeZone::UTC);
+        const ProviderFetchResult adsbRes = AdsbLolProvider::parsePointResponse(adsbPayload, t0);
+        QVERIFY(adsbRes.ok);
+        QCOMPARE(adsbRes.flights[0].squawk, QStringLiteral("7700"));
+
+        const QByteArray osPayload = R"json({
+            "time": 1735581000,
+            "states": [
+                ["4ba760", "THY760", "Turkey", 1735580999, 1735581000, 29.05, 41.05, 9000.0, false, 220.0, 90.0, 0.0, null, 9100.0, "7600"]
+            ]
+        })json";
+        const ProviderFetchResult osRes = OpenSkyProvider::parseStatesResponse(osPayload, t0);
+        QVERIFY(osRes.ok);
+        QCOMPARE(osRes.flights[0].squawk, QStringLiteral("7600"));
+
+        const QByteArray d1090Payload = R"json({
+            "now": 1735581000.0,
+            "aircraft": [{"hex": "4ba750", "flight": "PGT750", "squawk": "7500", "alt_baro": 15000, "lat": 41.02, "lon": 28.99}]
+        })json";
+        const ProviderFetchResult d1090Res = Dump1090Provider::parseAircraftJson(d1090Payload, 41.0082, 28.9784, 100, t0);
+        QVERIFY(d1090Res.ok);
+        QCOMPARE(d1090Res.flights[0].squawk, QStringLiteral("7500"));
+
+        // Verify AirRadarModel emergency tracking & alert cooldown deduplication
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        AirRadarModel model(std::make_unique<CountingMockProvider>(), tempDir.path(), false);
+
+        QVector<FlightAlertEvent> dispatched;
+        model.alertEngine().setNotifyCallbackForTest([&](const FlightAlertEvent &ev) {
+            dispatched.append(ev);
+        });
+
+        model.applyProviderResult(adsbRes);
+        QCOMPARE(model.emergencyAircraftCount(), 1);
+        QCOMPARE(dispatched.size(), 1);
+        QCOMPARE(dispatched[0].kind, QStringLiteral("squawk-emergency"));
+        QCOMPARE(dispatched[0].severity, QStringLiteral("critical"));
+        QCOMPARE(model.activeAlerts().size(), 1);
+
+        model.selectFirstEmergency();
+        QCOMPARE(model.selectedIcao24(), QStringLiteral("4ba777"));
+        QCOMPARE(model.selectedFlight().value(QStringLiteral("isEmergency")).toBool(), true);
+        QCOMPARE(model.selectedFlight().value(QStringLiteral("squawk")).toString(), QStringLiteral("7700"));
+
+        // Repeat poll 30s later must NOT dispatch duplicate notification (cooldown active)
+        model.applyProviderResult(AdsbLolProvider::parsePointResponse(adsbPayload, t0.addSecs(30)));
+        QCOMPARE(dispatched.size(), 1);
+
+        // After cooldown (610s), emergency alert fires again
+        model.applyProviderResult(AdsbLolProvider::parsePointResponse(adsbPayload, t0.addSecs(610)));
+        QCOMPARE(dispatched.size(), 2);
+    }
+
+    void geofenceAlertDetectionAndPersistence()
+    {
+        QTemporaryDir tempDir;
+        QVERIFY(tempDir.isValid());
+        AirRadarModel model(std::make_unique<CountingMockProvider>(), tempDir.path(), false);
+
+        QVector<FlightAlertEvent> dispatched;
+        model.alertEngine().setNotifyCallbackForTest([&](const FlightAlertEvent &ev) {
+            dispatched.append(ev);
+        });
+
+        model.setGeofenceRadiusKm(25.0);
+        model.setAlertsEnabled(true);
+
+        // 1 aircraft ~6 km from Istanbul center (inside 25 km geofence), 1 aircraft ~90 km away (outside)
+        const QByteArray payload = R"json({
+            "msg": "No error",
+            "ac": [
+                {"hex": "4ba001", "flight": "THY001", "squawk": "1234", "alt_baro": 8000, "lat": 41.05, "lon": 29.01},
+                {"hex": "4ba002", "flight": "THY002", "squawk": "2345", "alt_baro": 31000, "lat": 40.20, "lon": 29.10}
+            ]
+        })json";
+        const QDateTime t0 = QDateTime::fromSecsSinceEpoch(1735582000, QTimeZone::UTC);
+        model.applyProviderResult(AdsbLolProvider::parsePointResponse(payload, t0));
+
+        QCOMPARE(model.emergencyAircraftCount(), 0);
+        QCOMPARE(dispatched.size(), 1);
+        QCOMPARE(dispatched[0].kind, QStringLiteral("geofence"));
+        QCOMPARE(dispatched[0].icao24, QStringLiteral("4ba001"));
+
+        // Verify SQLite persistence of alertsEnabled and geofenceRadiusKm
+        model.setAlertsEnabled(false);
+        AirRadarStore store(tempDir.path());
+        const AirRadarConfig loaded = store.loadConfig();
+        QCOMPARE(loaded.alertsEnabled, false);
+        QCOMPARE(loaded.geofenceRadiusKm, 25.0);
     }
 };
 

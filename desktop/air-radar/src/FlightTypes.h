@@ -16,6 +16,7 @@ struct TrackPoint {
 struct FlightRecord {
     QString icao24;          // Canonical lowercase hex identifier (unique key)
     QString callsign;        // Empty if unknown
+    QString squawk;          // 4-digit transponder code (e.g. "7700", "7600", "7500")
     QString aircraftModel;   // ADSB.lol `t` / `desc`
     QString operatorName;    // ADSB.lol `ownOp`
     bool hasAltitude = false;
@@ -49,6 +50,8 @@ struct AirRadarConfig {
     QString mapProviderId = QStringLiteral("osm-standard");
     QString flightProviderMode = QStringLiteral("auto"); // "auto" | "adsb-lol" | "opensky" | "dump1090-local"
     QString localReceiverUrl = QStringLiteral("http://127.0.0.1:8080/data/aircraft.json");
+    bool alertsEnabled = true;
+    double geofenceRadiusKm = 0.0; // 0 = disabled
 
     int radiusNauticalMiles() const {
         return std::max(1, static_cast<int>(std::lround(radiusKm / 1.852)));

@@ -88,6 +88,14 @@ AirRadarConfig AirRadarStore::loadConfig() const
                         if (Dump1090Provider::isValidEndpointUrl(v)) {
                             cfg.localReceiverUrl = v.trimmed();
                         }
+                    } else if (k == QLatin1String("alertsEnabled")) {
+                        cfg.alertsEnabled = (v != QLatin1String("0") && v.compare(QLatin1String("false"), Qt::CaseInsensitive) != 0);
+                    } else if (k == QLatin1String("geofenceRadiusKm")) {
+                        bool ok = false;
+                        const double d = v.toDouble(&ok);
+                        if (ok && d >= 0.0 && d <= 250.0) {
+                            cfg.geofenceRadiusKm = d;
+                        }
                     }
                 }
             }
@@ -124,6 +132,8 @@ bool AirRadarStore::saveConfig(const AirRadarConfig &config) const
                 {QStringLiteral("mapProviderId"), config.mapProviderId},
                 {QStringLiteral("flightProviderMode"), config.flightProviderMode},
                 {QStringLiteral("localReceiverUrl"), config.localReceiverUrl},
+                {QStringLiteral("alertsEnabled"), config.alertsEnabled ? QStringLiteral("1") : QStringLiteral("0")},
+                {QStringLiteral("geofenceRadiusKm"), QString::number(std::clamp(config.geofenceRadiusKm, 0.0, 250.0), 'f', 1)},
             };
 
             saved = true;

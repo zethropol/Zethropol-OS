@@ -178,6 +178,16 @@ Rectangle {
                 border.color: "#4D8055D9"
             }
 
+            // Optional geofence alert perimeter
+            MapCircle {
+                visible: AirRadar.geofenceRadiusKm > 0
+                center: QtPositioning.coordinate(AirRadar.centerLat, AirRadar.centerLon)
+                radius: Math.max(1000.0, AirRadar.geofenceRadiusKm * 1000.0)
+                color: "#14FFB547"
+                border.width: 2
+                border.color: "#CCFFB547"
+            }
+
             // Airport markers (IST, SAW, ISL)
             MapItemView {
                 model: AirRadar.airports
@@ -229,12 +239,13 @@ Rectangle {
                 delegate: MapQuickItem {
                     required property var modelData
                     readonly property bool isSelected: modelData.rawIcao24 === AirRadar.selectedIcao24
+                    readonly property bool isEmergency: modelData.isEmergency === true
                     coordinate: QtPositioning.coordinate(modelData.latitude, modelData.longitude)
                     anchorPoint.x: 10
                     anchorPoint.y: 10
-                    z: isSelected ? 20 : 10
+                    z: isEmergency ? 30 : (isSelected ? 20 : 10)
                     sourceItem: Item {
-                        width: 96
+                        width: isEmergency ? 132 : 96
                         height: 24
 
                         Canvas {
@@ -248,9 +259,9 @@ Rectangle {
                             onPaint: {
                                 const ctx = getContext("2d")
                                 ctx.reset()
-                                ctx.fillStyle = isSelected ? "#00E5FF" : "#ECF4FF"
-                                ctx.strokeStyle = isSelected ? "#FFFFFF" : "#2979FF"
-                                ctx.lineWidth = 1.4
+                                ctx.fillStyle = isEmergency ? "#FF2E4D" : (isSelected ? "#00E5FF" : "#ECF4FF")
+                                ctx.strokeStyle = isEmergency ? "#FFFFFF" : (isSelected ? "#FFFFFF" : "#2979FF")
+                                ctx.lineWidth = isEmergency ? 1.8 : 1.4
                                 ctx.beginPath()
                                 ctx.moveTo(10, 2)
                                 ctx.lineTo(16, 17)
@@ -268,10 +279,11 @@ Rectangle {
 
                         Text {
                             x: 22; y: 3
-                            text: modelData.callsign !== "Bilinmiyor" ? modelData.callsign : modelData.icao24
-                            color: isSelected ? AirRadarTheme.accentCyan : AirRadarTheme.textPrimary
+                            text: (isEmergency ? ("⚠ " + modelData.squawk + " ") : "")
+                                  + (modelData.callsign !== "Bilinmiyor" ? modelData.callsign : modelData.icao24)
+                            color: isEmergency ? "#FF5268" : (isSelected ? AirRadarTheme.accentCyan : AirRadarTheme.textPrimary)
                             font.pixelSize: 10
-                            font.bold: isSelected
+                            font.bold: isEmergency || isSelected
                         }
 
                         MouseArea {

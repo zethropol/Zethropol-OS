@@ -19,6 +19,8 @@ add_library(zethropol_air_radar_core STATIC
     src/Dump1090Provider.cpp
     src/FailoverFlightProvider.h
     src/FailoverFlightProvider.cpp
+    src/FlightAlertEngine.h
+    src/FlightAlertEngine.cpp
     src/AirRadarStore.h
     src/AirRadarStore.cpp
     src/AirRadarModel.h

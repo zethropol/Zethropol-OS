@@ -103,6 +103,16 @@ Rectangle {
             ctx.lineTo(cx + Math.cos(rad) * maxR, cy + Math.sin(rad) * maxR)
             ctx.stroke()
 
+            // Optional geofence perimeter ring
+            if (AirRadar.geofenceRadiusKm > 0 && AirRadar.geofenceRadiusKm <= AirRadar.radiusKm) {
+                const fenceR = maxR * (AirRadar.geofenceRadiusKm / Math.max(1.0, AirRadar.radiusKm))
+                ctx.strokeStyle = "rgba(255, 181, 71, 0.75)"
+                ctx.lineWidth = 1.5
+                ctx.beginPath()
+                ctx.arc(cx, cy, fenceR, 0, Math.PI * 2)
+                ctx.stroke()
+            }
+
             // Flight trails & aircraft blips from shared AirRadar model
             const flights = AirRadar.flightsSnapshot
             for (let i = 0; i < flights.length; ++i) {
@@ -112,17 +122,28 @@ Rectangle {
                 if (dist > maxR + 6) continue
 
                 const selected = (f.rawIcao24 === AirRadar.selectedIcao24)
+                const emergency = (f.isEmergency === true)
 
                 // Trail
                 if (f.trail && f.trail.length > 1) {
-                    ctx.strokeStyle = selected ? "rgba(0, 229, 255, 0.85)" : "rgba(0, 255, 102, 0.35)"
-                    ctx.lineWidth = selected ? 1.8 : 1.0
+                    ctx.strokeStyle = emergency ? "rgba(255, 46, 77, 0.9)"
+                        : (selected ? "rgba(0, 229, 255, 0.85)" : "rgba(0, 255, 102, 0.35)")
+                    ctx.lineWidth = (emergency || selected) ? 1.8 : 1.0
                     ctx.beginPath()
                     for (let t = 0; t < f.trail.length; ++t) {
                         const tp = radarRoot.geoToRadar(f.trail[t].lat, f.trail[t].lon)
                         if (t === 0) ctx.moveTo(tp.x, tp.y)
                         else ctx.lineTo(tp.x, tp.y)
                     }
+                    ctx.stroke()
+                }
+
+                // Emergency double warning ring
+                if (emergency) {
+                    ctx.strokeStyle = "#FF2E4D"
+                    ctx.lineWidth = 2.0
+                    ctx.beginPath()
+                    ctx.arc(p.x, p.y, 13, 0, Math.PI * 2)
                     ctx.stroke()
                 }
 
@@ -136,14 +157,14 @@ Rectangle {
                 }
 
                 // Blip + heading vector tick
-                ctx.fillStyle = selected ? "#00E5FF" : (AirRadar.dataStale ? "#FFB300" : "#00FF66")
+                ctx.fillStyle = emergency ? "#FF2E4D" : (selected ? "#00E5FF" : (AirRadar.dataStale ? "#FFB300" : "#00FF66"))
                 ctx.beginPath()
-                ctx.arc(p.x, p.y, selected ? 4.5 : 3.2, 0, Math.PI * 2)
+                ctx.arc(p.x, p.y, (emergency || selected) ? 4.8 : 3.2, 0, Math.PI * 2)
                 ctx.fill()
 
                 if (f.hasHeading) {
                     const hRad = ((f.headingDeg || 0) - 90.0) * Math.PI / 180.0
-                    ctx.strokeStyle = selected ? "#00E5FF" : "#00FF66"
+                    ctx.strokeStyle = emergency ? "#FF5268" : (selected ? "#00E5FF" : "#00FF66")
                     ctx.lineWidth = 1.2
                     ctx.beginPath()
                     ctx.moveTo(p.x, p.y)
@@ -151,9 +172,11 @@ Rectangle {
                     ctx.stroke()
                 }
 
-                ctx.fillStyle = selected ? "#00E5FF" : "#66FF99"
-                ctx.font = selected ? "bold 11px monospace" : "10px monospace"
-                ctx.fillText(f.callsign !== "Bilinmiyor" ? f.callsign : f.icao24, p.x + 8, p.y - 3)
+                ctx.fillStyle = emergency ? "#FF5268" : (selected ? "#00E5FF" : "#66FF99")
+                ctx.font = (emergency || selected) ? "bold 11px monospace" : "10px monospace"
+                const label = (emergency ? ("⚠" + f.squawk + " ") : "")
+                              + (f.callsign !== "Bilinmiyor" ? f.callsign : f.icao24)
+                ctx.fillText(label, p.x + 8, p.y - 3)
             }
         }
     }

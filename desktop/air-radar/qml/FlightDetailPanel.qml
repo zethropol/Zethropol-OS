@@ -97,10 +97,29 @@ Rectangle {
                 width: parent.width
                 spacing: 8
 
+                Rectangle {
+                    visible: panel.hasSelection && panel.flight.isEmergency === true
+                    Layout.fillWidth: true
+                    implicitHeight: 38
+                    radius: 8
+                    color: "#521020"
+                    border.width: 1
+                    border.color: AirRadarTheme.statusError
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "⚠ " + (panel.flight.emergencyLabel || "ACİL DURUM")
+                        color: "#FF8A9B"
+                        font.pixelSize: 12
+                        font.bold: true
+                    }
+                }
+
                 Repeater {
                     model: panel.hasSelection ? [
                         { label: "Çağrı Kodu", value: panel.flight.callsign },
                         { label: "ICAO24", value: panel.flight.icao24 },
+                        { label: "Squawk", value: panel.flight.squawk || "Bilinmiyor" },
                         { label: "Uçak Modeli", value: panel.flight.aircraftModel },
                         { label: "Havayolu / Operatör", value: panel.flight.operatorName },
                         { label: "İrtifa", value: panel.flight.altitudeText },

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AirRadarStore.h"
+#include "FlightAlertEngine.h"
 #include "FlightTypes.h"
 #include "IFlightProvider.h"
 
@@ -28,6 +29,10 @@ class AirRadarModel : public QAbstractListModel {
     Q_PROPERTY(QString mapProviderId READ mapProviderId WRITE setMapProviderId NOTIFY configChanged)
     Q_PROPERTY(QString flightProviderMode READ flightProviderMode WRITE setFlightProviderMode NOTIFY configChanged)
     Q_PROPERTY(QString localReceiverUrl READ localReceiverUrl WRITE setLocalReceiverUrl NOTIFY configChanged)
+    Q_PROPERTY(bool alertsEnabled READ alertsEnabled WRITE setAlertsEnabled NOTIFY configChanged)
+    Q_PROPERTY(double geofenceRadiusKm READ geofenceRadiusKm WRITE setGeofenceRadiusKm NOTIFY configChanged)
+    Q_PROPERTY(int emergencyAircraftCount READ emergencyAircraftCount NOTIFY flightsChanged)
+    Q_PROPERTY(QVariantList activeAlerts READ activeAlerts NOTIFY alertsChanged)
     Q_PROPERTY(QStringList availableFlightProviders READ availableFlightProviders CONSTANT)
     Q_PROPERTY(QString providerName READ providerName NOTIFY statusChanged)
     Q_PROPERTY(QString activeProviderId READ activeProviderId NOTIFY statusChanged)
@@ -75,7 +80,9 @@ public:
         LongitudeRole,
         LastSeenTextRole,
         TrailRole,
-        SelectedRole
+        SelectedRole,
+        SquawkRole,
+        IsEmergencyRole
     };
 
     explicit AirRadarModel(std::unique_ptr<IFlightProvider> provider = nullptr,
@@ -105,6 +112,12 @@ public:
     void setFlightProviderMode(const QString &mode);
     QString localReceiverUrl() const { return m_config.localReceiverUrl; }
     void setLocalReceiverUrl(const QString &url);
+    bool alertsEnabled() const { return m_config.alertsEnabled; }
+    void setAlertsEnabled(bool enabled);
+    double geofenceRadiusKm() const { return m_config.geofenceRadiusKm; }
+    void setGeofenceRadiusKm(double km);
+    int emergencyAircraftCount() const { return m_emergencyAircraftCount; }
+    QVariantList activeAlerts() const;
     QStringList availableFlightProviders() const;
 
     QString providerName() const;
@@ -147,8 +160,12 @@ public:
     Q_INVOKABLE void refreshNow();
     Q_INVOKABLE void togglePaused();
     Q_INVOKABLE void selectAircraft(const QString &icao24);
+    Q_INVOKABLE void selectFirstEmergency();
     Q_INVOKABLE void clearSelection();
     Q_INVOKABLE void clearFilters();
+    Q_INVOKABLE void clearAlerts();
+
+    FlightAlertEngine &alertEngine() { return m_alertEngine; }
 
     /// Pure deterministic helpers for smooth visual interpolation (separated from raw telemetry)
     /// and radar range scaling (unit-testable offline).
@@ -171,6 +188,7 @@ signals:
     void filterChanged();
     void statusChanged();
     void selectionChanged();
+    void alertsChanged();
 
 private:
     void rebuildFilteredIndices();
@@ -205,6 +223,8 @@ private:
     QString m_activeProviderId;
     QString m_activeProviderName;
     bool m_failoverActive = false;
+    int m_emergencyAircraftCount = 0;
+    FlightAlertEngine m_alertEngine;
     QDateTime m_lastSuccessfulFetchUtc;
 
     QTimer m_pollTimer;

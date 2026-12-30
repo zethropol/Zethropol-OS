@@ -62,6 +62,28 @@ ApplicationWindow {
 
                 Item { Layout.fillWidth: true }
 
+                // Emergency Squawk alert button (visible only when 7500/7600/7700 detected)
+                Button {
+                    objectName: "emergencyAlertPill"
+                    visible: AirRadar.emergencyAircraftCount > 0
+                    text: "⚠ " + AirRadar.emergencyAircraftCount + " ACİL"
+                    onClicked: AirRadar.selectFirstEmergency()
+                    background: Rectangle {
+                        radius: 14
+                        color: "#5A1020"
+                        border.width: 1
+                        border.color: AirRadarTheme.statusError
+                    }
+                    contentItem: Text {
+                        text: parent.text
+                        color: "#FF8A9B"
+                        font.pixelSize: 11
+                        font.bold: true
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
+
                 // Active data source badge (highlights automatic failover in amber)
                 Rectangle {
                     objectName: "providerSourcePill"
@@ -361,6 +383,63 @@ ApplicationWindow {
                         if (item && item.name) {
                             AirRadar.selectCity(item.name)
                         }
+                    }
+                }
+
+                Text {
+                    text: "Çit:"
+                    color: AirRadarTheme.textSecondary
+                    font.pixelSize: 11
+                }
+
+                ComboBox {
+                    id: geofenceCombo
+                    objectName: "geofenceCombo"
+                    Layout.preferredWidth: 96
+                    model: [
+                        { km: 0, label: "Kapalı" },
+                        { km: 25, label: "25 km" },
+                        { km: 50, label: "50 km" },
+                        { km: 100, label: "100 km" }
+                    ]
+                    textRole: "label"
+                    function syncToActiveFence() {
+                        for (let i = 0; i < model.length; ++i) {
+                            if (Math.abs(model[i].km - AirRadar.geofenceRadiusKm) < 1.0) {
+                                if (currentIndex !== i) currentIndex = i
+                                return
+                            }
+                        }
+                    }
+                    Component.onCompleted: syncToActiveFence()
+                    Connections {
+                        target: AirRadar
+                        function onConfigChanged() { geofenceCombo.syncToActiveFence() }
+                    }
+                    onActivated: function(index) {
+                        if (model[index]) {
+                            AirRadar.geofenceRadiusKm = model[index].km
+                        }
+                    }
+                }
+
+                Button {
+                    objectName: "alertsToggleButton"
+                    text: AirRadar.alertsEnabled ? "Uyarı: Açık" : "Uyarı: Kapalı"
+                    onClicked: AirRadar.alertsEnabled = !AirRadar.alertsEnabled
+                    background: Rectangle {
+                        radius: 6
+                        color: AirRadar.alertsEnabled ? "#113328" : AirRadarTheme.bgSurfaceElevated
+                        border.width: 1
+                        border.color: AirRadar.alertsEnabled ? AirRadarTheme.statusLive : AirRadarTheme.chromeBorder
+                    }
+                    contentItem: Text {
+                        text: parent.text
+                        color: AirRadar.alertsEnabled ? AirRadarTheme.statusLive : AirRadarTheme.textSecondary
+                        font.pixelSize: 10
+                        font.bold: AirRadar.alertsEnabled
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
                     }
                 }
 

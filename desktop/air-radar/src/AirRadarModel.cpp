@@ -67,6 +67,7 @@ AirRadarModel::AirRadarModel(std::unique_ptr<IFlightProvider> provider,
     , m_store(configDirOverride)
     , m_config(m_store.loadConfig())
     , m_provider(provider ? std::move(provider) : std::make_unique<FailoverFlightProvider>())
+    , m_alertEngine(autoStartPolling)
     , m_autoPolling(autoStartPolling)
 {
     if (auto *failover = qobject_cast<FailoverFlightProvider *>(m_provider.get())) {
@@ -186,6 +187,10 @@ QVariant AirRadarModel::data(const QModelIndex &index, int role) const
     }
     case SelectedRole:
         return rec.icao24 == m_selectedIcao24;
+    case SquawkRole:
+        return rec.squawk.isEmpty() ? unknownLabel() : rec.squawk;
+    case IsEmergencyRole:
+        return FlightAlertEngine::isEmergencySquawk(rec.squawk);
     default:
         return {};
     }
@@ -208,6 +213,8 @@ QHash<int, QByteArray> AirRadarModel::roleNames() const
         {LastSeenTextRole, "lastSeenText"},
         {TrailRole, "trail"},
         {SelectedRole, "selected"},
+        {SquawkRole, "squawk"},
+        {IsEmergencyRole, "isEmergency"},
     };
 }
 
@@ -300,6 +307,64 @@ void AirRadarModel::setLocalReceiverUrl(const QString &url)
     emit configChanged();
 }
 
+void AirRadarModel::setAlertsEnabled(bool enabled)
+{
+    if (m_config.alertsEnabled == enabled) {
+        return;
+    }
+    m_config.alertsEnabled = enabled;
+    m_store.saveConfig(m_config);
+    emit configChanged();
+}
+
+void AirRadarModel::setGeofenceRadiusKm(double km)
+{
+    const double clamped = std::clamp(km, 0.0, 250.0);
+    if (std::abs(m_config.geofenceRadiusKm - clamped) < 0.1) {
+        return;
+    }
+    m_config.geofenceRadiusKm = clamped;
+    m_store.saveConfig(m_config);
+    emit configChanged();
+}
+
+QVariantList AirRadarModel::activeAlerts() const
+{
+    QVariantList out;
+    const auto &hist = m_alertEngine.history();
+    out.reserve(hist.size());
+    for (const FlightAlertEvent &ev : hist) {
+        out.append(QVariantMap{
+            {QStringLiteral("id"), ev.id},
+            {QStringLiteral("kind"), ev.kind},
+            {QStringLiteral("severity"), ev.severity},
+            {QStringLiteral("icao24"), ev.icao24},
+            {QStringLiteral("callsign"), ev.callsign},
+            {QStringLiteral("squawk"), ev.squawk},
+            {QStringLiteral("title"), ev.title},
+            {QStringLiteral("body"), ev.body},
+            {QStringLiteral("timeText"), formatLastSeen(ev.triggeredAtUtc)},
+        });
+    }
+    return out;
+}
+
+void AirRadarModel::selectFirstEmergency()
+{
+    for (const FlightRecord &rec : m_flights) {
+        if (FlightAlertEngine::isEmergencySquawk(rec.squawk)) {
+            selectAircraft(rec.icao24);
+            return;
+        }
+    }
+}
+
+void AirRadarModel::clearAlerts()
+{
+    m_alertEngine.clearHistory();
+    emit alertsChanged();
+}
+
 QStringList AirRadarModel::availableFlightProviders() const
 {
     return {
@@ -334,10 +399,14 @@ QVariantMap AirRadarModel::flightToVariantMap(const FlightRecord &rec) const
             {QStringLiteral("lon"), pt.longitude},
         });
     }
+    const bool isEmerg = FlightAlertEngine::isEmergencySquawk(rec.squawk);
     return {
         {QStringLiteral("icao24"), rec.icao24.toUpper()},
         {QStringLiteral("rawIcao24"), rec.icao24},
         {QStringLiteral("callsign"), rec.callsign.isEmpty() ? unknownLabel() : rec.callsign},
+        {QStringLiteral("squawk"), rec.squawk.isEmpty() ? unknownLabel() : rec.squawk},
+        {QStringLiteral("isEmergency"), isEmerg},
+        {QStringLiteral("emergencyLabel"), FlightAlertEngine::emergencySquawkLabel(rec.squawk)},
         {QStringLiteral("aircraftModel"), rec.aircraftModel.isEmpty() ? unknownLabel() : rec.aircraftModel},
         {QStringLiteral("operatorName"), rec.operatorName.isEmpty() ? unknownLabel() : rec.operatorName},
         {QStringLiteral("altitudeText"), formatAltitude(rec)},
@@ -811,6 +880,24 @@ void AirRadarModel::applyProviderResult(const ProviderFetchResult &result)
     }
 
     m_flights = std::move(updated);
+    m_emergencyAircraftCount = 0;
+    for (const FlightRecord &rec : m_flights) {
+        if (FlightAlertEngine::isEmergencySquawk(rec.squawk)) {
+            ++m_emergencyAircraftCount;
+        }
+    }
+
+    const auto firedAlerts = m_alertEngine.evaluate(
+        m_flights,
+        m_config.centerLat,
+        m_config.centerLon,
+        m_config.geofenceRadiusKm,
+        m_config.alertsEnabled,
+        incomingTs);
+    if (!firedAlerts.isEmpty()) {
+        emit alertsChanged();
+    }
+
     rebuildFilteredIndices();
 
     const QString modePrefix = m_failoverActive

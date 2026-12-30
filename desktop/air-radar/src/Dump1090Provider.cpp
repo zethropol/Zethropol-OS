@@ -129,6 +129,7 @@ ProviderFetchResult Dump1090Provider::parseAircraftJson(const QByteArray &rawJso
         FlightRecord rec;
         rec.icao24 = icao;
         rec.callsign = obj.value(QStringLiteral("flight")).toString().trimmed();
+        rec.squawk = obj.value(QStringLiteral("squawk")).toString().trimmed();
 
         const QString desc = obj.value(QStringLiteral("desc")).toString().trimmed();
         const QString typeCode = obj.value(QStringLiteral("t")).toString().trimmed();

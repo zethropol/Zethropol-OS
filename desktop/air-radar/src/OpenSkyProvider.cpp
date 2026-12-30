@@ -100,6 +100,9 @@ ProviderFetchResult OpenSkyProvider::parseStatesResponse(const QByteArray &rawJs
         FlightRecord rec;
         rec.icao24 = icao;
         rec.callsign = row.at(1).toString().trimmed();
+        if (row.size() > 14 && row.at(14).isString()) {
+            rec.squawk = row.at(14).toString().trimmed();
+        }
         rec.operatorName = row.at(2).toString().trimmed(); // Origin country fallback when operator unavailable
 
         const bool onGround = row.at(8).toBool(false);
