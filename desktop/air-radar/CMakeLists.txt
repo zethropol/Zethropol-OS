@@ -42,6 +42,7 @@ set_source_files_properties(qml/FlightDetailPanel.qml PROPERTIES QT_RESOURCE_ALI
 qt_add_qml_module(zethropol-air-radar
     URI Zethropol.AirRadar
     VERSION 1.0
+    NO_IMPORT_SCAN
     QML_FILES
         qml/AirRadarTheme.qml
         qml/Main.qml
@@ -86,6 +87,7 @@ if(BUILD_TESTING)
     qt_add_qml_module(air_radar_qml_smoke_test
         URI Zethropol.AirRadar
         VERSION 1.0
+        NO_IMPORT_SCAN
         OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/test_qml/Zethropol/AirRadar"
         QML_FILES
             qml/AirRadarTheme.qml

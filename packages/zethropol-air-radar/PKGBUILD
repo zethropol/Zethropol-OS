@@ -1,6 +1,6 @@
 pkgname=zethropol-air-radar
 pkgver=0.1.0
-pkgrel=6
+pkgrel=7
 pkgdesc="Zethropol Air Radar — Canlı hava trafik haritası ve retro radar masaüstü uygulaması"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"
@@ -19,12 +19,12 @@ makedepends=(
     'cmake'
     'ninja'
 )
-source=()
-sha256sums=()
+source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
+sha256sums=("d3e50a5bb560db66d82f9ca26cd45504214df603b3cb99e3e56b0aa78f0d52b9")
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"
-    cmake -S "${startdir}/../../desktop/air-radar" \
+    cmake -S "$srcdir/${pkgname}-${pkgver}/desktop/air-radar" \
           -B "$srcdir/build" \
           -G Ninja \
           -DCMAKE_BUILD_TYPE=Release \
@@ -44,6 +44,6 @@ check() {
 
 package() {
     DESTDIR="$pkgdir" cmake --install "$srcdir/build"
-    install -Dm644 "${startdir}/../../LICENSE" \
+    install -Dm644 "$srcdir/${pkgname}-${pkgver}/LICENSE" \
         "$pkgdir/usr/share/licenses/${pkgname}/LICENSE"
 }

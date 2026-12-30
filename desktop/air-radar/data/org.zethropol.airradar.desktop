@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Zethropol Air Radar
+GenericName=Canlı Hava Trafik Radarı
+Comment=Zethropol OS canlı uçuş takip haritası ve retro radar uygulaması
+Exec=/usr/bin/zethropol-air-radar
+Icon=zethropol-air-radar
+Terminal=false
+Categories=Utility;Network;Qt;
+Keywords=radar;air;flight;adsb;aviation;zethropol;
+StartupNotify=true
