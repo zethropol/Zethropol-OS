@@ -7,13 +7,13 @@ use crate::config::{
     POLKIT_ACTION_DAEMON_ADMIN,
 };
 use crate::event_bus::{
-    dispatch_with_mandatory_gate, BackgroundEventKind, BackgroundEventRequest,
+    dispatch_with_mandatory_gate, BackgroundEventKind, BackgroundEventRequest, QueueAdmission,
 };
 use crate::policy_client::{
     evaluate_action_remote, evaluate_ai_gate_remote, get_agent_status_remote,
     is_gateway_permitted_action_class, probe_policy_health, wrap_untrusted_remote,
 };
-use crate::sessions::{SessionRegistry, SessionState, SlotAcquireError};
+use crate::sessions::{CancelOpResult, SessionRegistry, SessionState, SlotAcquireError};
 use std::collections::HashMap;
 use std::process::Command;
 use std::sync::{Arc, Mutex};
@@ -1601,17 +1601,37 @@ impl ZciDaemonService {
                     guard.record_wrapped_payload(wrapped_prompt.injection_detected);
                 }
 
-                let outcome = match execute_loopback_model_query(
-                    &cfg,
-                    &agent_id,
-                    &wrapped_prompt.wrapped_payload,
-                    action_timeout,
-                )
-                .await
-                {
+                let (cancel_tx, cancel_rx) = tokio::sync::oneshot::channel::<()>();
+                if let Ok(mut guard) = self.registry.lock() {
+                    guard.register_cancellable_op(&operation_id, caller_uid, &agent_id, cancel_tx);
+                }
+
+                let query_res = tokio::select! {
+                    _ = cancel_rx => Err("Operation cancelled by caller.".to_string()),
+                    res = execute_loopback_model_query(
+                        &cfg,
+                        &agent_id,
+                        &wrapped_prompt.wrapped_payload,
+                        action_timeout,
+                    ) => res,
+                };
+
+                if let Ok(mut guard) = self.registry.lock() {
+                    guard.unregister_cancellable_op(&operation_id);
+                }
+
+                let outcome = match query_res {
                     Ok(o) => o,
                     Err(err) => {
+                        let cancelled = err.contains("cancelled");
                         let timed_out = err.contains("timed out") || err.contains("Timed out");
+                        let err_code = if cancelled {
+                            "operation-cancelled"
+                        } else if timed_out {
+                            "action-timeout"
+                        } else {
+                            "model-gateway-error"
+                        };
                         if let Ok(mut guard) = self.registry.lock() {
                             guard.record_action_outcome(
                                 &session_id,
@@ -1620,12 +1640,12 @@ impl ZciDaemonService {
                                 &operation,
                                 &eval.action_class,
                                 false,
-                                if timed_out {
-                                    "action-timeout"
+                                err_code,
+                                if cancelled {
+                                    "DAEMON_OPERATION_CANCELLED"
                                 } else {
-                                    "model-gateway-error"
+                                    "DAEMON_MODEL_QUERY_ERROR"
                                 },
-                                "DAEMON_MODEL_QUERY_ERROR",
                                 &eval.audit_event_id,
                                 false,
                                 timed_out,
@@ -1633,11 +1653,7 @@ impl ZciDaemonService {
                         }
                         return Ok(envelope(
                             false,
-                            if timed_out {
-                                "action-timeout"
-                            } else {
-                                "model-gateway-error"
-                            },
+                            err_code,
                             &err,
                             &operation_id,
                             data,
@@ -2197,6 +2213,36 @@ impl ZciDaemonService {
             ));
         };
 
+        // Stage 4: Background event deduplication & backpressure protection
+        if !source_service.trim().is_empty() && !payload.trim().is_empty() {
+            let admission = self
+                .registry
+                .lock()
+                .map(|mut g| g.check_background_event_admission(&event_kind, &source_service, &payload))
+                .unwrap_or(QueueAdmission::Accepted);
+            match admission {
+                QueueAdmission::Duplicate { window_secs } => {
+                    return Ok(envelope(
+                        false,
+                        "duplicate-background-event",
+                        &format!("Duplicate background event suppressed within {window_secs}s window."),
+                        &operation_id,
+                        HashMap::new(),
+                    ));
+                }
+                QueueAdmission::Backpressure { limit_per_min } => {
+                    return Ok(envelope(
+                        false,
+                        "background-event-backpressure",
+                        &format!("Background event backpressure limit ({limit_per_min}/min) reached."),
+                        &operation_id,
+                        HashMap::new(),
+                    ));
+                }
+                QueueAdmission::Accepted => {}
+            }
+        }
+
         let req = BackgroundEventRequest {
             event_id: operation_id.clone(),
             kind,
@@ -2248,6 +2294,9 @@ impl ZciDaemonService {
         };
 
         if let Ok(mut guard) = self.registry.lock() {
+            if fail_closed {
+                guard.unrecord_background_event_fingerprint(&event_kind, &source_service, &payload);
+            }
             guard.record_action_outcome(
                 "background-event-bus",
                 &result.target_agent,
@@ -2335,6 +2384,88 @@ impl ZciDaemonService {
             &operation_id,
             data,
         ))
+    }
+
+    /// Stage 4 (0.2.0-3) — Cancel an in-flight cancellable operation (caller UID or Polkit admin).
+    async fn cancel_operation(
+        &self,
+        #[zbus(header)] header: zbus::message::Header<'_>,
+        #[zbus(connection)] connection: &zbus::Connection,
+        operation_id: String,
+    ) -> zbus::fdo::Result<HashMap<String, OwnedValue>> {
+        let req_op_id = Uuid::new_v4().to_string();
+        let trimmed = operation_id.trim();
+        if trimmed.is_empty() || has_control_or_nul(trimmed) {
+            return Ok(envelope(
+                false,
+                "invalid-operation-id",
+                "Operation ID is empty or malformed.",
+                &req_op_id,
+                HashMap::new(),
+            ));
+        }
+
+        let sender = header
+            .sender()
+            .map(|s| s.to_string())
+            .unwrap_or_default();
+        let caller_uid = resolve_caller_uid(connection, &sender).await;
+
+        let first_try = {
+            let mut guard = self
+                .registry
+                .lock()
+                .map_err(|_| zbus::fdo::Error::Failed("Daemon registry lock poisoned".to_string()))?;
+            guard.cancel_operation(trimmed, caller_uid, false)
+        };
+
+        let final_res = match first_try {
+            CancelOpResult::PermissionDenied => {
+                let pkcheck_bin = self.snapshot_config()?.pkcheck_bin;
+                let is_admin = check_polkit_admin(pkcheck_bin, sender).await;
+                if !is_admin {
+                    CancelOpResult::PermissionDenied
+                } else {
+                    let mut guard = self.registry.lock().map_err(|_| {
+                        zbus::fdo::Error::Failed("Daemon registry lock poisoned".to_string())
+                    })?;
+                    guard.cancel_operation(trimmed, caller_uid, true)
+                }
+            }
+            other => other,
+        };
+
+        match final_res {
+            CancelOpResult::Cancelled { agent_id } => {
+                let mut data = HashMap::new();
+                data.insert(
+                    "cancelled_operation_id".to_string(),
+                    OwnedValue::from(Str::from(trimmed)),
+                );
+                data.insert("agent_id".to_string(), OwnedValue::from(Str::from(agent_id.as_str())));
+                Ok(envelope(
+                    true,
+                    "ok",
+                    "In-flight operation cancelled.",
+                    &req_op_id,
+                    data,
+                ))
+            }
+            CancelOpResult::NotFound => Ok(envelope(
+                false,
+                "operation-not-found",
+                "No active cancellable operation with that ID.",
+                &req_op_id,
+                HashMap::new(),
+            )),
+            CancelOpResult::PermissionDenied => Ok(envelope(
+                false,
+                "permission-denied",
+                "Caller is not authorized to cancel another user's operation.",
+                &req_op_id,
+                HashMap::new(),
+            )),
+        }
     }
 
     #[zbus(signal)]

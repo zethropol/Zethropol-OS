@@ -1834,3 +1834,102 @@ async fn t2002_persistent_audit_log_rotation_and_get_audit_history() {
     assert_eq!(events.len(), 1);
     assert!(events[0].contains("zetone"));
 }
+
+#[tokio::test]
+async fn t2003_cancel_operation_and_background_event_dedup_backpressure() {
+    use crate::event_bus::{BackgroundEventQueueGuard, QueueAdmission, BG_DEDUP_WINDOW_SECS, BG_RATE_LIMIT_PER_MIN};
+
+    // 1. Deterministic dedup & backpressure unit verification
+    let mut q = BackgroundEventQueueGuard::default();
+    let t0 = 1_735_700_000u64;
+    assert_eq!(
+        q.check_and_record("system_fault_alert", "diag", "Disk 78C", t0),
+        QueueAdmission::Accepted
+    );
+    assert_eq!(
+        q.check_and_record("system_fault_alert", "diag", "Disk 78C", t0 + 10),
+        QueueAdmission::Duplicate {
+            window_secs: BG_DEDUP_WINDOW_SECS
+        }
+    );
+    assert_eq!(
+        q.check_and_record("system_fault_alert", "diag", "Disk 78C", t0 + 31),
+        QueueAdmission::Accepted
+    );
+
+    let mut q_bp = BackgroundEventQueueGuard::default();
+    for i in 0..BG_RATE_LIMIT_PER_MIN {
+        assert_eq!(
+            q_bp.check_and_record("system_fault_alert", "diag", &format!("event-{i}"), t0),
+            QueueAdmission::Accepted
+        );
+    }
+    assert_eq!(
+        q_bp.check_and_record("system_fault_alert", "diag", "event-overflow", t0),
+        QueueAdmission::Backpressure {
+            limit_per_min: BG_RATE_LIMIT_PER_MIN
+        }
+    );
+
+    // 2. Private D-Bus verification: duplicate background event suppression & CancelOperation
+    let bus = PrivateDbusDaemon::start();
+    let _policy_conn = zbus::connection::Builder::address(bus.address.as_str())
+        .unwrap()
+        .name(POLICY_BUS_NAME)
+        .unwrap()
+        .serve_at(
+            POLICY_OBJECT_PATH,
+            MockPolicyDbus {
+                state: Arc::new(Mutex::new(MockPolicyState::default())),
+            },
+        )
+        .unwrap()
+        .build()
+        .await
+        .unwrap();
+
+    let cfg = DaemonConfig::default();
+    let _daemon_conn = zbus::connection::Builder::address(bus.address.as_str())
+        .unwrap()
+        .name(DAEMON_BUS_NAME)
+        .unwrap()
+        .serve_at(DAEMON_OBJECT_PATH, ZciDaemonService::with_config(cfg))
+        .unwrap()
+        .build()
+        .await
+        .unwrap();
+
+    let client = zbus::connection::Builder::address(bus.address.as_str())
+        .unwrap()
+        .build()
+        .await
+        .unwrap();
+    let proxy = build_daemon_proxy(&client).await;
+
+    let first: HashMap<String, OwnedValue> = proxy
+        .call(
+            "DispatchBackgroundEvent",
+            &("system_fault_alert", "diag", "Unique fault 99", "", false, false),
+        )
+        .await
+        .unwrap();
+    assert!(get_bool(&first, "success"));
+
+    let dup: HashMap<String, OwnedValue> = proxy
+        .call(
+            "DispatchBackgroundEvent",
+            &("system_fault_alert", "diag", "Unique fault 99", "", false, false),
+        )
+        .await
+        .unwrap();
+    assert!(!get_bool(&dup, "success"));
+    assert_eq!(get_str(&dup, "code"), "duplicate-background-event");
+
+    // CancelOperation on non-existent ID returns operation-not-found
+    let not_found: HashMap<String, OwnedValue> = proxy
+        .call("CancelOperation", &("non-existent-op-id",))
+        .await
+        .unwrap();
+    assert!(!get_bool(&not_found, "success"));
+    assert_eq!(get_str(&not_found, "code"), "operation-not-found");
+}

@@ -2,6 +2,7 @@ use crate::audit_log::AuditLogSink;
 use crate::config::{
     DaemonConfig, DEFAULT_PASSIVE_MODEL_ID, DEFAULT_PASSIVE_MODEL_PROFILE,
 };
+use crate::event_bus::{BackgroundEventQueueGuard, QueueAdmission};
 use crate::policy_client::{now_unix_secs, PolicyHealthSnapshot};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, VecDeque};
@@ -93,6 +94,22 @@ pub struct GatewayMetrics {
     pub wrapped_payloads_total: u64,
     pub injections_flagged_total: u64,
     pub config_reload_count: u64,
+    pub cancelled_operations: u64,
+    pub background_events_deduplicated: u64,
+    pub background_events_backpressure: u64,
+}
+
+pub struct InFlightOperation {
+    pub caller_uid: u32,
+    pub agent_id: String,
+    pub cancel_tx: Option<tokio::sync::oneshot::Sender<()>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CancelOpResult {
+    Cancelled { agent_id: String },
+    NotFound,
+    PermissionDenied,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -116,6 +133,8 @@ pub struct SessionRegistry {
     pub last_policy_health: PolicyHealthSnapshot,
     recent_events: VecDeque<GatewayAuditRecord>,
     audit_sink: Option<AuditLogSink>,
+    in_flight_ops: HashMap<String, InFlightOperation>,
+    bg_queue_guard: BackgroundEventQueueGuard,
 }
 
 impl SessionRegistry {
@@ -137,6 +156,8 @@ impl SessionRegistry {
             last_policy_health: PolicyHealthSnapshot::default(),
             recent_events: VecDeque::with_capacity(MAX_RECENT_EVENTS),
             audit_sink,
+            in_flight_ops: HashMap::new(),
+            bg_queue_guard: BackgroundEventQueueGuard::default(),
         }
     }
 
@@ -508,6 +529,78 @@ impl SessionRegistry {
             return (self.recent_events_json(), false, path_str);
         }
         (self.recent_events_json(), false, String::new())
+    }
+
+    pub fn register_cancellable_op(
+        &mut self,
+        operation_id: &str,
+        caller_uid: u32,
+        agent_id: &str,
+        cancel_tx: tokio::sync::oneshot::Sender<()>,
+    ) {
+        self.in_flight_ops.insert(
+            operation_id.to_string(),
+            InFlightOperation {
+                caller_uid,
+                agent_id: agent_id.to_string(),
+                cancel_tx: Some(cancel_tx),
+            },
+        );
+    }
+
+    pub fn unregister_cancellable_op(&mut self, operation_id: &str) {
+        self.in_flight_ops.remove(operation_id);
+    }
+
+    pub fn cancel_operation(
+        &mut self,
+        operation_id: &str,
+        caller_uid: u32,
+        is_polkit_admin: bool,
+    ) -> CancelOpResult {
+        let Some(op) = self.in_flight_ops.get_mut(operation_id) else {
+            return CancelOpResult::NotFound;
+        };
+        if caller_uid != 0 && op.caller_uid != caller_uid && !is_polkit_admin {
+            return CancelOpResult::PermissionDenied;
+        }
+        let agent_id = op.agent_id.clone();
+        if let Some(tx) = op.cancel_tx.take() {
+            let _ = tx.send(());
+        }
+        self.in_flight_ops.remove(operation_id);
+        self.metrics.cancelled_operations += 1;
+        CancelOpResult::Cancelled { agent_id }
+    }
+
+    pub fn check_background_event_admission(
+        &mut self,
+        event_kind: &str,
+        source_service: &str,
+        payload: &str,
+    ) -> QueueAdmission {
+        let admission = self.bg_queue_guard.check_and_record(
+            event_kind,
+            source_service,
+            payload,
+            now_unix_secs(),
+        );
+        match admission {
+            QueueAdmission::Duplicate { .. } => self.metrics.background_events_deduplicated += 1,
+            QueueAdmission::Backpressure { .. } => self.metrics.background_events_backpressure += 1,
+            QueueAdmission::Accepted => {}
+        }
+        admission
+    }
+
+    pub fn unrecord_background_event_fingerprint(
+        &mut self,
+        event_kind: &str,
+        source_service: &str,
+        payload: &str,
+    ) {
+        self.bg_queue_guard
+            .unrecord_fingerprint(event_kind, source_service, payload);
     }
 
     pub fn passive_model_summary(&self) -> PassiveModelSummary {

@@ -6,6 +6,84 @@
 //! (and fail closed if the security service is unreachable).
 
 use serde::{Deserialize, Serialize};
+use std::collections::hash_map::DefaultHasher;
+use std::collections::{HashMap, VecDeque};
+use std::hash::{Hash, Hasher};
+
+pub const BG_DEDUP_WINDOW_SECS: u64 = 30;
+pub const BG_RATE_LIMIT_PER_MIN: usize = 60;
+const BG_MAX_FINGERPRINTS: usize = 256;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum QueueAdmission {
+    Accepted,
+    Duplicate { window_secs: u64 },
+    Backpressure { limit_per_min: usize },
+}
+
+/// Bounded deduplication & backpressure guard for background OS events.
+#[derive(Debug, Default)]
+pub struct BackgroundEventQueueGuard {
+    recent_fingerprints: HashMap<u64, u64>,
+    minute_timestamps: VecDeque<u64>,
+}
+
+impl BackgroundEventQueueGuard {
+    fn fingerprint(kind: &str, source_service: &str, payload: &str) -> u64 {
+        let mut h = DefaultHasher::new();
+        kind.trim().to_ascii_lowercase().hash(&mut h);
+        source_service.trim().to_ascii_lowercase().hash(&mut h);
+        payload.trim().hash(&mut h);
+        h.finish()
+    }
+
+    pub fn check_and_record(
+        &mut self,
+        kind: &str,
+        source_service: &str,
+        payload: &str,
+        now_unix: u64,
+    ) -> QueueAdmission {
+        // 1. Prune expired dedup fingerprints & rate-limit window
+        self.recent_fingerprints
+            .retain(|_, ts| now_unix.saturating_sub(*ts) < BG_DEDUP_WINDOW_SECS);
+        while let Some(&front) = self.minute_timestamps.front() {
+            if now_unix.saturating_sub(front) >= 60 {
+                self.minute_timestamps.pop_front();
+            } else {
+                break;
+            }
+        }
+
+        // 2. Backpressure cap
+        if self.minute_timestamps.len() >= BG_RATE_LIMIT_PER_MIN {
+            return QueueAdmission::Backpressure {
+                limit_per_min: BG_RATE_LIMIT_PER_MIN,
+            };
+        }
+
+        // 3. Deduplication check
+        let fp = Self::fingerprint(kind, source_service, payload);
+        if self.recent_fingerprints.contains_key(&fp) {
+            return QueueAdmission::Duplicate {
+                window_secs: BG_DEDUP_WINDOW_SECS,
+            };
+        }
+
+        // Bound map size defensively
+        if self.recent_fingerprints.len() >= BG_MAX_FINGERPRINTS {
+            self.recent_fingerprints.clear();
+        }
+        self.recent_fingerprints.insert(fp, now_unix);
+        self.minute_timestamps.push_back(now_unix);
+        QueueAdmission::Accepted
+    }
+
+    pub fn unrecord_fingerprint(&mut self, kind: &str, source_service: &str, payload: &str) {
+        let fp = Self::fingerprint(kind, source_service, payload);
+        self.recent_fingerprints.remove(&fp);
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

@@ -4,7 +4,7 @@ use std::fs;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 
-pub const DAEMON_VERSION: &str = "0.2.0-stage3";
+pub const DAEMON_VERSION: &str = "0.2.0-stage4";
 pub const DAEMON_BUS_NAME: &str = "org.zethropol.ZciDaemon";
 pub const DAEMON_OBJECT_PATH: &str = "/org/zethropol/ZciDaemon";
 #[cfg_attr(not(test), allow(dead_code))]

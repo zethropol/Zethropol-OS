@@ -178,6 +178,9 @@ class ZciDaemonClient:
     def reload_config(self, reason: str = "") -> GatewayActionResult:
         return self._call_method("ReloadConfig", "s", str(reason))
 
+    def cancel_operation(self, operation_id: str) -> GatewayActionResult:
+        return self._call_method("CancelOperation", "s", str(operation_id))
+
     def dispatch_background_event(
         self,
         event_kind: str,
