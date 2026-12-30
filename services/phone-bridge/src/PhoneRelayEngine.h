@@ -4,8 +4,10 @@
 #include "PhoneBridgeStore.h"
 #include "PhoneBridgeTypes.h"
 
+#include <QHash>
 #include <QList>
 #include <QString>
+#include <functional>
 #include <memory>
 
 namespace zethropol::phonebridge {
@@ -164,17 +166,31 @@ public:
 
     bool reload(QString *errorOut = nullptr);
 
+    static constexpr int kDedupWindowSeconds = 30;
+    static constexpr int kMaxDedupEntries = 256;
+    static constexpr int kQueueTtlSeconds = 24 * 3600;
+    static constexpr int kMaxRetryAttempts = 20;
+
     int deliveredCount() const;
     int filteredCount() const;
     int queuedCount() const;
+    int dedupCacheSize() const { return m_recentDedup.size(); }
+
+    void setClockForTesting(std::function<QDateTime()> clockFn) { m_clockFn = std::move(clockFn); }
 
 private:
+    QDateTime currentUtc() const;
+    void pruneRecentDedup(const QDateTime &nowUtc);
+    bool enqueueWithPriority(const RelayNotification &item);
+    static int computeBackoffSeconds(int attempts);
     bool persist(QString *errorOut = nullptr);
     void appendHistory(const RelayNotification &item);
 
     PhoneBridgeStore m_store;
     std::shared_ptr<IRelayTransport> m_transport;
     BridgePersistedState m_state;
+    QHash<QString, QDateTime> m_recentDedup;
+    std::function<QDateTime()> m_clockFn;
 };
 
 } // namespace zethropol::phonebridge

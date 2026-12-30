@@ -1,5 +1,7 @@
 #include "PhoneRelayEngine.h"
 
+#include <QCryptographicHash>
+
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QEventLoop>
@@ -637,7 +639,8 @@ RelayNotification PhoneRelayEngine::sendNotification(const QString &title,
     n.sourceService = sourceService.trimmed().isEmpty() ? m_state.device.sourceHost : sourceService.trimmed();
     n.category = category;
     n.severity = severity;
-    n.createdAtUtc = QDateTime::currentDateTimeUtc();
+    const QDateTime nowUtc = currentUtc();
+    n.createdAtUtc = nowUtc;
 
     const FilterDecision decision = evaluateFilter(category, severity);
     if (!decision.allowed) {
@@ -651,10 +654,11 @@ RelayNotification PhoneRelayEngine::sendNotification(const QString &title,
     if (!m_state.device.paired) {
         n.status = DeliveryStatus::Queued;
         n.statusDetail = QStringLiteral("Cihaz eşleştirilmediği için çevrimdışı kuyruğa alındı.");
-        if (m_state.queue.size() >= m_state.filterPolicy.maxQueueSize) {
-            m_state.queue.removeFirst();
+        if (!enqueueWithPriority(n)) {
+            n.status = DeliveryStatus::Filtered;
+            n.statusDetail = QStringLiteral("Kuyruk dolu; daha yüksek öncelikli bildirimler korundu.");
+            appendHistory(n);
         }
-        m_state.queue.append(n);
         persist(errorOut);
         return n;
     }
@@ -664,7 +668,7 @@ RelayNotification PhoneRelayEngine::sendNotification(const QString &title,
     n.transportUsed = sendRes.usedTransport;
     if (sendRes.delivered) {
         n.status = DeliveryStatus::Delivered;
-        n.deliveredAtUtc = QDateTime::currentDateTimeUtc();
+        n.deliveredAtUtc = nowUtc;
         n.statusDetail = sendRes.detail;
         m_state.device.lastSeenUtc = n.deliveredAtUtc;
         if (m_state.device.kdeConnectDeviceId.isEmpty() && !sendRes.resolvedKdeConnectId.isEmpty()) {
@@ -674,10 +678,11 @@ RelayNotification PhoneRelayEngine::sendNotification(const QString &title,
     } else {
         n.status = DeliveryStatus::Queued;
         n.statusDetail = QStringLiteral("Çevrimdışı kuyruğa alındı: %1").arg(sendRes.detail);
-        if (m_state.queue.size() >= m_state.filterPolicy.maxQueueSize) {
-            m_state.queue.removeFirst();
+        if (!enqueueWithPriority(n)) {
+            n.status = DeliveryStatus::Filtered;
+            n.statusDetail = QStringLiteral("Kuyruk dolu; daha yüksek öncelikli bildirimler korundu.");
+            appendHistory(n);
         }
-        m_state.queue.append(n);
     }
 
     persist(errorOut);
@@ -690,6 +695,7 @@ RelayNotification PhoneRelayEngine::ingestDesktopNotification(const DesktopNotif
     const QString sourceApp = event.appName.trimmed().isEmpty()
         ? QStringLiteral("desktop")
         : event.appName.trimmed();
+    const QDateTime nowUtc = currentUtc();
 
     if (DesktopNotificationListener::isLoopBlockedSource(sourceApp)) {
         RelayNotification blocked;
@@ -701,11 +707,39 @@ RelayNotification PhoneRelayEngine::ingestDesktopNotification(const DesktopNotif
         blocked.severity = EventSeverity::Low;
         blocked.status = DeliveryStatus::Filtered;
         blocked.statusDetail = QStringLiteral("Bildirim döngüsü koruması: '%1' kaynaklı bildirim engellendi.").arg(sourceApp);
-        blocked.createdAtUtc = QDateTime::currentDateTimeUtc();
+        blocked.createdAtUtc = nowUtc;
         appendHistory(blocked);
         persist(errorOut);
         return blocked;
     }
+
+    // 30-second deduplication keyed on (sourceApp, summary, body) so identical content
+    // from different applications is preserved while rapid duplicates are suppressed.
+    pruneRecentDedup(nowUtc);
+    const QByteArray dedupMaterial = QStringLiteral("%1\x1f%2\x1f%3")
+                                         .arg(sourceApp.toLower(), event.summary.trimmed(), event.body.trimmed())
+                                         .toUtf8();
+    const QString dedupKey = QString::fromLatin1(
+        QCryptographicHash::hash(dedupMaterial, QCryptographicHash::Sha256).toHex());
+    const auto dedupIt = m_recentDedup.constFind(dedupKey);
+    if (dedupIt != m_recentDedup.constEnd() && dedupIt.value().secsTo(nowUtc) < kDedupWindowSeconds) {
+        RelayNotification dup;
+        dup.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        dup.title = event.summary.trimmed().isEmpty()
+            ? sourceApp
+            : QStringLiteral("[%1] %2").arg(sourceApp, event.summary.trimmed());
+        dup.body = event.body.trimmed();
+        dup.sourceService = sourceApp;
+        dup.category = DesktopNotificationListener::classifyCategory(event);
+        dup.severity = DesktopNotificationListener::classifySeverity(event, dup.category);
+        dup.status = DeliveryStatus::Filtered;
+        dup.statusDetail = QStringLiteral("Yinelenen bildirim (%1 sn pencere) engellendi.").arg(kDedupWindowSeconds);
+        dup.createdAtUtc = nowUtc;
+        appendHistory(dup);
+        persist(errorOut);
+        return dup;
+    }
+    m_recentDedup.insert(dedupKey, nowUtc);
 
     const EventCategory cat = DesktopNotificationListener::classifyCategory(event);
     const EventSeverity sev = DesktopNotificationListener::classifySeverity(event, cat);
@@ -722,16 +756,38 @@ int PhoneRelayEngine::flushQueue(QString *errorOut)
         return 0;
     }
 
+    const QDateTime nowUtc = currentUtc();
     int deliveredNow = 0;
     QList<RelayNotification> remaining;
 
     for (RelayNotification item : m_state.queue) {
+        // 1. TTL check (default 24h)
+        if (item.createdAtUtc.isValid() && item.createdAtUtc.secsTo(nowUtc) > kQueueTtlSeconds) {
+            item.status = DeliveryStatus::Failed;
+            item.statusDetail = QStringLiteral("Kuyruk bekleme süresi (24 saat) dolduğu için düşürüldü.");
+            appendHistory(item);
+            continue;
+        }
+        // 2. Max retry cap
+        if (item.attempts >= kMaxRetryAttempts) {
+            item.status = DeliveryStatus::Failed;
+            item.statusDetail = QStringLiteral("Maksimum yeniden deneme sınırına (%1) ulaşıldı.").arg(kMaxRetryAttempts);
+            appendHistory(item);
+            continue;
+        }
+        // 3. Exponential backoff wait check
+        if (item.nextRetryAtUtc.isValid() && nowUtc < item.nextRetryAtUtc) {
+            remaining.append(item);
+            continue;
+        }
+
         item.attempts += 1;
         const TransportSendResult sendRes = m_transport->deliver(m_state.device, item);
         item.transportUsed = sendRes.usedTransport;
         if (sendRes.delivered) {
             item.status = DeliveryStatus::Delivered;
-            item.deliveredAtUtc = QDateTime::currentDateTimeUtc();
+            item.deliveredAtUtc = nowUtc;
+            item.nextRetryAtUtc = QDateTime();
             item.statusDetail = sendRes.detail;
             m_state.device.lastSeenUtc = item.deliveredAtUtc;
             if (m_state.device.kdeConnectDeviceId.isEmpty() && !sendRes.resolvedKdeConnectId.isEmpty()) {
@@ -739,9 +795,20 @@ int PhoneRelayEngine::flushQueue(QString *errorOut)
             }
             appendHistory(item);
             deliveredNow += 1;
+        } else if (item.attempts >= kMaxRetryAttempts) {
+            item.status = DeliveryStatus::Failed;
+            item.statusDetail = QStringLiteral("Maksimum deneme (%1) sonrası başarısız: %2")
+                                    .arg(kMaxRetryAttempts)
+                                    .arg(sendRes.detail);
+            appendHistory(item);
         } else {
+            const int backoffSec = computeBackoffSeconds(item.attempts);
             item.status = DeliveryStatus::Queued;
-            item.statusDetail = QStringLiteral("Beklemede (deneme %1): %2").arg(item.attempts).arg(sendRes.detail);
+            item.nextRetryAtUtc = nowUtc.addSecs(backoffSec);
+            item.statusDetail = QStringLiteral("Beklemede (deneme %1, sonraki=%2 sn): %3")
+                                    .arg(item.attempts)
+                                    .arg(backoffSec)
+                                    .arg(sendRes.detail);
             remaining.append(item);
         }
     }
@@ -749,6 +816,60 @@ int PhoneRelayEngine::flushQueue(QString *errorOut)
     m_state.queue = remaining;
     persist(errorOut);
     return deliveredNow;
+}
+
+QDateTime PhoneRelayEngine::currentUtc() const
+{
+    return m_clockFn ? m_clockFn().toUTC() : QDateTime::currentDateTimeUtc();
+}
+
+void PhoneRelayEngine::pruneRecentDedup(const QDateTime &nowUtc)
+{
+    for (auto it = m_recentDedup.begin(); it != m_recentDedup.end();) {
+        if (!it.value().isValid() || it.value().secsTo(nowUtc) >= kDedupWindowSeconds) {
+            it = m_recentDedup.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    while (m_recentDedup.size() >= kMaxDedupEntries) {
+        auto oldest = m_recentDedup.begin();
+        for (auto it = m_recentDedup.begin(); it != m_recentDedup.end(); ++it) {
+            if (it.value() < oldest.value()) {
+                oldest = it;
+            }
+        }
+        m_recentDedup.erase(oldest);
+    }
+}
+
+bool PhoneRelayEngine::enqueueWithPriority(const RelayNotification &item)
+{
+    if (m_state.queue.size() < m_state.filterPolicy.maxQueueSize) {
+        m_state.queue.append(item);
+        return true;
+    }
+    int victimIdx = -1;
+    for (int i = 0; i < m_state.queue.size(); ++i) {
+        if (victimIdx < 0
+            || static_cast<int>(m_state.queue[i].severity) < static_cast<int>(m_state.queue[victimIdx].severity)) {
+            victimIdx = i;
+        }
+    }
+    if (victimIdx < 0
+        || static_cast<int>(item.severity) < static_cast<int>(m_state.queue[victimIdx].severity)) {
+        return false;
+    }
+    m_state.queue.removeAt(victimIdx);
+    m_state.queue.append(item);
+    return true;
+}
+
+int PhoneRelayEngine::computeBackoffSeconds(int attempts)
+{
+    static constexpr int kSchedule[] = {30, 60, 120, 300, 600};
+    const int idx = qBound(0, attempts - 1, 4);
+    return kSchedule[idx];
 }
 
 RelayTestReport PhoneRelayEngine::testRelay()

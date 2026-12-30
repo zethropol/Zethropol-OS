@@ -394,7 +394,7 @@ RelayFilterPolicy RelayFilterPolicy::fromJson(const QJsonObject &obj)
 
 QJsonObject RelayNotification::toJson() const
 {
-    return QJsonObject{
+    QJsonObject obj{
         {QStringLiteral("id"), id},
         {QStringLiteral("title"), title},
         {QStringLiteral("body"), body},
@@ -408,6 +408,10 @@ QJsonObject RelayNotification::toJson() const
         {QStringLiteral("createdAtUtc"), createdAtUtc.toUTC().toString(Qt::ISODateWithMs)},
         {QStringLiteral("deliveredAtUtc"), deliveredAtUtc.isValid() ? deliveredAtUtc.toUTC().toString(Qt::ISODateWithMs) : QString()}
     };
+    if (nextRetryAtUtc.isValid()) {
+        obj.insert(QStringLiteral("nextRetryAtUtc"), nextRetryAtUtc.toUTC().toString(Qt::ISODateWithMs));
+    }
+    return obj;
 }
 
 RelayNotification RelayNotification::fromJson(const QJsonObject &obj)
@@ -427,6 +431,10 @@ RelayNotification RelayNotification::fromJson(const QJsonObject &obj)
     const QString del = obj.value(QStringLiteral("deliveredAtUtc")).toString();
     if (!del.isEmpty()) {
         n.deliveredAtUtc = QDateTime::fromString(del, Qt::ISODateWithMs);
+    }
+    const QString retry = obj.value(QStringLiteral("nextRetryAtUtc")).toString();
+    if (!retry.isEmpty()) {
+        n.nextRetryAtUtc = QDateTime::fromString(retry, Qt::ISODateWithMs);
     }
     return n;
 }

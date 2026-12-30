@@ -95,6 +95,7 @@ struct RelayNotification {
     int attempts = 0;
     QDateTime createdAtUtc;
     QDateTime deliveredAtUtc;
+    QDateTime nextRetryAtUtc;
 
     QJsonObject toJson() const;
     static RelayNotification fromJson(const QJsonObject &obj);

@@ -363,6 +363,308 @@ private slots:
         QCOMPARE(engine.filteredCount(), 3);
         QCOMPARE(engine.queuedCount(), 0);
     }
+
+    void listenerParsesSingleMultiLineEscapedAndEmptyNotifications()
+    {
+        DesktopNotificationListener listener;
+        QList<DesktopNotificationEvent> captured;
+        QObject::connect(&listener, &DesktopNotificationListener::notificationCaptured, &listener,
+                         [&captured](const DesktopNotificationEvent &ev) {
+                             captured.append(ev);
+                         });
+
+        const QString stream = QStringLiteral(
+            // 1. Single-line notification
+            "method call time=1.0 sender=:1.1 -> destination=org.freedesktop.Notifications serial=101 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=Notify\n"
+            "   string \"Antigravity\"\n"
+            "   uint32 0\n"
+            "   string \"dialog-information\"\n"
+            "   string \"Tek Satir Baslik\"\n"
+            "   string \"Tek satir govde\"\n"
+            "   array [\n"
+            "   ]\n"
+            "   array [\n"
+            "   ]\n"
+            "   int32 5000\n"
+            // 2. Multi-line notification
+            "method call time=2.0 sender=:1.2 -> destination=org.freedesktop.Notifications serial=102 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=Notify\n"
+            "   string \"Telegram\"\n"
+            "   uint32 0\n"
+            "   string \"\"\n"
+            "   string \"Yeni Mesaj\"\n"
+            "   string \"Satir 1\n"
+            "Satir 2\n"
+            "Satir 3\"\n"
+            "   array [\n"
+            "   ]\n"
+            "   array [\n"
+            "   ]\n"
+            "   int32 -1\n"
+            // 3. Escaped characters
+            "method call time=3.0 sender=:1.3 -> destination=org.freedesktop.Notifications serial=103 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=Notify\n"
+            "   string \"EscApp\"\n"
+            "   uint32 0\n"
+            "   string \"\"\n"
+            "   string \"Baslik \\\"Alinti\\\"\"\n"
+            "   string \"Yol: C:\\\\test\\tdeger\\nson\"\n"
+            "   array [\n"
+            "   ]\n"
+            "   array [\n"
+            "   ]\n"
+            "   int32 0\n"
+            // 4. Empty body
+            "method call time=4.0 sender=:1.4 -> destination=org.freedesktop.Notifications serial=104 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=Notify\n"
+            "   string \"Clock\"\n"
+            "   uint32 0\n"
+            "   string \"\"\n"
+            "   string \"Alarm\"\n"
+            "   string \"\"\n"
+            "   array [\n"
+            "   ]\n"
+            "   array [\n"
+            "   ]\n"
+            "   int32 3000\n");
+
+        listener.feedDbusMonitorOutput(stream);
+        listener.flushPendingMessage();
+
+        QCOMPARE(captured.size(), 4);
+
+        QCOMPARE(captured[0].appName, QStringLiteral("Antigravity"));
+        QCOMPARE(captured[0].summary, QStringLiteral("Tek Satir Baslik"));
+        QCOMPARE(captured[0].body, QStringLiteral("Tek satir govde"));
+
+        QCOMPARE(captured[1].appName, QStringLiteral("Telegram"));
+        QCOMPARE(captured[1].summary, QStringLiteral("Yeni Mesaj"));
+        QCOMPARE(captured[1].body, QStringLiteral("Satir 1\nSatir 2\nSatir 3"));
+
+        QCOMPARE(captured[2].appName, QStringLiteral("EscApp"));
+        QCOMPARE(captured[2].summary, QStringLiteral("Baslik \"Alinti\""));
+        QCOMPARE(captured[2].body, QStringLiteral("Yol: C:\\test\tdeger\nson"));
+
+        QCOMPARE(captured[3].appName, QStringLiteral("Clock"));
+        QCOMPARE(captured[3].summary, QStringLiteral("Alarm"));
+        QCOMPARE(captured[3].body, QString());
+    }
+
+    void listenerParsesArrayOfBytesImageDataNestedContainersAndMalformedStream()
+    {
+        DesktopNotificationListener listener;
+        QList<DesktopNotificationEvent> captured;
+        QObject::connect(&listener, &DesktopNotificationListener::notificationCaptured, &listener,
+                         [&captured](const DesktopNotificationEvent &ev) {
+                             captured.append(ev);
+                         });
+
+        const QString stream = QStringLiteral(
+            // 5 & 6. Array of bytes + image-data + nested dict/struct + urgency
+            "method call time=5.0 sender=:1.5 -> destination=org.freedesktop.Notifications serial=201 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=Notify\n"
+            "   string \"Chromium\"\n"
+            "   uint32 0\n"
+            "   string \"chromium\"\n"
+            "   string \"Indirme Tamamlandi\"\n"
+            "   string \"paket.tar.zst hazir\"\n"
+            "   array [\n"
+            "      string \"default\"\n"
+            "      string \"Ac\"\n"
+            "   ]\n"
+            "   array [\n"
+            "      dict entry(\n"
+            "         string \"image-data\"\n"
+            "         variant             struct {\n"
+            "               int32 48\n"
+            "               int32 48\n"
+            "               int32 192\n"
+            "               boolean true\n"
+            "               int32 8\n"
+            "               int32 4\n"
+            "               array of bytes [\n"
+            "                  00 ff 00 ff\n"
+            "               ]\n"
+            "            }\n"
+            "      )\n"
+            "      dict entry(\n"
+            "         string \"urgency\"\n"
+            "         variant             byte 2\n"
+            "      )\n"
+            "   ]\n"
+            "   int32 5000\n"
+            // 8. Malformed / truncated multi-line string interrupted by a valid call
+            "method call time=6.0 sender=:1.6 -> destination=org.freedesktop.Notifications serial=202 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=Notify\n"
+            "   string \"BrokenApp\"\n"
+            "   uint32 0\n"
+            "   string \"\"\n"
+            "   string \"Yarim kalmis satir\n"
+            "method call time=7.0 sender=:1.7 -> destination=org.freedesktop.Notifications serial=203 path=/org/freedesktop/Notifications; interface=org.freedesktop.Notifications; member=Notify\n"
+            "   string \"RecoveryApp\"\n"
+            "   uint32 0\n"
+            "   string \"\"\n"
+            "   string \"Toparlandi\"\n"
+            "   string \"Sonraki bildirim saglam\"\n"
+            "   array [\n"
+            "   ]\n"
+            "   array [\n"
+            "   ]\n"
+            "   int32 1000\n");
+
+        listener.feedDbusMonitorOutput(stream);
+        listener.flushPendingMessage();
+
+        QCOMPARE(captured.size(), 2);
+
+        QCOMPARE(captured[0].appName, QStringLiteral("Chromium"));
+        QCOMPARE(captured[0].summary, QStringLiteral("Indirme Tamamlandi"));
+        QCOMPARE(captured[0].body, QStringLiteral("paket.tar.zst hazir"));
+        QCOMPARE(captured[0].urgency, 2);
+
+        QCOMPARE(captured[1].appName, QStringLiteral("RecoveryApp"));
+        QCOMPARE(captured[1].summary, QStringLiteral("Toparlandi"));
+        QCOMPARE(captured[1].body, QStringLiteral("Sonraki bildirim saglam"));
+    }
+
+    void listenerWatchdogRestartsOnUnexpectedExitAndStopsCleanly()
+    {
+        DesktopNotificationListener listener;
+        listener.setBackoffIntervalsMsForTesting({30, 60, 120});
+        listener.setMonitorCommandForTesting(QStringLiteral("/bin/sh"),
+                                             {QStringLiteral("-c"), QStringLiteral("exit 1")});
+
+        QList<QPair<int, int>> scheduled;
+        QObject::connect(&listener, &DesktopNotificationListener::watchdogRestartScheduled, &listener,
+                         [&scheduled](int attempt, int delayMs) {
+                             scheduled.append({attempt, delayMs});
+                         });
+
+        QString err;
+        QVERIFY2(listener.start(&err), qPrintable(err));
+
+        // 9 & 10. Unexpected exit triggers exponential backoff restarts (30ms, then 60ms)
+        QTRY_VERIFY_WITH_TIMEOUT(scheduled.size() >= 2, 2000);
+        QCOMPARE(scheduled[0].first, 1);
+        QCOMPARE(scheduled[0].second, 30);
+        QCOMPARE(scheduled[1].first, 2);
+        QCOMPARE(scheduled[1].second, 60);
+
+        // 11. Stopping listener cancels pending restarts and spawns no new processes
+        listener.stop();
+        const int countAfterStop = scheduled.size();
+        QVERIFY(!listener.isRunning());
+        QVERIFY(!listener.isRestartScheduled());
+        QTest::qWait(150);
+        QCOMPARE(scheduled.size(), countAfterStop);
+        QVERIFY(!listener.isRunning());
+    }
+
+    void dedupSuppressesRapidDuplicatesAllowsDifferentAppsAndExpiresAfter30s()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        auto kdeExec = std::make_shared<FakeKdeConnectExecutor>();
+        kdeExec->availableDevices = {{QStringLiteral("a04s_dedup"), QStringLiteral("Samsung A04S")}};
+        auto transport = std::make_shared<SystemRelayTransport>(true, kdeExec);
+
+        PhoneRelayEngine engine(dir.path(), transport);
+        QDateTime fakeNow(QDate(2026, 12, 6), QTime(12, 0, 0), QTimeZone::utc());
+        engine.setClockForTesting([&fakeNow]() { return fakeNow; });
+
+        QString code, err;
+        QVERIFY(engine.pairDevice(QStringLiteral("100.64.0.47:17160"), QString(), &code, &err));
+
+        DesktopNotificationEvent ev1{QStringLiteral("Antigravity"), QStringLiteral("Tamamlandı"), QStringLiteral("Rapor hazır"), 1};
+        const RelayNotification r1 = engine.ingestDesktopNotification(ev1);
+        QCOMPARE(r1.status, DeliveryStatus::Delivered);
+
+        // 1. Same notification 5s later -> Filtered (deduplicated)
+        fakeNow = fakeNow.addSecs(5);
+        const RelayNotification r2 = engine.ingestDesktopNotification(ev1);
+        QCOMPARE(r2.status, DeliveryStatus::Filtered);
+
+        // 2. Identical content from a DIFFERENT app -> Delivered
+        DesktopNotificationEvent evOtherApp{QStringLiteral("Terminal"), QStringLiteral("Tamamlandı"), QStringLiteral("Rapor hazır"), 1};
+        const RelayNotification r3 = engine.ingestDesktopNotification(evOtherApp);
+        QCOMPARE(r3.status, DeliveryStatus::Delivered);
+
+        // 3. Same notification after 30s window (at +31s from r1) -> Delivered again
+        fakeNow = fakeNow.addSecs(26);
+        const RelayNotification r4 = engine.ingestDesktopNotification(ev1);
+        QCOMPARE(r4.status, DeliveryStatus::Delivered);
+        QCOMPARE(kdeExec->pingCalls, 3);
+    }
+
+    void queueTtlBackoffPriorityEvictionAndLegacyCompatibility()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        auto kdeExec = std::make_shared<FakeKdeConnectExecutor>();
+        kdeExec->availableDevices.clear(); // offline
+        auto transport = std::make_shared<SystemRelayTransport>(true, kdeExec);
+
+        PhoneRelayEngine engine(dir.path(), transport);
+        QDateTime fakeNow(QDate(2026, 12, 6), QTime(12, 0, 0), QTimeZone::utc());
+        engine.setClockForTesting([&fakeNow]() { return fakeNow; });
+
+        QString code, err;
+        QVERIFY(engine.pairDevice(QStringLiteral("100.64.0.47:17160"), QString(), &code, &err));
+
+        // 6. Queue while offline
+        const RelayNotification q1 = engine.sendNotification(
+            QStringLiteral("Offline Test"), QStringLiteral("Mesaj"),
+            EventCategory::TaskComplete, EventSeverity::Normal, QStringLiteral("dev-pc"));
+        QCOMPARE(q1.status, DeliveryStatus::Queued);
+        QCOMPARE(engine.queuedCount(), 1);
+
+        // 8. First flush while still offline fails (attempts=2) and activates 30s backoff
+        QCOMPARE(engine.flushQueue(), 0);
+        QCOMPARE(engine.queue().first().attempts, 2);
+        fakeNow = fakeNow.addSecs(10);
+        QCOMPARE(engine.flushQueue(), 0);
+        QCOMPARE(engine.queue().first().attempts, 2); // skipped due to backoff
+
+        // 7. Reconnect after backoff window -> Delivered
+        kdeExec->availableDevices = {{QStringLiteral("a04s_back"), QStringLiteral("Samsung A04S")}};
+        fakeNow = fakeNow.addSecs(60);
+        QCOMPARE(engine.flushQueue(), 1);
+        QCOMPARE(engine.queuedCount(), 0);
+
+        // 5. 24h TTL expiry
+        kdeExec->availableDevices.clear();
+        engine.sendNotification(QStringLiteral("Eski Bildirim"), QStringLiteral("24s eski"),
+                                EventCategory::SystemEvent, EventSeverity::Normal, QStringLiteral("dev-pc"));
+        QCOMPARE(engine.queuedCount(), 1);
+        fakeNow = fakeNow.addSecs(24 * 3600 + 60);
+        QCOMPARE(engine.flushQueue(), 0);
+        QCOMPARE(engine.queuedCount(), 0);
+
+        // 9. Priority-preserving queue eviction when maxQueueSize reached
+        RelayFilterPolicy pol = engine.filterPolicy();
+        pol.maxQueueSize = 10;
+        QVERIFY(engine.updateFilterPolicy(pol));
+        for (int i = 0; i < 10; ++i) {
+            engine.sendNotification(QStringLiteral("Crit %1").arg(i), QStringLiteral("Kritik"),
+                                    EventCategory::ServiceAlert, EventSeverity::Critical, QStringLiteral("systemd"));
+        }
+        QCOMPARE(engine.queuedCount(), 10);
+        // Normal-priority item must NOT evict Critical items
+        const RelayNotification dropped = engine.sendNotification(
+            QStringLiteral("Normal"), QStringLiteral("Dusuk"),
+            EventCategory::SystemEvent, EventSeverity::Normal, QStringLiteral("app"));
+        QCOMPARE(dropped.status, DeliveryStatus::Filtered);
+        QCOMPARE(engine.queuedCount(), 10);
+
+        // 10. Legacy queue JSON without nextRetryAtUtc loads cleanly
+        RelayNotification legacy = RelayNotification::fromJson(QJsonObject{
+            {QStringLiteral("id"), QStringLiteral("legacy-1")},
+            {QStringLiteral("title"), QStringLiteral("Legacy")},
+            {QStringLiteral("body"), QStringLiteral("Old schema")},
+            {QStringLiteral("status"), QStringLiteral("queued")},
+            {QStringLiteral("attempts"), 1},
+            {QStringLiteral("createdAtUtc"), fakeNow.toString(Qt::ISODateWithMs)}
+        });
+        QCOMPARE(legacy.id, QStringLiteral("legacy-1"));
+        QVERIFY(!legacy.nextRetryAtUtc.isValid());
+    }
 };
 
 QTEST_MAIN(PhoneBridgeCoreTest)

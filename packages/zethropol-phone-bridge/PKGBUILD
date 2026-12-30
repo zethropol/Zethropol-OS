@@ -1,6 +1,6 @@
 pkgname=zethropol-phone-bridge
 pkgver=0.1.0
-pkgrel=6
+pkgrel=7
 pkgdesc="Zethropol OS passive phone notification bridge and Tailscale/LAN relay for Samsung A04S (SM-A047F/DS)"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -21,7 +21,7 @@ optdepends=(
     "plasma-integration: KDE Plasma platform theme integration"
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("931ca4f731a6665d73d70d956b147287215aad7c1d86d82436c1b0b46c1d241f")
+sha256sums=("91a5a93111a250204953989892d03af39eaf7b68fe8887a379bae88361bdf4ab")
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"

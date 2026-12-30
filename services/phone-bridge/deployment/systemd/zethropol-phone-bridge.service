@@ -1,6 +1,6 @@
 [Unit]
 Description=Zethropol OS Phone Bridge Passive Notification Relay (Samsung A04S)
-After=network-online.target
+After=dbus.socket graphical-session.target network-online.target
 Wants=network-online.target
 
 [Service]
