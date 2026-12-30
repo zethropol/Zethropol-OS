@@ -2,6 +2,7 @@
 #include "CompatibilityManager.h"
 #include "PerformanceClient.h"
 #include "VaultServiceClient.h"
+#include "ZciDaemonClient.h"
 #include "HardwareServiceClient.h"
 #include "NotificationService.h"
 #include "ProcessService.h"
@@ -108,6 +109,7 @@ private slots:
         CompatibilityManager compatibility;
         PerformanceClient performance;
         VaultServiceClient vault;
+        ZciDaemonClient zciDaemon;
 
         // Wait for isolated scanner to finish with missing tools (fail-closed)
         QTRY_VERIFY_WITH_TIMEOUT(!scanner.busy(), 5000);
@@ -136,7 +138,8 @@ private slots:
                  {"MonitoringBridge", &monitoring},
                  {"CompatibilityBridge", &compatibility},
                  {"PerformanceBridge", &performance},
-                 {"VaultBridge", &vault}}) {
+                 {"VaultBridge", &vault},
+                 {"ZciDaemonBridge", &zciDaemon}}) {
             engine.rootContext()->setContextProperty(pair.first, pair.second);
         }
 
@@ -290,6 +293,7 @@ private slots:
         CompatibilityManager compatibility;
         PerformanceClient performance;
         VaultServiceClient vault;
+        ZciDaemonClient zciDaemon;
 
         QTRY_VERIFY_WITH_TIMEOUT(!scanner.busy(), 5000);
         QTRY_VERIFY_WITH_TIMEOUT(!recovery.checking(), 5000);
@@ -310,7 +314,8 @@ private slots:
                  {"MonitoringBridge", &monitoring},
                  {"CompatibilityBridge", &compatibility},
                  {"PerformanceBridge", &performance},
-                 {"VaultBridge", &vault}}) {
+                 {"VaultBridge", &vault},
+                 {"ZciDaemonBridge", &zciDaemon}}) {
             engine.rootContext()->setContextProperty(pair.first, pair.second);
         }
 
@@ -406,6 +411,7 @@ private slots:
         CompatibilityManager compatibility;
         PerformanceClient performance;
         VaultServiceClient vault;
+        ZciDaemonClient zciDaemon;
 
         QTRY_VERIFY_WITH_TIMEOUT(!scanner.busy(), 5000);
         QTRY_VERIFY_WITH_TIMEOUT(!recovery.checking(), 5000);
@@ -432,7 +438,8 @@ private slots:
                  {"MonitoringBridge", &monitoring},
                  {"CompatibilityBridge", &compatibility},
                  {"PerformanceBridge", &performance},
-                 {"VaultBridge", &vault}}) {
+                 {"VaultBridge", &vault},
+                 {"ZciDaemonBridge", &zciDaemon}}) {
             engine.rootContext()->setContextProperty(pair.first, pair.second);
         }
 

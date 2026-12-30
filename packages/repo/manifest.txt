@@ -1,7 +1,7 @@
 # Zethropol OS Local Pacman Repository Manifest (x86_64)
 # Format: <package-filename> <source-path-relative-to-repo-root>
 zethropol-compatibility-0.1.0-10-x86_64.pkg.tar.zst packages/zethropol-compatibility/zethropol-compatibility-0.1.0-10-x86_64.pkg.tar.zst
-zethropol-control-center-0.1.0-27-x86_64.pkg.tar.zst packages/zethropol-control-center/zethropol-control-center-0.1.0-27-x86_64.pkg.tar.zst
+zethropol-control-center-0.1.0-28-x86_64.pkg.tar.zst packages/zethropol-control-center/zethropol-control-center-0.1.0-28-x86_64.pkg.tar.zst
 zethropol-diagnostics-0.1.0-5-x86_64.pkg.tar.zst packages/zethropol-diagnostics/zethropol-diagnostics-0.1.0-5-x86_64.pkg.tar.zst
 zethropol-hardware-0.1.0-8-x86_64.pkg.tar.zst packages/zethropol-hardware/zethropol-hardware-0.1.0-8-x86_64.pkg.tar.zst
 zethropol-monitoring-0.1.0-6-x86_64.pkg.tar.zst packages/zethropol-monitoring/zethropol-monitoring-0.1.0-6-x86_64.pkg.tar.zst
@@ -29,7 +29,7 @@ zethropol-zepica-sdcpp-0.1.0.r825c96f0-1-x86_64.pkg.tar.zst packages/zethropol-z
 zethropol-zepica-0.1.0-36-x86_64.pkg.tar.zst packages/zethropol-zepica/zethropol-zepica-0.1.0-36-x86_64.pkg.tar.zst
 zethropol-zetone-0.1.0-6-x86_64.pkg.tar.zst packages/zethropol-zetone/zethropol-zetone-0.1.0-6-x86_64.pkg.tar.zst
 zethropol-ancha-0.1.0-8-x86_64.pkg.tar.zst packages/zethropol-ancha/zethropol-ancha-0.1.0-8-x86_64.pkg.tar.zst
-zethropol-phone-bridge-0.1.0-10-x86_64.pkg.tar.zst packages/zethropol-phone-bridge/zethropol-phone-bridge-0.1.0-10-x86_64.pkg.tar.zst
+zethropol-phone-bridge-0.1.0-11-x86_64.pkg.tar.zst packages/zethropol-phone-bridge/zethropol-phone-bridge-0.1.0-11-x86_64.pkg.tar.zst
 zethropol-widget-scaling-0.1.0-6-x86_64.pkg.tar.zst packages/zethropol-widget-scaling/zethropol-widget-scaling-0.1.0-6-x86_64.pkg.tar.zst
 zethropol-window-glow-0.1.0-7-x86_64.pkg.tar.zst packages/zethropol-window-glow/zethropol-window-glow-0.1.0-7-x86_64.pkg.tar.zst
 zethropol-air-radar-0.2.0-5-x86_64.pkg.tar.zst packages/zethropol-air-radar/zethropol-air-radar-0.2.0-5-x86_64.pkg.tar.zst

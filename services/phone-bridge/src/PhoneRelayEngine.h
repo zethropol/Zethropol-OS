@@ -191,6 +191,12 @@ public:
     RelayNotification ingestDesktopNotification(const DesktopNotificationEvent &event,
                                                 QString *errorOut = nullptr);
 
+    RelayNotification ingestZciSecurityAlert(const QString &severity,
+                                             const QString &code,
+                                             const QString &agentId,
+                                             const QString &summary,
+                                             QString *errorOut = nullptr);
+
     int flushQueue(QString *errorOut = nullptr);
 
     RelayTestReport testRelay();

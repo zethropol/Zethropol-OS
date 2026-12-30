@@ -17,6 +17,7 @@
 #include "CompatibilityManager.h"
 #include "PerformanceClient.h"
 #include "VaultServiceClient.h"
+#include "ZciDaemonClient.h"
 #include "core/zethropol_power_client.h"
 #include "core/zethropol_monitoring_client.h"
 
@@ -73,6 +74,7 @@ int main(int argc, char *argv[])
     CompatibilityManager compatibilityManager;
     PerformanceClient performanceClient;
     VaultServiceClient vaultServiceClient;
+    ZciDaemonClient zciDaemonClient;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("HardwareBridge"), &hardwareServiceClient);
     engine.rootContext()->setContextProperty(QStringLiteral("UpdateBridge"), &updateScanner);
@@ -88,6 +90,7 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(QStringLiteral("CompatibilityBridge"), &compatibilityManager);
     engine.rootContext()->setContextProperty(QStringLiteral("PerformanceBridge"), &performanceClient);
     engine.rootContext()->setContextProperty(QStringLiteral("VaultBridge"), &vaultServiceClient);
+    engine.rootContext()->setContextProperty(QStringLiteral("ZciDaemonBridge"), &zciDaemonClient);
 
     const QUrl url(QStringLiteral("qrc:/Zethropol/ControlCenter/qml/Main.qml"));
 

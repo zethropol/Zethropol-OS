@@ -815,6 +815,32 @@ private slots:
             EventCategory::SystemEvent, EventSeverity::Normal, QStringLiteral("noisychat"));
         QCOMPARE(blocked.status, DeliveryStatus::Filtered);
     }
+
+    void zciDaemonSecurityAlertIngestion()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        auto kdeExec = std::make_shared<FakeKdeConnectExecutor>();
+        kdeExec->availableDevices = {{QStringLiteral("kde_a04s"), QStringLiteral("Samsung A04S")}};
+        auto transport = std::make_shared<SystemRelayTransport>(true, kdeExec);
+        PhoneRelayEngine engine(dir.path(), transport);
+
+        QString code, err;
+        QVERIFY(engine.pairDevice(QStringLiteral("100.64.0.47:17160"), QStringLiteral("kde_a04s"), &code, &err));
+
+        const RelayNotification alert = engine.ingestZciSecurityAlert(
+            QStringLiteral("critical"),
+            QStringLiteral("self-modification-denied"),
+            QStringLiteral("zekans-code"),
+            QStringLiteral("AGENTS.md kilitli"),
+            &err);
+        QCOMPARE(alert.status, DeliveryStatus::Delivered);
+        QCOMPARE(alert.severity, EventSeverity::Critical);
+        QVERIFY(alert.title.contains(QStringLiteral("self-modification-denied")));
+        QVERIFY(alert.body.contains(QStringLiteral("zekans-code")));
+        QCOMPARE(kdeExec->pingCalls, 1);
+    }
 };
 
 QTEST_MAIN(PhoneBridgeCoreTest)

@@ -1961,6 +1961,71 @@ ApplicationWindow {
                                 }
                             }
 
+                            // ZCI Daemon Live Status, Passive VRAM & Security Alerts Card
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: zciDaemonCol.implicitHeight + 32
+                                radius: 14
+                                color: "#141D35"
+                                border.width: 1
+                                border.color: ZciDaemonBridge.activeSecurityAlertCount > 0 ? "#FF5268" : "#253653"
+
+                                ColumnLayout {
+                                    id: zciDaemonCol
+                                    anchors.fill: parent
+                                    anchors.margins: 16
+                                    spacing: 10
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Label {
+                                            text: "ZCI Daemon — Canlı Oturumlar, Pasif VRAM & Güvenlik Uyarıları"
+                                            font.pixelSize: 15
+                                            font.bold: true
+                                            color: "#00E5FF"
+                                            Layout.fillWidth: true
+                                        }
+                                        ZethropolButton {
+                                            text: "Yenile"
+                                            onClicked: ZciDaemonBridge.refresh()
+                                        }
+                                        ZethropolButton {
+                                            text: "Tüm Oturumları Sonlandır (Polkit)"
+                                            enabled: ZciDaemonBridge.serviceAvailable && ZciDaemonBridge.activeSessionCount > 0
+                                            onClicked: ZciDaemonBridge.terminateSession("*", "control-center-admin")
+                                        }
+                                    }
+
+                                    Label {
+                                        text: "Durum: " + (ZciDaemonBridge.serviceAvailable ? ("Çevrimiçi (" + ZciDaemonBridge.daemonVersion + ")") : "Çevrimdışı")
+                                              + "  |  Policy Engine: " + (ZciDaemonBridge.policyReachable ? "Bağlı" : "Erişilemiyor")
+                                              + "  |  Model: " + ZciDaemonBridge.passiveModelState + " (" + ZciDaemonBridge.passiveModelVramMb + " MB VRAM)"
+                                        font.pixelSize: 12
+                                        opacity: 0.9
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+
+                                    Label {
+                                        text: "Aktif Oturum: " + ZciDaemonBridge.activeSessionCount
+                                              + "  |  Kilitli Oturum: " + ZciDaemonBridge.lockedOutSessionCount
+                                              + "  |  Kritik Güvenlik Uyarısı: " + ZciDaemonBridge.activeSecurityAlertCount
+                                        font.pixelSize: 12
+                                        color: ZciDaemonBridge.activeSecurityAlertCount > 0 ? "#FF8A9B" : "#DCE3EB"
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+
+                                    Label {
+                                        text: ZciDaemonBridge.lastMessage
+                                        font.pixelSize: 11
+                                        opacity: 0.78
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                }
+                            }
+
                             Item {
                                 Layout.fillHeight: true
                             }

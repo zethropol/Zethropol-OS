@@ -120,6 +120,12 @@ public:
 signals:
     void stateChanged();
 
+private slots:
+    void onZciSecurityAlertRaised(const QString &severity,
+                                  const QString &code,
+                                  const QString &agentId,
+                                  const QString &summary);
+
 private:
     PhoneRelayEngine m_engine;
     QString m_statusBanner;

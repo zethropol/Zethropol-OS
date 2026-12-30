@@ -1041,6 +1041,20 @@ RelayNotification PhoneRelayEngine::ingestDesktopNotification(const DesktopNotif
     return sendNotification(title, event.body, cat, sev, sourceApp, errorOut);
 }
 
+RelayNotification PhoneRelayEngine::ingestZciSecurityAlert(const QString &severity,
+                                                           const QString &code,
+                                                           const QString &agentId,
+                                                           const QString &summary,
+                                                           QString *errorOut)
+{
+    DesktopNotificationEvent ev;
+    ev.appName = QStringLiteral("Zethropol ZCI Daemon");
+    ev.summary = QStringLiteral("ZCI Güvenlik Uyarısı [%1]").arg(code.trimmed().isEmpty() ? QStringLiteral("alert") : code.trimmed());
+    ev.body = QStringLiteral("%1: %2").arg(agentId.trimmed().isEmpty() ? QStringLiteral("zci") : agentId.trimmed(), summary.trimmed());
+    ev.urgency = (severity.trimmed().compare(QStringLiteral("critical"), Qt::CaseInsensitive) == 0) ? 2 : 1;
+    return ingestDesktopNotification(ev, errorOut);
+}
+
 int PhoneRelayEngine::flushQueue(QString *errorOut)
 {
     if (!m_state.device.paired || m_state.queue.isEmpty()) {

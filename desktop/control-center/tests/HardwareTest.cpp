@@ -10,6 +10,7 @@
 #include "CompatibilityManager.h"
 #include "PerformanceClient.h"
 #include "VaultServiceClient.h"
+#include "ZciDaemonClient.h"
 #include "core/zethropol_power_client.h"
 #include "core/zethropol_monitoring_client.h"
 #include <QDBusConnectionInterface>
@@ -430,6 +431,7 @@ private slots:
         CompatibilityManager compatibility;
         PerformanceClient performance;
         VaultServiceClient vault;
+        ZciDaemonClient zciDaemon;
         QQmlApplicationEngine engine;
         QSignalSpy warnings(&engine, &QQmlEngine::warnings);
         for (const auto &pair : QList<QPair<QString, QObject *>>{
@@ -440,7 +442,8 @@ private slots:
                  {"PowerBridge", &power}, {"MonitoringBridge", &monitoring},
                  {"CompatibilityBridge", &compatibility},
                  {"PerformanceBridge", &performance},
-                 {"VaultBridge", &vault}})
+                 {"VaultBridge", &vault},
+                 {"ZciDaemonBridge", &zciDaemon}})
             engine.rootContext()->setContextProperty(pair.first, pair.second);
         engine.load(QUrl(QStringLiteral("qrc:/Zethropol/ControlCenter/qml/Main.qml")));
         QVERIFY(!engine.rootObjects().isEmpty());
@@ -594,6 +597,7 @@ private:
         CompatibilityManager compatibility;
         PerformanceClient performance;
         VaultServiceClient vault;
+        ZciDaemonClient zciDaemon;
         QQmlApplicationEngine engine;
         QSignalSpy warnings(&engine, &QQmlEngine::warnings);
         for (const auto &pair : QList<QPair<QString, QObject *>>{
@@ -604,7 +608,8 @@ private:
                  {"PowerBridge", &power}, {"MonitoringBridge", &monitoring},
                  {"CompatibilityBridge", &compatibility},
                  {"PerformanceBridge", &performance},
-                 {"VaultBridge", &vault}})
+                 {"VaultBridge", &vault},
+                 {"ZciDaemonBridge", &zciDaemon}})
             engine.rootContext()->setContextProperty(pair.first, pair.second);
         engine.load(QUrl(QStringLiteral("qrc:/Zethropol/ControlCenter/qml/Main.qml")));
         QVERIFY(!engine.rootObjects().isEmpty());

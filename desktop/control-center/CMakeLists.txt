@@ -31,6 +31,7 @@ set(CONTROL_CENTER_SRCS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/CompatibilityManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PerformanceClient.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/VaultServiceClient.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ZciDaemonClient.cpp
 )
 
 qt_add_executable(control_center
@@ -291,5 +292,14 @@ if(BUILD_TESTING)
     target_link_libraries(control_center_vault_client_test PRIVATE Qt6::Core Qt6::DBus Qt6::Test)
     add_test(NAME control_center_vault_client_test
              COMMAND control_center_vault_client_test)
+
+    qt_add_executable(control_center_zci_daemon_test
+        tests/ZciDaemonClientTest.cpp
+        src/ZciDaemonClient.cpp
+        src/ZciDaemonClient.h)
+    target_include_directories(control_center_zci_daemon_test PRIVATE src)
+    target_link_libraries(control_center_zci_daemon_test PRIVATE Qt6::Core Qt6::DBus Qt6::Test)
+    add_test(NAME control_center_zci_daemon_test
+             COMMAND control_center_zci_daemon_test)
 
 endif()

@@ -1,5 +1,6 @@
 #include "PhoneBridgeModel.h"
 
+#include <QDBusConnection>
 #include <QVariantMap>
 
 namespace zethropol::phonebridge {
@@ -36,6 +37,29 @@ PhoneBridgeModel::PhoneBridgeModel(const QString &dataDir,
     m_statusBanner = m_engine.device().paired
         ? QStringLiteral("Eşleştirildi (Pasif Bildirim Köprüsü hazır).")
         : QStringLiteral("Eşleştirme bekleniyor — Samsung A04S (SM-A047F/DS) Tailscale uç noktasını doğrulayın.");
+
+    // Subscribe to ZCI Daemon SecurityAlertRaised on system D-Bus
+    QDBusConnection sysBus = QDBusConnection::systemBus();
+    if (sysBus.isConnected()) {
+        sysBus.connect(QStringLiteral("org.zethropol.ZciDaemon"),
+                       QStringLiteral("/org/zethropol/ZciDaemon"),
+                       QStringLiteral("org.zethropol.ZciDaemon.v1"),
+                       QStringLiteral("SecurityAlertRaised"),
+                       this,
+                       SLOT(onZciSecurityAlertRaised(QString, QString, QString, QString)));
+    }
+}
+
+void PhoneBridgeModel::onZciSecurityAlertRaised(const QString &severity,
+                                                const QString &code,
+                                                const QString &agentId,
+                                                const QString &summary)
+{
+    QString err;
+    const RelayNotification res = m_engine.ingestZciSecurityAlert(severity, code, agentId, summary, &err);
+    m_statusBanner = QStringLiteral("ZCI Güvenlik Uyarısı (%1) -> %2")
+                         .arg(code, deliveryStatusToString(res.status));
+    emit stateChanged();
 }
 
 QString PhoneBridgeModel::lastSeenText() const

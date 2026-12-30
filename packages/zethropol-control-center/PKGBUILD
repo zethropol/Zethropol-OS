@@ -1,6 +1,6 @@
 pkgname=zethropol-control-center
 pkgver=0.1.0
-pkgrel=27
+pkgrel=28
 pkgdesc="Zethropol OS desktop control center"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"
@@ -29,7 +29,6 @@ optdepends=(
     'plasma-integration: KDE Plasma platform theme integration'
     'polkit-kde-agent: KDE Plasma Polkit authentication agent'
     'libnotify: desktop notifications via notify-send'
-    'cachy-update: CachyOS/Arch update tooling'
     'flatpak: Flatpak update scanning and updates'
     'paru: AUR update scanning and updates'
     'snapper: Btrfs snapshot backend for Recovery'
@@ -40,9 +39,10 @@ optdepends=(
     'zethropol-diagnostics: Zethropol Diagnostics D-Bus service'
     'zethropol-security: Zethropol Security D-Bus service'
     'zethropol-vault: Zethropol ZCI Vault D-Bus service'
+    'zethropol-zci-daemon: Zethropol ZCI Daemon D-Bus service'
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=('de158d410712e332f1706e77e04c9c31969badf5659faec684c60d93fda1dec2')
+sha256sums=('e8096b66c44d126c4f664e0e4892207e3bdef92ea608a4d4a1db226cd9efac68')
 
 build() {
     cmake -S "$srcdir/${pkgname}-${pkgver}/desktop/control-center" \
@@ -65,9 +65,11 @@ check() {
                    control_center_performance_test \
                    control_center_tabs_test \
                    control_center_hardware_test \
-                   control_center_vault_client_test
+                   control_center_vault_client_test \
+                   control_center_zci_daemon_test
 
     "$srcdir/build/control_center_vault_client_test"
+    "$srcdir/build/control_center_zci_daemon_test"
 
     "$srcdir/build/control_center_update_helper_test"
     "$srcdir/build/control_center_update_scanner_test"
