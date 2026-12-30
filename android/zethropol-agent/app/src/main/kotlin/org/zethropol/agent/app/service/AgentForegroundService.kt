@@ -20,6 +20,9 @@ import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.room.Room
+import org.zethropol.agent.app.apps.AndroidAppActionExecutor
+import org.zethropol.agent.app.apps.AndroidPackageInventoryProvider
+import org.zethropol.agent.app.apps.AppManagementCoordinator
 import org.zethropol.agent.app.notifications.AgentNotificationListenerService
 import org.zethropol.agent.app.notifications.NotificationForwardingManager
 import org.zethropol.agent.app.notifications.RawAndroidNotification
@@ -51,6 +54,7 @@ class AgentForegroundService : Service() {
     private var transferEngine: AndroidTransferEngine? = null
     private var deviceInfoSyncManager: DeviceInfoSyncManager? = null
     private var notificationForwardingManager: NotificationForwardingManager? = null
+    private var appManagementCoordinator: AppManagementCoordinator? = null
     private var batteryReceiver: BroadcastReceiver? = null
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
@@ -278,6 +282,7 @@ class AgentForegroundService : Service() {
                     runOnService {
                         deviceInfoSyncManager?.onSessionDisconnected()
                         notificationForwardingManager?.onSessionDisconnected()
+                        appManagementCoordinator?.resetSessionState()
                     }
                 }
             },
@@ -299,6 +304,20 @@ class AgentForegroundService : Service() {
             if (env.hasRequest()) {
                 runOnService { infoSync.sendSnapshotIfAllowed(force = true) }
             }
+        }
+        val appsCoordinator = AppManagementCoordinator(
+            repository = repository,
+            sessionManager = manager.sessionManager,
+            authorizationManager = manager.authorizationManager,
+            inventoryProvider = AndroidPackageInventoryProvider(applicationContext),
+            actionExecutor = AndroidAppActionExecutor(applicationContext),
+            sendPairingEnvelopeBytes = { bytes -> manager.sendPairingEnvelopeBytes(bytes) },
+            clientMsgIdProvider = { manager.nextClientMsgId() },
+            selfPackageName = applicationContext.packageName
+        )
+        appManagementCoordinator = appsCoordinator
+        manager.onAppManagementEnvelopeReceived = { env ->
+            runOnService { appsCoordinator.handleIncomingEnvelope(env) }
         }
         val notifForwarder = NotificationForwardingManager(
             repository = repository,

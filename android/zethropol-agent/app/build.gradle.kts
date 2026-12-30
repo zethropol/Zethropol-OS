@@ -13,8 +13,8 @@ android {
         applicationId = "org.zethropol.agent"
         minSdk = 29
         targetSdk = 35
-        versionCode = 13
-        versionName = "0.2.11-stage2.7.4"
+        versionCode = 14
+        versionName = "0.3.0-stage7-apps"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

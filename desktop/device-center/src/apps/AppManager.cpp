@@ -28,6 +28,11 @@ void AppManager::registerAdapter(DevicePlatform platform, IAppManagementAdapter 
     }
 }
 
+void AppManager::registerAgentAdapter(IAppManagementAdapter *agentAdapter)
+{
+    m_agentAdapter = agentAdapter;
+}
+
 IAppManagementAdapter *AppManager::adapterForPlatform(DevicePlatform platform) const
 {
     return m_adapters.value(platform, nullptr);
@@ -41,6 +46,24 @@ AppPlatformCapabilities AppManager::capabilitiesForDevice(const QString &deviceI
     const auto recOpt = m_registry->findByDeviceId(deviceId);
     if (!recOpt.has_value() || recOpt->platform == DevicePlatform::Unknown) {
         return {};
+    }
+    if (recOpt->platform == DevicePlatform::Android && m_agentAdapter) {
+        bool hasAdb = false;
+        for (const DeviceConnectionInfo &c : recOpt->connections) {
+            if (c.transport == TransportType::Adb && c.enabled && !c.transportDeviceId.trimmed().isEmpty()) {
+                hasAdb = true;
+                break;
+            }
+        }
+        if (!hasAdb) {
+            for (const IdentityEvidence &ev : recOpt->identityEvidences) {
+                if (ev.tier == IdentityEvidenceTier::TrustedUnique
+                    && ev.kind == QStringLiteral("agent_client_device_id")
+                    && !ev.value.trimmed().isEmpty()) {
+                    return m_agentAdapter->capabilities();
+                }
+            }
+        }
     }
     if (IAppManagementAdapter *ad = adapterForPlatform(recOpt->platform)) {
         return ad->capabilities();
@@ -127,25 +150,60 @@ DeviceError AppManager::resolveReadyAdapterAndEndpoint(const QString &deviceId,
 
     QString endpointId;
     if (recOpt->platform == DevicePlatform::Android) {
+        QString adbEndpoint;
         for (const DeviceConnectionInfo &c : recOpt->connections) {
             if (c.transport == TransportType::Adb && c.enabled && !c.transportDeviceId.trimmed().isEmpty()) {
-                endpointId = c.transportDeviceId.trimmed();
+                adbEndpoint = c.transportDeviceId.trimmed();
                 break;
             }
         }
-        if (endpointId.isEmpty()) {
-            return DeviceError::make(DeviceErrorCode::NotFound, QStringLiteral("Bu Android cihaz için ADB bağlantısı tanımlı değil."));
-        }
-        if (m_connectionManager) {
+        bool adbReady = !adbEndpoint.isEmpty();
+        if (adbReady && m_connectionManager) {
             const auto st = m_connectionManager->transportStatus(deviceId, TransportType::Adb).state;
-            if (st == ConnectionState::AuthenticationRequired || st == ConnectionState::Unauthorized) {
-                return DeviceError::make(
-                    DeviceErrorCode::AuthenticationFailed,
-                    QStringLiteral("ADB cihazı yetkisiz; cihaz ekranından yetkilendirme onayı gerekli."));
-            }
             if (st != ConnectionState::Connected) {
-                return DeviceError::make(DeviceErrorCode::NotFound, QStringLiteral("ADB cihazı çevrimdışı veya erişilemiyor."));
+                adbReady = false;
             }
+        }
+
+        if (adbReady) {
+            endpointId = adbEndpoint;
+        } else {
+            // Stage 7: Fall back to authenticated Zethropol Android Agent when ADB is not connected.
+            QString agentClientId;
+            for (const IdentityEvidence &ev : recOpt->identityEvidences) {
+                if (ev.tier == IdentityEvidenceTier::TrustedUnique
+                    && ev.kind == QStringLiteral("agent_client_device_id")
+                    && !ev.value.trimmed().isEmpty()) {
+                    agentClientId = ev.value.trimmed().toLower();
+                    break;
+                }
+            }
+            if (m_agentAdapter && !agentClientId.isEmpty()) {
+                if (!PermissionPolicy::isGranted(recOpt->permissions, Capability::AppManagement)) {
+                    return DeviceError::make(
+                        DeviceErrorCode::AuthenticationFailed,
+                        QStringLiteral("Bu cihaz için Uygulama Yönetimi izni kapalı."));
+                }
+                if (adapterOut) *adapterOut = m_agentAdapter;
+                if (endpointIdOut) *endpointIdOut = agentClientId;
+                return DeviceError::ok();
+            }
+
+            if (adbEndpoint.isEmpty()) {
+                return DeviceError::make(DeviceErrorCode::NotFound, QStringLiteral("Bu Android cihaz için ADB veya Zethropol Agent bağlantısı tanımlı değil."));
+            }
+            if (m_connectionManager) {
+                const auto st = m_connectionManager->transportStatus(deviceId, TransportType::Adb).state;
+                if (st == ConnectionState::AuthenticationRequired || st == ConnectionState::Unauthorized) {
+                    return DeviceError::make(
+                        DeviceErrorCode::AuthenticationFailed,
+                        QStringLiteral("ADB cihazı yetkisiz; cihaz ekranından yetkilendirme onayı gerekli."));
+                }
+                if (st != ConnectionState::Connected) {
+                    return DeviceError::make(DeviceErrorCode::NotFound, QStringLiteral("ADB cihazı çevrimdışı veya erişilemiyor."));
+                }
+            }
+            endpointId = adbEndpoint;
         }
     } else if (recOpt->platform == DevicePlatform::IOS) {
         for (const DeviceConnectionInfo &c : recOpt->connections) {

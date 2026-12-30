@@ -9,6 +9,7 @@ enum class Capability {
     FileTransfer,
     ClipboardSync,
     DeviceInfo,
+    AppManagement,
     RemoteInput,
     ScreenMirroring
 };

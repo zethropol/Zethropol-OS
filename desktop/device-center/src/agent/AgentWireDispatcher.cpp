@@ -78,6 +78,9 @@ quint64 AgentWireDispatcher::capabilityMaskFromPermissions(const DevicePermissio
     if (PermissionPolicy::isGranted(perms, Capability::DeviceInfo)) {
         mask |= AgentProtocolSession::kCapDeviceInfoBit;
     }
+    if (PermissionPolicy::isGranted(perms, Capability::AppManagement)) {
+        mask |= AgentProtocolSession::kCapAppManagementBit;
+    }
     return mask;
 }
 
@@ -453,6 +456,69 @@ bool AgentWireDispatcher::sendDeviceInfoRequestForClient(const QString &clientDe
 
     std::string bytes;
     if (!out.SerializeToString(&bytes) || static_cast<int>(bytes.size()) > kMaxPairingFrameBytes) {
+        return false;
+    }
+    sendEnvelope(targetSocket, QByteArray(bytes.data(), static_cast<int>(bytes.size())));
+    return true;
+}
+
+bool AgentWireDispatcher::hasAuthenticatedSessionForClient(const QString &clientDeviceId) const
+{
+    return activeConnSessionIdForClient(clientDeviceId).size() == 16;
+}
+
+QByteArray AgentWireDispatcher::activeConnSessionIdForClient(const QString &clientDeviceId) const
+{
+    if (clientDeviceId.isEmpty()) {
+        return {};
+    }
+    for (auto it = m_socketSessions.constBegin(); it != m_socketSessions.constEnd(); ++it) {
+        if (it.value().stage == SocketSessionStage::Authenticated
+            && it.value().clientDeviceId == clientDeviceId
+            && it.key() && it.key()->isValid()) {
+            return it.value().connSessionId;
+        }
+    }
+    return {};
+}
+
+bool AgentWireDispatcher::sendAppManagementEnvelopeForClient(const QString &clientDeviceId,
+                                                             const QByteArray &serializedAppMgmtEnv)
+{
+    if (clientDeviceId.isEmpty() || serializedAppMgmtEnv.isEmpty()) {
+        return false;
+    }
+    QWebSocket *targetSocket = nullptr;
+    QByteArray activeConnId;
+    for (auto it = m_socketSessions.constBegin(); it != m_socketSessions.constEnd(); ++it) {
+        if (it.value().stage == SocketSessionStage::Authenticated
+            && it.value().clientDeviceId == clientDeviceId
+            && it.key() && it.key()->isValid()) {
+            targetSocket = it.key();
+            activeConnId = it.value().connSessionId;
+            break;
+        }
+    }
+    if (!targetSocket || activeConnId.size() != 16) {
+        return false;
+    }
+
+    zethropol::agent::apps::v1::AppManagementEnvelope aEnv;
+    if (!aEnv.ParseFromArray(serializedAppMgmtEnv.constData(), serializedAppMgmtEnv.size())) {
+        return false;
+    }
+
+    const quint32 nextSrvId = m_serverMsgIds.value(targetSocket, 0) + 1;
+    m_serverMsgIds.insert(targetSocket, nextSrvId);
+
+    pb::PairingEnvelope out;
+    out.set_protocol_version(AgentCanonicalCodec::kProtocolVersionV1);
+    out.set_session_id(activeConnId.constData(), 16);
+    out.set_server_msg_id(nextSrvId);
+    *out.mutable_app_management_envelope() = std::move(aEnv);
+
+    std::string bytes;
+    if (!out.SerializeToString(&bytes) || static_cast<int>(bytes.size()) > kMaxWireFrameBytes) {
         return false;
     }
     sendEnvelope(targetSocket, QByteArray(bytes.data(), static_cast<int>(bytes.size())));
@@ -983,6 +1049,34 @@ void AgentWireDispatcher::onBinaryFrame(QWebSocket *socket, const QByteArray &fr
             emit notificationEnvelopeReceived(
                 sessIt->clientDeviceId,
                 QByteArray(serializedNotif.data(), static_cast<int>(serializedNotif.size())));
+        }
+        return;
+    }
+    case pb::PairingEnvelope::kAppManagementEnvelope: {
+        auto sessIt = m_socketSessions.find(socket);
+        if (sessIt == m_socketSessions.end() || sessIt->stage != SocketSessionStage::Authenticated) {
+            emit wireProtocolError(QStringLiteral("UNAUTHENTICATED_APP_MANAGEMENT_FRAME"));
+            sendAbortAndClose(socket, sid, pb::PAIR_ERROR_INVALID_SESSION, QStringLiteral("UNAUTHENTICATED_APP_MANAGEMENT_FRAME"));
+            return;
+        }
+        const auto &aEnv = in.app_management_envelope();
+        const QByteArray aConnId(aEnv.conn_session_id().data(), static_cast<int>(aEnv.conn_session_id().size()));
+        if (aEnv.protocol_version() != AgentCanonicalCodec::kProtocolVersionV1
+            || aConnId.size() != 16
+            || !AgentCrypto::constantTimeEquals(aConnId, sessIt->connSessionId)) {
+            emit wireProtocolError(QStringLiteral("APP_MANAGEMENT_SESSION_MISMATCH"));
+            return;
+        }
+        if (aEnv.seq() == 0 || aEnv.seq() <= sessIt->lastAppManagementSeq) {
+            emit wireProtocolError(QStringLiteral("STALE_OR_DUPLICATE_APP_MANAGEMENT_SEQ"));
+            return;
+        }
+        sessIt->lastAppManagementSeq = aEnv.seq();
+        std::string serializedAppMgmt;
+        if (aEnv.SerializeToString(&serializedAppMgmt)) {
+            emit appManagementEnvelopeReceived(
+                sessIt->clientDeviceId,
+                QByteArray(serializedAppMgmt.data(), static_cast<int>(serializedAppMgmt.size())));
         }
         return;
     }

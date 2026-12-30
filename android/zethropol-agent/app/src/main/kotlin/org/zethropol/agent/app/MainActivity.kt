@@ -216,11 +216,13 @@ private fun AgentRootScreen(
             val d2a = AgentCapabilities.hasCapability(d2aMask, AgentCapabilities.CAP_FILE_TRANSFER_BIT)
             val notif = AgentCapabilities.hasCapability(a2dMask, AgentCapabilities.CAP_NOTIFICATIONS_BIT)
             val telem = AgentCapabilities.hasCapability(a2dMask, AgentCapabilities.CAP_DEVICE_INFO_BIT)
+            val apps = AgentCapabilities.hasCapability(d2aMask, AgentCapabilities.CAP_APP_MANAGEMENT_BIT)
             ContextCompat.getMainExecutor(context).execute {
                 permFilesAndroidToDesktop = a2d
                 permFilesDesktopToAndroid = d2a
                 permNotif = notif
                 permTelemetry = telem
+                permApps = apps
             }
         }
     }
@@ -266,6 +268,7 @@ private fun AgentRootScreen(
                     permFilesDesktopToAndroid = AgentCapabilities.hasCapability(newD2aMask, AgentCapabilities.CAP_FILE_TRANSFER_BIT)
                     permNotif = AgentCapabilities.hasCapability(newA2dMask, AgentCapabilities.CAP_NOTIFICATIONS_BIT)
                     permTelemetry = AgentCapabilities.hasCapability(newA2dMask, AgentCapabilities.CAP_DEVICE_INFO_BIT)
+                    permApps = AgentCapabilities.hasCapability(newD2aMask, AgentCapabilities.CAP_APP_MANAGEMENT_BIT)
                 }
             }
         }
@@ -914,7 +917,10 @@ private fun AgentRootScreen(
                         permTelemetry = enabled
                         updateCapabilityBit(Direction.ANDROID_TO_DESKTOP, AgentCapabilities.CAP_DEVICE_INFO_BIT, enabled)
                     }
-                    PermissionRow("Uygulama Yönetimi (APK — Henüz uygulanmadı)", false, enabled = false) { }
+                    PermissionRow("Uygulama Yönetimi (Liste, Başlatma, Kurulum/Kaldırma Onayı)", permApps, enabled = isTrusted) { enabled ->
+                        permApps = enabled
+                        updateCapabilityBit(Direction.DESKTOP_TO_ANDROID, AgentCapabilities.CAP_APP_MANAGEMENT_BIT, enabled)
+                    }
                 }
 
                 4 -> {

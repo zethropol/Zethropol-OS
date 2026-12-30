@@ -21,6 +21,7 @@ public:
                         QObject *parent = nullptr);
 
     void registerAdapter(DevicePlatform platform, IAppManagementAdapter *adapter);
+    void registerAgentAdapter(IAppManagementAdapter *agentAdapter);
     IAppManagementAdapter *adapterForPlatform(DevicePlatform platform) const;
     AppPlatformCapabilities capabilitiesForDevice(const QString &deviceId) const;
 
@@ -72,6 +73,7 @@ private:
     DeviceRegistry *m_registry = nullptr;
     ConnectionManager *m_connectionManager = nullptr;
     QHash<DevicePlatform, IAppManagementAdapter *> m_adapters;
+    IAppManagementAdapter *m_agentAdapter = nullptr;
     QHash<QString, QList<AppInfo>> m_appsByDevice;
     QHash<QString, QString> m_lastError;
 };

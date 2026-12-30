@@ -284,6 +284,96 @@ private slots:
         QCOMPARE(mgr.uninstallApp(iosId, QStringLiteral("com.example.iosapp"), true, false).code, DeviceErrorCode::InvalidArgument);
         QVERIFY(mgr.uninstallApp(iosId, QStringLiteral("com.example.iosapp"), true, true).isOk());
     }
+
+    void stage7AppManagementPermissionAndAgentAdapterFallback()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        DeviceRegistry reg(dir.path());
+        ConnectionManager connMgr(&reg);
+
+        // Trusted Android device with NO ADB, only Zethropol Agent identity evidence
+        DeviceRecord agentDev;
+        agentDev.displayName = QStringLiteral("Galaxy A04s");
+        agentDev.platform = DevicePlatform::Android;
+        agentDev.trustState = TrustState::Trusted;
+        agentDev.identityEvidences.append({
+            IdentityEvidenceTier::TrustedUnique,
+            QStringLiteral("agent_client_device_id"),
+            QStringLiteral("22222222-2222-4222-8222-222222222222"),
+            QStringLiteral("agent"),
+            QDateTime::currentDateTimeUtc()
+        });
+        QString devId;
+        QVERIFY(reg.addDevice(agentDev, &devId).isOk());
+
+        // Fake agent adapter to verify AppManager routing & fail-closed permission gate
+        class FakeAgentAppAdapter : public IAppManagementAdapter {
+        public:
+            int listCalls = 0;
+            QString lastEndpoint;
+            AppPlatformCapabilities capabilities() const noexcept override {
+                AppPlatformCapabilities c;
+                c.platformName = QStringLiteral("Android (Zethropol Agent)");
+                c.listInstalledApps = true;
+                c.launchApp = true;
+                c.uninstallApp = true;
+                c.installApp = true;
+                return c;
+            }
+            void listApps(const QString &deviceId, const QString &endpoint, ListCallback cb) override {
+                ++listCalls;
+                lastEndpoint = endpoint;
+                AppListResult res;
+                res.success = true;
+                AppInfo info;
+                info.deviceId = deviceId;
+                info.packageName = QStringLiteral("com.example.agentapp");
+                info.displayName = QStringLiteral("Agent App");
+                info.versionName = QStringLiteral("1.2");
+                info.category = AppCategory::User;
+                info.source = QStringLiteral("zethropol-agent");
+                res.apps.append(info);
+                if (cb) cb(res);
+            }
+            void launchApp(const QString &d, const QString &, const QString &p, OpCallback cb) override {
+                if (cb) cb({d, p, QStringLiteral("launch"), true, {}});
+            }
+            void openAppInfo(const QString &d, const QString &, const QString &p, OpCallback cb) override {
+                if (cb) cb({d, p, QStringLiteral("open_info"), true, {}});
+            }
+            void uninstallApp(const QString &d, const QString &, const QString &p, OpCallback cb) override {
+                if (cb) cb({d, p, QStringLiteral("uninstall"), true, {}});
+            }
+            void disableApp(const QString &d, const QString &, const QString &p, OpCallback cb) override {
+                if (cb) cb({d, p, QStringLiteral("disable"), false, QStringLiteral("unsupported")});
+            }
+            void installApk(const QString &d, const QString &, const QString &p, OpCallback cb) override {
+                if (cb) cb({d, p, QStringLiteral("install_apk"), true, {}});
+            }
+            void cancel() override {}
+        };
+
+        FakeAgentAppAdapter fakeAgentAdapter;
+        AppManager mgr(&reg, &connMgr);
+        mgr.registerAgentAdapter(&fakeAgentAdapter);
+
+        // 1. Fail-closed by default: Capability::AppManagement is false -> rejected
+        QCOMPARE(mgr.launchApp(devId, QStringLiteral("com.example.agentapp")).code,
+                 DeviceErrorCode::AuthenticationFailed);
+        mgr.refreshAppsForDevice(devId);
+        QCOMPARE(fakeAgentAdapter.listCalls, 0);
+
+        // 2. Grant Capability::AppManagement -> routes seamlessly to Agent adapter
+        QVERIFY(reg.grantPermission(devId, Capability::AppManagement).isOk());
+        mgr.refreshAppsForDevice(devId);
+        QCOMPARE(fakeAgentAdapter.listCalls, 1);
+        QCOMPARE(fakeAgentAdapter.lastEndpoint, QStringLiteral("22222222-2222-4222-8222-222222222222"));
+        QCOMPARE(mgr.appsForDevice(devId).size(), 1);
+        QCOMPARE(mgr.appsForDevice(devId).first().source, QStringLiteral("zethropol-agent"));
+        QVERIFY(mgr.launchApp(devId, QStringLiteral("com.example.agentapp")).isOk());
+    }
 };
 
 QTEST_MAIN(DeviceCenterAppsTest)

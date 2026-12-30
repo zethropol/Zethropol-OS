@@ -1,6 +1,7 @@
 #include "ui/DeviceCenterController.h"
 #include "ui/QrCodeImageProvider.h"
 #include "agent/AgentTransferSession.h"
+#include "apps/AgentAppManagementAdapter.h"
 #include "transfer/AgentTransferAdapter.h"
 #include "zethropol_agent_events_v1.pb.h"
 
@@ -324,6 +325,10 @@ bool DeviceCenterController::parseCapability(const QString &name, Capability *ou
         *out = Capability::DeviceInfo;
         return true;
     }
+    if (v == QStringLiteral("appmanagement") || v == QStringLiteral("app_management") || v == QStringLiteral("apps")) {
+        *out = Capability::AppManagement;
+        return true;
+    }
     if (v == QStringLiteral("remoteinput") || v == QStringLiteral("remote_input")) {
         *out = Capability::RemoteInput;
         return true;
@@ -633,6 +638,9 @@ void DeviceCenterController::attachAgentServer(agent::AgentIdentityStore *identi
                 return targetDeviceId.trimmed();
             });
         m_transferManager->registerTransferAdapter(m_agentTransferAdapter);
+    }
+    if (m_appManager && m_agentWireDispatcher) {
+        m_appManager->registerAgentAdapter(new AgentAppManagementAdapter(m_agentWireDispatcher, m_appManager));
     }
 
     connect(m_agentWireDispatcher, &agent::AgentWireDispatcher::pairingSasReady,

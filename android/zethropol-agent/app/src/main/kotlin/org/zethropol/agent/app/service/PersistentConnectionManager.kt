@@ -19,6 +19,7 @@ import org.zethropol.agent.core.DeviceId
 import org.zethropol.agent.persistence.PairedDesktopRecord
 import org.zethropol.agent.persistence.PairedDesktopRepository
 import org.zethropol.agent.persistence.TrustState
+import org.zethropol.agent.proto.apps.v1.AppManagementEnvelope
 import org.zethropol.agent.proto.events.v1.DeviceInfoEnvelope
 import org.zethropol.agent.proto.events.v1.NotificationEnvelope
 import org.zethropol.agent.proto.pairing.v1.AuthDirection
@@ -129,6 +130,9 @@ class PersistentConnectionManager(
 
     @Volatile
     var onNotificationEnvelopeReceived: ((NotificationEnvelope) -> Unit)? = null
+
+    @Volatile
+    var onAppManagementEnvelopeReceived: ((AppManagementEnvelope) -> Unit)? = null
 
     @Volatile
     var onCapabilityRevokedByPeer: ((Direction, Long) -> Unit)? = null
@@ -744,6 +748,16 @@ class PersistentConnectionManager(
                     return
                 }
                 onNotificationEnvelopeReceived?.invoke(nEnv)
+            }
+
+            PairingEnvelope.PayloadCase.APP_MANAGEMENT_ENVELOPE -> {
+                val active = sessionManager.activeSession() ?: return
+                if (currentSnapshot.state != AgentConnectionState.CONNECTED) return
+                val aEnv = env.appManagementEnvelope
+                if (aEnv.protocolVersion != 1 || !aEnv.connSessionId.toByteArray().contentEquals(active.connSessionId)) {
+                    return
+                }
+                onAppManagementEnvelopeReceived?.invoke(aEnv)
             }
 
             PairingEnvelope.PayloadCase.PAIR_ABORT -> {

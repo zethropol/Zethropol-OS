@@ -225,6 +225,7 @@ QJsonObject DevicePermissionSet::toJson() const
         {QStringLiteral("fileTransfer"), fileTransfer},
         {QStringLiteral("clipboardSync"), clipboardSync},
         {QStringLiteral("deviceInfo"), deviceInfo},
+        {QStringLiteral("appManagement"), appManagement},
         {QStringLiteral("remoteInput"), false},
         {QStringLiteral("screenMirroring"), false}
     };
@@ -237,6 +238,7 @@ DevicePermissionSet DevicePermissionSet::fromJson(const QJsonObject &obj)
     p.fileTransfer = obj.value(QStringLiteral("fileTransfer")).toBool(false);
     p.clipboardSync = obj.value(QStringLiteral("clipboardSync")).toBool(false);
     p.deviceInfo = obj.value(QStringLiteral("deviceInfo")).toBool(false);
+    p.appManagement = obj.value(QStringLiteral("appManagement")).toBool(false);
     // Unsupported capabilities are always forced false on load.
     p.remoteInput = false;
     p.screenMirroring = false;

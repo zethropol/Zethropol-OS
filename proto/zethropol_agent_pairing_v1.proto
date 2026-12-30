@@ -4,6 +4,7 @@ package zethropol.agent.pairing.v1;
 
 import "zethropol_agent_transfer_v1.proto";
 import "zethropol_agent_events_v1.proto";
+import "zethropol_agent_apps_v1.proto";
 
 option java_package = "org.zethropol.agent.proto.pairing.v1";
 option java_multiple_files = true;
@@ -73,6 +74,7 @@ message PairingEnvelope {
     zethropol.agent.transfer.v1.TransferEnvelope transfer_envelope = 35;
     zethropol.agent.events.v1.DeviceInfoEnvelope device_info_envelope = 36;
     zethropol.agent.events.v1.NotificationEnvelope notification_envelope = 37;
+    zethropol.agent.apps.v1.AppManagementEnvelope app_management_envelope = 38;
   }
 }
 

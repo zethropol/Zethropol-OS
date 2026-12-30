@@ -9,6 +9,7 @@ bool PermissionPolicy::isSupported(Capability cap) noexcept
     case Capability::FileTransfer:
     case Capability::ClipboardSync:
     case Capability::DeviceInfo:
+    case Capability::AppManagement:
         return true;
     case Capability::RemoteInput:
     case Capability::ScreenMirroring:
@@ -36,6 +37,8 @@ bool PermissionPolicy::isGranted(const DevicePermissionSet &perms, Capability ca
         return perms.clipboardSync;
     case Capability::DeviceInfo:
         return perms.deviceInfo;
+    case Capability::AppManagement:
+        return perms.appManagement;
     case Capability::RemoteInput:
     case Capability::ScreenMirroring:
         return false;
@@ -63,6 +66,9 @@ DeviceError PermissionPolicy::grant(DevicePermissionSet &perms, Capability cap)
     case Capability::DeviceInfo:
         perms.deviceInfo = true;
         break;
+    case Capability::AppManagement:
+        perms.appManagement = true;
+        break;
     case Capability::RemoteInput:
     case Capability::ScreenMirroring:
         break;
@@ -84,6 +90,9 @@ void PermissionPolicy::revoke(DevicePermissionSet &perms, Capability cap) noexce
         break;
     case Capability::DeviceInfo:
         perms.deviceInfo = false;
+        break;
+    case Capability::AppManagement:
+        perms.appManagement = false;
         break;
     case Capability::RemoteInput:
         perms.remoteInput = false;

@@ -1,0 +1,86 @@
+syntax = "proto3";
+
+package zethropol.agent.apps.v1;
+
+option java_package = "org.zethropol.agent.proto.apps.v1";
+option java_multiple_files = true;
+
+// Stage 7 — Android Agent App Management Contracts.
+// Carried inside PairingEnvelope field 38 (app_management_envelope).
+// Every message MUST be bound to an active authenticated TLS 1.3 + P-256 session
+// (16-byte conn_session_id) and gated by Trusted + CAP_APP_MANAGEMENT_BIT (0x08).
+// Silent install/uninstall is NEVER permitted: install/uninstall requests MUST
+// trigger Android system user confirmation dialogs on the device.
+
+enum AppActionType {
+  APP_ACTION_UNSPECIFIED = 0;
+  APP_ACTION_LAUNCH = 1;
+  APP_ACTION_OPEN_INFO = 2;
+  APP_ACTION_REQUEST_UNINSTALL = 3;
+  APP_ACTION_REQUEST_INSTALL_APK = 4;
+  reserved 5 to 9;
+}
+
+message AppManagementEnvelope {
+  uint32 protocol_version = 1; // Must be 1
+  bytes conn_session_id = 2;   // 16 bytes active TLS+P-256 session
+  uint64 seq = 3;              // Monotonic sequence number per session
+  int64 timestamp_epoch_ms = 4;
+  reserved 5 to 9;
+
+  oneof payload {
+    AppListRequest list_request = 10;
+    AppListResponse list_response = 11;
+    AppActionRequest action_request = 12;
+    AppActionResponse action_response = 13;
+  }
+}
+
+message AppListRequest {
+  string request_id = 1;         // Max 64 chars, caller correlation ID
+  bool include_system_apps = 2;  // False by default (user apps only)
+  reserved 3 to 9;
+}
+
+message InstalledAppItem {
+  string package_name = 1;       // Validated Android package name (max 128 chars)
+  string display_name = 2;       // Sanitized display label (max 64 chars)
+  string version_name = 3;       // Sanitized version string (max 32 chars)
+  int64 version_code = 4;        // Long version code
+  bool is_system_app = 5;
+  bool is_enabled = 6;
+  int64 size_bytes = 7;          // -1 if unavailable
+  int64 first_install_epoch_ms = 8;
+  int64 last_update_epoch_ms = 9;
+  reserved 10 to 15;
+}
+
+message AppListResponse {
+  string request_id = 1;
+  repeated InstalledAppItem apps = 2; // Capped at 500 entries per response
+  uint32 total_count = 3;
+  bool truncated = 4;
+  string error_code = 5;              // Empty on success
+  string error_message = 6;           // Empty on success
+  reserved 7 to 12;
+}
+
+message AppActionRequest {
+  string request_id = 1;         // Max 64 chars
+  AppActionType action = 2;
+  string package_name = 3;       // Required for LAUNCH / OPEN_INFO / REQUEST_UNINSTALL
+  string apk_transfer_id = 4;    // Required for REQUEST_INSTALL_APK (must match verified transfer)
+  string apk_sha256_hex = 5;     // Required for REQUEST_INSTALL_APK (64-char lowercase hex)
+  reserved 6 to 12;
+}
+
+message AppActionResponse {
+  string request_id = 1;
+  AppActionType action = 2;
+  string package_name = 3;
+  bool accepted = 4;
+  bool requires_user_confirmation_on_device = 5;
+  string error_code = 6;         // e.g. "PERMISSION_DENIED", "INVALID_PACKAGE", "APK_NOT_VERIFIED"
+  string error_message = 7;
+  reserved 8 to 12;
+}

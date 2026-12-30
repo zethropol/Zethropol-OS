@@ -27,6 +27,7 @@ set(ZETHROPOL_AGENT_PROTO_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../proto")
 set(ZETHROPOL_AGENT_PROTO_FILE "${ZETHROPOL_AGENT_PROTO_DIR}/zethropol_agent_pairing_v1.proto")
 set(ZETHROPOL_AGENT_TRANSFER_PROTO_FILE "${ZETHROPOL_AGENT_PROTO_DIR}/zethropol_agent_transfer_v1.proto")
 set(ZETHROPOL_AGENT_EVENTS_PROTO_FILE "${ZETHROPOL_AGENT_PROTO_DIR}/zethropol_agent_events_v1.proto")
+set(ZETHROPOL_AGENT_APPS_PROTO_FILE "${ZETHROPOL_AGENT_PROTO_DIR}/zethropol_agent_apps_v1.proto")
 set(ZETHROPOL_AGENT_PROTO_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated/proto")
 file(MAKE_DIRECTORY "${ZETHROPOL_AGENT_PROTO_GEN_DIR}")
 set(ZETHROPOL_AGENT_PROTO_SRCS
@@ -36,6 +37,8 @@ set(ZETHROPOL_AGENT_PROTO_SRCS
     "${ZETHROPOL_AGENT_PROTO_GEN_DIR}/zethropol_agent_transfer_v1.pb.h"
     "${ZETHROPOL_AGENT_PROTO_GEN_DIR}/zethropol_agent_events_v1.pb.cc"
     "${ZETHROPOL_AGENT_PROTO_GEN_DIR}/zethropol_agent_events_v1.pb.h"
+    "${ZETHROPOL_AGENT_PROTO_GEN_DIR}/zethropol_agent_apps_v1.pb.cc"
+    "${ZETHROPOL_AGENT_PROTO_GEN_DIR}/zethropol_agent_apps_v1.pb.h"
 )
 add_custom_command(
     OUTPUT ${ZETHROPOL_AGENT_PROTO_SRCS}
@@ -45,8 +48,9 @@ add_custom_command(
             ${ZETHROPOL_AGENT_PROTO_FILE}
             ${ZETHROPOL_AGENT_TRANSFER_PROTO_FILE}
             ${ZETHROPOL_AGENT_EVENTS_PROTO_FILE}
-    DEPENDS ${ZETHROPOL_AGENT_PROTO_FILE} ${ZETHROPOL_AGENT_TRANSFER_PROTO_FILE} ${ZETHROPOL_AGENT_EVENTS_PROTO_FILE}
-    COMMENT "Generating C++ Protobuf sources for Agent pairing, transfer, and events v1 protos"
+            ${ZETHROPOL_AGENT_APPS_PROTO_FILE}
+    DEPENDS ${ZETHROPOL_AGENT_PROTO_FILE} ${ZETHROPOL_AGENT_TRANSFER_PROTO_FILE} ${ZETHROPOL_AGENT_EVENTS_PROTO_FILE} ${ZETHROPOL_AGENT_APPS_PROTO_FILE}
+    COMMENT "Generating C++ Protobuf sources for Agent pairing, transfer, events, and apps v1 protos"
 )
 
 add_library(zethropol_device_center_core STATIC
@@ -116,6 +120,8 @@ add_library(zethropol_device_center_core STATIC
     src/apps/IAppManagementAdapter.h
     src/apps/AdbAppManagementAdapter.h
     src/apps/AdbAppManagementAdapter.cpp
+    src/apps/AgentAppManagementAdapter.h
+    src/apps/AgentAppManagementAdapter.cpp
     src/apps/IOSAppManagementAdapter.h
     src/apps/IOSAppManagementAdapter.cpp
     src/apps/AppManager.h

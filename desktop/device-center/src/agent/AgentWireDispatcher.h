@@ -61,6 +61,15 @@ public:
     /// Sends a DeviceInfoRequest (PairingEnvelope field 36) to an active authenticated peer.
     bool sendDeviceInfoRequestForClient(const QString &clientDeviceId);
 
+    /// Wraps a serialized AppManagementEnvelope inside PairingEnvelope(38) and sends it to the active authenticated socket.
+    bool sendAppManagementEnvelopeForClient(const QString &clientDeviceId, const QByteArray &serializedAppMgmtEnv);
+
+    /// Returns true if clientDeviceId currently has an authenticated TLS+P-256 WebSocket session.
+    bool hasAuthenticatedSessionForClient(const QString &clientDeviceId) const;
+
+    /// Returns the active 16-byte conn_session_id for clientDeviceId, or empty if not authenticated.
+    QByteArray activeConnSessionIdForClient(const QString &clientDeviceId) const;
+
     /// Sends a CapabilityRevokedNotice (PairingEnvelope field 34) to an active authenticated peer.
     bool sendCapabilityRevokedNoticeForClient(const QString &clientDeviceId,
                                               quint32 affectedDirection,
@@ -80,6 +89,7 @@ signals:
     void wireProtocolError(const QString &reason);
     void deviceInfoEnvelopeReceived(const QString &clientDeviceId, const QByteArray &serializedDeviceInfoEnv);
     void notificationEnvelopeReceived(const QString &clientDeviceId, const QByteArray &serializedNotificationEnv);
+    void appManagementEnvelopeReceived(const QString &clientDeviceId, const QByteArray &serializedAppMgmtEnv);
     void capabilityRevokedByPeer(const QString &clientDeviceId, quint32 direction, quint64 revokedCapabilities);
 
 private:
@@ -100,6 +110,7 @@ private:
         quint32 lastClientMsgId = 0;
         quint64 lastDeviceInfoSeq = 0;
         quint64 lastNotificationSeq = 0;
+        quint64 lastAppManagementSeq = 0;
     };
 
     void onBinaryFrame(QWebSocket *socket, const QByteArray &frame);
