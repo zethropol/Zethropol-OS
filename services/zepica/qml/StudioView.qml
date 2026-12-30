@@ -311,6 +311,9 @@ Item {
                                             stepsSpin.value = modelData.recommendedSteps
                                             widthSpin.value = modelData.defaultWidth
                                             heightSpin.value = modelData.defaultHeight
+                                            if (modelData.recommendedCfg !== undefined) {
+                                                cfgInput.text = Number(modelData.recommendedCfg).toFixed(1)
+                                            }
                                         }
                                     }
                                 }

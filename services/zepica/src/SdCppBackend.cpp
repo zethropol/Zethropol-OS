@@ -1680,17 +1680,25 @@ bool SdCppBackend::buildCliArguments(const GenerationExecutionPlan &plan,
             ? clipPrompt
             : (clipPrompt + QStringLiteral(", ") + profile.promptPrefix);
     }
-    const QString effectiveNeg = request.negativePrompt.trimmed().isEmpty()
-        ? profile.defaultNegativePrompt
-        : (profile.defaultNegativePrompt + QStringLiteral(", ") + request.negativePrompt.trimmed());
+    const QString trimmedUserNeg = request.negativePrompt.trimmed();
+    const QString trimmedProfileNeg = profile.defaultNegativePrompt.trimmed();
+    const QString effectiveNeg = trimmedUserNeg.isEmpty()
+        ? trimmedProfileNeg
+        : (trimmedProfileNeg.isEmpty()
+            ? trimmedUserNeg
+            : (trimmedProfileNeg + QStringLiteral(", ") + trimmedUserNeg));
 
     int effectiveSteps = request.steps;
-    if (isFluxSchnell && request.autoRouted && request.steps > 8) {
+    if (isFluxSchnell && request.steps > 8) {
+        // FLUX.1 [schnell] is timestep-distilled for 1..4 steps; high step counts (e.g. 28-36 from SDXL profiles)
+        // degrade geometry and waste compute even in manual mode.
         effectiveSteps = 4;
-    } else if (isFluxKontext && request.autoRouted && request.steps > 24) {
+    } else if (isFluxKontext && request.steps > 28) {
         effectiveSteps = 24;
     }
-    const double effectiveCfg = ((isFluxSchnell || isFluxKontext) && request.autoRouted)
+    // FLUX.1 models in stable-diffusion.cpp must run at --cfg-scale 1.0 (distilled guidance is passed via --guidance);
+    // passing SDXL CFG values (5.0..7.5) in manual mode fries colors and breaks anatomy.
+    const double effectiveCfg = (isFluxSchnell || isFluxKontext)
         ? 1.0
         : request.cfgScale;
 

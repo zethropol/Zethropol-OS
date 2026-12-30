@@ -1816,6 +1816,77 @@ private slots:
         const QColor center = prepared.pixelColor(64, 64);
         QVERIFY(center.blue() > 200 && center.red() < 60);
     }
+
+    void testManualFluxEnforcesCfgOneAndSchnellStepsAndRawProfile()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        const QString unetRel = QStringLiteral("flux1-schnell-Q4_K_S.gguf");
+        const QString licRel = QStringLiteral("apache-2.0-license.txt");
+        writeValidGgufFile(dir.filePath(unetRel));
+        {
+            QFile lf(dir.filePath(licRel));
+            QVERIFY(lf.open(QIODevice::WriteOnly));
+            lf.write("Apache-2.0 test license");
+        }
+
+        ModelCatalogEntry fluxModel;
+        fluxModel.modelId = QStringLiteral("flux1-schnell");
+        fluxModel.displayName = QStringLiteral("FLUX.1 [schnell] GGUF");
+        fluxModel.modelFamily = QStringLiteral("flux");
+        fluxModel.expectedFiles = {unetRel};
+        fluxModel.licenseFile = licRel;
+        fluxModel.backendRequirements = {QStringLiteral("sdcpp")};
+        fluxModel.supportedTaskTypes = {QStringLiteral("txt2img")};
+        fluxModel.installationStatus = ModelInstallationStatus::Ready;
+        fluxModel.licenseVerificationStatus = LicenseVerificationStatus::Verified;
+
+        ZepicaEngine engine(dir.path());
+        engine.registerSdCppBackend(dir.path(), fakeBinPath(), false, {fluxModel});
+        auto backend = std::dynamic_pointer_cast<SdCppBackend>(
+            engine.backendRegistry().findBackend(QStringLiteral("sdcpp")));
+        QVERIFY(backend != nullptr);
+        QVERIFY(waitProbeAsync(*backend));
+
+        GenerationRequest req;
+        req.prompt = QStringLiteral("Flat front-facing emblem logo of two muscular forearms");
+        req.negativePrompt = QStringLiteral("text, watermark");
+        req.mode = StyleMode::Anime;
+        req.profileId = QStringLiteral("anime-raw");
+        req.width = 1024;
+        req.height = 1024;
+        req.steps = 28;      // High SDXL-style default in manual mode
+        req.cfgScale = 7.0;  // High SDXL-style CFG in manual mode
+        req.seed = 12345;
+        req.autoRouted = false; // Manual mode!
+
+        const auto plan = ZepicaResourcePlanner::buildExecutionPlan(
+            req, fluxModel, engine.backendRegistry(), makeHw(), QStringLiteral("sdcpp"));
+        QVERIFY(plan.isValid());
+
+        const QString outPng = dir.filePath(QStringLiteral("flux_manual_out.png"));
+        QStringList args;
+        QString err;
+        QVERIFY2(backend->buildCliArguments(plan, req, fluxModel, outPng, args, nullptr, &err),
+                 qPrintable(err));
+
+        const int stepsIdx = args.indexOf(QStringLiteral("--steps"));
+        QVERIFY(stepsIdx >= 0 && stepsIdx + 1 < args.size());
+        QCOMPARE(args.at(stepsIdx + 1), QStringLiteral("4"));
+
+        const int cfgIdx = args.indexOf(QStringLiteral("--cfg-scale"));
+        QVERIFY(cfgIdx >= 0 && cfgIdx + 1 < args.size());
+        QCOMPARE(args.at(cfgIdx + 1), QStringLiteral("1.00"));
+
+        // Negative prompt must be omitted for FLUX at cfg 1.00
+        QCOMPARE(args.indexOf(QStringLiteral("--negative-prompt")), -1);
+
+        // anime-raw must pass the exact prompt without hidden style prefix
+        const int promptIdx = args.indexOf(QStringLiteral("--prompt"));
+        QVERIFY(promptIdx >= 0 && promptIdx + 1 < args.size());
+        QCOMPARE(args.at(promptIdx + 1), req.prompt);
+    }
 };
 
 QTEST_MAIN(SdCppBackendTest)

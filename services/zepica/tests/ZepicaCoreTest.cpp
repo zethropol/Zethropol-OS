@@ -771,6 +771,25 @@ private slots:
         QVERIFY(logoPlan.pipelineStages.contains(QStringLiteral("bg_remove")));
         QVERIFY(logoPlan.upscalerReady);
 
+        // 1b. Flat 2D comic-vector mascot logo intent -> anime-vector-logo (NOT photo-logo-3d!)
+        GenerationRequest vectorLogoReq;
+        vectorLogoReq.prompt = QStringLiteral("Flat front-facing emblem logo of two muscular forearms, bold comic-vector mascot style");
+        const PipelineRoutePlan vectorLogoPlan = ZepicaPipelineRouter::route(vectorLogoReq, catalog);
+        QCOMPARE(vectorLogoPlan.intent, PipelineIntent::Logo3DBrand);
+        QCOMPARE(vectorLogoPlan.recommendedMode, StyleMode::Anime);
+        QCOMPARE(vectorLogoPlan.recommendedProfileId, QStringLiteral("anime-vector-logo"));
+
+        // 1c. Raw prompt profiles have empty hidden prefix and empty default negative prompt
+        const StyleProfile animeRaw = resolveStyleProfile(StyleMode::Anime, QStringLiteral("anime-raw"));
+        QCOMPARE(animeRaw.id, QStringLiteral("anime-raw"));
+        QVERIFY(animeRaw.promptPrefix.isEmpty());
+        QVERIFY(animeRaw.defaultNegativePrompt.isEmpty());
+
+        const StyleProfile photoRaw = resolveStyleProfile(StyleMode::Photorealistic, QStringLiteral("photo-raw"));
+        QCOMPARE(photoRaw.id, QStringLiteral("photo-raw"));
+        QVERIFY(photoRaw.promptPrefix.isEmpty());
+        QVERIFY(photoRaw.defaultNegativePrompt.isEmpty());
+
         // 2. Anime intent -> illustrious-xl-v2.0
         GenerationRequest animeReq;
         animeReq.prompt = QStringLiteral("Gece şehrinde yürüyen anime karakter");

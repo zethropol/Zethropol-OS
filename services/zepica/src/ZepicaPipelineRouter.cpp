@@ -212,10 +212,27 @@ PipelineRoutePlan ZepicaPipelineRouter::route(const GenerationRequest &req,
     plan.autoRouted = true;
 
     switch (plan.intent) {
-    case PipelineIntent::Logo3DBrand:
-        plan.recommendedMode = StyleMode::Photorealistic;
-        plan.recommendedProfileId = QStringLiteral("photo-logo-3d");
+    case PipelineIntent::Logo3DBrand: {
+        const QString promptLower = req.prompt.trimmed().toLower();
+        const bool wantsFlat2DVector = containsAnyKeyword(promptLower, {
+            QStringLiteral("flat"), QStringLiteral("2d"), QStringLiteral("vector"),
+            QStringLiteral("vektör"), QStringLiteral("vektor"), QStringLiteral("comic"),
+            QStringLiteral("mascot"), QStringLiteral("maskot"), QStringLiteral("ink outline"),
+            QStringLiteral("cel shading")
+        });
+        const bool explicitlyWants3D = containsAnyKeyword(promptLower, {
+            QStringLiteral("3d"), QStringLiteral("krom"), QStringLiteral("chrome"),
+            QStringLiteral("glass"), QStringLiteral("cam")
+        });
+        if (wantsFlat2DVector && !explicitlyWants3D) {
+            plan.recommendedMode = StyleMode::Anime;
+            plan.recommendedProfileId = QStringLiteral("anime-vector-logo");
+        } else {
+            plan.recommendedMode = StyleMode::Photorealistic;
+            plan.recommendedProfileId = QStringLiteral("photo-logo-3d");
+        }
         break;
+    }
     case PipelineIntent::Photorealistic:
         plan.recommendedMode = StyleMode::Photorealistic;
         plan.recommendedProfileId = QStringLiteral("photo-studio");

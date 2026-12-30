@@ -102,6 +102,30 @@ QVector<StyleProfile> builtinStyleProfiles()
             512
         },
         {
+            QStringLiteral("anime-vector-logo"),
+            QStringLiteral("Anime — 2D Vektör Logo"),
+            StyleMode::Anime,
+            QStringLiteral("Düz 2D vektör, çizgi roman maskot ve net mürekkep hatlı amblem profili (3D/fotoğraf çatışması olmadan)"),
+            QStringLiteral("flat 2d vector emblem logo, bold comic-vector mascot style, crisp dark ink outlines, clean cel shading, centered graphic symbol, isolated on pure solid white background #FFFFFF"),
+            QStringLiteral("text, letters, words, watermark, signature, 3d render, photorealistic, photograph, blurry, lowres, jpeg artifacts, busy background, mockup"),
+            28,
+            6.5,
+            1024,
+            1024
+        },
+        {
+            QStringLiteral("anime-raw"),
+            QStringLiteral("Anime — Saf Prompt"),
+            StyleMode::Anime,
+            QStringLiteral("İsteme hiçbir gizli stil eki veya varsayılan negatif istem eklemeden birebir gönderir"),
+            QString(),
+            QString(),
+            28,
+            6.5,
+            1024,
+            1024
+        },
+        {
             QStringLiteral("photo-studio"),
             QStringLiteral("Fotogerçekçi — Stüdyo"),
             StyleMode::Photorealistic,
@@ -144,6 +168,18 @@ QVector<StyleProfile> builtinStyleProfiles()
             QStringLiteral("Her türlü taban veya sıfırdan 3D amblem için saf beyaz stüdyo arka planlı, otomatik şeffaf PNG uyumlu profil"),
             QStringLiteral("ultra detailed 3d emblem app icon logo, brushed metallic chrome and glass specular reflections, centered symmetric floating badge, crisp studio lighting, isolated on a pure solid white background #FFFFFF, zero drop shadow on background, purely graphical icon symbol with no text, no letters, no words, no typography"),
             QStringLiteral("text, letters, watermark, blurry, asymmetrical, flat 2d clipart, cluttered background, grey vignette, floor shadow, lowres, jpeg artifacts"),
+            28,
+            5.5,
+            1024,
+            1024
+        },
+        {
+            QStringLiteral("photo-raw"),
+            QStringLiteral("Fotogerçekçi — Saf Prompt"),
+            StyleMode::Photorealistic,
+            QStringLiteral("İsteme hiçbir gizli stil eki veya varsayılan negatif istem eklemeden birebir gönderir"),
+            QString(),
+            QString(),
             28,
             5.5,
             1024,
@@ -226,14 +262,21 @@ QJsonObject buildAnchaJobPayload(const GenerationRequest &req,
                                  const StyleProfile &profile,
                                  qint64 resolvedSeed)
 {
+    const QString trimmedPrompt = req.prompt.trimmed();
+    const QString trimmedPrefix = profile.promptPrefix.trimmed();
+    const QString effectivePrompt = trimmedPrefix.isEmpty()
+        ? trimmedPrompt
+        : (trimmedPrefix + QStringLiteral(", ") + trimmedPrompt);
+    const QString trimmedNeg = req.negativePrompt.trimmed();
+    const QString trimmedDefNeg = profile.defaultNegativePrompt.trimmed();
+    const QString effectiveNeg = trimmedNeg.isEmpty()
+        ? trimmedDefNeg
+        : (trimmedDefNeg.isEmpty() ? trimmedNeg : (trimmedDefNeg + QStringLiteral(", ") + trimmedNeg));
+
     QJsonObject params;
-    params.insert(QStringLiteral("prompt"), req.prompt.trimmed());
-    params.insert(QStringLiteral("effectivePrompt"),
-                  profile.promptPrefix + QStringLiteral(", ") + req.prompt.trimmed());
-    params.insert(QStringLiteral("negativePrompt"),
-                  req.negativePrompt.trimmed().isEmpty()
-                      ? profile.defaultNegativePrompt
-                      : (profile.defaultNegativePrompt + QStringLiteral(", ") + req.negativePrompt.trimmed()));
+    params.insert(QStringLiteral("prompt"), trimmedPrompt);
+    params.insert(QStringLiteral("effectivePrompt"), effectivePrompt);
+    params.insert(QStringLiteral("negativePrompt"), effectiveNeg);
     params.insert(QStringLiteral("styleMode"), styleModeToString(profile.mode));
     params.insert(QStringLiteral("profileId"), profile.id);
     params.insert(QStringLiteral("width"), req.width);
