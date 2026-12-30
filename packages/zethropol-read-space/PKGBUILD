@@ -1,7 +1,7 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-read-space
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Zethropol ReadSpace — Personal library, reading progress, quotes, loan tracking, adaptive Reading DNA and book discovery studio"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"

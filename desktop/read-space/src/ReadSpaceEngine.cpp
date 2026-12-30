@@ -762,6 +762,65 @@ QString ReadSpaceEngine::addBook(const QString &title,
     return b.id;
 }
 
+bool ReadSpaceEngine::updateBook(const QString &bookId,
+                                 const QString &title,
+                                 const QString &author,
+                                 const QString &genre,
+                                 int totalPages,
+                                 int currentPage,
+                                 const QString &status,
+                                 const QString &seriesName,
+                                 int seriesOrder,
+                                 int publishYear,
+                                 const QString &tags,
+                                 const QString &shelfName)
+{
+    const QString cleanTitle = title.trimmed();
+    if (cleanTitle.isEmpty()) {
+        setStatus(QStringLiteral("Kitap adı boş olamaz."));
+        return false;
+    }
+
+    for (Book &b : m_books) {
+        if (b.id != bookId) continue;
+
+        b.title = cleanTitle;
+        b.author = author.trimmed().isEmpty() ? QStringLiteral("Bilinmeyen Yazar") : author.trimmed();
+        b.genre = genre.trimmed().isEmpty() ? QStringLiteral("Genel") : genre.trimmed();
+        b.totalPages = qBound(1, totalPages, 10000);
+        b.status = (status == QStringLiteral("reading") || status == QStringLiteral("finished") || status == QStringLiteral("abandoned"))
+            ? status
+            : QStringLiteral("want");
+        b.currentPage = qBound(0, currentPage, b.totalPages);
+        if (b.status == QStringLiteral("finished")) {
+            if (b.currentPage == 0) b.currentPage = b.totalPages;
+            if (b.finishedAtMs == 0) b.finishedAtMs = QDateTime::currentMSecsSinceEpoch();
+        }
+        b.seriesName = seriesName.trimmed();
+        b.seriesOrder = qMax(0, seriesOrder);
+        if (publishYear >= 0) b.publishYear = publishYear;
+        b.tags = tags.trimmed();
+        b.shelfName = shelfName.trimmed();
+
+        bool quotesUpdated = false;
+        for (Quote &q : m_quotes) {
+            if (q.bookId == b.id) {
+                q.bookTitle = b.title;
+                q.bookAuthor = b.author;
+                quotesUpdated = true;
+            }
+        }
+
+        saveState();
+        setStatus(QStringLiteral("Kitap güncellendi: %1").arg(b.title));
+        emit dataChanged();
+        emit libraryFilterChanged();
+        if (quotesUpdated) emit quotesFilterChanged();
+        return true;
+    }
+    return false;
+}
+
 bool ReadSpaceEngine::updateProgress(const QString &bookId, int currentPage)
 {
     for (Book &b : m_books) {

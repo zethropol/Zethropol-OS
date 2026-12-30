@@ -69,6 +69,15 @@ private slots:
         QCOMPARE(parsed.size(), 1);
         QCOMPARE(parsed.first().toMap().value(QStringLiteral("title")).toString(), QStringLiteral("Animal Farm"));
         QCOMPARE(parsed.first().toMap().value(QStringLiteral("author")).toString(), QStringLiteral("George Orwell"));
+
+        // Edit existing book in-place and verify quotes sync
+        QVERIFY(engine.updateBook(bId, QStringLiteral("Bin Dokuz Yüz Seksen Dört"), QStringLiteral("G. Orwell"),
+                                  QStringLiteral("Klasik"), 360, 360, QStringLiteral("finished"),
+                                  QString(), 0, 1949, QStringLiteral("distopya"), QStringLiteral("Başucu Rafı")));
+        const QVariantMap updated = engine.libraryBooks().first().toMap();
+        QCOMPARE(updated.value(QStringLiteral("title")).toString(), QStringLiteral("Bin Dokuz Yüz Seksen Dört"));
+        QCOMPARE(updated.value(QStringLiteral("shelfName")).toString(), QStringLiteral("Başucu Rafı"));
+        QCOMPARE(engine.quotes().first().toMap().value(QStringLiteral("bookTitle")).toString(), QStringLiteral("Bin Dokuz Yüz Seksen Dört"));
     }
 };
 

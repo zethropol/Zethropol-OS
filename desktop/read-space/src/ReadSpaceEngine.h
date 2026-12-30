@@ -79,6 +79,18 @@ public:
                                 int publishYear = 0,
                                 const QString &tags = QString(),
                                 const QString &shelfName = QString());
+    Q_INVOKABLE bool updateBook(const QString &bookId,
+                                const QString &title,
+                                const QString &author,
+                                const QString &genre,
+                                int totalPages,
+                                int currentPage,
+                                const QString &status,
+                                const QString &seriesName = QString(),
+                                int seriesOrder = 0,
+                                int publishYear = 0,
+                                const QString &tags = QString(),
+                                const QString &shelfName = QString());
     Q_INVOKABLE bool updateProgress(const QString &bookId, int currentPage);
     Q_INVOKABLE bool advancePages(const QString &bookId, int deltaPages);
     Q_INVOKABLE bool setBookStatus(const QString &bookId, const QString &status);

@@ -28,6 +28,43 @@ ApplicationWindow {
     property int activeTab: 0
     property string targetBookId: ""
     property string targetBookTitle: ""
+    property string editingBookId: ""
+
+    readonly property var genreChoices: ["Bilim Kurgu", "Distopya", "Fantastik", "Türk Edebiyatı", "Klasik", "Felsefe", "Psikoloji", "Tarih", "Polisiye", "Bilim", "Kişisel Gelişim", "Genel"]
+    readonly property var statusCodes: ["reading", "want", "finished", "abandoned"]
+    readonly property var statusLabels: ["Okunuyor", "Okunacak", "Tamamlandı", "Yarım Bırakıldı"]
+
+    function openAddBookDialog() {
+        editingBookId = ""
+        abTitle.text = ""
+        abAuthor.text = ""
+        abGenre.currentIndex = 0
+        abPages.text = "300"
+        abCurrentPage.text = "0"
+        abStatus.currentIndex = 1 // Okunacak
+        abSeries.text = ""
+        abSeriesOrd.text = "0"
+        abShelf.text = ""
+        abTags.text = ""
+        addBookDialog.open()
+    }
+
+    function openEditBookDialog(book) {
+        editingBookId = book.id || ""
+        abTitle.text = book.title || ""
+        abAuthor.text = book.author || ""
+        const gIdx = genreChoices.indexOf(book.genre || "")
+        abGenre.currentIndex = gIdx >= 0 ? gIdx : (genreChoices.length - 1)
+        abPages.text = String(book.totalPages || 300)
+        abCurrentPage.text = String(book.currentPage || 0)
+        const sIdx = statusCodes.indexOf(book.status || "want")
+        abStatus.currentIndex = sIdx >= 0 ? sIdx : 1
+        abSeries.text = book.seriesName || ""
+        abSeriesOrd.text = String(book.seriesOrder || 0)
+        abShelf.text = book.shelfName || ""
+        abTags.text = book.tags || ""
+        addBookDialog.open()
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -84,7 +121,7 @@ ApplicationWindow {
 
                     Button {
                         text: "+ Kitap Ekle"
-                        onClicked: addBookDialog.open()
+                        onClicked: root.openAddBookDialog()
                     }
                 }
 
@@ -346,6 +383,10 @@ ApplicationWindow {
                                         }
                                     }
                                     Button {
+                                        text: "Düzenle"
+                                        onClicked: root.openEditBookDialog(modelData)
+                                    }
+                                    Button {
                                         text: "Değerlendir"
                                         onClicked: {
                                             root.targetBookId = modelData.id
@@ -400,7 +441,7 @@ ApplicationWindow {
                                 }
                                 Button {
                                     text: "+ Elle Kitap Ekle"
-                                    onClicked: addBookDialog.open()
+                                    onClicked: root.openAddBookDialog()
                                 }
                             }
 
@@ -590,6 +631,10 @@ ApplicationWindow {
                                                 lendBookDialog.open()
                                             }
                                         }
+                                    }
+                                    Button {
+                                        text: "Düzenle"
+                                        onClicked: root.openEditBookDialog(modelData)
                                     }
                                     Button {
                                         text: "Sil"
@@ -1009,42 +1054,115 @@ ApplicationWindow {
         }
     }
 
-    // Dialog: Add Book
+    // Dialog: Add / Edit Book
     Dialog {
         id: addBookDialog
         modal: true
         anchors.centerIn: parent
-        width: 480
-        title: "Kitaplığa Yeni Kitap Ekle"
+        width: 520
+        title: root.editingBookId.length > 0 ? "Kitap Bilgilerini Düzenle" : "Kitaplığa Yeni Kitap Ekle"
         standardButtons: Dialog.Ok | Dialog.Cancel
 
         ColumnLayout {
             anchors.fill: parent
-            spacing: 8
-            TextField { id: abTitle; Layout.fillWidth: true; placeholderText: "Kitap adı" }
-            TextField { id: abAuthor; Layout.fillWidth: true; placeholderText: "Yazar" }
+            spacing: 10
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 3
+                Label { text: "Kitap Adı *"; color: root.textPrimary; font.pixelSize: 11; font.bold: true }
+                TextField { id: abTitle; Layout.fillWidth: true; placeholderText: "Örn. Dune, Saatleri Ayarlama Enstitüsü" }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 3
+                Label { text: "Yazar"; color: root.textPrimary; font.pixelSize: 11; font.bold: true }
+                TextField { id: abAuthor; Layout.fillWidth: true; placeholderText: "Örn. Frank Herbert" }
+            }
+
             RowLayout {
                 Layout.fillWidth: true
-                ComboBox { id: abGenre; Layout.fillWidth: true; model: ["Bilim Kurgu", "Distopya", "Fantastik", "Türk Edebiyatı", "Klasik", "Felsefe", "Psikoloji", "Tarih", "Polisiye", "Bilim", "Kişisel Gelişim", "Genel"] }
-                TextField { id: abPages; Layout.preferredWidth: 100; placeholderText: "Sayfa"; text: "300" }
-                ComboBox { id: abStatus; Layout.preferredWidth: 120; model: ["reading", "want", "finished"] }
+                spacing: 8
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 3
+                    Label { text: "Tür / Kategori"; color: root.textPrimary; font.pixelSize: 11; font.bold: true }
+                    ComboBox { id: abGenre; Layout.fillWidth: true; model: root.genreChoices }
+                }
+
+                ColumnLayout {
+                    Layout.preferredWidth: 100
+                    spacing: 3
+                    Label { text: "Toplam Sayfa"; color: root.textPrimary; font.pixelSize: 11; font.bold: true }
+                    TextField { id: abPages; Layout.fillWidth: true; placeholderText: "300"; text: "300" }
+                }
+
+                ColumnLayout {
+                    visible: root.editingBookId.length > 0
+                    Layout.preferredWidth: 100
+                    spacing: 3
+                    Label { text: "Okunan Sayfa"; color: root.textPrimary; font.pixelSize: 11; font.bold: true }
+                    TextField { id: abCurrentPage; Layout.fillWidth: true; placeholderText: "0"; text: "0" }
+                }
+
+                ColumnLayout {
+                    Layout.preferredWidth: 135
+                    spacing: 3
+                    Label { text: "Okuma Durumu"; color: root.textPrimary; font.pixelSize: 11; font.bold: true }
+                    ComboBox { id: abStatus; Layout.fillWidth: true; model: root.statusLabels }
+                }
             }
+
             RowLayout {
                 Layout.fillWidth: true
-                TextField { id: abSeries; Layout.fillWidth: true; placeholderText: "Seri adı (opsiyonel)" }
-                TextField { id: abSeriesOrd; Layout.preferredWidth: 80; placeholderText: "Sıra #"; text: "0" }
-                TextField { id: abShelf; Layout.preferredWidth: 120; placeholderText: "Raf / Liste" }
+                spacing: 8
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 3
+                    Label { text: "Seri Adı (İsteğe Bağlı)"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+                    TextField { id: abSeries; Layout.fillWidth: true; placeholderText: "Örn. Dune Serisi" }
+                }
+
+                ColumnLayout {
+                    Layout.preferredWidth: 85
+                    spacing: 3
+                    Label { text: "Seri Sırası"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+                    TextField { id: abSeriesOrd; Layout.fillWidth: true; placeholderText: "0"; text: "0" }
+                }
+
+                ColumnLayout {
+                    Layout.preferredWidth: 135
+                    spacing: 3
+                    Label { text: "Raf / Liste"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+                    TextField { id: abShelf; Layout.fillWidth: true; placeholderText: "Örn. Başucu Rafı" }
+                }
             }
-            TextField { id: abTags; Layout.fillWidth: true; placeholderText: "Tema etiketleri (virgülle: uzay, felsefe, gizem)" }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 3
+                Label { text: "Tema Etiketleri (Virgülle Ayırın)"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+                TextField { id: abTags; Layout.fillWidth: true; placeholderText: "Örn. uzay, felsefe, gizem" }
+            }
         }
 
         onAccepted: {
-            ReadSpace.addBook(abTitle.text, abAuthor.text, abGenre.currentText, Number(abPages.text) || 250,
-                              abStatus.currentText, abSeries.text, Number(abSeriesOrd.text) || 0, 0, abTags.text, abShelf.text)
-            abTitle.text = ""
-            abAuthor.text = ""
-            abSeries.text = ""
-            abTags.text = ""
+            const statusCode = root.statusCodes[abStatus.currentIndex] || "want"
+            const totalPg = Number(abPages.text) || 250
+            const currPg = Number(abCurrentPage.text) || 0
+            const serOrd = Number(abSeriesOrd.text) || 0
+
+            if (root.editingBookId.length > 0) {
+                ReadSpace.updateBook(root.editingBookId, abTitle.text, abAuthor.text, abGenre.currentText,
+                                     totalPg, currPg, statusCode, abSeries.text, serOrd, -1, abTags.text, abShelf.text)
+            } else {
+                ReadSpace.addBook(abTitle.text, abAuthor.text, abGenre.currentText, totalPg,
+                                  statusCode, abSeries.text, serOrd, 0, abTags.text, abShelf.text)
+            }
+            root.editingBookId = ""
         }
     }
 
