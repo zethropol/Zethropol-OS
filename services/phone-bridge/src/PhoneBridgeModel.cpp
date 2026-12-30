@@ -266,4 +266,47 @@ bool PhoneBridgeModel::removeDeviceProfile(const QString &deviceId)
     return ok;
 }
 
+bool PhoneBridgeModel::updatePrivacyAndQuietHours(bool quietEnabled,
+                                                  int startHour,
+                                                  int endHour,
+                                                  bool maskSensitive,
+                                                  const QString &blockedAppsCsv)
+{
+    RelayFilterPolicy pol = m_engine.filterPolicy();
+    pol.quietHoursEnabled = quietEnabled;
+    pol.quietStartHour = qBound(0, startHour, 23);
+    pol.quietEndHour = qBound(0, endHour, 23);
+    pol.maskSensitiveContent = maskSensitive;
+    pol.blockedSourceApps.clear();
+    for (const QString &part : blockedAppsCsv.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+        const QString trimmed = part.trimmed();
+        if (!trimmed.isEmpty()) {
+            pol.blockedSourceApps.append(trimmed);
+        }
+    }
+    QString err;
+    const bool ok = m_engine.updateFilterPolicy(pol, &err);
+    m_statusBanner = ok ? QStringLiteral("Sessiz saatler ve gizlilik ayarları kaydedildi.") : err;
+    emit stateChanged();
+    return ok;
+}
+
+QVariantMap PhoneBridgeModel::healthMetrics() const
+{
+    return QVariantMap{
+        {QStringLiteral("deviceCount"), deviceCount()},
+        {QStringLiteral("activeDeviceId"), activeDeviceId()},
+        {QStringLiteral("queuedCount"), queuedCount()},
+        {QStringLiteral("deliveredCount"), deliveredCount()},
+        {QStringLiteral("filteredCount"), filteredCount()},
+        {QStringLiteral("dedupCacheSize"), dedupCacheSize()},
+        {QStringLiteral("quietHoursEnabled"), quietHoursEnabled()},
+        {QStringLiteral("quietHoursActiveNow"),
+         PhoneRelayEngine::isWithinQuietHours(m_engine.filterPolicy(), QDateTime::currentDateTimeUtc().time())},
+        {QStringLiteral("maskSensitiveContent"), maskSensitiveContent()},
+        {QStringLiteral("passiveOnly"), passiveOnly()},
+        {QStringLiteral("relayReachable"), relayReachable()}
+    };
+}
+
 } // namespace zethropol::phonebridge

@@ -29,6 +29,12 @@ class PhoneBridgeModel : public QObject {
     Q_PROPERTY(int queuedCount READ queuedCount NOTIFY stateChanged)
     Q_PROPERTY(int deliveredCount READ deliveredCount NOTIFY stateChanged)
     Q_PROPERTY(int filteredCount READ filteredCount NOTIFY stateChanged)
+    Q_PROPERTY(int deviceCount READ deviceCount NOTIFY stateChanged)
+    Q_PROPERTY(int dedupCacheSize READ dedupCacheSize NOTIFY stateChanged)
+    Q_PROPERTY(bool quietHoursEnabled READ quietHoursEnabled NOTIFY stateChanged)
+    Q_PROPERTY(int quietStartHour READ quietStartHour NOTIFY stateChanged)
+    Q_PROPERTY(int quietEndHour READ quietEndHour NOTIFY stateChanged)
+    Q_PROPERTY(bool maskSensitiveContent READ maskSensitiveContent NOTIFY stateChanged)
     Q_PROPERTY(bool allowSystemEvents READ allowSystemEvents NOTIFY stateChanged)
     Q_PROPERTY(bool allowServiceAlerts READ allowServiceAlerts NOTIFY stateChanged)
     Q_PROPERTY(bool allowTaskComplete READ allowTaskComplete NOTIFY stateChanged)
@@ -58,6 +64,12 @@ public:
     int queuedCount() const { return m_engine.queuedCount(); }
     int deliveredCount() const { return m_engine.deliveredCount(); }
     int filteredCount() const { return m_engine.filteredCount(); }
+    int deviceCount() const { return m_engine.devices().isEmpty() ? 1 : m_engine.devices().size(); }
+    int dedupCacheSize() const { return m_engine.dedupCacheSize(); }
+    bool quietHoursEnabled() const { return m_engine.filterPolicy().quietHoursEnabled; }
+    int quietStartHour() const { return m_engine.filterPolicy().quietStartHour; }
+    int quietEndHour() const { return m_engine.filterPolicy().quietEndHour; }
+    bool maskSensitiveContent() const { return m_engine.filterPolicy().maskSensitiveContent; }
     bool allowSystemEvents() const { return m_engine.filterPolicy().allowSystemEvents; }
     bool allowServiceAlerts() const { return m_engine.filterPolicy().allowServiceAlerts; }
     bool allowTaskComplete() const { return m_engine.filterPolicy().allowTaskComplete; }
@@ -76,6 +88,12 @@ public:
                                       const QString &kdeConnectId = QString());
     Q_INVOKABLE bool setDeviceProfileEnabled(const QString &deviceId, bool enabled);
     Q_INVOKABLE bool removeDeviceProfile(const QString &deviceId);
+    Q_INVOKABLE bool updatePrivacyAndQuietHours(bool quietEnabled,
+                                                int startHour,
+                                                int endHour,
+                                                bool maskSensitive,
+                                                const QString &blockedAppsCsv = QString());
+    Q_INVOKABLE QVariantMap healthMetrics() const;
 
     Q_INVOKABLE bool pairDevice(const QString &tailscaleEndpoint,
                                 const QString &localLanEndpoint,

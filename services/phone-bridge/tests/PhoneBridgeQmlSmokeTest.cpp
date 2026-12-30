@@ -145,6 +145,15 @@ private slots:
         QCOMPARE(model.queuedCount(), 0);
         QCOMPARE(model.deliveredCount(), 1);
         QCOMPARE(kdeExec->pingCalls, 1);
+
+        // Stage 5: Verify observability healthMetrics() and privacy/quiet-hours API
+        QVERIFY(model.updatePrivacyAndQuietHours(true, 23, 7, true, QStringLiteral("NoisyApp, SpamApp")));
+        const QVariantMap health = model.healthMetrics();
+        QCOMPARE(health.value(QStringLiteral("deviceCount")).toInt(), 1);
+        QCOMPARE(health.value(QStringLiteral("deliveredCount")).toInt(), 1);
+        QCOMPARE(health.value(QStringLiteral("quietHoursEnabled")).toBool(), true);
+        QCOMPARE(health.value(QStringLiteral("maskSensitiveContent")).toBool(), true);
+        QCOMPARE(health.value(QStringLiteral("passiveOnly")).toBool(), true);
     }
 };
 

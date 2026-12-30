@@ -101,9 +101,11 @@ ApplicationWindow {
                     Text {
                         objectName: "phoneBridgeSubtitle"
                         text: PhoneBridge.sourceHost + "  ↔  " + PhoneBridge.deviceName
+                              + "  •  Cihaz: " + PhoneBridge.deviceCount
                               + "  •  Kuyruk: " + PhoneBridge.queuedCount
                               + "  •  İletilen: " + PhoneBridge.deliveredCount
-                              + "  •  Filtrelenen: " + PhoneBridge.filteredCount
+                              + "  •  Dedup: " + PhoneBridge.dedupCacheSize
+                              + "  •  OTP Maske: " + (PhoneBridge.maskSensitiveContent ? "Açık" : "Kapalı")
                         textFormat: Text.PlainText
                         color: "#B8D8FF"
                         font.pixelSize: 12
