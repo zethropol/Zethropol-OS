@@ -1256,7 +1256,7 @@ Item {
                         radius: 6
                         color: palette.window
                         border.width: 1
-                        border.color: "#2979FF"
+                        border.color: "#2563EB"
 
                         Label {
                             id: installWizardLogLabel
@@ -1356,9 +1356,9 @@ Item {
                             radius: 8
                             color: palette.window
                             border.width: 1
-                            border.color: modelData.status === "installed" ? "#00E5FF"
+                            border.color: modelData.status === "installed" ? "#38BDF8"
                                         : (modelData.status === "unsupported" ? "#64748b"
-                                        : (modelData.status === "error" ? "#fb7185" : "#2979FF"))
+                                        : (modelData.status === "error" ? "#fb7185" : "#2563EB"))
 
                             RowLayout {
                                 id: rtRow
@@ -1397,7 +1397,7 @@ Item {
                                         : (modelData.status === "error" ? "HATA" : "KURULU DEĞİL"))
                                     font.pixelSize: 11
                                     font.bold: true
-                                    color: modelData.status === "installed" ? "#00E5FF"
+                                    color: modelData.status === "installed" ? "#38BDF8"
                                          : (modelData.status === "unsupported" ? "#94a3b8"
                                          : (modelData.status === "error" ? "#fb7185" : "#B8D8FF"))
                                 }
@@ -1423,7 +1423,7 @@ Item {
                         radius: 6
                         color: palette.window
                         border.width: 1
-                        border.color: "#2979FF"
+                        border.color: "#2563EB"
 
                         Label {
                             id: rtLogLabel
@@ -1490,7 +1490,7 @@ Item {
                             radius: 8
                             color: palette.window
                             border.width: 1
-                            border.color: "#2979FF"
+                            border.color: "#2563EB"
 
                             RowLayout {
                                 id: appRow
@@ -1554,7 +1554,7 @@ Item {
                         radius: 6
                         color: palette.window
                         border.width: 1
-                        border.color: "#2979FF"
+                        border.color: "#2563EB"
 
                         Label {
                             id: appsLogLabel
@@ -1679,7 +1679,7 @@ Item {
                             radius: 6
                             color: palette.window
                             border.width: 1
-                            border.color: modelData.risky ? "#fb7185" : "#2979FF"
+                            border.color: modelData.risky ? "#fb7185" : "#2563EB"
 
                             RowLayout {
                                 id: dllRow
@@ -1715,7 +1715,7 @@ Item {
                         radius: 6
                         color: palette.window
                         border.width: 1
-                        border.color: "#2979FF"
+                        border.color: "#2563EB"
 
                         Label {
                             id: tweaksLogLabel
@@ -1806,7 +1806,7 @@ Item {
                             radius: 8
                             color: palette.window
                             border.width: 1
-                            border.color: "#2979FF"
+                            border.color: "#2563EB"
 
                             RowLayout {
                                 id: stGameRow
@@ -2032,7 +2032,7 @@ Item {
                         radius: 6
                         color: palette.window
                         border.width: 1
-                        border.color: "#2979FF"
+                        border.color: "#2563EB"
 
                         Label {
                             id: protonLogLabel
@@ -2052,7 +2052,7 @@ Item {
                         radius: 6
                         color: palette.window
                         border.width: 1
-                        border.color: "#2979FF"
+                        border.color: "#2563EB"
 
                         Label {
                             id: steamLogLabel

@@ -47,8 +47,8 @@ ScrollView {
                 Layout.fillWidth: true
                 implicitHeight: 82
                 radius: 10
-                color: "#0A1030"
-                border.color: VaultBridge.vaultState === "unlocked" ? "#22C55E" : "#1F3370"
+                color: "#0D1C3A"
+                border.color: VaultBridge.vaultState === "unlocked" ? "#22C55E" : "#1E3A6E"
                 ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 12
@@ -66,8 +66,8 @@ ScrollView {
                 Layout.fillWidth: true
                 implicitHeight: 82
                 radius: 10
-                color: "#0A1030"
-                border.color: "#1F3370"
+                color: "#0D1C3A"
+                border.color: "#1E3A6E"
                 ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 12
@@ -85,8 +85,8 @@ ScrollView {
                 Layout.fillWidth: true
                 implicitHeight: 82
                 radius: 10
-                color: "#0A1030"
-                border.color: "#1F3370"
+                color: "#0D1C3A"
+                border.color: "#1E3A6E"
                 ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 12
@@ -104,7 +104,7 @@ ScrollView {
                 Layout.fillWidth: true
                 implicitHeight: 82
                 radius: 10
-                color: "#0A1030"
+                color: "#0D1C3A"
                 border.color: VaultBridge.recoveryReady ? "#22C55E" : "#F59E0B"
                 ColumnLayout {
                     anchors.fill: parent
@@ -125,8 +125,8 @@ ScrollView {
             Layout.fillWidth: true
             implicitHeight: actionsCol.implicitHeight + 24
             radius: 10
-            color: "#0A1030"
-            border.color: "#1F3370"
+            color: "#0D1C3A"
+            border.color: "#1E3A6E"
 
             ColumnLayout {
                 id: actionsCol
@@ -191,8 +191,8 @@ ScrollView {
             Layout.fillWidth: true
             implicitHeight: subCol.implicitHeight + 24
             radius: 10
-            color: "#0A1030"
-            border.color: "#1F3370"
+            color: "#0D1C3A"
+            border.color: "#1E3A6E"
 
             ColumnLayout {
                 id: subCol
