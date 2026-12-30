@@ -936,10 +936,92 @@ private fun AgentRootScreen(
                     var showRevokeConfirm by remember { mutableStateOf(false) }
                     var revokeInProgress by remember { mutableStateOf(false) }
                     var revokeError by remember { mutableStateOf<String?>(null) }
+                    var autoStartOnBoot by remember {
+                        mutableStateOf(AgentForegroundService.isAutoStartOnBootEnabled(context))
+                    }
+                    var keepAliveMode by remember {
+                        mutableStateOf(AgentForegroundService.getKeepAliveMode(context))
+                    }
+                    val vendorProfile = remember {
+                        org.zethropol.agent.app.service.VendorPowerProfile.detect(
+                            android.os.Build.MANUFACTURER,
+                            android.os.Build.BRAND
+                        )
+                    }
+                    val batteryExempt = remember(serviceConnection) {
+                        runCatching {
+                            context.getSystemService(android.os.PowerManager::class.java)
+                                ?.isIgnoringBatteryOptimizations(context.packageName) == true
+                        }.getOrDefault(false)
+                    }
 
-                    Text("Güvenlik ve Eşleştirme", style = MaterialTheme.typography.titleLarge, color = OrbitChromeColors.ElectricCyan)
+                    Text("Güvenlik ve Arka Plan Sürekliliği", style = MaterialTheme.typography.titleLarge, color = OrbitChromeColors.ElectricCyan)
                     Text("Kalıcı kimlik: AndroidKeyStore P-256 ECDSA (dışa aktarılamaz).")
-                    Text("Samsung One UI / Huawei EMUI: Arka plan bağlantısı için pil optimizasyonu istisnası önerilir.", color = OrbitChromeColors.MutedText)
+
+                    PermissionRow("Açılışta Otomatik Başlat", autoStartOnBoot, enabled = true) { enabled ->
+                        autoStartOnBoot = enabled
+                        AgentForegroundService.setAutoStartOnBootEnabled(context.applicationContext, enabled)
+                    }
+                    PermissionRow(
+                        "Sürekli Bağlantı Modu (${keepAliveMode.labelTr})",
+                        keepAliveMode == org.zethropol.agent.app.service.ConnectionKeepAliveMode.PERSISTENT,
+                        enabled = true
+                    ) { persistent ->
+                        val next = if (persistent)
+                            org.zethropol.agent.app.service.ConnectionKeepAliveMode.PERSISTENT
+                        else
+                            org.zethropol.agent.app.service.ConnectionKeepAliveMode.NORMAL
+                        keepAliveMode = next
+                        AgentForegroundService.setKeepAliveMode(context.applicationContext, next)
+                    }
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = OrbitChromeColors.NavySurface),
+                        border = BorderStroke(
+                            1.dp,
+                            if (batteryExempt) OrbitChromeColors.SuccessMint else OrbitChromeColors.ChromeBorder
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                "Üretici Güç Profili: ${vendorProfile.family.displayName}",
+                                color = OrbitChromeColors.ElectricCyan,
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                "Pil Optimizasyonu İstisnası: ${if (batteryExempt) "Açık (Önerilen)" else "Kapalı"}",
+                                color = if (batteryExempt) OrbitChromeColors.SuccessMint else OrbitChromeColors.MutedText,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Text(
+                                vendorProfile.summaryTr,
+                                color = OrbitChromeColors.MutedText,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            vendorProfile.checklistStepsTr.forEach { step ->
+                                Text("• $step", color = OrbitChromeColors.OnNavyText, style = MaterialTheme.typography.bodySmall)
+                            }
+                            OutlinedButton(
+                                modifier = Modifier.fillMaxWidth(),
+                                border = BorderStroke(1.dp, OrbitChromeColors.ElectricCyan),
+                                onClick = {
+                                    runCatching {
+                                        val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        }
+                                        context.startActivity(intent)
+                                    }
+                                }
+                            ) {
+                                Text("Pil Optimizasyonu Ayarlarını Aç", color = OrbitChromeColors.ElectricCyan)
+                            }
+                        }
+                    }
                     if (!revokeError.isNullOrBlank()) {
                         Text(
                             revokeError!!,

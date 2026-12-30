@@ -721,5 +721,36 @@ class AgentForegroundService : Service() {
             }
             ContextCompat.startForegroundService(context, intent)
         }
+
+        private const val KEY_AUTO_START_ON_BOOT = "auto_start_on_boot"
+        private const val KEY_KEEP_ALIVE_MODE = "keep_alive_mode"
+
+        fun isAutoStartOnBootEnabled(context: Context): Boolean =
+            context.getSharedPreferences(PREFS_SERVICE_STATE, Context.MODE_PRIVATE)
+                .getBoolean(KEY_AUTO_START_ON_BOOT, true)
+
+        fun setAutoStartOnBootEnabled(context: Context, enabled: Boolean) {
+            context.getSharedPreferences(PREFS_SERVICE_STATE, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_AUTO_START_ON_BOOT, enabled)
+                .apply()
+        }
+
+        fun isUserStopped(context: Context): Boolean =
+            context.getSharedPreferences(PREFS_SERVICE_STATE, Context.MODE_PRIVATE)
+                .getBoolean(KEY_USER_DISCONNECTED, false)
+
+        fun getKeepAliveMode(context: Context): ConnectionKeepAliveMode {
+            val raw = context.getSharedPreferences(PREFS_SERVICE_STATE, Context.MODE_PRIVATE)
+                .getString(KEY_KEEP_ALIVE_MODE, ConnectionKeepAliveMode.NORMAL.prefValue)
+            return ConnectionKeepAliveMode.fromPref(raw)
+        }
+
+        fun setKeepAliveMode(context: Context, mode: ConnectionKeepAliveMode) {
+            context.getSharedPreferences(PREFS_SERVICE_STATE, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_KEEP_ALIVE_MODE, mode.prefValue)
+                .apply()
+        }
     }
 }
