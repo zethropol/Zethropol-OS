@@ -161,7 +161,8 @@ class DeviceInfoSyncManager(
     private val clientMsgIdProvider: () -> Int = newDefaultMsgIdProvider(),
     private val clockMsProvider: () -> Long = { System.currentTimeMillis() },
     private val scheduler: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor(),
-    private val periodicIntervalMs: Long = DEFAULT_PERIODIC_INTERVAL_MS
+    private val periodicIntervalMs: Long = DEFAULT_PERIODIC_INTERVAL_MS,
+    private val minNonForcedIntervalMs: Long = 0L
 ) {
     companion object {
         const val DEFAULT_PERIODIC_INTERVAL_MS: Long = 5L * 60L * 1000L // 5 minutes
@@ -177,15 +178,21 @@ class DeviceInfoSyncManager(
     private var periodicFuture: ScheduledFuture<*>? = null
     private var lastSentSnapshot: DeviceInfoSnapshot? = null
     private var lastSentConnSessionId: ByteArray? = null
+    private var lastSentAtMs: Long = 0L
 
     fun onSessionConnected() = synchronized(lock) {
         val active = sessionManager.activeSession() ?: return
-        if (lastSentConnSessionId == null || !lastSentConnSessionId!!.contentEquals(active.connSessionId)) {
+        val sameSession = lastSentConnSessionId != null &&
+            lastSentConnSessionId!!.contentEquals(active.connSessionId)
+        if (!sameSession) {
             seq.set(0L)
             lastSentSnapshot = null
             lastSentConnSessionId = active.connSessionId.copyOf()
+            sendSnapshotIfAllowedLocked(force = true)
+        } else {
+            // Repeated CONNECTED publish on the same session (e.g. AuthReady refresh): no duplicate.
+            sendSnapshotIfAllowedLocked(force = false)
         }
-        sendSnapshotIfAllowedLocked(force = true)
         schedulePeriodicLocked()
     }
 
@@ -193,6 +200,7 @@ class DeviceInfoSyncManager(
         cancelPeriodicLocked()
         lastSentSnapshot = null
         lastSentConnSessionId = null
+        lastSentAtMs = 0L
         seq.set(0L)
     }
 
@@ -241,6 +249,12 @@ class DeviceInfoSyncManager(
         }
 
         val snap = DeviceInfoSanitizer.toProtoSnapshot(provider.collect())
+        val nowMs = clockMsProvider()
+        if (!force && minNonForcedIntervalMs > 0L && lastSentAtMs != 0L &&
+            nowMs - lastSentAtMs < minNonForcedIntervalMs
+        ) {
+            return false // Battery/network callbacks fire often; throttle non-forced sends.
+        }
         val sameSession = lastSentConnSessionId != null && lastSentConnSessionId!!.contentEquals(active.connSessionId)
         if (!force && sameSession && lastSentSnapshot == snap) {
             return false // Deduplicate identical snapshot on same session
@@ -270,6 +284,7 @@ class DeviceInfoSyncManager(
         val sent = sendPairingEnvelopeBytes(wireBytes)
         if (sent) {
             lastSentSnapshot = snap
+            lastSentAtMs = nowMs
             lastSentConnSessionId = active.connSessionId.copyOf()
         }
         return sent

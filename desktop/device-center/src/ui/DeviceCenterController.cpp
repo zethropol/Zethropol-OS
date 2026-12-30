@@ -1225,9 +1225,11 @@ QVariantMap DeviceCenterController::deviceTelemetry(const QString &deviceId) con
         perfStr = perfParts.join(QStringLiteral(" • "));
     }
 
+    const bool ageStale = s.updatedAtUtc.isValid()
+        && s.updatedAtUtc.secsTo(QDateTime::currentDateTimeUtc()) > 900;
     return QVariantMap{
         {QStringLiteral("hasData"), hasData},
-        {QStringLiteral("isStale"), hasData && !isOnline},
+        {QStringLiteral("isStale"), hasData && (!isOnline || ageStale)},
         {QStringLiteral("manufacturer"), optStr(s.manufacturer)},
         {QStringLiteral("model"), optStr(s.model)},
         {QStringLiteral("os"), s.osName.trimmed().isEmpty()

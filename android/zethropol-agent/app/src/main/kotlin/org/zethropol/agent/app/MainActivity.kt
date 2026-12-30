@@ -91,6 +91,8 @@ import org.zethropol.agent.app.transfer.AndroidTransferEngine
 import org.zethropol.agent.app.transfer.FileTransferSection
 import org.zethropol.agent.app.transfer.SelectedOutboundFile
 import org.zethropol.agent.app.transfer.TransferStateHolder
+import org.zethropol.agent.app.ui.AgentStatusMapper
+import org.zethropol.agent.app.ui.StatusSeverity
 import org.zethropol.agent.app.ui.theme.OrbitChromeColors
 import org.zethropol.agent.app.ui.theme.OrbitChromeTheme
 import org.zethropol.agent.authorization.Direction
@@ -291,7 +293,8 @@ private fun AgentRootScreen(
                     if (!srvId.isNullOrBlank() && !ep.isNullOrBlank()) {
                         AgentForegroundService.saveEndpointForDesktop(context.applicationContext, srvId, ep)
                     }
-                    AgentForegroundService.startOrSync(context.applicationContext)
+                    // A freshly paired desktop expresses connect intent: clear any earlier user stop.
+                    AgentForegroundService.resumeConnect(context.applicationContext)
                 }
             }
 
@@ -457,6 +460,44 @@ private fun AgentRootScreen(
                     )
                     Text("Bağlantı Durumu: $connectionLabel")
                     Text(serviceConnection.detail, color = OrbitChromeColors.MutedText)
+                    val uiStatuses = AgentStatusMapper.buildStatuses(
+                        isTrusted = isTrusted,
+                        connection = serviceConnection,
+                        notifState = notifForwardingState,
+                        systemNotifAccessEnabled = systemNotifAccessEnabled,
+                        notifPermissionEnabled = permNotif,
+                        telemetryPermissionEnabled = permTelemetry
+                    )
+                    uiStatuses.filter { it.severity != StatusSeverity.OK }.forEach { item ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = OrbitChromeColors.NavySurface),
+                            border = BorderStroke(
+                                1.dp,
+                                when (item.severity) {
+                                    StatusSeverity.ERROR -> OrbitChromeColors.DangerRed
+                                    StatusSeverity.WARNING -> OrbitChromeColors.ElectricCyan
+                                    else -> OrbitChromeColors.ChromeBorder
+                                }
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    item.title,
+                                    color = if (item.severity == StatusSeverity.ERROR) OrbitChromeColors.DangerRed else OrbitChromeColors.ElectricCyan,
+                                    fontWeight = FontWeight.SemiBold,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Text(item.message, color = OrbitChromeColors.OnNavyText, style = MaterialTheme.typography.bodySmall)
+                                if (!item.actionHint.isNullOrBlank()) {
+                                    Text(item.actionHint, color = OrbitChromeColors.MutedText, style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedButton(onClick = { AgentForegroundService.resumeConnect(context.applicationContext) }) {
                             Text("Yeniden Bağlan", color = OrbitChromeColors.ElectricCyan)

@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "protocol_version": 1,
+  "description": "Zethropol Android Agent v1 canonical cryptographic test vectors (Stage 1.4.9-1.4.14, verified on OpenSSL 3.x and OpenJDK 21 JCA). No private keys included.",
+  "inputs": {
+    "session_id_hex": "0102030405060708090a0b0c0d0e0f10",
+    "invitation_nonce_hex": "1112131415161718191a1b1c1d1e1f20",
+    "qr_secret_hex": "2122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40",
+    "server_cert_sha256_pin_hex": "4142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60",
+    "new_cert_sha256_pin_hex": "6162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f80",
+    "server_device_id": "11111111-1111-4111-8111-111111111111",
+    "client_device_id": "22222222-2222-4222-8222-222222222222",
+    "server_nonce_hex": "a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0",
+    "client_nonce_hex": "c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0",
+    "server_pub_key_spki_hex": "3059301306072a8648ce3d020106082a8648ce3d03010703420004a36cc58ebfea73fa0bb809397da88d84921b1c6564265fec19a06628a12fa9b30d9e5c82aa53f96bb4d0b8907a4b4b2aad0c42c77bb731d910195025a8209b5d",
+    "client_pub_key_spki_hex": "3059301306072a8648ce3d020106082a8648ce3d03010703420004d28dc34cbb66fda51ae28696107cf1c33ae477ee0edb3c4169d575e6d5d111233ce8b33475b04599519010feb86ef057ab0773207d80acdd240ab30a4d937eab",
+    "cert_rotation_seq": 2,
+    "cert_valid_from_epoch": 1765000000,
+    "cert_valid_until_epoch": 1796536000,
+    "auth_ready_direction": 1,
+    "auth_ready_request_id": 1,
+    "auth_ready_requested_capabilities": 63
+  },
+  "canonical_inputs": {
+    "t1_length_bytes": 426,
+    "t1_hex": "000000145a455448524f504f4c2d504149522d54312d5631000000010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f204142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f600000002431313131313131312d313131312d343131312d383131312d3131313131313131313131310000002432323232323232322d323232322d343232322d383232322d3232323232323232323232320000005b3059301306072a8648ce3d020106082a8648ce3d03010703420004a36cc58ebfea73fa0bb809397da88d84921b1c6564265fec19a06628a12fa9b30d9e5c82aa53f96bb4d0b8907a4b4b2aad0c42c77bb731d910195025a8209b5d0000005b3059301306072a8648ce3d020106082a8648ce3d03010703420004d28dc34cbb66fda51ae28696107cf1c33ae477ee0edb3c4169d575e6d5d111233ce8b33475b04599519010feb86ef057ab0773207d80acdd240ab30a4d937eaba1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0",
+    "t2_length_bytes": 120,
+    "t2_hex": "000000145a455448524f504f4c2d504149522d54322d56313e528495d1caad9bf552ad0a95503cb145dcf932a969fee34dfa8216ff087c8822ecee833559233d4144ec2a97603a7f9781c7fb85ec9a99cc92faff3c16ce9a0619470a2ae91e85f7fa06b050468659da99601b543682670e66b7adcce6eb21",
+    "finalize_input_length_bytes": 157,
+    "finalize_input_hex": "000000155a455448524f504f4c2d46494e414c495a452d5631000000010102030405060708090a0b0c0d0e0f100000002432323232323232322d323232322d343232322d383232322d3232323232323232323232320000002431313131313131312d313131312d343131312d383131312d313131313131313131313131914ceb59ff6a526ea06a8078fb9f262af7ec7237f411a1020e7942726fceddfa",
+    "cert_rot_input_length_bytes": 153,
+    "cert_rot_input_hex": "000000155a455448524f504f4c2d434552542d524f542d56310000002431313131313131312d313131312d343131312d383131312d31313131313131313131313100000000000000024142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f80000000006933c340000000006b14f6c0",
+    "conn_context_length_bytes": 205,
+    "conn_context_hex": "000000155a455448524f504f4c2d434f4e4e2d5349442d5631000000014142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f600000002431313131313131312d313131312d343131312d383131312d3131313131313131313131310000002432323232323232322d323232322d343232322d383232322d323232323232323232323232a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0",
+    "auth_req_length_bytes": 141,
+    "auth_req_hex": "000000155a455448524f504f4c2d415554482d5245512d563185aef04266c4df25e7a7bcda6706e9d60000000100000000000000010000002431313131313131312d313131312d343131312d383131312d3131313131313131313131310000002432323232323232322d323232322d343232322d383232322d323232323232323232323232000000000000003f"
+  },
+  "expected_outputs": {
+    "t1_hash_hex": "3e528495d1caad9bf552ad0a95503cb145dcf932a969fee34dfa8216ff087c88",
+    "client_qr_hmac_hex": "22ecee833559233d4144ec2a97603a7f9781c7fb85ec9a99cc92faff3c16ce9a",
+    "server_qr_hmac_hex": "0619470a2ae91e85f7fa06b050468659da99601b543682670e66b7adcce6eb21",
+    "t2_hash_hex": "914ceb59ff6a526ea06a8078fb9f262af7ec7237f411a1020e7942726fceddfa",
+    "hkdf_prk_hex": "acab95de9b97eea7d38648cc38eb76041d9fafc618639c60bd3dc3896f9384a9",
+    "sas_confirm_key_hex": "ebf6e8fdc27eb5bf413bea86d4c995dce0246d8cf107181d830e349feb58869f",
+    "sas_code_block_round0_hex": "f72ecf82ffda40ad7b507f4b2ac67a27cae606ff5571eae7adfd90ca0966bb17",
+    "sas_code": "556482",
+    "sas_confirmation_tag_hex": "ed14e40042c9c2d97c45b1249e23b3a6a1fc3747baedeead620c031e5e7f3084",
+    "conn_hash_hex": "85aef04266c4df25e7a7bcda6706e9d616af6523d3a4c3814d70c1a0aeee8e7d",
+    "conn_session_id_hex": "85aef04266c4df25e7a7bcda6706e9d6",
+    "auth_req_digest_hex": "649ab81636b7fb4605893a22096604ea945a420d8ea71c40c7ed833b1d8103b3"
+  },
+  "signature_vectors": {
+    "algorithm": "ECDSA-P256-SHA256-ASN1-DER",
+    "positive": [
+      {
+        "id": "s1_cli",
+        "public_key_ref": "client_pub_key_spki_hex",
+        "message_ascii_prefix": "ZETHROPOL-SIG-CLIENT-V1",
+        "message_suffix_ref": "t2_hash_hex",
+        "signature_der_hex": "304502203119290ca47d8fcc7b7e335683279e1cd1e25e12308fa0e239d39835055eeee2022100a84b4a6963c623d0b84719c573e0e60c0bd1f65fb7de08a923348a2e65a99dde",
+        "expected_valid": true
+      },
+      {
+        "id": "s2_srv",
+        "public_key_ref": "server_pub_key_spki_hex",
+        "message_ascii_prefix": "ZETHROPOL-SIG-SERVER-V1",
+        "message_suffix_ref": "t2_hash_hex",
+        "signature_der_hex": "3045022100cf48ef12fdd109dcb9d46e76c82cf894e3d094dde8c4d08e10c8f955817008ee022057694f364f414e877444ac8a4acecd229d6a7af08021ea612412c4a3e1b9d5f0",
+        "expected_valid": true
+      },
+      {
+        "id": "s3_fin",
+        "public_key_ref": "client_pub_key_spki_hex",
+        "message_ref": "finalize_input_hex",
+        "signature_der_hex": "3045022100edf4bf8c4263afbe996dd676b99f9014b7ec5a5fb2cbe0088a41e0cbbff815300220603e9297c3911a3813fd9ddc6a65ab259ed45e6e704a09c5f77bdad883e0a221",
+        "expected_valid": true
+      },
+      {
+        "id": "s4_rot",
+        "public_key_ref": "server_pub_key_spki_hex",
+        "message_ref": "cert_rot_input_hex",
+        "signature_der_hex": "30450220568d167101748c9a92973b18dce301cfe35b390ec612156e283ba1342970fefe022100e48e59804f97f04a18c081440e7c0f5299427472da1d3e5e06deaaebade9b827",
+        "expected_valid": true
+      },
+      {
+        "id": "s5_conn_cli",
+        "public_key_ref": "client_pub_key_spki_hex",
+        "message_ascii_prefix": "ZETHROPOL-CONN-AUTH-CLIENT-V1",
+        "message_suffix_ref": "conn_hash_hex",
+        "signature_der_hex": "30450221008e2f2517c9e23375f31d31700582253ed1356860b921d87d11bc908f9109cb5c02200deda7115ddcf09fdb2df7e072e29376c14c1cb86b3fac4a3eb3529378e6fb39",
+        "expected_valid": true
+      },
+      {
+        "id": "s6_conn_srv",
+        "public_key_ref": "server_pub_key_spki_hex",
+        "message_ascii_prefix": "ZETHROPOL-CONN-AUTH-SERVER-V1",
+        "message_suffix_ref": "conn_hash_hex",
+        "signature_der_hex": "3045022034c62910c4ea525d5b492620485c2b56f3d24edcd81fb95d1981e4910616b1c6022100eab01ea3ad40ae642bfb49fb17bbbfa3b714ee54537070a867e82c4c65085482",
+        "expected_valid": true
+      }
+    ],
+    "negative": [
+      {
+        "id": "neg_modified_sig",
+        "base_vector_id": "s1_cli",
+        "mutation": "xor_last_byte_of_signature_0x01",
+        "expected_valid": false
+      },
+      {
+        "id": "neg_wrong_pubkey",
+        "base_vector_id": "s1_cli",
+        "mutation": "verify_with_server_pub_key_spki_hex",
+        "expected_valid": false
+      },
+      {
+        "id": "neg_modified_msg",
+        "base_vector_id": "s1_cli",
+        "mutation": "xor_last_byte_of_message_0x01",
+        "expected_valid": false
+      }
+    ]
+  }
+}

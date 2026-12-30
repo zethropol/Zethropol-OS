@@ -1673,6 +1673,68 @@ private slots:
         ws2.close();
         tlsServer.stop();
     }
+
+    void stage272TelemetryStalenessAndFreshness()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        DeviceRegistry reg(dir.path() + QStringLiteral("/reg"));
+        ConnectionManager conn(&reg);
+        DeviceCenterController ctrl(&reg, &conn);
+
+        DeviceRecord dev;
+        dev.displayName = QStringLiteral("Galaxy A04s");
+        dev.trustState = TrustState::Trusted;
+        dev.permissions.deviceInfo = true;
+        QString regId;
+        QVERIFY(reg.addDevice(dev, &regId).isOk());
+        QVERIFY(!regId.isEmpty());
+
+        const QByteArray sessId(16, '\x55');
+        conn.setAgentSessionConnected(regId, sessId);
+
+        auto setTelemetry = [&](const DeviceTelemetrySnapshot &snap) {
+            ctrl.updateDeviceTelemetry(regId, snap);
+        };
+
+        // 1. Fresh snapshot (< 15 min) while online -> isStale == false
+        DeviceTelemetrySnapshot fresh;
+        fresh.manufacturer = QStringLiteral("Samsung");
+        fresh.model = QStringLiteral("SM-A045F");
+        fresh.batteryPercent = 82;
+        fresh.updatedAtUtc = QDateTime::currentDateTimeUtc();
+        setTelemetry(fresh);
+        QVariantMap t1 = ctrl.deviceTelemetry(regId);
+        QCOMPARE(t1.value(QStringLiteral("hasData")).toBool(), true);
+        QCOMPARE(t1.value(QStringLiteral("isStale")).toBool(), false);
+
+        // 2. Aged snapshot (> 15 min) while still online -> isStale == true
+        DeviceTelemetrySnapshot aged = fresh;
+        aged.updatedAtUtc = QDateTime::currentDateTimeUtc().addSecs(-1000);
+        setTelemetry(aged);
+        QVariantMap t2 = ctrl.deviceTelemetry(regId);
+        QCOMPARE(t2.value(QStringLiteral("isStale")).toBool(), true);
+
+        // 3. Invalid updatedAtUtc while online -> safe fallback (ageStale == false)
+        DeviceTelemetrySnapshot invalidTs = fresh;
+        invalidTs.updatedAtUtc = QDateTime();
+        setTelemetry(invalidTs);
+        QVariantMap t3 = ctrl.deviceTelemetry(regId);
+        QCOMPARE(t3.value(QStringLiteral("isStale")).toBool(), false);
+
+        // 4. Offline device with fresh timestamp -> isStale == true
+        setTelemetry(fresh);
+        conn.setAgentSessionDisconnected(regId, sessId);
+        QVariantMap t4 = ctrl.deviceTelemetry(regId);
+        QCOMPARE(t4.value(QStringLiteral("isStale")).toBool(), true);
+
+        // 5. Reconnected + new snapshot -> isStale cleared back to false
+        conn.setAgentSessionConnected(regId, QByteArray(16, '\x66'));
+        fresh.updatedAtUtc = QDateTime::currentDateTimeUtc();
+        setTelemetry(fresh);
+        QVariantMap t5 = ctrl.deviceTelemetry(regId);
+        QCOMPARE(t5.value(QStringLiteral("isStale")).toBool(), false);
+    }
 };
 
 QTEST_MAIN(DeviceCenterAgentTest)

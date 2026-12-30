@@ -16,6 +16,7 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.room.Room
@@ -37,6 +38,7 @@ import org.zethropol.agent.app.transfer.TransferSnapshot
 import org.zethropol.agent.app.transfer.TransferStateHolder
 import org.zethropol.agent.authorization.Direction
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -52,8 +54,33 @@ class AgentForegroundService : Service() {
     private var batteryReceiver: BroadcastReceiver? = null
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private val networkTracker = NetworkTransitionTracker()
+    private var lastNotificationText: String? = null
     private val serviceExecutor = Executors.newSingleThreadExecutor()
     private val initialized = AtomicBoolean(false)
+
+    /** Runs work on the service executor; silently ignores callbacks racing with onDestroy. */
+    private fun runOnService(block: () -> Unit) {
+        try {
+            serviceExecutor.execute {
+                try {
+                    block()
+                } catch (_: Exception) {
+                    // Never let a single callback crash the foreground service.
+                }
+            }
+        } catch (_: RejectedExecutionException) {
+        }
+    }
+
+    private fun userStoppedPrefs() =
+        getSharedPreferences(PREFS_SERVICE_STATE, Context.MODE_PRIVATE)
+
+    private fun isPowerSaveMode(): Boolean =
+        runCatching { getSystemService(PowerManager::class.java)?.isPowerSaveMode == true }.getOrDefault(false)
+
+    private fun isDeviceIdleMode(): Boolean =
+        runCatching { getSystemService(PowerManager::class.java)?.isDeviceIdleMode == true }.getOrDefault(false)
 
     override fun onCreate() {
         super.onCreate()
@@ -64,21 +91,34 @@ class AgentForegroundService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         initializeOnce()
         val notif = buildNotification(AgentConnectionStateHolder.snapshot.value.detail)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIFICATION_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        } else {
-            startForeground(NOTIFICATION_ID, notif)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(NOTIFICATION_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            } else {
+                startForeground(NOTIFICATION_ID, notif)
+            }
+        } catch (e: Exception) {
+            // Android 12+ may refuse a background FGS start (or Android 15 dataSync quota exhausted).
+            AgentConnectionStateHolder.update(
+                AgentConnectionSnapshot(
+                    AgentConnectionState.DISCONNECTED,
+                    detail = "Servis başlatılamadı (${e.javaClass.simpleName}); uygulamayı açınca yeniden denenecek.",
+                    failureKind = AgentFailureKind.SERVICE_START
+                )
+            )
+            stopSelf(startId)
+            return START_NOT_STICKY
         }
 
         val action = intent?.action ?: ACTION_START_OR_SYNC
-        serviceExecutor.execute {
+        runOnService {
             when (action) {
                 ACTION_DISCONNECT_USER -> connectionManager?.disconnectByUser()
                 ACTION_REVOKE_TRUST -> {
                     val targetDeviceId = intent?.getStringExtra(EXTRA_DEVICE_ID)
                     val activeServerId = connectionManager?.sessionManager?.activeSession()?.serverDeviceId?.value
                     if (targetDeviceId.isNullOrBlank() || activeServerId == null || activeServerId == targetDeviceId) {
-                        connectionManager?.disconnectByUser()
+                        connectionManager?.disconnectForTrustRevocation()
                         transferEngine?.syncIncomingPermissionFromRepository()
                         deviceInfoSyncManager?.onSessionDisconnected()
                         notificationForwardingManager?.onSessionDisconnected()
@@ -150,6 +190,18 @@ class AgentForegroundService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /**
+     * Android 15 (target SDK 35): dataSync foreground services have a ~6h budget. The system calls
+     * this and requires the service to stop promptly. This is a system suspension, not a failure
+     * and not a user stop; the connection is resumed when the user next opens the app.
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        connectionManager?.suspendBySystem(
+            "Android veri senkronizasyonu süre sınırına ulaştı; uygulamayı açınca bağlantı yeniden kurulur."
+        )
+        stopSelf(startId)
+    }
+
     override fun onDestroy() {
         AgentNotificationListenerService.setBridge(null)
         unregisterBatteryReceiverSafely()
@@ -174,7 +226,21 @@ class AgentForegroundService : Service() {
 
     private fun initializeOnce() {
         if (!initialized.compareAndSet(false, true)) return
+        try {
+            buildComponents()
+        } catch (e: Exception) {
+            initialized.set(false)
+            AgentConnectionStateHolder.update(
+                AgentConnectionSnapshot(
+                    AgentConnectionState.ERROR,
+                    detail = "Servis bileşenleri başlatılamadı (${e.javaClass.simpleName}).",
+                    failureKind = AgentFailureKind.SERVICE_START
+                )
+            )
+        }
+    }
 
+    private fun buildComponents() {
         val database = Room.databaseBuilder(
             applicationContext,
             AgentRoomDatabase::class.java,
@@ -195,20 +261,29 @@ class AgentForegroundService : Service() {
                     .getString(serverId.value, null)
             },
             deviceNameProvider = { DeviceNameProvider.resolve(applicationContext) },
-            onStateChanged = { snap ->
+            onStateChanged = { rawSnap ->
+                val snap = rawSnap.copy(
+                    detail = PowerStateHint.annotate(
+                        rawSnap.detail, rawSnap.state, isPowerSaveMode(), isDeviceIdleMode()
+                    )
+                )
                 AgentConnectionStateHolder.update(snap)
                 updateNotification(snap.detail, TransferStateHolder.snapshot.value)
                 if (snap.state == AgentConnectionState.CONNECTED) {
-                    serviceExecutor.execute {
+                    runOnService {
                         deviceInfoSyncManager?.onSessionConnected()
                         notificationForwardingManager?.onSessionConnected()
                     }
                 } else if (snap.state == AgentConnectionState.DISCONNECTED || snap.state == AgentConnectionState.RECONNECTING) {
-                    serviceExecutor.execute {
+                    runOnService {
                         deviceInfoSyncManager?.onSessionDisconnected()
                         notificationForwardingManager?.onSessionDisconnected()
                     }
                 }
+            },
+            userDisconnectedInitial = userStoppedPrefs().getBoolean(KEY_USER_DISCONNECTED, false),
+            onUserDisconnectedChanged = { stopped ->
+                userStoppedPrefs().edit().putBoolean(KEY_USER_DISCONNECTED, stopped).apply()
             }
         )
         val infoSync = DeviceInfoSyncManager(
@@ -216,12 +291,13 @@ class AgentForegroundService : Service() {
             sessionManager = manager.sessionManager,
             provider = AndroidDeviceInfoProvider(applicationContext),
             sendPairingEnvelopeBytes = { bytes -> manager.sendPairingEnvelopeBytes(bytes) },
-            clientMsgIdProvider = { manager.nextClientMsgId() }
+            clientMsgIdProvider = { manager.nextClientMsgId() },
+            minNonForcedIntervalMs = DEVICE_INFO_MIN_NON_FORCED_INTERVAL_MS
         )
         deviceInfoSyncManager = infoSync
         manager.onDeviceInfoEnvelopeReceived = { env ->
             if (env.hasRequest()) {
-                serviceExecutor.execute { infoSync.sendSnapshotIfAllowed(force = true) }
+                runOnService { infoSync.sendSnapshotIfAllowed(force = true) }
             }
         }
         val notifForwarder = NotificationForwardingManager(
@@ -242,27 +318,27 @@ class AgentForegroundService : Service() {
             if (dir == Direction.ANDROID_TO_DESKTOP
                 && (grantedMask and AgentCapabilities.CAP_NOTIFICATIONS_BIT) != 0L
             ) {
-                serviceExecutor.execute { notifForwarder.onRemotePermissionGranted() }
+                runOnService { notifForwarder.onRemotePermissionGranted() }
             }
         }
         manager.onCapabilityRevokedByPeer = { dir, revokedMask ->
             if (dir == Direction.ANDROID_TO_DESKTOP
                 && AgentCapabilities.hasCapability(revokedMask, AgentCapabilities.CAP_NOTIFICATIONS_BIT)
             ) {
-                serviceExecutor.execute { notifForwarder.onRemotePermissionDenied() }
+                runOnService { notifForwarder.onRemotePermissionDenied() }
             }
         }
         AgentNotificationListenerService.setBridge(object : AgentNotificationListenerService.ListenerBridge {
             override fun onListenerStateChanged(connected: Boolean) {
-                serviceExecutor.execute { notifForwarder.onSystemAccessChanged() }
+                runOnService { notifForwarder.onSystemAccessChanged() }
             }
 
             override fun onPosted(raw: RawAndroidNotification) {
-                serviceExecutor.execute { notifForwarder.onNotificationPosted(raw) }
+                runOnService { notifForwarder.onNotificationPosted(raw) }
             }
 
             override fun onRemoved(notificationKey: String, packageName: String) {
-                serviceExecutor.execute { notifForwarder.onNotificationRemoved(notificationKey, packageName) }
+                runOnService { notifForwarder.onNotificationRemoved(notificationKey, packageName) }
             }
         })
         val engine = AndroidTransferEngine(
@@ -296,14 +372,31 @@ class AgentForegroundService : Service() {
     }
 
     private fun registerBatteryReceiver() {
+        if (batteryReceiver != null) return // never register twice
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_BATTERY_CHANGED)
             addAction(Intent.ACTION_POWER_CONNECTED)
             addAction(Intent.ACTION_POWER_DISCONNECTED)
+            addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+            addAction(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED)
         }
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
-                serviceExecutor.execute { deviceInfoSyncManager?.sendSnapshotIfAllowed(force = false) }
+                when (intent?.action) {
+                    PowerManager.ACTION_POWER_SAVE_MODE_CHANGED,
+                    PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED -> runOnService {
+                        // Refresh the power-aware status text and recover after Doze/power-save exit.
+                        val snap = AgentConnectionStateHolder.snapshot.value
+                        updateNotification(
+                            PowerStateHint.annotate(snap.detail, snap.state, isPowerSaveMode(), isDeviceIdleMode()),
+                            TransferStateHolder.snapshot.value
+                        )
+                        if (!isDeviceIdleMode()) {
+                            connectionManager?.reconnectIfDisconnected()
+                        }
+                    }
+                    else -> runOnService { deviceInfoSyncManager?.sendSnapshotIfAllowed(force = false) }
+                }
             }
         }
         batteryReceiver = receiver
@@ -324,26 +417,32 @@ class AgentForegroundService : Service() {
     }
 
     private fun registerNetworkCallback(manager: PersistentConnectionManager) {
+        if (networkCallback != null) return // never register twice
         val cm = getSystemService(ConnectivityManager::class.java) ?: return
         connectivityManager = cm
-        val request = NetworkRequest.Builder()
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .build()
+        // Default-network callback: losing a secondary network must not drop a healthy session.
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                serviceExecutor.execute {
-                    manager.onNetworkAvailable()
+                val transition = networkTracker.onAvailable(network)
+                runOnService {
+                    when (transition) {
+                        NetworkTransitionTracker.Transition.SAME_NETWORK -> Unit
+                        NetworkTransitionTracker.Transition.SWITCHED -> manager.onDefaultNetworkChanged()
+                        NetworkTransitionTracker.Transition.FIRST_AVAILABLE -> manager.onNetworkAvailable()
+                    }
                     deviceInfoSyncManager?.sendSnapshotIfAllowed(force = false)
                 }
             }
 
             override fun onLost(network: Network) {
-                serviceExecutor.execute { manager.onNetworkLost() }
+                if (networkTracker.onLost(network)) {
+                    runOnService { manager.onNetworkLost() }
+                }
             }
         }
         networkCallback = callback
         try {
-            cm.registerNetworkCallback(request, callback)
+            cm.registerDefaultNetworkCallback(callback)
         } catch (_: Exception) {
             networkCallback = null
         }
@@ -372,6 +471,10 @@ class AgentForegroundService : Service() {
         statusText: String,
         transfer: TransferSnapshot = TransferStateHolder.snapshot.value
     ) {
+        // Skip identical repeated updates (reconnect loops) to avoid notification churn.
+        val key = statusText + "|" + transfer.state + "|" + transfer.progressPercent + "|" + transfer.fileName
+        if (key == lastNotificationText) return
+        lastNotificationText = key
         try {
             val mgr = getSystemService(NotificationManager::class.java) ?: return
             mgr.notify(NOTIFICATION_ID, buildNotification(statusText, transfer))
@@ -429,6 +532,9 @@ class AgentForegroundService : Service() {
 
     companion object {
         const val CHANNEL_ID = "zethropol_agent_connection"
+        const val PREFS_SERVICE_STATE = "zethropol_agent_service_state"
+        const val KEY_USER_DISCONNECTED = "user_disconnected"
+        const val DEVICE_INFO_MIN_NON_FORCED_INTERVAL_MS = 60_000L
         const val NOTIFICATION_ID = 1001
         const val ACTION_START_OR_SYNC = "org.zethropol.agent.action.START_OR_SYNC"
         const val ACTION_DISCONNECT_USER = "org.zethropol.agent.action.DISCONNECT_USER"

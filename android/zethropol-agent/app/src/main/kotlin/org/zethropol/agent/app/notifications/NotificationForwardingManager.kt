@@ -290,7 +290,6 @@ class NotificationForwardingManager(
     }
 
     fun onCapabilityUpdated() {
-        remoteDenied.set(false)
         if (!isLocalForwardingAllowed()) {
             // Immediately drop any tracked state so no queued/stale content can be forwarded.
             sentHashesByKey.clear()

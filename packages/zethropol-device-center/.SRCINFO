@@ -1,0 +1,23 @@
+pkgbase = zethropol-device-center
+	pkgdesc = Zethropol OS standalone Qt6/QML multi-transport device center (KDE Connect, Tailscale, ADB)
+	pkgver = 0.1.0
+	pkgrel = 3
+	url = https://github.com/zethropol/Zethropol-OS
+	arch = x86_64
+	license = MIT
+	makedepends = cmake
+	makedepends = ninja
+	depends = glibc
+	depends = gcc-libs
+	depends = openssl
+	depends = protobuf
+	depends = qt6-base
+	depends = qt6-declarative
+	depends = qt6-websockets
+	optdepends = kdeconnect: optional KDE Connect device discovery
+	optdepends = tailscale: optional Tailscale mesh device discovery
+	optdepends = android-tools: optional USB/Wi-Fi ADB device discovery
+	source = zethropol-device-center-0.1.0-3-src.tar.gz
+	sha256sums = 943308b9cb093f1b2df541f8234b775b17bd7f8c4de83da6c3ac540719854cc3
+
+pkgname = zethropol-device-center

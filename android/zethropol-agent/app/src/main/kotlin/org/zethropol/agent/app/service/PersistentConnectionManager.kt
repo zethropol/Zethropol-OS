@@ -52,11 +52,26 @@ enum class AgentConnectionState {
     ERROR
 }
 
+/**
+ * Distinguishes why the agent is not connected so UI/logs never confuse a deliberate
+ * stop, a system suspension (battery/Doze/FGS timeout), a network loss and a real failure.
+ */
+enum class AgentFailureKind {
+    NONE,
+    USER_STOPPED,
+    NETWORK_LOST,
+    SYSTEM_SUSPENDED,
+    SERVICE_START,
+    TRANSPORT,
+    AUTH
+}
+
 data class AgentConnectionSnapshot(
     val state: AgentConnectionState = AgentConnectionState.DISCONNECTED,
     val desktopDeviceId: String? = null,
     val endpoint: String? = null,
-    val detail: String = "Bağlı değil"
+    val detail: String = "Bağlı değil",
+    val failureKind: AgentFailureKind = AgentFailureKind.NONE
 )
 
 /**
@@ -92,7 +107,11 @@ class PersistentConnectionManager(
     private val deviceNameProvider: () -> String = { "Android Agent" },
     private val onStateChanged: (AgentConnectionSnapshot) -> Unit = { AgentConnectionStateHolder.update(it) },
     private val scheduler: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor(),
-    private val webSocketStarter: ((PairedDesktopRecord, String, WebSocketListener) -> WebSocketHandle)? = null
+    private val webSocketStarter: ((PairedDesktopRecord, String, WebSocketListener) -> WebSocketHandle)? = null,
+    userDisconnectedInitial: Boolean = false,
+    private val onUserDisconnectedChanged: (Boolean) -> Unit = {},
+    private val nowMs: () -> Long = { System.currentTimeMillis() },
+    private val networkReconnectMinIntervalMs: Long = 2_000L
 ) {
     interface WebSocketHandle {
         fun send(bytes: ByteArray): Boolean
@@ -145,8 +164,11 @@ class PersistentConnectionManager(
 
     private val random = SecureRandom()
     private val connectingOrConnected = AtomicBoolean(false)
-    private val userDisconnected = AtomicBoolean(false)
+    private val userDisconnected = AtomicBoolean(userDisconnectedInitial)
     private val shutdownFlag = AtomicBoolean(false)
+    // Incremented on every socket open/close so callbacks of a stale socket are ignored.
+    private val connectionGeneration = AtomicLong(0L)
+    private val lastNetworkReconnectMs = AtomicLong(0L)
     private val reconnectAttempt = AtomicInteger(0)
     private val activeHandle = AtomicReference<WebSocketHandle?>(null)
     private val pendingReconnect = AtomicReference<ScheduledFuture<*>?>(null)
@@ -169,6 +191,14 @@ class PersistentConnectionManager(
         connectToPeer(trusted)
     }
 
+    fun isUserDisconnected(): Boolean = userDisconnected.get()
+
+    private fun setUserDisconnected(value: Boolean) {
+        if (userDisconnected.getAndSet(value) != value) {
+            onUserDisconnectedChanged(value)
+        }
+    }
+
     fun onNetworkLost() {
         if (shutdownFlag.get()) return
         onConnectionLostCallback?.invoke()
@@ -176,31 +206,123 @@ class PersistentConnectionManager(
         sessionManager.invalidateSession()
         connectingOrConnected.set(false)
         if (!userDisconnected.get() && findFirstTrustedPeer() != null) {
-            publish(AgentConnectionSnapshot(AgentConnectionState.RECONNECTING, detail = "Ağ kesildi; bağlantı bekleniyor..."))
+            publish(
+                AgentConnectionSnapshot(
+                    AgentConnectionState.RECONNECTING,
+                    detail = "Ağ kesildi; bağlantı bekleniyor...",
+                    failureKind = AgentFailureKind.NETWORK_LOST
+                )
+            )
         } else {
-            publish(AgentConnectionSnapshot(AgentConnectionState.DISCONNECTED, detail = "Ağ bağlantısı yok."))
+            publish(
+                AgentConnectionSnapshot(
+                    AgentConnectionState.DISCONNECTED,
+                    detail = "Ağ bağlantısı yok.",
+                    failureKind = AgentFailureKind.NETWORK_LOST
+                )
+            )
         }
     }
 
+    /**
+     * Network became available. Reconnect attempts triggered by flapping networks are
+     * rate-limited: a too-early trigger is deferred (not dropped) to avoid reconnect storms.
+     */
     fun onNetworkAvailable() {
         if (shutdownFlag.get() || userDisconnected.get()) return
+        val now = nowMs()
+        val last = lastNetworkReconnectMs.get()
+        val wait = networkReconnectMinIntervalMs - (now - last)
+        if (last != 0L && wait > 0L) {
+            cancelPendingReconnect()
+            if (!scheduler.isShutdown) {
+                pendingReconnect.set(scheduler.schedule({ startOrReconnectIfTrusted() }, wait, TimeUnit.MILLISECONDS))
+            }
+            return
+        }
+        lastNetworkReconnectMs.set(now)
         reconnectAttempt.set(0)
         cancelPendingReconnect()
         startOrReconnectIfTrusted()
     }
 
+    /**
+     * The default network changed while a socket may still be bound to the old one
+     * (Wi-Fi <-> cellular/Tailscale). Drops the stale socket and reconnects exactly once.
+     */
+    fun onDefaultNetworkChanged() {
+        if (shutdownFlag.get() || userDisconnected.get()) return
+        if (!connectingOrConnected.get()) {
+            onNetworkAvailable()
+            return
+        }
+        onConnectionLostCallback?.invoke()
+        closeActiveSocket("network_changed")
+        sessionManager.invalidateSession()
+        connectingOrConnected.set(false)
+        onNetworkAvailable()
+    }
+
+    /** Reconnects only when nothing is connecting/connected (e.g. after Doze/power-save exit). */
+    fun reconnectIfDisconnected() {
+        if (shutdownFlag.get() || userDisconnected.get()) return
+        if (connectingOrConnected.get()) return
+        startOrReconnectIfTrusted()
+    }
+
+    /**
+     * The system suspended the service (e.g. Android 15 dataSync FGS timeout). This is neither a
+     * user stop nor a connection error: no reconnect is scheduled and the user flag is untouched.
+     */
+    fun suspendBySystem(reason: String) {
+        if (shutdownFlag.get()) return
+        onConnectionLostCallback?.invoke()
+        cancelPendingReconnect()
+        closeActiveSocket("system_suspended")
+        sessionManager.invalidateSession()
+        connectingOrConnected.set(false)
+        publish(
+            AgentConnectionSnapshot(
+                AgentConnectionState.DISCONNECTED,
+                detail = reason,
+                failureKind = AgentFailureKind.SYSTEM_SUSPENDED
+            )
+        )
+    }
+
+    /**
+     * Tears down the active session after a per-device trust revocation without marking the
+     * agent as user-stopped, then lets other Trusted desktops (if any) connect.
+     */
+    fun disconnectForTrustRevocation() {
+        if (shutdownFlag.get()) return
+        onConnectionLostCallback?.invoke()
+        cancelPendingReconnect()
+        closeActiveSocket("trust_revoked")
+        sessionManager.invalidateSession()
+        connectingOrConnected.set(false)
+        reconnectAttempt.set(0)
+        startOrReconnectIfTrusted()
+    }
+
     fun disconnectByUser() {
-        userDisconnected.set(true)
+        setUserDisconnected(true)
         onConnectionLostCallback?.invoke()
         cancelPendingReconnect()
         closeActiveSocket("user_disconnected")
         sessionManager.invalidateSession()
         connectingOrConnected.set(false)
-        publish(AgentConnectionSnapshot(AgentConnectionState.DISCONNECTED, detail = "Bağlantı kullanıcı tarafından kesildi."))
+        publish(
+            AgentConnectionSnapshot(
+                AgentConnectionState.DISCONNECTED,
+                detail = "Bağlantı kullanıcı tarafından kesildi.",
+                failureKind = AgentFailureKind.USER_STOPPED
+            )
+        )
     }
 
     fun resumeAutoReconnect() {
-        userDisconnected.set(false)
+        setUserDisconnected(false)
         reconnectAttempt.set(0)
         startOrReconnectIfTrusted()
     }
@@ -290,7 +412,9 @@ class PersistentConnectionManager(
         sessionManager.invalidateSession()
         connectingOrConnected.set(false)
         scheduler.shutdownNow()
-        publish(AgentConnectionSnapshot(AgentConnectionState.DISCONNECTED, detail = "Servis durduruldu."))
+        if (currentSnapshot.failureKind != AgentFailureKind.SYSTEM_SUSPENDED) {
+            publish(AgentConnectionSnapshot(AgentConnectionState.DISCONNECTED, detail = "Servis durduruldu."))
+        }
     }
 
     internal fun computeBackoffWithJitterMs(attempt: Int): Long {
@@ -336,16 +460,19 @@ class PersistentConnectionManager(
         activeAuthReadyRequestId.set(0L)
         activeRevocationSeq.set(0L)
         val clientMsgId = activeClientMsgId
+        val generation = connectionGeneration.incrementAndGet()
         val clientConnNonceRef = AtomicReference<ByteArray?>(null)
         val serverConnNonceRef = AtomicReference<ByteArray?>(null)
         val pendingConnSessionIdRef = AtomicReference<ByteArray?>(null)
 
         val listener = object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
+                if (generation != connectionGeneration.get()) return
                 onTransportOpened(record, endpoint, clientMsgId)
             }
 
             override fun onMessage(webSocket: WebSocket, bytes: okio.ByteString) {
+                if (generation != connectionGeneration.get()) return
                 handleIncomingFrame(
                     rawBytes = bytes.toByteArray(),
                     record = record,
@@ -359,10 +486,12 @@ class PersistentConnectionManager(
             }
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                if (generation != connectionGeneration.get()) return
                 handleTransportClosedOrFailed(record, endpoint, "Bağlantı kapandı ($code).")
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                if (generation != connectionGeneration.get()) return
                 handleTransportClosedOrFailed(record, endpoint, "Bağlantı hatası (${t.javaClass.simpleName}).")
             }
         }
@@ -481,7 +610,7 @@ class PersistentConnectionManager(
                 pendingConnSessionIdRef.set(connSessionId)
                 val sigRes = sessionManager.createClientSessionAuthSignature(connHash)
                 if (sigRes.isFailure) {
-                    handleTransportClosedOrFailed(record, endpoint, "P-256 oturum imzası oluşturulamadı.")
+                    handleTransportClosedOrFailed(record, endpoint, "P-256 oturum imzası oluşturulamadı.", AgentFailureKind.AUTH)
                     return
                 }
                 val authEnv = PairingEnvelope.newBuilder()
@@ -515,7 +644,7 @@ class PersistentConnectionManager(
                     serverSignatureDer = srvSig
                 )
                 if (verifyRes.isFailure || !ack.connSessionId.toByteArray().contentEquals(expectedConnId)) {
-                    handleTransportClosedOrFailed(record, endpoint, "Sunucu SessionAuth imzası doğrulanamadı.")
+                    handleTransportClosedOrFailed(record, endpoint, "Sunucu SessionAuth imzası doğrulanamadı.", AgentFailureKind.AUTH)
                     return
                 }
 
@@ -535,7 +664,7 @@ class PersistentConnectionManager(
                     || responderId != record.serverDeviceId
                     || peerId != clientId
                 ) {
-                    handleTransportClosedOrFailed(record, endpoint, "AuthReady kimlik doğrulaması başarısız.")
+                    handleTransportClosedOrFailed(record, endpoint, "AuthReady kimlik doğrulaması başarısız.", AgentFailureKind.AUTH)
                     return
                 }
                 val ackRes = authorizationManager.applyIncomingAck(
@@ -551,7 +680,7 @@ class PersistentConnectionManager(
                     )
                 )
                 if (ackRes.isFailure) {
-                    handleTransportClosedOrFailed(record, endpoint, "AuthReady onayı reddedildi.")
+                    handleTransportClosedOrFailed(record, endpoint, "AuthReady onayı reddedildi.", AgentFailureKind.AUTH)
                     return
                 }
                 onAuthReadyGranted?.invoke(Direction.ANDROID_TO_DESKTOP, ack.grantedCapabilities)
@@ -618,7 +747,7 @@ class PersistentConnectionManager(
             }
 
             PairingEnvelope.PayloadCase.PAIR_ABORT -> {
-                handleTransportClosedOrFailed(record, endpoint, "Sunucu oturumu reddetti (${env.pairAbort.errorCode.name}).")
+                handleTransportClosedOrFailed(record, endpoint, "Sunucu oturumu reddetti (${env.pairAbort.errorCode.name}).", AgentFailureKind.AUTH)
             }
 
             else -> {
@@ -627,7 +756,12 @@ class PersistentConnectionManager(
         }
     }
 
-    private fun handleTransportClosedOrFailed(record: PairedDesktopRecord, endpoint: String, reason: String) {
+    private fun handleTransportClosedOrFailed(
+        record: PairedDesktopRecord,
+        endpoint: String,
+        reason: String,
+        kind: AgentFailureKind = AgentFailureKind.TRANSPORT
+    ) {
         onConnectionLostCallback?.invoke()
         closeActiveSocket("session_reset")
         sessionManager.invalidateSession()
@@ -635,10 +769,15 @@ class PersistentConnectionManager(
         if (shutdownFlag.get() || userDisconnected.get()) {
             return
         }
-        scheduleReconnect(record, endpoint, reason)
+        scheduleReconnect(record, endpoint, reason, kind)
     }
 
-    private fun scheduleReconnect(record: PairedDesktopRecord, endpoint: String, reason: String) {
+    private fun scheduleReconnect(
+        record: PairedDesktopRecord,
+        endpoint: String,
+        reason: String,
+        kind: AgentFailureKind = AgentFailureKind.TRANSPORT
+    ) {
         if (shutdownFlag.get() || userDisconnected.get()) return
         val attempt = reconnectAttempt.incrementAndGet().coerceAtMost(10)
         val delayMs = computeBackoffWithJitterMs(attempt)
@@ -647,7 +786,8 @@ class PersistentConnectionManager(
                 state = AgentConnectionState.RECONNECTING,
                 desktopDeviceId = record.serverDeviceId.value,
                 endpoint = endpoint,
-                detail = "$reason ${delayMs / 1000} sn sonra yeniden bağlanılacak..."
+                detail = "$reason ${delayMs / 1000} sn sonra yeniden bağlanılacak...",
+                failureKind = kind
             )
         )
         cancelPendingReconnect()
@@ -664,6 +804,7 @@ class PersistentConnectionManager(
     }
 
     private fun closeActiveSocket(reason: String) {
+        connectionGeneration.incrementAndGet() // invalidate callbacks of the socket being closed
         activeHandle.getAndSet(null)?.close(1000, reason)
     }
 
