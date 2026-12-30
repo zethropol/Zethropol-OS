@@ -23,6 +23,8 @@ import androidx.room.Room
 import org.zethropol.agent.app.apps.AndroidAppActionExecutor
 import org.zethropol.agent.app.apps.AndroidPackageInventoryProvider
 import org.zethropol.agent.app.apps.AppManagementCoordinator
+import org.zethropol.agent.app.controls.AndroidRemoteControlExecutor
+import org.zethropol.agent.app.controls.RemoteControlCoordinator
 import org.zethropol.agent.app.notifications.AgentNotificationListenerService
 import org.zethropol.agent.app.notifications.NotificationForwardingManager
 import org.zethropol.agent.app.notifications.RawAndroidNotification
@@ -55,6 +57,8 @@ class AgentForegroundService : Service() {
     private var deviceInfoSyncManager: DeviceInfoSyncManager? = null
     private var notificationForwardingManager: NotificationForwardingManager? = null
     private var appManagementCoordinator: AppManagementCoordinator? = null
+    private var remoteControlCoordinator: RemoteControlCoordinator? = null
+    private var remoteControlExecutor: AndroidRemoteControlExecutor? = null
     private var batteryReceiver: BroadcastReceiver? = null
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
@@ -283,6 +287,8 @@ class AgentForegroundService : Service() {
                         deviceInfoSyncManager?.onSessionDisconnected()
                         notificationForwardingManager?.onSessionDisconnected()
                         appManagementCoordinator?.resetSessionState()
+                        remoteControlCoordinator?.resetSessionState()
+                        remoteControlExecutor?.stopRingInternal()
                     }
                 }
             },
@@ -318,6 +324,20 @@ class AgentForegroundService : Service() {
         appManagementCoordinator = appsCoordinator
         manager.onAppManagementEnvelopeReceived = { env ->
             runOnService { appsCoordinator.handleIncomingEnvelope(env) }
+        }
+        val ctrlExecutor = AndroidRemoteControlExecutor(applicationContext)
+        remoteControlExecutor = ctrlExecutor
+        val ctrlCoordinator = RemoteControlCoordinator(
+            repository = repository,
+            sessionManager = manager.sessionManager,
+            authorizationManager = manager.authorizationManager,
+            executor = ctrlExecutor,
+            sendPairingEnvelopeBytes = { bytes -> manager.sendPairingEnvelopeBytes(bytes) },
+            clientMsgIdProvider = { manager.nextClientMsgId() }
+        )
+        remoteControlCoordinator = ctrlCoordinator
+        manager.onRemoteControlEnvelopeReceived = { env ->
+            runOnService { ctrlCoordinator.handleIncomingEnvelope(env) }
         }
         val notifForwarder = NotificationForwardingManager(
             repository = repository,

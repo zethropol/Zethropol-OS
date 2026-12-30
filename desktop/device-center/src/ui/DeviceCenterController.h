@@ -283,6 +283,12 @@ public:
     Q_INVOKABLE QVariantMap updateAdvancedSettings(bool diagnosticsLoggingEnabled);
     Q_INVOKABLE QVariantMap resetAppSettingsConfirmed(bool userConfirmed);
 
+    // Stage 8: Remote Device Controls APIs
+    Q_INVOKABLE QVariantMap requestRemoteControl(const QString &deviceId,
+                                                 const QString &actionName,
+                                                 const QVariantMap &params = {});
+    Q_INVOKABLE QVariantMap remoteControlStateForDevice(const QString &deviceId) const;
+
 signals:
     void stateChanged();
     void lastErrorChanged();
@@ -295,6 +301,7 @@ signals:
     void notificationPolicyChanged();
     void clipboardStateChanged();
     void appSettingsChanged();
+    void remoteControlUpdated(const QString &deviceId);
     void navigationRequested(const QString &screenName, const QString &deviceId);
 
 private:
@@ -326,6 +333,7 @@ private:
     PairingManager *m_pairingManager = nullptr;
     TransferManager *m_transferManager = nullptr;
     AppManager *m_appManager = nullptr;
+    class AgentRemoteControlService *m_remoteControlService = nullptr;
     StorageManager *m_storageManager = nullptr;
     PerformanceManager *m_performanceManager = nullptr;
     NotificationService *m_notificationService = nullptr;

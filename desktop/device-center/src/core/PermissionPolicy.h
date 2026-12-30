@@ -10,6 +10,7 @@ enum class Capability {
     ClipboardSync,
     DeviceInfo,
     AppManagement,
+    RemoteControl,
     RemoteInput,
     ScreenMirroring
 };

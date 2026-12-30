@@ -1,0 +1,98 @@
+syntax = "proto3";
+
+package zethropol.agent.controls.v1;
+
+option java_package = "org.zethropol.agent.proto.controls.v1";
+option java_multiple_files = true;
+
+// Stage 8 — Android Agent Remote Device Controls Contracts.
+// Carried inside PairingEnvelope field 39 (remote_control_envelope).
+// Every message MUST be bound to an active authenticated TLS 1.3 + P-256 session
+// (16-byte conn_session_id) and gated by Trusted + CAP_REMOTE_CONTROL_BIT (0x10).
+// Every control enforces Android OS permission and hardware compatibility checks;
+// restricted actions NEVER bypass Android security boundaries.
+
+enum RemoteControlAction {
+  REMOTE_CONTROL_ACTION_UNSPECIFIED = 0;
+  REMOTE_CONTROL_GET_STATE = 1;
+  REMOTE_CONTROL_LOCK_SCREEN = 2;
+  REMOTE_CONTROL_WAKE_SCREEN = 3;
+  REMOTE_CONTROL_SET_VOLUME = 4;
+  REMOTE_CONTROL_SET_DND = 5;
+  REMOTE_CONTROL_SET_FLASHLIGHT = 6;
+  REMOTE_CONTROL_BATTERY_SAVER = 7;
+  REMOTE_CONTROL_GET_LOCATION = 8;
+  REMOTE_CONTROL_RING_DEVICE = 9;
+  REMOTE_CONTROL_STOP_RING = 10;
+  REMOTE_CONTROL_CAPTURE_SCREENSHOT = 11;
+  reserved 12 to 19;
+}
+
+enum VolumeStreamType {
+  VOLUME_STREAM_UNSPECIFIED = 0;
+  VOLUME_STREAM_MEDIA = 1;
+  VOLUME_STREAM_RING = 2;
+  VOLUME_STREAM_ALARM = 3;
+  reserved 4 to 9;
+}
+
+enum RemoteControlStatusCode {
+  REMOTE_CONTROL_STATUS_UNSPECIFIED = 0;
+  REMOTE_CONTROL_STATUS_OK = 1;
+  REMOTE_CONTROL_STATUS_PERMISSION_DENIED = 2;
+  REMOTE_CONTROL_STATUS_SYSTEM_PERMISSION_REQUIRED = 3;
+  REMOTE_CONTROL_STATUS_HARDWARE_UNSUPPORTED = 4;
+  REMOTE_CONTROL_STATUS_INVALID_ARGUMENT = 5;
+  REMOTE_CONTROL_STATUS_EXECUTION_FAILED = 6;
+  reserved 7 to 12;
+}
+
+message RemoteControlEnvelope {
+  uint32 protocol_version = 1; // Must be 1
+  bytes conn_session_id = 2;   // 16 bytes active TLS+P-256 session
+  uint64 seq = 3;              // Monotonic sequence number per session
+  int64 timestamp_epoch_ms = 4;
+  reserved 5 to 9;
+
+  oneof payload {
+    RemoteControlRequest request = 10;
+    RemoteControlResponse response = 11;
+  }
+}
+
+message RemoteControlRequest {
+  string request_id = 1;               // Max 64 chars
+  RemoteControlAction action = 2;
+  bool bool_value = 3;                 // Used for SET_DND, SET_FLASHLIGHT
+  int32 int_value = 4;                 // Used for SET_VOLUME (0..100), RING_DEVICE duration sec (1..60)
+  VolumeStreamType volume_stream = 5;  // Used for SET_VOLUME
+  reserved 6 to 12;
+}
+
+message DeviceControlStateSnapshot {
+  int32 media_volume_percent = 1;      // 0..100, -1 if unavailable
+  int32 ring_volume_percent = 2;       // 0..100, -1 if unavailable
+  bool dnd_enabled = 3;
+  bool dnd_permission_granted = 4;
+  bool flashlight_supported = 5;
+  bool flashlight_enabled = 6;
+  bool battery_saver_enabled = 7;
+  bool ringing_active = 8;
+  bool location_available = 9;
+  double latitude = 10;                // Only valid when location_available == true
+  double longitude = 11;               // Only valid when location_available == true
+  float location_accuracy_meters = 12;
+  int64 location_timestamp_epoch_ms = 13;
+  reserved 14 to 20;
+}
+
+message RemoteControlResponse {
+  string request_id = 1;
+  RemoteControlAction action = 2;
+  bool accepted = 3;
+  bool requires_user_confirmation_on_device = 4;
+  RemoteControlStatusCode status_code = 5;
+  string message = 6;
+  DeviceControlStateSnapshot state = 7;
+  reserved 8 to 15;
+}

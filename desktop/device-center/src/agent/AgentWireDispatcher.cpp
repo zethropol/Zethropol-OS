@@ -81,6 +81,9 @@ quint64 AgentWireDispatcher::capabilityMaskFromPermissions(const DevicePermissio
     if (PermissionPolicy::isGranted(perms, Capability::AppManagement)) {
         mask |= AgentProtocolSession::kCapAppManagementBit;
     }
+    if (PermissionPolicy::isGranted(perms, Capability::RemoteControl)) {
+        mask |= AgentProtocolSession::kCapRemoteControlBit;
+    }
     return mask;
 }
 
@@ -516,6 +519,49 @@ bool AgentWireDispatcher::sendAppManagementEnvelopeForClient(const QString &clie
     out.set_session_id(activeConnId.constData(), 16);
     out.set_server_msg_id(nextSrvId);
     *out.mutable_app_management_envelope() = std::move(aEnv);
+
+    std::string bytes;
+    if (!out.SerializeToString(&bytes) || static_cast<int>(bytes.size()) > kMaxWireFrameBytes) {
+        return false;
+    }
+    sendEnvelope(targetSocket, QByteArray(bytes.data(), static_cast<int>(bytes.size())));
+    return true;
+}
+
+bool AgentWireDispatcher::sendRemoteControlEnvelopeForClient(const QString &clientDeviceId,
+                                                             const QByteArray &serializedCtrlEnv)
+{
+    if (clientDeviceId.isEmpty() || serializedCtrlEnv.isEmpty()) {
+        return false;
+    }
+    QWebSocket *targetSocket = nullptr;
+    QByteArray activeConnId;
+    for (auto it = m_socketSessions.constBegin(); it != m_socketSessions.constEnd(); ++it) {
+        if (it.value().stage == SocketSessionStage::Authenticated
+            && it.value().clientDeviceId == clientDeviceId
+            && it.key() && it.key()->isValid()) {
+            targetSocket = it.key();
+            activeConnId = it.value().connSessionId;
+            break;
+        }
+    }
+    if (!targetSocket || activeConnId.size() != 16) {
+        return false;
+    }
+
+    zethropol::agent::controls::v1::RemoteControlEnvelope cEnv;
+    if (!cEnv.ParseFromArray(serializedCtrlEnv.constData(), serializedCtrlEnv.size())) {
+        return false;
+    }
+
+    const quint32 nextSrvId = m_serverMsgIds.value(targetSocket, 0) + 1;
+    m_serverMsgIds.insert(targetSocket, nextSrvId);
+
+    pb::PairingEnvelope out;
+    out.set_protocol_version(AgentCanonicalCodec::kProtocolVersionV1);
+    out.set_session_id(activeConnId.constData(), 16);
+    out.set_server_msg_id(nextSrvId);
+    *out.mutable_remote_control_envelope() = std::move(cEnv);
 
     std::string bytes;
     if (!out.SerializeToString(&bytes) || static_cast<int>(bytes.size()) > kMaxWireFrameBytes) {
@@ -1077,6 +1123,34 @@ void AgentWireDispatcher::onBinaryFrame(QWebSocket *socket, const QByteArray &fr
             emit appManagementEnvelopeReceived(
                 sessIt->clientDeviceId,
                 QByteArray(serializedAppMgmt.data(), static_cast<int>(serializedAppMgmt.size())));
+        }
+        return;
+    }
+    case pb::PairingEnvelope::kRemoteControlEnvelope: {
+        auto sessIt = m_socketSessions.find(socket);
+        if (sessIt == m_socketSessions.end() || sessIt->stage != SocketSessionStage::Authenticated) {
+            emit wireProtocolError(QStringLiteral("UNAUTHENTICATED_REMOTE_CONTROL_FRAME"));
+            sendAbortAndClose(socket, sid, pb::PAIR_ERROR_INVALID_SESSION, QStringLiteral("UNAUTHENTICATED_REMOTE_CONTROL_FRAME"));
+            return;
+        }
+        const auto &cEnv = in.remote_control_envelope();
+        const QByteArray cConnId(cEnv.conn_session_id().data(), static_cast<int>(cEnv.conn_session_id().size()));
+        if (cEnv.protocol_version() != AgentCanonicalCodec::kProtocolVersionV1
+            || cConnId.size() != 16
+            || !AgentCrypto::constantTimeEquals(cConnId, sessIt->connSessionId)) {
+            emit wireProtocolError(QStringLiteral("REMOTE_CONTROL_SESSION_MISMATCH"));
+            return;
+        }
+        if (cEnv.seq() == 0 || cEnv.seq() <= sessIt->lastRemoteControlSeq) {
+            emit wireProtocolError(QStringLiteral("STALE_OR_DUPLICATE_REMOTE_CONTROL_SEQ"));
+            return;
+        }
+        sessIt->lastRemoteControlSeq = cEnv.seq();
+        std::string serializedCtrl;
+        if (cEnv.SerializeToString(&serializedCtrl)) {
+            emit remoteControlEnvelopeReceived(
+                sessIt->clientDeviceId,
+                QByteArray(serializedCtrl.data(), static_cast<int>(serializedCtrl.size())));
         }
         return;
     }

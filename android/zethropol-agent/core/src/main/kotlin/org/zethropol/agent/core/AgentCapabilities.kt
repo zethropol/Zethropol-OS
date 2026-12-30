@@ -11,6 +11,7 @@ object AgentCapabilities {
     const val CAP_NOTIFICATIONS_BIT: Long = 0x02L
     const val CAP_DEVICE_INFO_BIT: Long = 0x04L
     const val CAP_APP_MANAGEMENT_BIT: Long = 0x08L
+    const val CAP_REMOTE_CONTROL_BIT: Long = 0x10L
 
     fun hasCapability(mask: Long, bit: Long): Boolean = (mask and bit) == bit
 

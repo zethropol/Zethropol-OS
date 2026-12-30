@@ -2,6 +2,7 @@
 #include "ui/QrCodeImageProvider.h"
 #include "agent/AgentTransferSession.h"
 #include "apps/AgentAppManagementAdapter.h"
+#include "controls/AgentRemoteControlService.h"
 #include "transfer/AgentTransferAdapter.h"
 #include "zethropol_agent_events_v1.pb.h"
 
@@ -31,6 +32,7 @@ DeviceCenterController::DeviceCenterController(DeviceRegistry *registry,
     , m_pairingManager(new PairingManager(registry, this))
     , m_transferManager(new TransferManager(registry, connectionManager, this))
     , m_appManager(new AppManager(registry, connectionManager, nullptr, this))
+    , m_remoteControlService(new AgentRemoteControlService(registry, nullptr, this))
     , m_storageManager(new StorageManager(registry, connectionManager, this))
     , m_performanceManager(new PerformanceManager(registry, connectionManager, m_storageManager, this))
     , m_notificationService(new NotificationService(registry ? registry->store().baseDir() : QString(), this))
@@ -327,6 +329,10 @@ bool DeviceCenterController::parseCapability(const QString &name, Capability *ou
     }
     if (v == QStringLiteral("appmanagement") || v == QStringLiteral("app_management") || v == QStringLiteral("apps")) {
         *out = Capability::AppManagement;
+        return true;
+    }
+    if (v == QStringLiteral("remotecontrol") || v == QStringLiteral("remote_control") || v == QStringLiteral("controls")) {
+        *out = Capability::RemoteControl;
         return true;
     }
     if (v == QStringLiteral("remoteinput") || v == QStringLiteral("remote_input")) {
@@ -641,6 +647,20 @@ void DeviceCenterController::attachAgentServer(agent::AgentIdentityStore *identi
     }
     if (m_appManager && m_agentWireDispatcher) {
         m_appManager->registerAgentAdapter(new AgentAppManagementAdapter(m_agentWireDispatcher, m_appManager));
+    }
+    if (m_remoteControlService && m_agentWireDispatcher) {
+        m_remoteControlService->setDispatcher(m_agentWireDispatcher);
+        connect(m_remoteControlService, &AgentRemoteControlService::controlStateUpdated,
+                this, [this](const QString &deviceId, const QVariantMap &) {
+                    emit remoteControlUpdated(deviceId);
+                });
+        connect(m_remoteControlService, &AgentRemoteControlService::controlCompleted,
+                this, [this](const QString &deviceId, const RemoteControlResult &res) {
+                    if (!res.accepted && !res.message.isEmpty()) {
+                        setLastError(res.message);
+                    }
+                    emit remoteControlUpdated(deviceId);
+                });
     }
 
     connect(m_agentWireDispatcher, &agent::AgentWireDispatcher::pairingSasReady,
@@ -2445,6 +2465,28 @@ void DeviceCenterController::refreshRegisteredKdeConnectOnStartup()
             }
         }
     }
+}
+
+QVariantMap DeviceCenterController::requestRemoteControl(const QString &deviceId,
+                                                         const QString &actionName,
+                                                         const QVariantMap &params)
+{
+    if (!m_remoteControlService) {
+        return {{QStringLiteral("ok"), false},
+                {QStringLiteral("error"), QStringLiteral("Uzaktan kontrol servisi hazır değil.")}};
+    }
+    const DeviceError err = m_remoteControlService->sendAction(deviceId, actionName, params);
+    if (!err.isOk()) {
+        setLastError(err.message);
+        return {{QStringLiteral("ok"), false}, {QStringLiteral("error"), err.message}};
+    }
+    clearError();
+    return {{QStringLiteral("ok"), true}};
+}
+
+QVariantMap DeviceCenterController::remoteControlStateForDevice(const QString &deviceId) const
+{
+    return m_remoteControlService ? m_remoteControlService->lastStateForDevice(deviceId) : QVariantMap{};
 }
 
 } // namespace zethropol::devicecenter

@@ -28,6 +28,7 @@ set(ZETHROPOL_AGENT_PROTO_FILE "${ZETHROPOL_AGENT_PROTO_DIR}/zethropol_agent_pai
 set(ZETHROPOL_AGENT_TRANSFER_PROTO_FILE "${ZETHROPOL_AGENT_PROTO_DIR}/zethropol_agent_transfer_v1.proto")
 set(ZETHROPOL_AGENT_EVENTS_PROTO_FILE "${ZETHROPOL_AGENT_PROTO_DIR}/zethropol_agent_events_v1.proto")
 set(ZETHROPOL_AGENT_APPS_PROTO_FILE "${ZETHROPOL_AGENT_PROTO_DIR}/zethropol_agent_apps_v1.proto")
+set(ZETHROPOL_AGENT_CONTROLS_PROTO_FILE "${ZETHROPOL_AGENT_PROTO_DIR}/zethropol_agent_controls_v1.proto")
 set(ZETHROPOL_AGENT_PROTO_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated/proto")
 file(MAKE_DIRECTORY "${ZETHROPOL_AGENT_PROTO_GEN_DIR}")
 set(ZETHROPOL_AGENT_PROTO_SRCS
@@ -39,6 +40,8 @@ set(ZETHROPOL_AGENT_PROTO_SRCS
     "${ZETHROPOL_AGENT_PROTO_GEN_DIR}/zethropol_agent_events_v1.pb.h"
     "${ZETHROPOL_AGENT_PROTO_GEN_DIR}/zethropol_agent_apps_v1.pb.cc"
     "${ZETHROPOL_AGENT_PROTO_GEN_DIR}/zethropol_agent_apps_v1.pb.h"
+    "${ZETHROPOL_AGENT_PROTO_GEN_DIR}/zethropol_agent_controls_v1.pb.cc"
+    "${ZETHROPOL_AGENT_PROTO_GEN_DIR}/zethropol_agent_controls_v1.pb.h"
 )
 add_custom_command(
     OUTPUT ${ZETHROPOL_AGENT_PROTO_SRCS}
@@ -49,8 +52,9 @@ add_custom_command(
             ${ZETHROPOL_AGENT_TRANSFER_PROTO_FILE}
             ${ZETHROPOL_AGENT_EVENTS_PROTO_FILE}
             ${ZETHROPOL_AGENT_APPS_PROTO_FILE}
-    DEPENDS ${ZETHROPOL_AGENT_PROTO_FILE} ${ZETHROPOL_AGENT_TRANSFER_PROTO_FILE} ${ZETHROPOL_AGENT_EVENTS_PROTO_FILE} ${ZETHROPOL_AGENT_APPS_PROTO_FILE}
-    COMMENT "Generating C++ Protobuf sources for Agent pairing, transfer, events, and apps v1 protos"
+            ${ZETHROPOL_AGENT_CONTROLS_PROTO_FILE}
+    DEPENDS ${ZETHROPOL_AGENT_PROTO_FILE} ${ZETHROPOL_AGENT_TRANSFER_PROTO_FILE} ${ZETHROPOL_AGENT_EVENTS_PROTO_FILE} ${ZETHROPOL_AGENT_APPS_PROTO_FILE} ${ZETHROPOL_AGENT_CONTROLS_PROTO_FILE}
+    COMMENT "Generating C++ Protobuf sources for Agent pairing, transfer, events, apps, and controls v1 protos"
 )
 
 add_library(zethropol_device_center_core STATIC
@@ -122,6 +126,8 @@ add_library(zethropol_device_center_core STATIC
     src/apps/AdbAppManagementAdapter.cpp
     src/apps/AgentAppManagementAdapter.h
     src/apps/AgentAppManagementAdapter.cpp
+    src/controls/AgentRemoteControlService.h
+    src/controls/AgentRemoteControlService.cpp
     src/apps/IOSAppManagementAdapter.h
     src/apps/IOSAppManagementAdapter.cpp
     src/apps/AppManager.h
@@ -538,7 +544,17 @@ if(BUILD_TESTING)
     )
     add_test(NAME device_center_agent_test COMMAND device_center_agent_test)
 
-    set_tests_properties(device_center_core_test device_center_transport_test device_center_pairing_test device_center_integration_test device_center_workspace_test device_center_transfer_test device_center_apps_test device_center_storage_test device_center_performance_test device_center_notifications_test device_center_tray_test device_center_clipboard_test device_center_security_test device_center_history_test device_center_settings_test device_center_interaction_test device_center_qml_smoke_test device_center_agent_test PROPERTIES
+    add_executable(device_center_controls_test
+        tests/DeviceCenterControlsTest.cpp
+    )
+    target_compile_options(device_center_controls_test PRIVATE -Wall -Wextra)
+    target_link_libraries(device_center_controls_test PRIVATE
+        zethropol_device_center_core
+        Qt6::Test
+    )
+    add_test(NAME device_center_controls_test COMMAND device_center_controls_test)
+
+    set_tests_properties(device_center_core_test device_center_transport_test device_center_pairing_test device_center_integration_test device_center_workspace_test device_center_transfer_test device_center_apps_test device_center_storage_test device_center_performance_test device_center_notifications_test device_center_tray_test device_center_clipboard_test device_center_security_test device_center_history_test device_center_settings_test device_center_interaction_test device_center_qml_smoke_test device_center_agent_test device_center_controls_test PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;QT_QUICK_CONTROLS_STYLE=Basic;QT_QPA_PLATFORMTHEME="
     )
 endif()

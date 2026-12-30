@@ -69,6 +69,7 @@ public:
     static constexpr quint64 kCapNotificationsBit = 0x02ULL;
     static constexpr quint64 kCapDeviceInfoBit = 0x04ULL;
     static constexpr quint64 kCapAppManagementBit = 0x08ULL;
+    static constexpr quint64 kCapRemoteControlBit = 0x10ULL;
 
     AgentQrInvitation createQrInvitation(const QStringList &endpoints,
                                          quint64 capabilities,

@@ -161,6 +161,7 @@ private fun AgentRootScreen(
     var permNotif by remember { mutableStateOf(false) }
     var permTelemetry by remember { mutableStateOf(false) }
     var permApps by remember { mutableStateOf(false) }
+    var permRemoteControl by remember { mutableStateOf(false) }
 
     val coordinator = remember { QrScanCoordinator(clock) }
     var uiState by remember { mutableStateOf(coordinator.state) }
@@ -217,12 +218,14 @@ private fun AgentRootScreen(
             val notif = AgentCapabilities.hasCapability(a2dMask, AgentCapabilities.CAP_NOTIFICATIONS_BIT)
             val telem = AgentCapabilities.hasCapability(a2dMask, AgentCapabilities.CAP_DEVICE_INFO_BIT)
             val apps = AgentCapabilities.hasCapability(d2aMask, AgentCapabilities.CAP_APP_MANAGEMENT_BIT)
+            val controls = AgentCapabilities.hasCapability(d2aMask, AgentCapabilities.CAP_REMOTE_CONTROL_BIT)
             ContextCompat.getMainExecutor(context).execute {
                 permFilesAndroidToDesktop = a2d
                 permFilesDesktopToAndroid = d2a
                 permNotif = notif
                 permTelemetry = telem
                 permApps = apps
+                permRemoteControl = controls
             }
         }
     }
@@ -269,6 +272,7 @@ private fun AgentRootScreen(
                     permNotif = AgentCapabilities.hasCapability(newA2dMask, AgentCapabilities.CAP_NOTIFICATIONS_BIT)
                     permTelemetry = AgentCapabilities.hasCapability(newA2dMask, AgentCapabilities.CAP_DEVICE_INFO_BIT)
                     permApps = AgentCapabilities.hasCapability(newD2aMask, AgentCapabilities.CAP_APP_MANAGEMENT_BIT)
+                    permRemoteControl = AgentCapabilities.hasCapability(newD2aMask, AgentCapabilities.CAP_REMOTE_CONTROL_BIT)
                 }
             }
         }
@@ -920,6 +924,10 @@ private fun AgentRootScreen(
                     PermissionRow("Uygulama Yönetimi (Liste, Başlatma, Kurulum/Kaldırma Onayı)", permApps, enabled = isTrusted) { enabled ->
                         permApps = enabled
                         updateCapabilityBit(Direction.DESKTOP_TO_ANDROID, AgentCapabilities.CAP_APP_MANAGEMENT_BIT, enabled)
+                    }
+                    PermissionRow("Uzaktan Cihaz Kontrolleri (Ses, Fener, DND, Cihaz Bul)", permRemoteControl, enabled = isTrusted) { enabled ->
+                        permRemoteControl = enabled
+                        updateCapabilityBit(Direction.DESKTOP_TO_ANDROID, AgentCapabilities.CAP_REMOTE_CONTROL_BIT, enabled)
                     }
                 }
 

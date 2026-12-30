@@ -113,6 +113,7 @@ struct DevicePermissionSet {
     bool clipboardSync = false;
     bool deviceInfo = false;
     bool appManagement = false;
+    bool remoteControl = false;
     bool remoteInput = false;      // unsupported in Stage 1
     bool screenMirroring = false;  // unsupported in Stage 1
 
