@@ -478,11 +478,7 @@ pub async fn execute_loopback_model_query(
         return Err("Refusing non-loopback or privileged local model gateway.".to_string());
     }
 
-    let model_alias = if agent_id == "zekans-code" {
-        "zekans-gemma4-e4b"
-    } else {
-        "zci-chat-gemma4-e4b"
-    };
+    let model_alias = cfg.model_alias_for_agent(agent_id);
 
     let mut stream = match tokio::time::timeout(timeout, TcpStream::connect(addr)).await {
         Ok(Ok(s)) => s,

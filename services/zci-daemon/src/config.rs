@@ -1,9 +1,10 @@
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::fs;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 
-pub const DAEMON_VERSION: &str = "0.1.0-stage10";
+pub const DAEMON_VERSION: &str = "0.2.0-stage2";
 pub const DAEMON_BUS_NAME: &str = "org.zethropol.ZciDaemon";
 pub const DAEMON_OBJECT_PATH: &str = "/org/zethropol/ZciDaemon";
 #[cfg_attr(not(test), allow(dead_code))]
@@ -22,7 +23,17 @@ pub const DEFAULT_PASSIVE_MODEL_PROFILE: &str = "passive-standby-hybrid-cpu-ram-
 pub const DEFAULT_ZCI_CHAT_GATEWAY: &str = "127.0.0.1:19086";
 pub const DEFAULT_ZEKANS_GATEWAY: &str = "127.0.0.1:29016";
 
-pub const SUPPORTED_AGENTS: &[&str] = &["zci-chat", "zekans-code", "zci-command", "zci-vision"];
+pub const SUPPORTED_AGENTS: &[&str] = &[
+    "zci",
+    "zci-chat",
+    "zekans",
+    "zekans-code",
+    "zci-command",
+    "zci-vision",
+    "zetone",
+    "zepica",
+    "ancha",
+];
 
 pub fn is_supported_agent(agent_id: &str) -> bool {
     SUPPORTED_AGENTS.contains(&agent_id)
@@ -64,6 +75,8 @@ pub struct RuntimeOverridesFile {
     pub session_idle_timeout_secs: Option<u64>,
     pub max_read_file_bytes: Option<u64>,
     pub model_gateway_addr: Option<String>,
+    pub agent_gateways: Option<BTreeMap<String, String>>,
+    pub agent_model_aliases: Option<BTreeMap<String, String>>,
 }
 
 #[derive(Debug, Clone)]
@@ -85,6 +98,8 @@ pub struct DaemonConfig {
     pub max_project_depth: usize,
     pub zci_chat_gateway: SocketAddr,
     pub zekans_gateway: SocketAddr,
+    pub agent_gateways: BTreeMap<String, SocketAddr>,
+    pub agent_model_aliases: BTreeMap<String, String>,
     pub model_runtime_dir_override: Option<PathBuf>,
     pub passive_model_active_vram_estimate_mb: u64,
 }
@@ -113,6 +128,8 @@ impl Default for DaemonConfig {
             zekans_gateway: DEFAULT_ZEKANS_GATEWAY
                 .parse()
                 .expect("static loopback zekans gateway"),
+            agent_gateways: BTreeMap::new(),
+            agent_model_aliases: BTreeMap::new(),
             model_runtime_dir_override: None,
             passive_model_active_vram_estimate_mb: 1_536,
         }
@@ -186,16 +203,64 @@ impl DaemonConfig {
             self.zci_chat_gateway = parsed;
             self.zekans_gateway = parsed;
         }
+        if let Some(ref per_agent_gw) = overrides.agent_gateways {
+            let mut validated = BTreeMap::new();
+            for (agent, raw_addr) in per_agent_gw {
+                let norm = agent.trim().to_ascii_lowercase();
+                if !is_supported_agent(&norm) {
+                    return Err(format!("Unsupported agent in agent_gateways: '{norm}'"));
+                }
+                let parsed = parse_loopback_gateway_addr(raw_addr)?;
+                validated.insert(norm, parsed);
+            }
+            self.agent_gateways = validated;
+        }
+        if let Some(ref aliases) = overrides.agent_model_aliases {
+            let mut validated = BTreeMap::new();
+            for (agent, alias) in aliases {
+                let norm = agent.trim().to_ascii_lowercase();
+                let clean_alias = alias.trim();
+                if !is_supported_agent(&norm) {
+                    return Err(format!("Unsupported agent in agent_model_aliases: '{norm}'"));
+                }
+                if clean_alias.is_empty()
+                    || clean_alias.len() > 128
+                    || clean_alias.chars().any(|c| c == '\0' || c.is_control())
+                {
+                    return Err(format!("Invalid model alias for agent '{norm}'."));
+                }
+                validated.insert(norm, clean_alias.to_string());
+            }
+            self.agent_model_aliases = validated;
+        }
 
         self.clamp_bounds();
         Ok(true)
     }
 
     pub fn gateway_addr_for_agent(&self, agent_id: &str) -> SocketAddr {
-        if agent_id == "zekans-code" {
+        let norm = agent_id.trim().to_ascii_lowercase();
+        if let Some(addr) = self.agent_gateways.get(&norm) {
+            return *addr;
+        }
+        if norm == "zekans-code" || norm == "zekans" {
             self.zekans_gateway
         } else {
             self.zci_chat_gateway
+        }
+    }
+
+    pub fn model_alias_for_agent(&self, agent_id: &str) -> String {
+        let norm = agent_id.trim().to_ascii_lowercase();
+        if let Some(alias) = self.agent_model_aliases.get(&norm) {
+            return alias.clone();
+        }
+        match norm.as_str() {
+            "zekans-code" | "zekans" => "zekans-gemma4-e4b".to_string(),
+            "zetone" => "zetone-voice-local".to_string(),
+            "zepica" => "zepica-image-local".to_string(),
+            "ancha" => "ancha-orchestrator-gemma4-e4b".to_string(),
+            _ => "zci-chat-gemma4-e4b".to_string(),
         }
     }
 }

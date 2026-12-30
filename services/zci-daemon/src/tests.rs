@@ -1661,3 +1661,71 @@ async fn t1008_dispatch_background_event_mandatory_ai_gate_and_fail_closed() {
     assert!(!get_bool(&bad_kind, "success"));
     assert_eq!(get_str(&bad_kind, "code"), "invalid-event-kind");
 }
+
+#[test]
+fn t2001_unified_agent_catalog_and_per_agent_loopback_routing() {
+    use crate::config::{is_supported_agent, SUPPORTED_AGENTS};
+
+    for expected in [
+        "zci",
+        "zci-chat",
+        "zekans",
+        "zekans-code",
+        "zci-command",
+        "zci-vision",
+        "zetone",
+        "zepica",
+        "ancha",
+    ] {
+        assert!(
+            is_supported_agent(expected),
+            "Expected ecosystem agent '{expected}' in SUPPORTED_AGENTS"
+        );
+    }
+    assert_eq!(SUPPORTED_AGENTS.len(), 9);
+    assert!(!is_supported_agent("unknown-rogue-agent"));
+
+    let fix = TempFixture::new("stage2-routing");
+    let valid_cfg = fix.write(
+        "zci-daemon.json",
+        r#"{
+            "agent_gateways": {
+                "zetone": "127.0.0.1:29100",
+                "ancha": "[::1]:29101"
+            },
+            "agent_model_aliases": {
+                "zetone": "zetone-tts-v2",
+                "ancha": "ancha-qwen-local"
+            }
+        }"#,
+    );
+
+    let mut cfg = DaemonConfig::default();
+    assert!(cfg.reload_from_path(&valid_cfg).unwrap());
+    assert_eq!(cfg.gateway_addr_for_agent("zetone").to_string(), "127.0.0.1:29100");
+    assert_eq!(cfg.gateway_addr_for_agent("ancha").to_string(), "[::1]:29101");
+    assert_eq!(cfg.model_alias_for_agent("zetone"), "zetone-tts-v2");
+    assert_eq!(cfg.model_alias_for_agent("ancha"), "ancha-qwen-local");
+    assert_eq!(cfg.model_alias_for_agent("zekans"), "zekans-gemma4-e4b");
+
+    // Non-loopback IP MUST be rejected fail-closed
+    let bad_ip = fix.write(
+        "bad-ip.json",
+        r#"{"agent_gateways": {"zetone": "192.168.1.50:29100"}}"#,
+    );
+    assert!(cfg.reload_from_path(&bad_ip).is_err());
+
+    // Privileged port (< 1024) MUST be rejected fail-closed
+    let bad_port = fix.write(
+        "bad-port.json",
+        r#"{"agent_gateways": {"zetone": "127.0.0.1:80"}}"#,
+    );
+    assert!(cfg.reload_from_path(&bad_port).is_err());
+
+    // Unsupported agent ID MUST be rejected fail-closed
+    let bad_agent = fix.write(
+        "bad-agent.json",
+        r#"{"agent_gateways": {"rogue": "127.0.0.1:29105"}}"#,
+    );
+    assert!(cfg.reload_from_path(&bad_agent).is_err());
+}

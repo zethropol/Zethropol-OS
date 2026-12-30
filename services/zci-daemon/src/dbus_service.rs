@@ -192,6 +192,10 @@ impl ZciDaemonService {
             vec_to_owned(&supported_agent_list()),
         );
         data.insert(
+            "configured_agent_gateways_count".to_string(),
+            OwnedValue::from(cfg_snapshot.agent_gateways.len() as u64),
+        );
+        data.insert(
             "admin_polkit_action".to_string(),
             OwnedValue::from(Str::from(POLKIT_ACTION_DAEMON_ADMIN)),
         );
