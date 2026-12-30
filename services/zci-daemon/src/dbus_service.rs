@@ -129,6 +129,8 @@ impl ZciDaemonService {
             metrics,
             passive_model,
             recent_events_json,
+            recent_alerts_json,
+            alert_count,
             cfg_snapshot,
         ) = {
             let mut guard = self
@@ -141,6 +143,8 @@ impl ZciDaemonService {
             let metrics = guard.metrics.clone();
             let passive_model = guard.passive_model_summary();
             let recent_events_json = guard.recent_events_json();
+            let recent_alerts_json = guard.recent_security_alerts_json(10);
+            let alert_count = guard.security_alert_count();
             let cfg_snapshot = guard.config.clone();
             (
                 sessions,
@@ -148,6 +152,8 @@ impl ZciDaemonService {
                 metrics,
                 passive_model,
                 recent_events_json,
+                recent_alerts_json,
+                alert_count,
                 cfg_snapshot,
             )
         };
@@ -362,6 +368,26 @@ impl ZciDaemonService {
         data.insert(
             "config_reload_count".to_string(),
             OwnedValue::from(metrics.config_reload_count),
+        );
+        data.insert(
+            "cancelled_operations".to_string(),
+            OwnedValue::from(metrics.cancelled_operations),
+        );
+        data.insert(
+            "background_events_deduplicated".to_string(),
+            OwnedValue::from(metrics.background_events_deduplicated),
+        );
+        data.insert(
+            "background_events_backpressure".to_string(),
+            OwnedValue::from(metrics.background_events_backpressure),
+        );
+        data.insert(
+            "active_security_alert_count".to_string(),
+            OwnedValue::from(alert_count),
+        );
+        data.insert(
+            "recent_security_alerts_json".to_string(),
+            vec_to_owned(&recent_alerts_json),
         );
         data.insert(
             "recent_events_json".to_string(),
@@ -907,6 +933,23 @@ impl ZciDaemonService {
                 eval.hard_locked,
                 eval.cooldown_remaining_secs,
             );
+            if eval.lockout_active || eval.hard_locked {
+                let summary = format!(
+                    "ZCI ajanı kilitlendi ({}): {}",
+                    eval.code, eval.reason
+                );
+                guard.record_security_alert("critical", &eval.code, &agent_id, &summary);
+            }
+        }
+        if eval.lockout_active || eval.hard_locked {
+            let _ = Self::security_alert_raised(
+                &emitter,
+                "critical".to_string(),
+                eval.code.clone(),
+                agent_id.clone(),
+                format!("ZCI ajanı kilitlendi ({}): {}", eval.code, eval.reason),
+            )
+            .await;
         }
         if eval.lockout_active || eval.hard_locked {
             let _ = Self::session_state_changed(
@@ -1986,6 +2029,30 @@ impl ZciDaemonService {
         ))
     }
 
+    /// Stage 5 (0.2.0-4) — Read-only security alert feed for Control Center & Phone Bridge.
+    async fn get_security_alerts(&self, limit: u32) -> zbus::fdo::Result<HashMap<String, OwnedValue>> {
+        let operation_id = Uuid::new_v4().to_string();
+        let cap = (limit as usize).clamp(1, 25);
+        let (alerts, total) = {
+            let guard = self
+                .registry
+                .lock()
+                .map_err(|_| zbus::fdo::Error::Failed("Daemon registry lock poisoned".to_string()))?;
+            (guard.recent_security_alerts_json(cap), guard.security_alert_count())
+        };
+        let mut data = HashMap::new();
+        data.insert("count".to_string(), OwnedValue::from(alerts.len() as u64));
+        data.insert("total_alerts".to_string(), OwnedValue::from(total));
+        data.insert("alerts_json".to_string(), vec_to_owned(&alerts));
+        Ok(envelope(
+            true,
+            "ok",
+            "ZCI Daemon security alerts retrieved.",
+            &operation_id,
+            data,
+        ))
+    }
+
     /// 10.05 — Polkit `org.zethropol.zci.daemon.admin` (`auth_admin`) gated session termination.
     async fn terminate_session(
         &self,
@@ -2296,6 +2363,12 @@ impl ZciDaemonService {
         if let Ok(mut guard) = self.registry.lock() {
             if fail_closed {
                 guard.unrecord_background_event_fingerprint(&event_kind, &source_service, &payload);
+                guard.record_security_alert(
+                    "critical",
+                    "ai-gate-unavailable",
+                    &result.target_agent,
+                    &result.reason,
+                );
             }
             guard.record_action_outcome(
                 "background-event-bus",
@@ -2327,6 +2400,17 @@ impl ZciDaemonService {
             result.rule_id.clone(),
         )
         .await;
+
+        if fail_closed {
+            let _ = Self::security_alert_raised(
+                &ctxt,
+                "critical".to_string(),
+                "ai-gate-unavailable".to_string(),
+                result.target_agent.clone(),
+                result.reason.clone(),
+            )
+            .await;
+        }
 
         let _ = Self::background_event_dispatched(
             &ctxt,
@@ -2498,5 +2582,14 @@ impl ZciDaemonService {
         target_subvolume: String,
         dispatched: bool,
         rule_id: String,
+    ) -> zbus::Result<()>;
+
+    #[zbus(signal)]
+    async fn security_alert_raised(
+        ctxt: &SignalEmitter<'_>,
+        severity: String,
+        code: String,
+        agent_id: String,
+        summary: String,
     ) -> zbus::Result<()>;
 }

@@ -172,6 +172,10 @@ class ZciDaemonClient:
         clamped = max(1, min(200, int(limit)))
         return self._call_method("GetAuditHistory", "u", str(clamped))
 
+    def get_security_alerts(self, limit: int = 25) -> GatewayActionResult:
+        clamped = max(1, min(25, int(limit)))
+        return self._call_method("GetSecurityAlerts", "u", str(clamped))
+
     def terminate_session(self, session_id: str, reason: str = "") -> GatewayActionResult:
         return self._call_method("TerminateSession", "ss", str(session_id), str(reason))
 

@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 
 const MAX_RECENT_EVENTS: usize = 50;
+const MAX_RECENT_ALERTS: usize = 25;
 const MAX_ACTIVE_SESSIONS: usize = 64;
 
 /// 10.04 — Agent session lifecycle state aligned with Gemma 4B passive standby.
@@ -82,6 +83,15 @@ pub struct GatewayAuditRecord {
     pub policy_audit_event_id: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SecurityAlertRecord {
+    pub timestamp_unix: u64,
+    pub severity: String, // "critical" | "warning"
+    pub code: String,
+    pub agent_id: String,
+    pub summary: String,
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct GatewayMetrics {
     pub total_actions_requested: u64,
@@ -132,6 +142,7 @@ pub struct SessionRegistry {
     pub metrics: GatewayMetrics,
     pub last_policy_health: PolicyHealthSnapshot,
     recent_events: VecDeque<GatewayAuditRecord>,
+    recent_alerts: VecDeque<SecurityAlertRecord>,
     audit_sink: Option<AuditLogSink>,
     in_flight_ops: HashMap<String, InFlightOperation>,
     bg_queue_guard: BackgroundEventQueueGuard,
@@ -155,6 +166,7 @@ impl SessionRegistry {
             metrics: GatewayMetrics::default(),
             last_policy_health: PolicyHealthSnapshot::default(),
             recent_events: VecDeque::with_capacity(MAX_RECENT_EVENTS),
+            recent_alerts: VecDeque::with_capacity(MAX_RECENT_ALERTS),
             audit_sink,
             in_flight_ops: HashMap::new(),
             bg_queue_guard: BackgroundEventQueueGuard::default(),
@@ -601,6 +613,41 @@ impl SessionRegistry {
     ) {
         self.bg_queue_guard
             .unrecord_fingerprint(event_kind, source_service, payload);
+    }
+
+    pub fn record_security_alert(
+        &mut self,
+        severity: &str,
+        code: &str,
+        agent_id: &str,
+        summary: &str,
+    ) -> SecurityAlertRecord {
+        let rec = SecurityAlertRecord {
+            timestamp_unix: now_unix_secs(),
+            severity: severity.to_string(),
+            code: code.to_string(),
+            agent_id: agent_id.to_string(),
+            summary: summary.to_string(),
+        };
+        if self.recent_alerts.len() >= MAX_RECENT_ALERTS {
+            self.recent_alerts.pop_front();
+        }
+        self.recent_alerts.push_back(rec.clone());
+        rec
+    }
+
+    pub fn recent_security_alerts_json(&self, limit: usize) -> Vec<String> {
+        let cap = limit.clamp(1, MAX_RECENT_ALERTS);
+        self.recent_alerts
+            .iter()
+            .rev()
+            .take(cap)
+            .filter_map(|a| serde_json::to_string(a).ok())
+            .collect()
+    }
+
+    pub fn security_alert_count(&self) -> u64 {
+        self.recent_alerts.len() as u64
     }
 
     pub fn passive_model_summary(&self) -> PassiveModelSummary {

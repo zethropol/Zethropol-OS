@@ -238,6 +238,12 @@ class ZciDaemonCrossServiceDbusTests(unittest.TestCase):
         self.assertGreaterEqual(hist.data["count"], 2)
         self.assertIsInstance(hist.data["events_json"], list)
 
+        # 8. Read-only GetSecurityAlerts captured the self-modification lockout alert
+        alerts = self.client.get_security_alerts(10)
+        self.assertTrue(alerts.success)
+        self.assertGreaterEqual(alerts.data["count"], 1)
+        self.assertTrue(any("self-modification-denied" in a for a in alerts.data["alerts_json"]))
+
 
 if __name__ == "__main__":
     unittest.main()

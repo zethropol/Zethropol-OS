@@ -1933,3 +1933,47 @@ async fn t2003_cancel_operation_and_background_event_dedup_backpressure() {
     assert!(!get_bool(&not_found, "success"));
     assert_eq!(get_str(&not_found, "code"), "operation-not-found");
 }
+
+#[tokio::test]
+async fn t2004_security_alerts_on_lockout_and_fail_closed() {
+    let bus = PrivateDbusDaemon::start();
+    let mut cfg = DaemonConfig::default();
+    cfg.policy_timeout_ms = 500;
+    let _daemon_conn = zbus::connection::Builder::address(bus.address.as_str())
+        .unwrap()
+        .name(DAEMON_BUS_NAME)
+        .unwrap()
+        .serve_at(DAEMON_OBJECT_PATH, ZciDaemonService::with_config(cfg))
+        .unwrap()
+        .build()
+        .await
+        .unwrap();
+
+    let client = zbus::connection::Builder::address(bus.address.as_str())
+        .unwrap()
+        .build()
+        .await
+        .unwrap();
+    let proxy = build_daemon_proxy(&client).await;
+
+    // 1. Trigger fail-closed background event while Security is offline -> critical security alert recorded
+    let _: HashMap<String, OwnedValue> = proxy
+        .call(
+            "DispatchBackgroundEvent",
+            &("system_fault_alert", "diag", "Disk 80C", "", false, false),
+        )
+        .await
+        .unwrap();
+
+    let alerts_res: HashMap<String, OwnedValue> = proxy.call("GetSecurityAlerts", &(10u32,)).await.unwrap();
+    assert!(get_bool(&alerts_res, "success"));
+    let ad = get_data(&alerts_res);
+    assert_eq!(get_u64(&ad, "count"), 1);
+    let alerts_json: Vec<String> = Vec::try_from(ad["alerts_json"].try_clone().unwrap()).unwrap();
+    assert!(alerts_json[0].contains("ai-gate-unavailable"));
+    assert!(alerts_json[0].contains("critical"));
+
+    // 2. GetDaemonStatus exposes active_security_alert_count
+    let st: HashMap<String, OwnedValue> = proxy.call("GetDaemonStatus", &()).await.unwrap();
+    assert_eq!(get_u64(&get_data(&st), "active_security_alert_count"), 1);
+}
