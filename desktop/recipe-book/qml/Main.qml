@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
+import QtQuick.Effects
 import QtQuick.Layouts
 
 ApplicationWindow {
@@ -358,22 +359,28 @@ ApplicationWindow {
         anchors.margins: 16
         spacing: 12
 
-        // Futuristic Glass + Subtle Neon Header
-        Rectangle {
+        // Futuristic Glass + Neon Drop-Shadow Header
+        Item {
             Layout.fillWidth: true
             implicitHeight: headerCol.implicitHeight + 24
-            radius: 14
-            color: "#CC0F182D"
-            border.color: "#4538BDF8"
-            border.width: 1
 
             Rectangle {
+                id: headerBg
                 anchors.fill: parent
-                anchors.margins: -1
-                radius: 15
-                color: "transparent"
-                border.color: "#1A38BDF8"
-                border.width: 2
+                radius: 14
+                color: "#0F182D"
+                border.color: "#3038BDF8"
+                border.width: 1
+            }
+
+            MultiEffect {
+                source: headerBg
+                anchors.fill: headerBg
+                shadowEnabled: true
+                shadowColor: "#4D38BDF8"
+                shadowBlur: 0.75
+                shadowVerticalOffset: 5
+                shadowHorizontalOffset: 0
                 z: -1
             }
 
@@ -553,22 +560,28 @@ ApplicationWindow {
             spacing: 14
 
             // Left: Recipe List (hidden in Focus / Cooking Mode)
-            Rectangle {
+            Item {
                 visible: !root.focusMode
                 Layout.preferredWidth: 330
                 Layout.fillHeight: true
-                radius: 14
-                color: "#CC0E172A"
-                border.color: "#3838BDF8"
-                border.width: 1
 
                 Rectangle {
+                    id: leftPanelBg
                     anchors.fill: parent
-                    anchors.margins: -1
-                    radius: 15
-                    color: "transparent"
-                    border.color: "#1638BDF8"
-                    border.width: 2
+                    radius: 14
+                    color: "#0E172A"
+                    border.color: "#2B38BDF8"
+                    border.width: 1
+                }
+
+                MultiEffect {
+                    source: leftPanelBg
+                    anchors.fill: leftPanelBg
+                    shadowEnabled: true
+                    shadowColor: "#4538BDF8"
+                    shadowBlur: 0.75
+                    shadowVerticalOffset: 5
+                    shadowHorizontalOffset: 0
                     z: -1
                 }
 
@@ -796,21 +809,27 @@ ApplicationWindow {
             }
 
             // Right: Recipe Details & Shopping List
-            Rectangle {
+            Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 14
-                color: "#CC0E172A"
-                border.color: "#3838BDF8"
-                border.width: 1
 
                 Rectangle {
+                    id: rightPanelBg
                     anchors.fill: parent
-                    anchors.margins: -1
-                    radius: 15
-                    color: "transparent"
-                    border.color: "#1638BDF8"
-                    border.width: 2
+                    radius: 14
+                    color: "#0E172A"
+                    border.color: "#2B38BDF8"
+                    border.width: 1
+                }
+
+                MultiEffect {
+                    source: rightPanelBg
+                    anchors.fill: rightPanelBg
+                    shadowEnabled: true
+                    shadowColor: "#4538BDF8"
+                    shadowBlur: 0.75
+                    shadowVerticalOffset: 5
+                    shadowHorizontalOffset: 0
                     z: -1
                 }
 
