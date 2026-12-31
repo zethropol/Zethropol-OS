@@ -22,6 +22,45 @@ PlasmoidItem {
     property string feedStatus: "Bağlanıyor..."
     property real sweepDeg: 0.0
 
+    function fetchOpenSkyFallback() {
+        const xhr = new XMLHttpRequest()
+        xhr.open("GET", "https://opensky-network.org/api/states/all?lamin=39.2&lomin=26.5&lamax=42.8&lomax=31.5")
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            if (xhr.status === 200) {
+                try {
+                    const data = JSON.parse(xhr.responseText)
+                    const states = data.states || []
+                    const blips = []
+                    let emerg = 0
+                    const kmPerDegLat = 111.32
+                    const kmPerDegLon = 111.32 * Math.cos(41.0082 * Math.PI / 180.0)
+                    for (let i = 0; i < states.length; ++i) {
+                        const s = states[i]
+                        const lon = s[5], lat = s[6]
+                        if (typeof lat !== "number" || typeof lon !== "number") continue
+                        const nx = ((lon - 28.9784) * kmPerDegLon) / 200.0
+                        const ny = ((41.0082 - lat) * kmPerDegLat) / 200.0
+                        if (Math.hypot(nx, ny) > 1.0) continue
+                        const sq = (s[14] || "").toString()
+                        const isEm = (sq === "7500" || sq === "7600" || sq === "7700")
+                        if (isEm) emerg += 1
+                        blips.push({ nx: nx, ny: ny, emergency: isEm })
+                    }
+                    root.miniBlips = blips
+                    root.aircraftCount = blips.length
+                    root.emergencyCount = emerg
+                    root.feedStatus = "Canlı (OpenSky) • İstanbul"
+                } catch (e) {
+                    root.feedStatus = "Veri ayrıştırma hatası"
+                }
+            } else {
+                root.feedStatus = "Çevrimdışı (" + xhr.status + ")"
+            }
+        }
+        xhr.send()
+    }
+
     function refreshMiniFeed() {
         const xhr = new XMLHttpRequest()
         xhr.open("GET", "https://api.adsb.lol/v2/point/41.0082/28.9784/108")
@@ -46,15 +85,19 @@ PlasmoidItem {
                         if (isEm) emerg += 1
                         blips.push({ nx: nx, ny: ny, emergency: isEm })
                     }
+                    if (blips.length === 0) {
+                        root.fetchOpenSkyFallback()
+                        return
+                    }
                     root.miniBlips = blips
                     root.aircraftCount = blips.length
                     root.emergencyCount = emerg
                     root.feedStatus = "Canlı • İstanbul"
                 } catch (e) {
-                    root.feedStatus = "Veri ayrıştırma hatası"
+                    root.fetchOpenSkyFallback()
                 }
             } else {
-                root.feedStatus = "Çevrimdışı (" + xhr.status + ")"
+                root.fetchOpenSkyFallback()
             }
         }
         xhr.send()

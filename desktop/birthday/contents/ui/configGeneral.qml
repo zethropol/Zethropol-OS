@@ -177,7 +177,7 @@ Item {
                             Layout.fillWidth: true
                             Controls.Label {
                                 Layout.fillWidth: true
-                                text: modelData.fullName + " (" + modelData.day + " " + BirthdayStore.monthNameTr(modelData.month) + " • " + modelData.categoryLabel + ")"
+                                text: modelData.fullName + " (" + modelData.day + " " + cfgStore.monthNameTr(modelData.month) + " • " + modelData.categoryLabel + ")"
                                 color: Kirigami.Theme.textColor
                                 elide: Text.ElideRight
                             }

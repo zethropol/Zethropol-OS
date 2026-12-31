@@ -96,28 +96,6 @@ ApplicationWindow {
 
                 Item { Layout.fillWidth: true }
 
-                ComboBox {
-                    id: themeSelectorCombo
-                    implicitWidth: 122
-                    model: ["Neon Navy", "Amber Night"]
-                    currentIndex: AirRadarTheme.amberMode ? 1 : 0
-                    onActivated: AirRadarTheme.amberMode = (currentIndex === 1)
-                }
-
-                Button {
-                    text: "CSV"
-                    onClicked: exportCsvDialog.open()
-                    background: Rectangle { radius: 8; color: AirRadarTheme.bgSurfaceElevated; border.width: 1; border.color: AirRadarTheme.chromeBorder }
-                    contentItem: Text { text: parent.text; color: AirRadarTheme.accentSoftCyan; font.pixelSize: 11; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                }
-
-                Button {
-                    text: "GeoJSON"
-                    onClicked: exportGeoJsonDialog.open()
-                    background: Rectangle { radius: 8; color: AirRadarTheme.bgSurfaceElevated; border.width: 1; border.color: AirRadarTheme.chromeBorder }
-                    contentItem: Text { text: parent.text; color: AirRadarTheme.accentSoftCyan; font.pixelSize: 11; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                }
-
                 // Emergency Squawk alert button (visible only when 7500/7600/7700 detected)
                 Button {
                     objectName: "emergencyAlertPill"
@@ -314,6 +292,28 @@ ApplicationWindow {
                 anchors.leftMargin: 12
                 anchors.rightMargin: 12
                 spacing: 8
+
+                ComboBox {
+                    id: themeSelectorCombo
+                    width: 125
+                    model: ["Neon Navy", "Amber Night"]
+                    currentIndex: AirRadarTheme.amberMode ? 1 : 0
+                    onActivated: AirRadarTheme.amberMode = (currentIndex === 1)
+                }
+
+                Button {
+                    text: "CSV"
+                    onClicked: exportCsvDialog.open()
+                    background: Rectangle { radius: 6; color: AirRadarTheme.bgSurfaceElevated; border.width: 1; border.color: AirRadarTheme.chromeBorder }
+                    contentItem: Text { text: parent.text; color: AirRadarTheme.accentSoftCyan; font.pixelSize: 11; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                }
+
+                Button {
+                    text: "GeoJSON"
+                    onClicked: exportGeoJsonDialog.open()
+                    background: Rectangle { radius: 6; color: AirRadarTheme.bgSurfaceElevated; border.width: 1; border.color: AirRadarTheme.chromeBorder }
+                    contentItem: Text { text: parent.text; color: AirRadarTheme.accentSoftCyan; font.pixelSize: 11; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                }
 
                 TextField {
                     id: searchInput
