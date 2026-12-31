@@ -155,6 +155,9 @@ class HardwareTest : public QObject {
 
 private slots:
     void initTestCase() {
+        QCoreApplication::setOrganizationName(QStringLiteral("Zethropol"));
+        QCoreApplication::setOrganizationDomain(QStringLiteral("zethropol.org"));
+        QCoreApplication::setApplicationName(QStringLiteral("zethropol-control-center-test"));
         QVERIFY(QDBusConnection::systemBus().isConnected());
         // Tests must never talk to the installed system services.
         QCOMPARE(qgetenv("DBUS_SYSTEM_BUS_ADDRESS"), qgetenv("DBUS_SESSION_BUS_ADDRESS"));

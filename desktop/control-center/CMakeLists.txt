@@ -235,7 +235,7 @@ if(BUILD_TESTING)
         tests/CompatibilityDialogsTest.cpp)
     qt_add_resources(control_center_compatibility_dialogs_test "compatibility_dialogs_test_qml"
         PREFIX "/Zethropol/ControlCenter"
-        FILES qml/CompatibilityPage.qml qml/ZethropolButton.qml)
+        FILES qml/CompatibilityPage.qml qml/ZethropolButton.qml qml/BlueGlassCard.qml)
     target_link_libraries(control_center_compatibility_dialogs_test PRIVATE
         Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test)
     add_test(NAME control_center_compatibility_dialogs_test

@@ -1,10 +1,16 @@
 import Zethropol.ControlCenter
+import QtCore
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
 ApplicationWindow {
     id: rootWindow
+    property bool amberMode: false
+    Settings {
+        category: "Appearance"
+        property alias amberMode: rootWindow.amberMode
+    }
     onClosing: function(close) {
         if (UpdateInstallBridge.busy) {
             close.accepted = false
@@ -160,11 +166,11 @@ ApplicationWindow {
 
             gradient: Gradient {
                 orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: "#09152E" }
-                GradientStop { position: 1.0; color: "#060E21" }
+                GradientStop { position: 0.0; color: rootWindow.amberMode ? "#140D0B" : "#09152E" }
+                GradientStop { position: 1.0; color: rootWindow.amberMode ? "#0A0706" : "#060E21" }
             }
 
-            // Top calming blue accent strip
+            // Top calming accent strip
             Rectangle {
                 anchors.top: parent.top
                 anchors.left: parent.left
@@ -172,19 +178,19 @@ ApplicationWindow {
                 height: 2
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "#60E5FF" }
-                    GradientStop { position: 0.5; color: "#38BDF8" }
-                    GradientStop { position: 1.0; color: "#2563EB" }
+                    GradientStop { position: 0.0; color: rootWindow.amberMode ? "#FBBF24" : "#60E5FF" }
+                    GradientStop { position: 0.5; color: rootWindow.amberMode ? "#F59E0B" : "#38BDF8" }
+                    GradientStop { position: 1.0; color: rootWindow.amberMode ? "#B45309" : "#2563EB" }
                 }
             }
 
-            // Right soft blue divider
+            // Right soft divider
             Rectangle {
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 anchors.right: parent.right
                 width: 1
-                color: "#1B3566"
+                color: rootWindow.amberMode ? "#40D97706" : "#1B3566"
             }
 
             ColumnLayout {
@@ -243,6 +249,24 @@ ApplicationWindow {
 
                 Item {
                     Layout.fillHeight: true
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    Label {
+                        text: "Renk Teması"
+                        color: rootWindow.amberMode ? "#9C8577" : "#8BB4E0"
+                        font.pixelSize: 11
+                        font.bold: true
+                    }
+                    ComboBox {
+                        id: controlCenterThemeCombo
+                        Layout.fillWidth: true
+                        model: ["Neon Navy", "Amber Night"]
+                        currentIndex: rootWindow.amberMode ? 1 : 0
+                        onActivated: rootWindow.amberMode = (currentIndex === 1)
+                    }
                 }
             }
         }

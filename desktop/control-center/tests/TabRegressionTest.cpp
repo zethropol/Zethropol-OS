@@ -71,6 +71,9 @@ class TabRegressionTest : public QObject
 private slots:
     void initTestCase()
     {
+        QCoreApplication::setOrganizationName(QStringLiteral("Zethropol"));
+        QCoreApplication::setOrganizationDomain(QStringLiteral("zethropol.org"));
+        QCoreApplication::setApplicationName(QStringLiteral("zethropol-control-center-test"));
         QVERIFY(QDBusConnection::systemBus().isConnected());
         QCOMPARE(qgetenv("DBUS_SYSTEM_BUS_ADDRESS"), qgetenv("DBUS_SESSION_BUS_ADDRESS"));
         QVERIFY(!qgetenv("DBUS_SYSTEM_BUS_ADDRESS").isEmpty());

@@ -30,6 +30,8 @@ int main(int argc, char *argv[])
         qputenv("QT_QPA_PLATFORMTHEME", QByteArrayLiteral("kde"));
     }
     QGuiApplication app(argc, argv);
+    app.setOrganizationName(QStringLiteral("Zethropol"));
+    app.setOrganizationDomain(QStringLiteral("zethropol.org"));
     app.setApplicationName(QStringLiteral("Zethropol Control Center"));
     app.setDesktopFileName(QStringLiteral("zethropol-control-center"));
     app.setWindowIcon(QIcon(QStringLiteral(":/icons/zethropol-control-center-256.png")));

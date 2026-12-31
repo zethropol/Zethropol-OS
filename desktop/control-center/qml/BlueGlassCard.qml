@@ -1,11 +1,13 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Effects
 
 Rectangle {
     id: card
     property bool interactive: false
     property bool alertHighlight: false
-    property color accentColor: alertHighlight ? "#F87171" : "#38BDF8"
+    readonly property bool amberMode: ApplicationWindow.window && ApplicationWindow.window.amberMode === true
+    property color accentColor: alertHighlight ? "#F87171" : (amberMode ? "#F59E0B" : "#38BDF8")
 
     radius: 14
     color: "transparent"
@@ -19,12 +21,14 @@ Rectangle {
         border.width: 1
         border.color: card.alertHighlight
             ? "#88F87171"
-            : (hoverArea.containsMouse && card.interactive ? "#8838BDF8" : "#3038BDF8")
+            : (hoverArea.containsMouse && card.interactive
+                ? (card.amberMode ? "#99F59E0B" : "#8838BDF8")
+                : (card.amberMode ? "#44D97706" : "#3038BDF8"))
 
         gradient: Gradient {
             orientation: Gradient.Vertical
-            GradientStop { position: 0.0; color: "#101D38" }
-            GradientStop { position: 1.0; color: "#0B152A" }
+            GradientStop { position: 0.0; color: card.amberMode ? "#18110E" : "#101D38" }
+            GradientStop { position: 1.0; color: card.amberMode ? "#100B09" : "#0B152A" }
         }
 
         Behavior on border.color {
