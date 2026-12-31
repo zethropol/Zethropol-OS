@@ -260,7 +260,7 @@ ApplicationWindow {
             TextField { id: titleField; Layout.fillWidth: true; placeholderText: "Tarif adı" }
             RowLayout {
                 Layout.fillWidth: true
-                ComboBox { id: catField; model: ["Kahve & İçecek", "Tatlı", "Atıştırmalık", "Çorba", "Ana Yemek", "Kahvaltı", "Salata"]; Layout.fillWidth: true }
+                ComboBox { id: catField; model: RecipeBook.categories; Layout.fillWidth: true }
                 SpinBox { id: servingsSpin; from: 1; to: 24; value: 4 }
             }
             TextField { id: videoUrlField; Layout.fillWidth: true; placeholderText: "Video bağlantısı (isteğe bağlı, örn. https://youtube.com/...)" }
@@ -286,7 +286,7 @@ ApplicationWindow {
             TextField { id: editTitleField; Layout.fillWidth: true; placeholderText: "Tarif adı" }
             RowLayout {
                 Layout.fillWidth: true
-                ComboBox { id: editCatField; model: ["Kahve & İçecek", "Tatlı", "Atıştırmalık", "Çorba", "Ana Yemek", "Kahvaltı", "Salata"]; Layout.fillWidth: true }
+                ComboBox { id: editCatField; model: RecipeBook.categories; Layout.fillWidth: true }
                 SpinBox { id: editServingsSpin; from: 1; to: 24; value: 4 }
             }
             TextField { id: editVideoUrlField; Layout.fillWidth: true; placeholderText: "Video bağlantısı (isteğe bağlı)" }
@@ -353,6 +353,13 @@ ApplicationWindow {
                 }
 
                 Button {
+                    text: "Kategorize Et"
+                    onClicked: RecipeBook.recategorizeAllRecipes()
+                    background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#F59E0B" }
+                    contentItem: Text { text: parent.text; color: "#FCD34D"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                }
+
+                Button {
                     text: "Toplu Yedekle"
                     onClicked: exportAllDialog.open()
                     background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#334155" }
@@ -407,7 +414,7 @@ ApplicationWindow {
 
                     ComboBox {
                         Layout.fillWidth: true
-                        model: ["Tümü", "Kahve & İçecek", "Tatlı", "Atıştırmalık", "Çorba", "Ana Yemek", "Kahvaltı", "Salata"]
+                        model: RecipeBook.filterCategories
                         onActivated: RecipeBook.categoryFilter = currentText
                     }
 

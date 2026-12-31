@@ -392,13 +392,17 @@ bool RecipeBookEngine::addRecipe(const QString &title,
     QVariantMap rec;
     rec.insert(QStringLiteral("id"), QUuid::createUuid().toString(QUuid::WithoutBraces));
     rec.insert(QStringLiteral("title"), title.trimmed());
-    rec.insert(QStringLiteral("category"), category.trimmed().isEmpty() ? QStringLiteral("Ana Yemek") : category.trimmed());
     rec.insert(QStringLiteral("servings"), qBound(1, baseServings, 24));
     rec.insert(QStringLiteral("ingredients"), parseIngredientsText(ingredientsMultiline));
     rec.insert(QStringLiteral("steps"), steps.trimmed());
     if (!videoUrl.trimmed().isEmpty()) {
         rec.insert(QStringLiteral("videoUrl"), videoUrl.trimmed());
     }
+    const QString trimmedCat = category.trimmed();
+    rec.insert(QStringLiteral("category"),
+               (trimmedCat.isEmpty() || trimmedCat.compare(QStringLiteral("Otomatik"), Qt::CaseInsensitive) == 0)
+                   ? classifyRecipeCategory(rec)
+                   : trimmedCat);
 
     if (!forceDuplicate) {
         const QVariantList dups = findPotentialDuplicates(rec, 62);
@@ -1991,6 +1995,10 @@ int RecipeBookEngine::importRecipesFromFile(const QString &filePathOrUrl)
         if (rec.value(QStringLiteral("id")).toString().isEmpty()) {
             rec.insert(QStringLiteral("id"), QUuid::createUuid().toString(QUuid::WithoutBraces));
         }
+        const QString existingCat = rec.value(QStringLiteral("category")).toString().trimmed();
+        if (existingCat.isEmpty() || existingCat == QStringLiteral("Ana Yemek")) {
+            rec.insert(QStringLiteral("category"), classifyRecipeCategory(rec));
+        }
         if (!findPotentialDuplicates(rec, 80).isEmpty()) {
             ++skippedDuplicates;
             continue;
@@ -2009,4 +2017,204 @@ int RecipeBookEngine::importRecipesFromFile(const QString &filePathOrUrl)
                   ? QStringLiteral("%1 tarif içe aktarıldı, %2 benzer/tekrar tarif atlandı (%3).").arg(added).arg(skippedDuplicates).arg(fi.fileName())
                   : QStringLiteral("%1 tarif içe aktarıldı (%2).").arg(added).arg(fi.fileName()));
     return added;
+}
+
+QStringList RecipeBookEngine::categories() const
+{
+    return {
+        QStringLiteral("Çorba"),
+        QStringLiteral("Ana Yemek"),
+        QStringLiteral("Pilav & Makarna"),
+        QStringLiteral("Hamur İşi & Börek"),
+        QStringLiteral("Salata"),
+        QStringLiteral("Kahvaltı"),
+        QStringLiteral("Tatlı"),
+        QStringLiteral("Atıştırmalık"),
+        QStringLiteral("Kahve & İçecek")
+    };
+}
+
+QStringList RecipeBookEngine::filterCategories() const
+{
+    QStringList list;
+    list << QStringLiteral("Tümü");
+    list << categories();
+    return list;
+}
+
+static QString normalizeTurkishLower(QString text)
+{
+    text.replace(QChar(0x0130), QLatin1Char('i')); // İ -> i
+    text.replace(QLatin1Char('I'), QChar(0x0131)); // I -> ı
+    return text.toLower();
+}
+
+QString RecipeBookEngine::classifyRecipeCategory(const QVariantMap &recipe)
+{
+    const QString title = normalizeTurkishLower(recipe.value(QStringLiteral("title")).toString());
+    const QString steps = normalizeTurkishLower(recipe.value(QStringLiteral("steps")).toString());
+
+    QStringList ingParts;
+    const QVariantList ings = recipe.value(QStringLiteral("ingredients")).toList();
+    for (const QVariant &v : ings) {
+        const QVariantMap m = v.toMap();
+        const QString name = m.value(QStringLiteral("name")).toString();
+        if (!name.isEmpty()) {
+            ingParts << normalizeTurkishLower(name);
+        }
+    }
+    const QString ingredients = ingParts.join(QLatin1Char(' '));
+
+    struct CategoryRule {
+        QString name;
+        QStringList keywords;
+    };
+
+    static const QList<CategoryRule> rules = {
+        {QStringLiteral("Çorba"), {
+            QStringLiteral("çorba"), QStringLiteral("soup"), QStringLiteral("yayla"), QStringLiteral("ezogelin"),
+            QStringLiteral("tarhana"), QStringLiteral("işkembe"), QStringLiteral("kelle paça"), QStringLiteral("düğün çorba"),
+            QStringLiteral("şehriye çorba"), QStringLiteral("mercimek çorba"), QStringLiteral("domates çorba"),
+            QStringLiteral("brokoli çorba"), QStringLiteral("mantar çorba"), QStringLiteral("et suyu"),
+            QStringLiteral("tavuk suyu"), QStringLiteral("kemik suyu"), QStringLiteral("terbiye"),
+            QStringLiteral("blenderdan geçir")
+        }},
+        {QStringLiteral("Tatlı"), {
+            QStringLiteral("tatlı"), QStringLiteral("dessert"), QStringLiteral("kek"), QStringLiteral("cake"),
+            QStringLiteral("pasta"), QStringLiteral("kurabiye"), QStringLiteral("cookie"), QStringLiteral("baklava"),
+            QStringLiteral("sütlaç"), QStringLiteral("muhallebi"), QStringLiteral("kazandibi"), QStringLiteral("keşkül"),
+            QStringLiteral("puding"), QStringLiteral("tiramisu"), QStringLiteral("cheesecake"), QStringLiteral("brownie"),
+            QStringLiteral("sufle"), QStringLiteral("profiterol"), QStringLiteral("ekler"), QStringLiteral("helva"),
+            QStringLiteral("aşure"), QStringLiteral("lokma"), QStringLiteral("revani"), QStringLiteral("tulumba"),
+            QStringLiteral("künefe"), QStringLiteral("kadayıf"), QStringLiteral("güllaç"), QStringLiteral("şekerpare"),
+            QStringLiteral("komposto"), QStringLiteral("hoşaf"), QStringLiteral("mousse"), QStringLiteral("tart"),
+            QStringLiteral("turta"), QStringLiteral("waffle"), QStringLiteral("dondurma"), QStringLiteral("şerbet"),
+            QStringLiteral("toz şeker"), QStringLiteral("pudra şekeri"), QStringLiteral("vanilya"), QStringLiteral("vanilin"),
+            QStringLiteral("kabartma tozu"), QStringLiteral("kakao"), QStringLiteral("bitter çikolata"),
+            QStringLiteral("sütlü çikolata"), QStringLiteral("krem şanti"), QStringLiteral("nişasta"),
+            QStringLiteral("hindistan cevizi"), QStringLiteral("damla çikolata"), QStringLiteral("karamel"),
+            QStringLiteral("magnolia"), QStringLiteral("trileçe"), QStringLiteral("türbanlı elma")
+        }},
+        {QStringLiteral("Kahve & İçecek"), {
+            QStringLiteral("kahve"), QStringLiteral("coffee"), QStringLiteral("espresso"), QStringLiteral("latte"),
+            QStringLiteral("cappuccino"), QStringLiteral("americano"), QStringLiteral("mocha"), QStringLiteral("v60"),
+            QStringLiteral("chemex"), QStringLiteral("aeropress"), QStringLiteral("french press"), QStringLiteral("cold brew"),
+            QStringLiteral("çay"), QStringLiteral("tea"), QStringLiteral("matcha"), QStringLiteral("limonata"),
+            QStringLiteral("smoothie"), QStringLiteral("milkshake"), QStringLiteral("ayran"), QStringLiteral("şalgam"),
+            QStringLiteral("boza"), QStringLiteral("sahlep"), QStringLiteral("salep"), QStringLiteral("sıcak çikolata"),
+            QStringLiteral("kokteyl"), QStringLiteral("meyve suyu"), QStringLiteral("detoks suyu"), QStringLiteral("içecek"),
+            QStringLiteral("drink")
+        }},
+        {QStringLiteral("Kahvaltı"), {
+            QStringLiteral("kahvaltı"), QStringLiteral("breakfast"), QStringLiteral("menemen"), QStringLiteral("omlet"),
+            QStringLiteral("sahanda"), QStringLiteral("mıhlama"), QStringLiteral("kuymak"), QStringLiteral("çılbır"),
+            QStringLiteral("sucuklu"), QStringLiteral("pastırmalı"), QStringLiteral("tost"), QStringLiteral("krep"),
+            QStringLiteral("pancake"), QStringLiteral("pankek"), QStringLiteral("granola"), QStringLiteral("yulaf lapası"),
+            QStringLiteral("reçel"), QStringLiteral("marmelat"), QStringLiteral("kahvaltılık")
+        }},
+        {QStringLiteral("Hamur İşi & Börek"), {
+            QStringLiteral("börek"), QStringLiteral("poğaça"), QStringLiteral("açma"), QStringLiteral("simit"),
+            QStringLiteral("çörek"), QStringLiteral("gözleme"), QStringLiteral("katmer"), QStringLiteral("pide"),
+            QStringLiteral("lahmacun"), QStringLiteral("pizza"), QStringLiteral("mantı"), QStringLiteral("ekmek"),
+            QStringLiteral("bazlama"), QStringLiteral("lavaş"), QStringLiteral("milföy"), QStringLiteral("yufka"),
+            QStringLiteral("hamur"), QStringLiteral("instant maya"), QStringLiteral("kuru maya"), QStringLiteral("yaş maya"),
+            QStringLiteral("mayalan"), QStringLiteral("oklava"), QStringLiteral("merdane"), QStringLiteral("focaccia"),
+            QStringLiteral("kruvasan"), QStringLiteral("pişi")
+        }},
+        {QStringLiteral("Pilav & Makarna"), {
+            QStringLiteral("pilav"), QStringLiteral("makarna"), QStringLiteral("spagetti"), QStringLiteral("penne"),
+            QStringLiteral("fettuccine"), QStringLiteral("lazanya"), QStringLiteral("risotto"), QStringLiteral("kuskus"),
+            QStringLiteral("noodle"), QStringLiteral("tagliatelle"), QStringLiteral("ravioli"), QStringLiteral("gnocchi"),
+            QStringLiteral("erişte"), QStringLiteral("al dente"), QStringLiteral("baldo pirinç"), QStringLiteral("basmati"),
+            QStringLiteral("pesto")
+        }},
+        {QStringLiteral("Salata"), {
+            QStringLiteral("salata"), QStringLiteral("salad"), QStringLiteral("kısır"), QStringLiteral("piyaz"),
+            QStringLiteral("cacık"), QStringLiteral("humus"), QStringLiteral("haydari"), QStringLiteral("babagannuş"),
+            QStringLiteral("şakşuka"), QStringLiteral("mücver"), QStringLiteral("meze"), QStringLiteral("tarator"),
+            QStringLiteral("fava"), QStringLiteral("deniz börülcesi"), QStringLiteral("gavurdağı"), QStringLiteral("semizotu"),
+            QStringLiteral("roka"), QStringLiteral("marul"), QStringLiteral("nar ekşisi"), QStringLiteral("sumak"),
+            QStringLiteral("tabule"), QStringLiteral("fattuş")
+        }},
+        {QStringLiteral("Atıştırmalık"), {
+            QStringLiteral("atıştırmalık"), QStringLiteral("snack"), QStringLiteral("cips"), QStringLiteral("kraker"),
+            QStringLiteral("enerji topu"), QStringLiteral("patlamış mısır"), QStringLiteral("nugget"),
+            QStringLiteral("soğan halkası"), QStringLiteral("patates kızartması"), QStringLiteral("kanepe"),
+            QStringLiteral("bruschetta"), QStringLiteral("dip sos"), QStringLiteral("guacamole"), QStringLiteral("nachos"),
+            QStringLiteral("grissini")
+        }},
+        {QStringLiteral("Ana Yemek"), {
+            QStringLiteral("ana yemek"), QStringLiteral("köfte"), QStringLiteral("kebap"), QStringLiteral("kebab"),
+            QStringLiteral("güveç"), QStringLiteral("sote"), QStringLiteral("haşlama"), QStringLiteral("fırında"),
+            QStringLiteral("ızgara"), QStringLiteral("kavurma"), QStringLiteral("yahni"), QStringLiteral("türlü"),
+            QStringLiteral("dolma"), QStringLiteral("sarma"), QStringLiteral("karnıyarık"), QStringLiteral("imam bayıldı"),
+            QStringLiteral("musakka"), QStringLiteral("hünkar beğendi"), QStringLiteral("ali nazik"), QStringLiteral("iskender"),
+            QStringLiteral("tantuni"), QStringLiteral("döner"), QStringLiteral("kuzu"), QStringLiteral("dana"),
+            QStringLiteral("kıyma"), QStringLiteral("kuşbaşı"), QStringLiteral("biftek"), QStringLiteral("antrikot"),
+            QStringLiteral("bonfile"), QStringLiteral("tavuk"), QStringLiteral("hindi"), QStringLiteral("balık"),
+            QStringLiteral("somon"), QStringLiteral("levrek"), QStringLiteral("çipura"), QStringLiteral("hamsi"),
+            QStringLiteral("karides"), QStringLiteral("kuru fasulye"), QStringLiteral("nohut"), QStringLiteral("barbunya"),
+            QStringLiteral("taze fasulye"), QStringLiteral("bamya"), QStringLiteral("bezelye"), QStringLiteral("pırasa"),
+            QStringLiteral("karnabahar"), QStringLiteral("patlıcan"), QStringLiteral("içli köfte"), QStringLiteral("oruk"),
+            QStringLiteral("fajita"), QStringLiteral("köri"), QStringLiteral("şinitzel"), QStringLiteral("schnitzel"),
+            QStringLiteral("steak"), QStringLiteral("stew"), QStringLiteral("curry")
+        }}
+    };
+
+    QString bestCategory;
+    int bestScore = 0;
+
+    for (const auto &rule : rules) {
+        int score = 0;
+        for (const QString &kw : rule.keywords) {
+            if (title.contains(kw)) {
+                score += 4;
+            }
+            if (ingredients.contains(kw)) {
+                score += 2;
+            }
+            if (steps.contains(kw)) {
+                score += 1;
+            }
+        }
+        if (score > bestScore) {
+            bestScore = score;
+            bestCategory = rule.name;
+        }
+    }
+
+    if (bestScore > 0) {
+        return bestCategory;
+    }
+
+    const QString existing = recipe.value(QStringLiteral("category")).toString().trimmed();
+    return existing.isEmpty() ? QStringLiteral("Ana Yemek") : existing;
+}
+
+int RecipeBookEngine::recategorizeAllRecipes()
+{
+    int updated = 0;
+    for (int i = 0; i < m_allRecipes.size(); ++i) {
+        QVariantMap rec = m_allRecipes.at(i).toMap();
+        const QString oldCat = rec.value(QStringLiteral("category")).toString().trimmed();
+        const QString newCat = classifyRecipeCategory(rec);
+        if (!newCat.isEmpty() && newCat != oldCat) {
+            rec.insert(QStringLiteral("category"), newCat);
+            m_allRecipes[i] = rec;
+            ++updated;
+        }
+    }
+
+    if (updated > 0) {
+        saveToDisk();
+        emit recipesChanged();
+        emit selectionChanged();
+        setStatus(QStringLiteral("%1 tarif tarandı, %2 tarifin kategorisi içeriklerine göre güncellendi.")
+                      .arg(m_allRecipes.size())
+                      .arg(updated));
+    } else {
+        setStatus(QStringLiteral("%1 tarif tarandı; tüm kategoriler zaten içerikleriyle uyumlu.")
+                      .arg(m_allRecipes.size()));
+    }
+    return updated;
 }

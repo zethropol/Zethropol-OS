@@ -10,6 +10,8 @@ class RecipeBookEngine : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QVariantList recipes READ recipes NOTIFY recipesChanged)
+    Q_PROPERTY(QStringList categories READ categories CONSTANT)
+    Q_PROPERTY(QStringList filterCategories READ filterCategories CONSTANT)
     Q_PROPERTY(QVariantList shoppingList READ shoppingList NOTIFY shoppingListChanged)
     Q_PROPERTY(QString searchQuery READ searchQuery WRITE setSearchQuery NOTIFY recipesChanged)
     Q_PROPERTY(QString categoryFilter READ categoryFilter WRITE setCategoryFilter NOTIFY recipesChanged)
@@ -27,6 +29,8 @@ public:
     explicit RecipeBookEngine(QObject *parent = nullptr);
 
     QVariantList recipes() const;
+    QStringList categories() const;
+    QStringList filterCategories() const;
     QVariantList shoppingList() const { return m_shoppingList; }
     QString searchQuery() const { return m_searchQuery; }
     QString categoryFilter() const { return m_categoryFilter; }
@@ -71,6 +75,7 @@ public:
     Q_INVOKABLE void searchAndImportRecipe(const QString &query);
     Q_INVOKABLE bool exportAllRecipes(const QString &format, const QString &outputPathOrUrl);
     Q_INVOKABLE int importRecipesFromFile(const QString &filePathOrUrl);
+    Q_INVOKABLE int recategorizeAllRecipes();
 
     static double scaleAmount(double baseAmount, int baseServings, int targetServings);
     static QVariantList parseIngredientsText(const QString &multiline);
@@ -78,6 +83,7 @@ public:
     static QVariantMap parseSingleIngredientLine(const QString &line);
     static QVariantList parseRecipesFromBookText(const QString &bookText);
     static QVariantMap evaluateRecipeSimilarity(const QVariantMap &candidate, const QVariantMap &existing);
+    static QString classifyRecipeCategory(const QVariantMap &recipe);
 
 signals:
     void recipesChanged();

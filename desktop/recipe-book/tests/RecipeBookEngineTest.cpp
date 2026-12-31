@@ -262,6 +262,39 @@ private slots:
         QCOMPARE(mebParsed.at(1).toMap().value(QStringLiteral("servings")).toInt(), 6);
         QVERIFY(mebParsed.at(0).toMap().value(QStringLiteral("steps")).toString().contains(QStringLiteral("pişirilir")));
     }
+
+    void testContentBasedCategorization()
+    {
+        QVariantMap soup;
+        soup.insert(QStringLiteral("title"), QStringLiteral("Kırmızı Mercimek"));
+        soup.insert(QStringLiteral("ingredients"), RecipeBookEngine::parseIngredientsText(QStringLiteral("1 su bardağı mercimek\n5 su bardağı tavuk suyu")));
+        soup.insert(QStringLiteral("steps"), QStringLiteral("Kaynatıp blenderdan geçirin ve terbiye ekleyin."));
+        QCOMPARE(RecipeBookEngine::classifyRecipeCategory(soup), QStringLiteral("Çorba"));
+
+        QVariantMap dessert;
+        dessert.insert(QStringLiteral("title"), QStringLiteral("Ev Usulü Fırın Sütlaç"));
+        dessert.insert(QStringLiteral("ingredients"), RecipeBookEngine::parseIngredientsText(QStringLiteral("1 su bardağı toz şeker\n1 paket vanilya\n2 yemek kaşığı nişasta")));
+        dessert.insert(QStringLiteral("steps"), QStringLiteral("Süt ve şekerle pişirip fırında kızartın."));
+        QCOMPARE(RecipeBookEngine::classifyRecipeCategory(dessert), QStringLiteral("Tatlı"));
+
+        QVariantMap pastry;
+        pastry.insert(QStringLiteral("title"), QStringLiteral("Peynirli Tepsi Böreği"));
+        pastry.insert(QStringLiteral("ingredients"), RecipeBookEngine::parseIngredientsText(QStringLiteral("4 adet yufka\n200 g beyaz peynir")));
+        pastry.insert(QStringLiteral("steps"), QStringLiteral("Yufkaları tepsiye serip fırınlayın."));
+        QCOMPARE(RecipeBookEngine::classifyRecipeCategory(pastry), QStringLiteral("Hamur İşi & Börek"));
+
+        QVariantMap mainDish;
+        mainDish.insert(QStringLiteral("title"), QStringLiteral("Hünkar Beğendi"));
+        mainDish.insert(QStringLiteral("ingredients"), RecipeBookEngine::parseIngredientsText(QStringLiteral("500 g kuşbaşı dana eti\n3 adet patlıcan")));
+        mainDish.insert(QStringLiteral("steps"), QStringLiteral("Etleri soteleyip patlıcan beğendi üzerine alın."));
+        QCOMPARE(RecipeBookEngine::classifyRecipeCategory(mainDish), QStringLiteral("Ana Yemek"));
+
+        QVariantMap pasta;
+        pasta.insert(QStringLiteral("title"), QStringLiteral("Fesleğenli Penne"));
+        pasta.insert(QStringLiteral("ingredients"), RecipeBookEngine::parseIngredientsText(QStringLiteral("1 paket makarna\n3 yemek kaşığı pesto")));
+        pasta.insert(QStringLiteral("steps"), QStringLiteral("Al dente haşlayıp sosla karıştırın."));
+        QCOMPARE(RecipeBookEngine::classifyRecipeCategory(pasta), QStringLiteral("Pilav & Makarna"));
+    }
 };
 
 QTEST_MAIN(RecipeBookEngineTest)
