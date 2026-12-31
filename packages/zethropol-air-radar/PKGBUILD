@@ -1,6 +1,6 @@
 pkgname=zethropol-air-radar
 pkgver=0.2.0
-pkgrel=12
+pkgrel=13
 pkgdesc="Zethropol Air Radar — Canlı hava trafik haritası ve retro radar masaüstü uygulaması"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"
@@ -20,7 +20,7 @@ makedepends=(
     'ninja'
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("1691b09a0793531de5b3f42c12ada8d74b655825ebb8e1f12d9337421f46a6e1")
+sha256sums=("ad9cb4393fca66deb5b42b472083e5d16a0c3cfc1a36b4bee6b37146774e0f6a")
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"
