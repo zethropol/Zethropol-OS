@@ -933,7 +933,8 @@ bool FermentLabEngine::addObservation(const QString &batchId,
                                       double phValue,
                                       double volumeMultiplier,
                                       const QString &tags,
-                                      const QString &note)
+                                      const QString &note,
+                                      const QString &photoPathOrUrl)
 {
     for (Batch &b : m_batches) {
         if (b.id != batchId) continue;
@@ -944,6 +945,21 @@ bool FermentLabEngine::addObservation(const QString &batchId,
         obs.volumeMultiplier = std::clamp(volumeMultiplier, 0.5, 5.0);
         obs.tags = tags.trimmed();
         obs.note = note.trimmed();
+
+        QString srcPhoto = photoPathOrUrl.trimmed();
+        if (srcPhoto.startsWith(QStringLiteral("file://"))) srcPhoto = QUrl(srcPhoto).toLocalFile();
+        if (!srcPhoto.isEmpty() && QFile::exists(srcPhoto)) {
+            const QFileInfo fi(srcPhoto);
+            const QString photosDir = QFileInfo(m_dataFilePath).dir().filePath(QStringLiteral("photos"));
+            QDir().mkpath(photosDir);
+            const QString ext = fi.suffix().isEmpty() ? QStringLiteral("jpg") : fi.suffix().toLower();
+            const QString dst = QDir(photosDir).filePath(QStringLiteral("%1_%2.%3").arg(batchId).arg(obs.timestampMs).arg(ext));
+            QFile::remove(dst);
+            if (QFile::copy(srcPhoto, dst)) {
+                obs.photoPath = dst;
+            }
+        }
+
         b.ambientTempC = obs.tempC;
         b.observations.append(obs);
         saveState();
@@ -952,6 +968,148 @@ bool FermentLabEngine::addObservation(const QString &batchId,
         return true;
     }
     return false;
+}
+
+bool FermentLabEngine::updateBatch(const QString &batchId,
+                                   const QString &name,
+                                   const QString &category,
+                                   double ambientTempC,
+                                   const QString &notes)
+{
+    for (Batch &b : m_batches) {
+        if (b.id != batchId) continue;
+        if (!name.trimmed().isEmpty()) b.name = name.trimmed();
+        if (!category.trimmed().isEmpty()) b.category = category.trimmed();
+        b.ambientTempC = std::clamp(ambientTempC, 0.0, 60.0);
+        b.notes = notes.trimmed();
+        saveState();
+        setStatus(QStringLiteral("Parti güncellendi: %1").arg(b.name));
+        emit dataChanged();
+        return true;
+    }
+    return false;
+}
+
+bool FermentLabEngine::updateStarter(const QString &starterId,
+                                     const QString &name,
+                                     const QString &flourType,
+                                     const QString &mode,
+                                     const QString &ratio,
+                                     int hydrationPct)
+{
+    for (Starter &s : m_starters) {
+        if (s.id != starterId) continue;
+        if (!name.trimmed().isEmpty()) s.name = name.trimmed();
+        if (!flourType.trimmed().isEmpty()) s.flourType = flourType.trimmed();
+        if (mode == QStringLiteral("room") || mode == QStringLiteral("fridge")) {
+            s.mode = mode;
+            s.feedIntervalHours = (mode == QStringLiteral("fridge")) ? 168.0 : 24.0;
+        }
+        if (!ratio.trimmed().isEmpty()) s.ratio = ratio.trimmed();
+        s.hydrationPct = qBound(50, hydrationPct, 200);
+        saveState();
+        setStatus(QStringLiteral("Ekşi maya güncellendi: %1").arg(s.name));
+        emit dataChanged();
+        return true;
+    }
+    return false;
+}
+
+bool FermentLabEngine::updateCustomRecipe(const QString &recipeId,
+                                          const QString &title,
+                                          const QString &category,
+                                          double idealTempC,
+                                          double totalHours,
+                                          const QString &ingredientsText,
+                                          const QString &stepsText,
+                                          double burpIntervalHours)
+{
+    for (Recipe &r : m_recipes) {
+        if (r.id != recipeId || r.builtin) continue;
+        if (!title.trimmed().isEmpty()) r.title = title.trimmed();
+        if (!category.trimmed().isEmpty()) r.category = category.trimmed();
+        r.idealTempC = std::clamp(idealTempC, 0.0, 60.0);
+        r.totalHours = qMax(1.0, totalHours);
+        r.burpIntervalHours = qMax(0.0, burpIntervalHours);
+        r.ingredients = ingredientsText.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        r.steps = stepsText.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        saveState();
+        setStatus(QStringLiteral("Reçete güncellendi: %1").arg(r.title));
+        emit recipesChanged();
+        return true;
+    }
+    return false;
+}
+
+bool FermentLabEngine::exportDataJson(const QString &filePathOrUrl) const
+{
+    QString path = filePathOrUrl.trimmed();
+    if (path.startsWith(QStringLiteral("file://"))) path = QUrl(path).toLocalFile();
+    if (path.isEmpty()) return false;
+    if (!path.endsWith(QStringLiteral(".json"), Qt::CaseInsensitive)) path += QStringLiteral(".json");
+    QFile src(m_dataFilePath);
+    if (!src.open(QIODevice::ReadOnly)) return false;
+    QFile dst(path);
+    if (!dst.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+    dst.write(src.readAll());
+    return true;
+}
+
+bool FermentLabEngine::importDataJson(const QString &filePathOrUrl)
+{
+    QString path = filePathOrUrl.trimmed();
+    if (path.startsWith(QStringLiteral("file://"))) path = QUrl(path).toLocalFile();
+    if (path.isEmpty() || !QFile::exists(path)) return false;
+    QFile src(path);
+    if (!src.open(QIODevice::ReadOnly)) return false;
+    const QByteArray payload = src.readAll();
+    const QJsonDocument doc = QJsonDocument::fromJson(payload);
+    if (!doc.isObject()) return false;
+    QFile dst(m_dataFilePath);
+    if (!dst.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+    dst.write(payload);
+    dst.close();
+    loadState();
+    emit dataChanged();
+    emit recipesChanged();
+    setStatus(QStringLiteral("FermentLab yedeği geri yüklendi."));
+    return true;
+}
+
+bool FermentLabEngine::exportJournalMarkdown(const QString &filePathOrUrl) const
+{
+    QString path = filePathOrUrl.trimmed();
+    if (path.startsWith(QStringLiteral("file://"))) path = QUrl(path).toLocalFile();
+    if (path.isEmpty()) return false;
+    if (!path.endsWith(QStringLiteral(".md"), Qt::CaseInsensitive)) path += QStringLiteral(".md");
+
+    QStringList lines;
+    lines << QStringLiteral("# Zethropol FermentLab — Fermantasyon Günlüğü");
+    lines << QStringLiteral("_Dışa aktarma tarihi: %1_")
+                 .arg(QDateTime::currentDateTime().toString(QStringLiteral("dd.MM.yyyy HH:mm")));
+    lines << QString();
+
+    for (const Batch &b : m_batches) {
+        lines << QStringLiteral("## %1 (%2 · %3)").arg(b.name, b.category, b.status);
+        lines << QStringLiteral("- Ortam: **%1°C** | İdeal: **%2°C** | Puan: **%3/5**")
+                     .arg(b.ambientTempC, 0, 'f', 1).arg(b.idealTempC, 0, 'f', 1).arg(b.rating);
+        if (!b.notes.isEmpty()) lines << QStringLiteral("- Not: %1").arg(b.notes);
+        for (const Observation &obs : b.observations) {
+            const QString ts = QDateTime::fromMSecsSinceEpoch(obs.timestampMs).toString(QStringLiteral("dd.MM.yyyy HH:mm"));
+            QString row = QStringLiteral("  - `%1` — %2°C").arg(ts).arg(obs.tempC, 0, 'f', 1);
+            if (obs.ph > 0.0) row += QStringLiteral(" · pH %1").arg(obs.ph, 0, 'f', 1);
+            if (obs.volumeMultiplier > 1.0) row += QStringLiteral(" · %1x hacim").arg(obs.volumeMultiplier, 0, 'f', 1);
+            if (!obs.tags.isEmpty()) row += QStringLiteral(" · [%1]").arg(obs.tags);
+            if (!obs.note.isEmpty()) row += QStringLiteral(" — %1").arg(obs.note);
+            lines << row;
+        }
+        lines << QString();
+    }
+
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) return false;
+    f.write(lines.join(QLatin1Char('\n')).toUtf8());
+    return true;
 }
 
 bool FermentLabEngine::finishBatch(const QString &batchId, bool succeeded, int rating, const QString &closingNote)

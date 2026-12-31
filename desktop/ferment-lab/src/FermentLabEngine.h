@@ -69,7 +69,13 @@ public:
                                     double phValue,
                                     double volumeMultiplier,
                                     const QString &tags,
-                                    const QString &note);
+                                    const QString &note,
+                                    const QString &photoPathOrUrl = QString());
+    Q_INVOKABLE bool updateBatch(const QString &batchId,
+                                 const QString &name,
+                                 const QString &category,
+                                 double ambientTempC,
+                                 const QString &notes);
     Q_INVOKABLE bool finishBatch(const QString &batchId, bool succeeded, int rating, const QString &closingNote);
     Q_INVOKABLE QString repeatArchivedBatch(const QString &batchId);
     Q_INVOKABLE bool deleteBatch(const QString &batchId);
@@ -86,6 +92,12 @@ public:
                                  double peakRiseMultiplier = 0.0,
                                  const QString &note = QString());
     Q_INVOKABLE bool setStarterMode(const QString &starterId, const QString &mode);
+    Q_INVOKABLE bool updateStarter(const QString &starterId,
+                                   const QString &name,
+                                   const QString &flourType,
+                                   const QString &mode,
+                                   const QString &ratio,
+                                   int hydrationPct);
     Q_INVOKABLE bool deleteStarter(const QString &starterId);
 
     // Recipes (Manual + Web Search & URL Import)
@@ -98,9 +110,22 @@ public:
                                         const QString &stepsText,
                                         double burpIntervalHours = 0.0,
                                         const QString &sourceUrl = QString());
+    Q_INVOKABLE bool updateCustomRecipe(const QString &recipeId,
+                                        const QString &title,
+                                        const QString &category,
+                                        double idealTempC,
+                                        double totalHours,
+                                        const QString &ingredientsText,
+                                        const QString &stepsText,
+                                        double burpIntervalHours = 0.0);
     Q_INVOKABLE bool deleteCustomRecipe(const QString &recipeId);
     Q_INVOKABLE void importRecipeFromUrl(const QString &urlText);
     Q_INVOKABLE void searchAndImportRecipe(const QString &query);
+
+    // Backup & Export
+    Q_INVOKABLE bool exportDataJson(const QString &filePathOrUrl) const;
+    Q_INVOKABLE bool importDataJson(const QString &filePathOrUrl);
+    Q_INVOKABLE bool exportJournalMarkdown(const QString &filePathOrUrl) const;
 
     // Calculators
     Q_INVOKABLE QVariantMap calculateBrine(double vegetableGrams, double waterGrams, double saltPct) const;
@@ -138,6 +163,7 @@ private:
         double volumeMultiplier = 1.0;
         QString tags;
         QString note;
+        QString photoPath;
     };
 
     struct Batch {

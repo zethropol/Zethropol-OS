@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
+import QtQuick.Effects
 import QtQuick.Layouts
 
 ApplicationWindow {
@@ -10,44 +12,110 @@ ApplicationWindow {
     height: 760
     minimumWidth: 860
     minimumHeight: 600
-    title: "Zethropol FermentLab — Fermantasyon & Gıda Güvenliği Stüdyosu"
-    color: "#090D18"
+    title: "Zethropol FermentLab v0.2.0 — Fermantasyon & Gıda Güvenliği Stüdyosu"
+    color: "#070C18"
 
-    readonly property color bgCanvas: "#090D18"
-    readonly property color bgCard: "#12192B"
-    readonly property color bgCardAlt: "#18223A"
-    readonly property color borderSubtle: "#263354"
-    readonly property color textPrimary: "#F1F5F9"
+    readonly property color bgCanvas: "#070C18"
+    readonly property color bgCard: "#0E172A"
+    readonly property color bgCardAlt: "#101D38"
+    readonly property color borderSubtle: "#2E38BDF8"
+    readonly property color textPrimary: "#F8FAFC"
     readonly property color textSecondary: "#94A3B8"
     readonly property color accentAmber: "#F5A623"
     readonly property color accentViolet: "#8B5CF6"
     readonly property color accentCyan: "#38BDF8"
-    readonly property color accentEmerald: "#22C55E"
+    readonly property color accentEmerald: "#10B981"
     readonly property color accentDanger: "#EF4444"
+
+    background: Rectangle {
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#070C18" }
+            GradientStop { position: 0.5; color: "#0B1326" }
+            GradientStop { position: 1.0; color: "#070D1B" }
+        }
+    }
+
+    component NeonCard: Rectangle {
+        id: ncard
+        property color cardBorderColor: "#2E38BDF8"
+        property color cardShadowColor: "#4238BDF8"
+        radius: 12
+        color: "transparent"
+        border.width: 0
+
+        Rectangle {
+            id: ncardBg
+            anchors.fill: parent
+            z: -1
+            radius: ncard.radius
+            border.width: 1
+            border.color: ncard.cardBorderColor
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#101D38" }
+                GradientStop { position: 1.0; color: "#0B152A" }
+            }
+        }
+
+        MultiEffect {
+            source: ncardBg
+            anchors.fill: ncardBg
+            z: -2
+            shadowEnabled: true
+            shadowColor: ncard.cardShadowColor
+            shadowBlur: 0.72
+            shadowVerticalOffset: 4
+            shadowHorizontalOffset: 0
+        }
+    }
 
     property int activeTab: 0
     property string obsTargetBatchId: ""
     property string obsTargetBatchName: ""
+    property string obsPhotoPath: ""
     property string finishTargetBatchId: ""
     property string finishTargetBatchName: ""
+    property string pendingDeleteType: ""
+    property string pendingDeleteId: ""
+    property string pendingDeleteName: ""
 
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
 
-        // Top Header & Navigation
-        Rectangle {
+        // Top Header & Navigation with Neon Drop-Shadow
+        Item {
             Layout.fillWidth: true
-            implicitHeight: headerLayout.implicitHeight + 20
-            color: "#0E1426"
-            border.width: 1
-            border.color: root.borderSubtle
+            implicitHeight: headerLayout.implicitHeight + 36
+
+            Rectangle {
+                id: headerBg
+                anchors.fill: parent
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                anchors.topMargin: 12
+                anchors.bottomMargin: 4
+                radius: 14
+                color: "#0E172A"
+                border.width: 1
+                border.color: "#3838BDF8"
+            }
+
+            MultiEffect {
+                source: headerBg
+                anchors.fill: headerBg
+                z: -1
+                shadowEnabled: true
+                shadowColor: "#4838BDF8"
+                shadowBlur: 0.75
+                shadowVerticalOffset: 5
+                shadowHorizontalOffset: 0
+            }
 
             ColumnLayout {
                 id: headerLayout
-                anchors.fill: parent
-                anchors.margins: 10
-                spacing: 8
+                anchors.fill: headerBg
+                anchors.margins: 12
+                spacing: 10
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -55,21 +123,40 @@ ApplicationWindow {
 
                     Image {
                         source: "qrc:/icons/zethropol-ferment-lab.png"
-                        Layout.preferredWidth: 36
-                        Layout.preferredHeight: 36
+                        Layout.preferredWidth: 38
+                        Layout.preferredHeight: 38
                         fillMode: Image.PreserveAspectFit
                         smooth: true
+                        mipmap: true
                     }
 
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 1
+                        spacing: 2
 
-                        Text {
-                            text: "Zethropol FermentLab"
-                            color: root.textPrimary
-                            font.pixelSize: 18
-                            font.bold: true
+                        RowLayout {
+                            spacing: 8
+                            Text {
+                                text: "Zethropol FermentLab"
+                                color: root.textPrimary
+                                font.pixelSize: 19
+                                font.bold: true
+                            }
+                            Rectangle {
+                                radius: 10
+                                color: "#1F38BDF8"
+                                border.color: "#6638BDF8"
+                                implicitHeight: 20
+                                implicitWidth: flVerLbl.implicitWidth + 14
+                                Text {
+                                    id: flVerLbl
+                                    anchors.centerIn: parent
+                                    text: "v0.2.0"
+                                    color: "#7DD3FC"
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                }
+                            }
                         }
                         Text {
                             text: "Aktif: " + FermentLab.activeBatchCount
@@ -80,6 +167,19 @@ ApplicationWindow {
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
+                    }
+
+                    Button {
+                        text: "Yedekle"
+                        onClicked: exportJsonDialog.open()
+                    }
+                    Button {
+                        text: "Geri Yükle"
+                        onClicked: importJsonDialog.open()
+                    }
+                    Button {
+                        text: "Günlük (.md)"
+                        onClicked: exportMdDialog.open()
                     }
 
                     CheckBox {
@@ -164,13 +264,11 @@ ApplicationWindow {
                     spacing: 14
 
                     // Sourdough Starter Special Mode Section
-                    Rectangle {
+                    NeonCard {
                         Layout.fillWidth: true
                         implicitHeight: starterCol.implicitHeight + 24
                         radius: 12
-                        color: root.bgCard
-                        border.width: 1
-                        border.color: root.accentViolet
+                        cardBorderColor: root.accentViolet
 
                         ColumnLayout {
                             id: starterCol
@@ -204,14 +302,13 @@ ApplicationWindow {
 
                             Repeater {
                                 model: FermentLab.starters
-                                delegate: Rectangle {
+                                delegate: NeonCard {
                                     required property var modelData
                                     Layout.fillWidth: true
                                     implicitHeight: sRow.implicitHeight + 18
                                     radius: 8
                                     color: root.bgCardAlt
-                                    border.width: 1
-                                    border.color: modelData.feedDue ? root.accentDanger : root.borderSubtle
+                                    cardBorderColor: modelData.feedDue ? root.accentDanger : root.borderSubtle
 
                                     ColumnLayout {
                                         id: sRow
@@ -271,7 +368,12 @@ ApplicationWindow {
                                             }
                                             Button {
                                                 text: "Sil"
-                                                onClicked: FermentLab.deleteStarter(modelData.id)
+                                                onClicked: {
+                                                    root.pendingDeleteType = "starter"
+                                                    root.pendingDeleteId = modelData.id
+                                                    root.pendingDeleteName = modelData.name
+                                                    deleteConfirmDialog.open()
+                                                }
                                             }
                                         }
                                     }
@@ -300,14 +402,12 @@ ApplicationWindow {
                         }
                     }
 
-                    Rectangle {
+                    NeonCard {
                         visible: FermentLab.activeBatches.length === 0
                         Layout.fillWidth: true
                         implicitHeight: 84
                         radius: 10
-                        color: root.bgCard
-                        border.width: 1
-                        border.color: root.borderSubtle
+                        cardBorderColor: root.borderSubtle
 
                         Text {
                             anchors.centerIn: parent
@@ -319,14 +419,12 @@ ApplicationWindow {
 
                     Repeater {
                         model: FermentLab.activeBatches
-                        delegate: Rectangle {
+                        delegate: NeonCard {
                             required property var modelData
                             Layout.fillWidth: true
                             implicitHeight: batchCol.implicitHeight + 24
                             radius: 12
-                            color: root.bgCard
-                            border.width: 1
-                            border.color: (modelData.stageDue || modelData.burpDue) ? root.accentAmber : root.borderSubtle
+                            cardBorderColor: (modelData.stageDue || modelData.burpDue) ? root.accentAmber : root.borderSubtle
 
                             ColumnLayout {
                                 id: batchCol
@@ -489,14 +587,12 @@ ApplicationWindow {
                         font.bold: true
                     }
 
-                    Rectangle {
+                    NeonCard {
                         visible: FermentLab.archivedBatches.length === 0 && FermentLab.activeBatches.length === 0
                         Layout.fillWidth: true
                         implicitHeight: 80
                         radius: 10
-                        color: root.bgCard
-                        border.width: 1
-                        border.color: root.borderSubtle
+                        cardBorderColor: root.borderSubtle
 
                         Text {
                             anchors.centerIn: parent
@@ -508,14 +604,12 @@ ApplicationWindow {
 
                     Repeater {
                         model: FermentLab.archivedBatches
-                        delegate: Rectangle {
+                        delegate: NeonCard {
                             required property var modelData
                             Layout.fillWidth: true
                             implicitHeight: archCol.implicitHeight + 22
                             radius: 10
-                            color: root.bgCard
-                            border.width: 1
-                            border.color: modelData.status === "completed" ? root.accentEmerald : root.accentDanger
+                            cardBorderColor: modelData.status === "completed" ? root.accentEmerald : root.accentDanger
 
                             ColumnLayout {
                                 id: archCol
@@ -546,7 +640,12 @@ ApplicationWindow {
                                     }
                                     Button {
                                         text: "Sil"
-                                        onClicked: FermentLab.deleteBatch(modelData.id)
+                                        onClicked: {
+                                            root.pendingDeleteType = "batch"
+                                            root.pendingDeleteId = modelData.id
+                                            root.pendingDeleteName = modelData.name
+                                            deleteConfirmDialog.open()
+                                        }
                                     }
                                 }
 
@@ -587,13 +686,11 @@ ApplicationWindow {
                     spacing: 14
 
                     // 1) Brine Calculator
-                    Rectangle {
+                    NeonCard {
                         Layout.fillWidth: true
                         implicitHeight: brineCol.implicitHeight + 24
                         radius: 12
-                        color: root.bgCard
-                        border.width: 1
-                        border.color: root.borderSubtle
+                        cardBorderColor: root.borderSubtle
 
                         property var res: FermentLab.calculateBrine(Number(brineVeg.text) || 0, Number(brineWater.text) || 0, Number(brinePct.text) || 3.0)
 
@@ -636,13 +733,11 @@ ApplicationWindow {
                     }
 
                     // 2) Sourdough Feed Calculator
-                    Rectangle {
+                    NeonCard {
                         Layout.fillWidth: true
                         implicitHeight: sdCalcCol.implicitHeight + 24
                         radius: 12
-                        color: root.bgCard
-                        border.width: 1
-                        border.color: root.borderSubtle
+                        cardBorderColor: root.borderSubtle
 
                         property var res: FermentLab.calculateStarterFeed(Number(sdTarget.text) || 150, Number(sdRatio.text) || 2, Number(sdHyd.text) || 100)
 
@@ -678,13 +773,11 @@ ApplicationWindow {
                     }
 
                     // 3) Kombucha Scaler
-                    Rectangle {
+                    NeonCard {
                         Layout.fillWidth: true
                         implicitHeight: komCol.implicitHeight + 24
                         radius: 12
-                        color: root.bgCard
-                        border.width: 1
-                        border.color: root.borderSubtle
+                        cardBorderColor: root.borderSubtle
 
                         property var res: FermentLab.calculateKombucha(Number(komLiters.text) || 2.0)
 
@@ -717,13 +810,11 @@ ApplicationWindow {
                     }
 
                     // 4) Temp -> Duration Estimator
-                    Rectangle {
+                    NeonCard {
                         Layout.fillWidth: true
                         implicitHeight: tempCol.implicitHeight + 24
                         radius: 12
-                        color: root.bgCard
-                        border.width: 1
-                        border.color: root.borderSubtle
+                        cardBorderColor: root.borderSubtle
 
                         property var res: FermentLab.estimateTempDuration(Number(estBaseH.text) || 24, Number(estIdealT.text) || 22, Number(estActualT.text) || 19)
 
@@ -781,13 +872,11 @@ ApplicationWindow {
                     spacing: 12
 
                     // Online Search & Import Bar
-                    Rectangle {
+                    NeonCard {
                         Layout.fillWidth: true
                         implicitHeight: webRow.implicitHeight + 20
                         radius: 12
-                        color: root.bgCard
-                        border.width: 1
-                        border.color: root.accentViolet
+                        cardBorderColor: root.accentViolet
 
                         ColumnLayout {
                             id: webRow
@@ -843,14 +932,12 @@ ApplicationWindow {
 
                     Repeater {
                         model: FermentLab.recipes
-                        delegate: Rectangle {
+                        delegate: NeonCard {
                             required property var modelData
                             Layout.fillWidth: true
                             implicitHeight: recCol.implicitHeight + 22
                             radius: 12
-                            color: root.bgCard
-                            border.width: 1
-                            border.color: root.borderSubtle
+                            cardBorderColor: root.borderSubtle
 
                             ColumnLayout {
                                 id: recCol
@@ -884,7 +971,12 @@ ApplicationWindow {
                                     Button {
                                         visible: !modelData.builtin
                                         text: "Sil"
-                                        onClicked: FermentLab.deleteCustomRecipe(modelData.id)
+                                        onClicked: {
+                                            root.pendingDeleteType = "recipe"
+                                            root.pendingDeleteId = modelData.id
+                                            root.pendingDeleteName = modelData.title
+                                            deleteConfirmDialog.open()
+                                        }
                                     }
                                 }
 
@@ -940,14 +1032,12 @@ ApplicationWindow {
 
                     Repeater {
                         model: FermentLab.safetyGuides
-                        delegate: Rectangle {
+                        delegate: NeonCard {
                             required property var modelData
                             Layout.fillWidth: true
                             implicitHeight: sgCol.implicitHeight + 20
                             radius: 10
-                            color: root.bgCard
-                            border.width: 1
-                            border.color: modelData.severity === "danger" ? root.accentDanger
+                            cardBorderColor: modelData.severity === "danger" ? root.accentDanger
                                         : (modelData.severity === "warning" ? root.accentAmber : root.accentCyan)
 
                             ColumnLayout {
@@ -983,14 +1073,12 @@ ApplicationWindow {
 
                     Repeater {
                         model: FermentLab.troubleshootingGuides
-                        delegate: Rectangle {
+                        delegate: NeonCard {
                             required property var modelData
                             Layout.fillWidth: true
                             implicitHeight: tsCol.implicitHeight + 20
                             radius: 10
-                            color: root.bgCard
-                            border.width: 1
-                            border.color: root.borderSubtle
+                            cardBorderColor: root.borderSubtle
 
                             ColumnLayout {
                                 id: tsCol
@@ -1028,60 +1116,93 @@ ApplicationWindow {
         }
     }
 
-    // Dialog: Add Sourdough Starter
+    // Dialog: Add Sourdough Starter (with permanent labels)
     Dialog {
         id: addStarterDialog
         modal: true
         anchors.centerIn: parent
-        width: 420
+        width: 440
         title: "Yeni Ekşi Maya (Özel Mod)"
         standardButtons: Dialog.Ok | Dialog.Cancel
 
         ColumnLayout {
             anchors.fill: parent
             spacing: 8
-            TextField { id: stName; Layout.fillWidth: true; placeholderText: "Maya adı (örn. Çavdar Ana Maya)"; text: "Ana Ekşi Maya" }
-            TextField { id: stFlour; Layout.fillWidth: true; placeholderText: "Un türü"; text: "Tam Buğday + Çavdar" }
+            Label { text: "Maya Adı"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+            TextField { id: stName; Layout.fillWidth: true; placeholderText: "Örn. Çavdar Ana Maya"; text: "Ana Ekşi Maya" }
+            Label { text: "Un Türü"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+            TextField { id: stFlour; Layout.fillWidth: true; placeholderText: "Örn. Tam Buğday + Çavdar"; text: "Tam Buğday + Çavdar" }
+            Label { text: "Saklama Modu (room: Oda / fridge: Buzdolabı)"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
             ComboBox { id: stMode; Layout.fillWidth: true; model: ["room", "fridge"] }
-            TextField { id: stRatio; Layout.fillWidth: true; placeholderText: "Besleme oranı"; text: "1:2:2" }
-            TextField { id: stHyd; Layout.fillWidth: true; placeholderText: "Hidrasyon %"; text: "100" }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 3
+                    Label { text: "Besleme Oranı"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+                    TextField { id: stRatio; Layout.fillWidth: true; placeholderText: "1:2:2"; text: "1:2:2" }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 3
+                    Label { text: "Hidrasyon (%)"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+                    TextField { id: stHyd; Layout.fillWidth: true; placeholderText: "100"; text: "100" }
+                }
+            }
         }
 
         onAccepted: FermentLab.addStarter(stName.text, stFlour.text, stMode.currentText, stRatio.text, Number(stHyd.text) || 100, 22.0)
     }
 
-    // Dialog: Custom Batch
+    // Dialog: Custom Batch (with permanent labels)
     Dialog {
         id: customBatchDialog
         modal: true
         anchors.centerIn: parent
-        width: 440
+        width: 460
         title: "Özel Fermantasyon Partisi Başlat"
         standardButtons: Dialog.Ok | Dialog.Cancel
 
         ColumnLayout {
             anchors.fill: parent
             spacing: 8
-            TextField { id: cbName; Layout.fillWidth: true; placeholderText: "Parti adı (örn. Acı Biber Sosu #1)" }
+            Label { text: "Parti Adı"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+            TextField { id: cbName; Layout.fillWidth: true; placeholderText: "Örn. Acı Biber Sosu #1" }
+            Label { text: "Kategori"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
             ComboBox { id: cbCat; Layout.fillWidth: true; model: ["Ekşi Maya", "Yoğurt", "Kefir", "Kombucha", "Turşu", "Sirke & İçecek", "Diğer"] }
             RowLayout {
                 Layout.fillWidth: true
-                TextField { id: cbTemp; Layout.fillWidth: true; placeholderText: "Ortam °C"; text: "22" }
-                TextField { id: cbHours; Layout.fillWidth: true; placeholderText: "Süre (saat)"; text: "72" }
-                TextField { id: cbBurp; Layout.fillWidth: true; placeholderText: "Gaz alma (sa)"; text: "24" }
+                spacing: 8
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 3
+                    Label { text: "Ortam (°C)"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+                    TextField { id: cbTemp; Layout.fillWidth: true; text: "22" }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 3
+                    Label { text: "Süre (Saat)"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+                    TextField { id: cbHours; Layout.fillWidth: true; text: "72" }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 3
+                    Label { text: "Gaz Alma (Saat)"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+                    TextField { id: cbBurp; Layout.fillWidth: true; text: "24" }
+                }
             }
-            TextField { id: cbNote; Layout.fillWidth: true; placeholderText: "Not (isteğe bağlı)" }
+            Label { text: "Not (İsteğe Bağlı)"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+            TextField { id: cbNote; Layout.fillWidth: true; placeholderText: "Kavanoz / malzeme notu" }
         }
 
         onAccepted: FermentLab.startCustomBatch(cbName.text, cbCat.currentText, Number(cbTemp.text) || 22, 22, Number(cbHours.text) || 48, "Birincil Fermantasyon", Number(cbBurp.text) || 0, cbNote.text)
     }
 
-    // Dialog: Add Observation
+    // Dialog: Add Observation (with permanent labels + photo note)
     Dialog {
         id: observationDialog
         modal: true
         anchors.centerIn: parent
-        width: 440
+        width: 460
         title: "Gözlem Ekle — " + root.obsTargetBatchName
         standardButtons: Dialog.Ok | Dialog.Cancel
 
@@ -1090,15 +1211,47 @@ ApplicationWindow {
             spacing: 8
             RowLayout {
                 Layout.fillWidth: true
-                TextField { id: obsTempField; Layout.fillWidth: true; placeholderText: "Sıcaklık °C" }
-                TextField { id: obsPhField; Layout.fillWidth: true; placeholderText: "pH (opsiyonel)" }
-                TextField { id: obsVolField; Layout.fillWidth: true; placeholderText: "Hacim (1x–3x)" }
+                spacing: 8
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 3
+                    Label { text: "Sıcaklık (°C)"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+                    TextField { id: obsTempField; Layout.fillWidth: true; placeholderText: "22" }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 3
+                    Label { text: "pH (Opsiyonel)"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+                    TextField { id: obsPhField; Layout.fillWidth: true; placeholderText: "4.2" }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 3
+                    Label { text: "Hacim (1x–3x)"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+                    TextField { id: obsVolField; Layout.fillWidth: true; placeholderText: "2.0" }
+                }
             }
-            TextField { id: obsTagsField; Layout.fillWidth: true; placeholderText: "Etiketler (örn. Güçlü kabarcık, hafif ekşi)" }
-            TextField { id: obsNoteField; Layout.fillWidth: true; placeholderText: "Koku / tat / doku notu" }
+            Label { text: "Etiketler"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+            TextField { id: obsTagsField; Layout.fillWidth: true; placeholderText: "Örn. Güçlü kabarcık, hafif ekşi" }
+            Label { text: "Koku / Tat / Doku Notu"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+            TextField { id: obsNoteField; Layout.fillWidth: true; placeholderText: "Gözlem detayı" }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                Button {
+                    text: root.obsPhotoPath.length > 0 ? "Fotoğraf Değiştir" : "Fotoğraf Ekle (Opsiyonel)"
+                    onClicked: obsPhotoDialog.open()
+                }
+                Text {
+                    text: root.obsPhotoPath.length > 0 ? "✓ Fotoğraf seçildi" : "Fotoğraf seçilmedi"
+                    color: root.obsPhotoPath.length > 0 ? root.accentEmerald : root.textSecondary
+                    font.pixelSize: 11
+                    Layout.fillWidth: true
+                }
+            }
         }
 
-        onAccepted: FermentLab.addObservation(root.obsTargetBatchId, Number(obsTempField.text) || 22, Number(obsPhField.text) || 0, Number(obsVolField.text) || 1.0, obsTagsField.text, obsNoteField.text)
+        onAccepted: {
+            FermentLab.addObservation(root.obsTargetBatchId, Number(obsTempField.text) || 22, Number(obsPhField.text) || 0, Number(obsVolField.text) || 1.0, obsTagsField.text, obsNoteField.text, root.obsPhotoPath)
+            root.obsPhotoPath = ""
+        }
     }
 
     // Dialog: Finish Batch
@@ -1114,38 +1267,110 @@ ApplicationWindow {
             anchors.fill: parent
             spacing: 8
             CheckBox { id: finishSuccessCheck; checked: true; text: "Başarılı tamamlandı (işaretsizse Başarısız arşivlenir)" }
+            Label { text: "Tadım Puanı (1–5)"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
             SpinBox { id: finishRatingSpin; from: 1; to: 5; value: 5 }
-            TextField { id: finishNoteField; Layout.fillWidth: true; placeholderText: "Kapanış tadım / sonuç notu" }
+            Label { text: "Kapanış Tadım / Sonuç Notu"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+            TextField { id: finishNoteField; Layout.fillWidth: true; placeholderText: "Kapanış notu" }
         }
 
         onAccepted: FermentLab.finishBatch(root.finishTargetBatchId, finishSuccessCheck.checked, finishRatingSpin.value, finishNoteField.text)
     }
 
-    // Dialog: Add Manual Recipe
+    // Dialog: Add Manual Recipe (with permanent labels)
     Dialog {
         id: addRecipeDialog
         modal: true
         anchors.centerIn: parent
-        width: 480
+        width: 500
         title: "Elle Yeni Fermantasyon Reçetesi Ekle"
         standardButtons: Dialog.Ok | Dialog.Cancel
 
         ColumnLayout {
             anchors.fill: parent
             spacing: 8
-            TextField { id: nrTitle; Layout.fillWidth: true; placeholderText: "Reçete adı" }
+            Label { text: "Reçete Adı"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+            TextField { id: nrTitle; Layout.fillWidth: true; placeholderText: "Örn. Ev Yapımı Lahana Turşusu" }
+            Label { text: "Kategori"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
             ComboBox { id: nrCat; Layout.fillWidth: true; model: ["Ekşi Maya", "Yoğurt", "Kefir", "Kombucha", "Turşu", "Sirke & İçecek", "Diğer"] }
             RowLayout {
                 Layout.fillWidth: true
-                TextField { id: nrTemp; Layout.fillWidth: true; placeholderText: "İdeal °C"; text: "22" }
-                TextField { id: nrHours; Layout.fillWidth: true; placeholderText: "Toplam Saat"; text: "72" }
-                TextField { id: nrBurp; Layout.fillWidth: true; placeholderText: "Gaz alma (sa)"; text: "24" }
+                spacing: 8
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 3
+                    Label { text: "İdeal (°C)"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+                    TextField { id: nrTemp; Layout.fillWidth: true; text: "22" }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 3
+                    Label { text: "Toplam Saat"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+                    TextField { id: nrHours; Layout.fillWidth: true; text: "72" }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 3
+                    Label { text: "Gaz Alma (Saat)"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+                    TextField { id: nrBurp; Layout.fillWidth: true; text: "24" }
+                }
             }
-            TextArea { id: nrIngs; Layout.fillWidth: true; Layout.preferredHeight: 70; placeholderText: "Malzemeler (her satıra bir malzeme)" }
-            TextArea { id: nrSteps; Layout.fillWidth: true; Layout.preferredHeight: 70; placeholderText: "Adımlar (her satıra bir adım)" }
+            Label { text: "Malzemeler (Her Satıra Bir Malzeme)"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+            TextArea { id: nrIngs; Layout.fillWidth: true; Layout.preferredHeight: 70; placeholderText: "1 kg lahana\n20 g kaya tuzu" }
+            Label { text: "Yapılış Adımları (Her Satıra Bir Adım)"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
+            TextArea { id: nrSteps; Layout.fillWidth: true; Layout.preferredHeight: 70; placeholderText: "Lahanayı ince doğrayıp tuzla ovun." }
         }
 
         onAccepted: FermentLab.addCustomRecipe(nrTitle.text, nrCat.currentText, "", Number(nrTemp.text) || 22, Number(nrHours.text) || 48, nrIngs.text, nrSteps.text, Number(nrBurp.text) || 0, "")
+    }
+
+    // Dialog: Delete Confirmation
+    Dialog {
+        id: deleteConfirmDialog
+        modal: true
+        anchors.centerIn: parent
+        width: 400
+        title: "Silme Onayı"
+        standardButtons: Dialog.Yes | Dialog.No
+        Label {
+            width: parent.width
+            text: "\"" + root.pendingDeleteName + "\" kalıcı olarak silinsin mi?"
+            color: root.textPrimary
+            wrapMode: Text.WordWrap
+        }
+        onAccepted: {
+            if (root.pendingDeleteType === "starter") FermentLab.deleteStarter(root.pendingDeleteId)
+            else if (root.pendingDeleteType === "batch") FermentLab.deleteBatch(root.pendingDeleteId)
+            else if (root.pendingDeleteType === "recipe") FermentLab.deleteCustomRecipe(root.pendingDeleteId)
+        }
+    }
+
+    FileDialog {
+        id: obsPhotoDialog
+        title: "Gözlem Fotoğrafı Seç"
+        fileMode: FileDialog.OpenFile
+        nameFilters: ["Görseller (*.png *.jpg *.jpeg *.webp)"]
+        onAccepted: root.obsPhotoPath = selectedFile.toString()
+    }
+
+    FileDialog {
+        id: exportJsonDialog
+        title: "FermentLab Verilerini JSON Olarak Yedekle"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["JSON (*.json)"]
+        onAccepted: FermentLab.exportDataJson(selectedFile)
+    }
+
+    FileDialog {
+        id: importJsonDialog
+        title: "FermentLab JSON Yedeğini Geri Yükle"
+        fileMode: FileDialog.OpenFile
+        nameFilters: ["JSON (*.json)"]
+        onAccepted: FermentLab.importDataJson(selectedFile)
+    }
+
+    FileDialog {
+        id: exportMdDialog
+        title: "Fermantasyon Günlüğünü Markdown Olarak Dışa Aktar"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["Markdown (*.md)"]
+        onAccepted: FermentLab.exportJournalMarkdown(selectedFile)
     }
 
     // Animated Startup Logo Splash Overlay

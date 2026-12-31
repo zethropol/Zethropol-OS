@@ -1,6 +1,6 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-ferment-lab
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="Zethropol FermentLab — Fermentation tracker, sourdough starter mode, kitchen calculators, online recipe importer and food safety studio"
 arch=('x86_64')
