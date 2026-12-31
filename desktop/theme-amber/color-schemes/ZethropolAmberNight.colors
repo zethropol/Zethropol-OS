@@ -131,6 +131,7 @@ ForegroundPositive=16,185,129
 ForegroundVisited=180,83,9
 
 [General]
+AccentColor=217,119,6
 ColorScheme=ZethropolAmberNight
 Name=Zethropol Amber Night
 shadeSortColumn=true
