@@ -8,5 +8,20 @@
         <entry name="cardOpacity" type="Int">
             <default>92</default>
         </entry>
+        <entry name="refreshMinutes" type="Int">
+            <default>15</default>
+        </entry>
+        <entry name="upcomingBirthdayDays" type="Int">
+            <default>7</default>
+        </entry>
+        <entry name="showWeather" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="showBirthdays" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="showTodo" type="Bool">
+            <default>true</default>
+        </entry>
     </group>
 </kcfg>

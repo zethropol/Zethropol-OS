@@ -1,14 +1,18 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-briefing
-pkgver=0.1.0
-pkgrel=3
+pkgver=0.2.0
+pkgrel=1
 pkgdesc="Zethropol OS Plasma 6 Daily Briefing and Notification Digest widget"
 arch=('any')
 url="https://github.com/zethropol/Zethropol-OS"
 license=('GPL-3.0-or-later')
-depends=('python' 'libplasma' 'zethropol-experience')
+depends=('python' 'libplasma' 'plasma5support' 'zethropol-experience')
 source=()
 sha256sums=()
+
+check() {
+    python3 -m unittest discover -s "${startdir}/../../desktop/briefing/tests" -v
+}
 
 package() {
     local _src="${startdir}/../../desktop/briefing"

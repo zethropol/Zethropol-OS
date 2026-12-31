@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import datetime
 import json
 import sys
@@ -61,81 +62,143 @@ def _format_weather(weather: dict, today_iso: str) -> str | None:
     return " · ".join(parts[:2]) + (" " + " · ".join(parts[2:]) if len(parts) > 2 else "")
 
 
-def build_snapshot() -> dict:
-    home = Path.home()
-    today = datetime.date.today()
-    today_iso = today.isoformat()
+def _days_until_birthday(month: int, day: int, today: datetime.date) -> int | None:
+    if not (1 <= month <= 12 and 1 <= day <= 31):
+        return None
+    for year in (today.year, today.year + 1):
+        try:
+            candidate = datetime.date(year, month, day)
+        except ValueError:
+            if month == 2 and day == 29:
+                candidate = datetime.date(year, 2, 28)
+            else:
+                return None
+        if candidate >= today:
+            return (candidate - today).days
+    return None
+
+
+def build_snapshot(
+    home: Path | None = None,
+    today: datetime.date | None = None,
+    upcoming_days: int = 7,
+    show_weather: bool = True,
+    show_birthdays: bool = True,
+    show_todo: bool = True,
+) -> dict:
+    base = home or Path.home()
+    now_date = today or datetime.date.today()
+    today_iso = now_date.isoformat()
     items: list[dict[str, str]] = []
 
     # 1. Weather cache (~/.cache/zethropol/weather/cache.json)
-    weather = _read_json(home / ".cache" / "zethropol" / "weather" / "cache.json")
-    if isinstance(weather, dict):
-        weather_text = _format_weather(weather, today_iso)
-        if weather_text:
-            items.append({"tag": "HAVA", "text": weather_text})
+    if show_weather:
+        weather = _read_json(base / ".cache" / "zethropol" / "weather" / "cache.json")
+        if isinstance(weather, dict):
+            weather_text = _format_weather(weather, today_iso)
+            if weather_text:
+                items.append({"tag": "HAVA", "text": weather_text})
 
-    # 2. Birthdays today (BirthdayStore uses AppConfigLocation -> zethropol_birthdays.json)
-    bday_data = _read_first_json([
-        home / ".config" / "plasmashell" / "zethropol_birthdays.json",
-        home / ".config" / "zethropol_birthdays.json",
-        home / ".local" / "share" / "zethropol" / "birthday" / "birthdays.json",
-    ])
-    if isinstance(bday_data, dict):
-        names = []
-        for rec in bday_data.get("records", []):
-            if rec.get("month") == today.month and rec.get("day") == today.day:
+    # 2. Birthdays (today + upcoming window)
+    if show_birthdays:
+        bday_data = _read_first_json([
+            base / ".config" / "plasmashell" / "zethropol_birthdays.json",
+            base / ".config" / "zethropol_birthdays.json",
+            base / ".local" / "share" / "zethropol" / "birthday" / "birthdays.json",
+        ])
+        if isinstance(bday_data, dict):
+            today_names: list[str] = []
+            upcoming: list[tuple[int, str]] = []
+            window = max(0, int(upcoming_days))
+            for rec in bday_data.get("records", []):
+                if not isinstance(rec, dict):
+                    continue
+                try:
+                    m = int(rec.get("month", 0))
+                    d = int(rec.get("day", 0))
+                except (TypeError, ValueError):
+                    continue
                 full = f"{rec.get('firstName', '')} {rec.get('lastName', '')}".strip()
-                if full:
-                    names.append(full)
-        if names:
-            items.append({"tag": "DOĞUM GÜNÜ", "text": ", ".join(names)})
+                if not full:
+                    continue
+                delta = _days_until_birthday(m, d, now_date)
+                if delta == 0:
+                    today_names.append(full)
+                elif delta is not None and 0 < delta <= window:
+                    upcoming.append((delta, full))
 
-    # 3. Todo tasks (TaskStore uses ~/.local/share/zethropol-todo/tasks.json)
-    todo_data = _read_first_json([
-        home / ".local" / "share" / "zethropol-todo" / "tasks.json",
-        home / ".local" / "share" / "zethropol" / "todo" / "tasks.json",
-    ])
-    tasks_list = None
-    if isinstance(todo_data, dict):
-        tasks_list = todo_data.get("tasks")
-    elif isinstance(todo_data, list):
-        tasks_list = todo_data
-    if isinstance(tasks_list, list):
-        active = [t for t in tasks_list if isinstance(t, dict) and not t.get("completed")]
-        due = [
-            str(t.get("title", "")).strip()
-            for t in active
-            if t.get("dueDate") and str(t.get("dueDate")) <= today_iso and str(t.get("title", "")).strip()
-        ]
-        if due:
-            items.append({"tag": "GÖREV", "text": f"{len(due)} vadesi gelen görev: {', '.join(due[:3])}"})
-        elif active:
-            titles = [str(t.get("title", "")).strip() for t in active if str(t.get("title", "")).strip()]
-            preview = f": {', '.join(titles[:3])}" if titles else ""
-            items.append({"tag": "GÖREV", "text": f"{len(active)} açık görev{preview}"})
+            if today_names:
+                items.append({"tag": "DOĞUM GÜNÜ", "text": f"Bugün: {', '.join(today_names)}"})
+            if upcoming:
+                upcoming.sort(key=lambda pair: (pair[0], pair[1]))
+                formatted = [
+                    f"{name} ({'Yarın' if days == 1 else f'{days} gün'})"
+                    for days, name in upcoming[:4]
+                ]
+                items.append({"tag": "YAKLAŞAN DOĞUM GÜNÜ", "text": ", ".join(formatted)})
+
+    # 3. Todo tasks
+    if show_todo:
+        todo_data = _read_first_json([
+            base / ".local" / "share" / "zethropol-todo" / "tasks.json",
+            base / ".local" / "share" / "zethropol" / "todo" / "tasks.json",
+        ])
+        tasks_list = None
+        if isinstance(todo_data, dict):
+            tasks_list = todo_data.get("tasks")
+        elif isinstance(todo_data, list):
+            tasks_list = todo_data
+        if isinstance(tasks_list, list):
+            active = [t for t in tasks_list if isinstance(t, dict) and not t.get("completed")]
+            due = [
+                str(t.get("title", "")).strip()
+                for t in active
+                if t.get("dueDate") and str(t.get("dueDate")) <= today_iso and str(t.get("title", "")).strip()
+            ]
+            if due:
+                items.append({"tag": "GÖREV", "text": f"{len(due)} vadesi gelen görev: {', '.join(due[:3])}"})
+            elif active:
+                titles = [str(t.get("title", "")).strip() for t in active if str(t.get("title", "")).strip()]
+                preview = f": {', '.join(titles[:3])}" if titles else ""
+                items.append({"tag": "GÖREV", "text": f"{len(active)} açık görev{preview}"})
 
     if not items:
         items.append({"tag": "DURUM", "text": "Bugün için bekleyen acil brifing kaydı yok."})
 
     # 4. Digest queue
-    digest_path = home / ".cache" / "zethropol" / "experience" / "digest.json"
+    digest_path = base / ".cache" / "zethropol" / "experience" / "digest.json"
     digest_raw = _read_json(digest_path)
     digest = digest_raw if isinstance(digest_raw, list) else []
 
     return {
-        "date": today.strftime("%d.%m.%Y"),
+        "date": now_date.strftime("%d.%m.%Y"),
+        "updatedAt": datetime.datetime.now().strftime("%H:%M"),
         "briefing": items,
         "digest": digest,
     }
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = argv if argv is not None else sys.argv[1:]
-    if args and args[0] == "--clear-digest":
+    parser = argparse.ArgumentParser(description="Zethropol Daily Briefing Snapshot")
+    parser.add_argument("--clear-digest", action="store_true")
+    parser.add_argument("--upcoming-days", type=int, default=7)
+    parser.add_argument("--no-weather", action="store_true")
+    parser.add_argument("--no-birthdays", action="store_true")
+    parser.add_argument("--no-todo", action="store_true")
+    args = parser.parse_args(argv if argv is not None else sys.argv[1:])
+
+    if args.clear_digest:
         digest_path = Path.home() / ".cache" / "zethropol" / "experience" / "digest.json"
         if digest_path.is_file():
             digest_path.write_text("[]", encoding="utf-8")
-    print(json.dumps(build_snapshot(), ensure_ascii=False))
+
+    snapshot = build_snapshot(
+        upcoming_days=args.upcoming_days,
+        show_weather=not args.no_weather,
+        show_birthdays=not args.no_birthdays,
+        show_todo=not args.no_todo,
+    )
+    print(json.dumps(snapshot, ensure_ascii=False))
     return 0
 
 

@@ -55,7 +55,7 @@ zethropol-live-market-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-live-market/
 zethropol-speedtest-0.1.0-5-x86_64.pkg.tar.zst packages/zethropol-speedtest/zethropol-speedtest-0.1.0-5-x86_64.pkg.tar.zst
 zethropol-birthday-0.2.0-2-x86_64.pkg.tar.zst packages/zethropol-birthday/zethropol-birthday-0.2.0-2-x86_64.pkg.tar.zst
 zethropol-experience-0.1.0-1-any.pkg.tar.zst packages/zethropol-experience/zethropol-experience-0.1.0-1-any.pkg.tar.zst
-zethropol-briefing-0.1.0-3-any.pkg.tar.zst packages/zethropol-briefing/zethropol-briefing-0.1.0-3-any.pkg.tar.zst
+zethropol-briefing-0.2.0-1-any.pkg.tar.zst packages/zethropol-briefing/zethropol-briefing-0.2.0-1-any.pkg.tar.zst
 zethropol-daily-info-0.2.1-3-x86_64.pkg.tar.zst packages/zethropol-daily-info/zethropol-daily-info-0.2.1-3-x86_64.pkg.tar.zst
 zethropol-serendipity-0.2.0-3-x86_64.pkg.tar.zst packages/zethropol-serendipity/zethropol-serendipity-0.2.0-3-x86_64.pkg.tar.zst
 zethropol-device-center-0.1.0-7-x86_64.pkg.tar.zst packages/zethropol-device-center/zethropol-device-center-0.1.0-7-x86_64.pkg.tar.zst
