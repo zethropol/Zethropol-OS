@@ -595,69 +595,104 @@ ApplicationWindow {
                         }
                     }
 
-                    // Futuristic Category Pill Filter Bar
-                    Flickable {
+                    // Futuristic Neon Category Dropdown
+                    ComboBox {
+                        id: categoryFilterCombo
                         Layout.fillWidth: true
-                        implicitHeight: 34
-                        contentWidth: catPillRow.implicitWidth
-                        contentHeight: 34
-                        clip: true
-                        flickableDirection: Flickable.HorizontalFlick
+                        implicitHeight: 36
+                        model: RecipeBook.filterCategories
+                        currentIndex: Math.max(0, RecipeBook.filterCategories.indexOf(RecipeBook.categoryFilter))
+                        onActivated: RecipeBook.categoryFilter = currentText
 
-                        Row {
-                            id: catPillRow
-                            spacing: 6
-                            height: 32
+                        displayText: {
+                            var cat = currentText || "Tümü"
+                            var cnt = RecipeBook.categoryCounts[cat] !== undefined ? RecipeBook.categoryCounts[cat] : 0
+                            return cat + "  (" + cnt + ")"
+                        }
 
-                            Repeater {
-                                model: RecipeBook.filterCategories
-                                delegate: Rectangle {
-                                    required property string modelData
-                                    property bool active: RecipeBook.categoryFilter === modelData
-                                    property string accent: root.categoryColor(modelData)
-                                    property int itemCount: RecipeBook.categoryCounts[modelData] !== undefined ? RecipeBook.categoryCounts[modelData] : 0
+                        background: Rectangle {
+                            radius: 10
+                            color: "#091020"
+                            border.color: categoryFilterCombo.popup.visible || categoryFilterCombo.hovered ? "#38BDF8" : "#3538BDF8"
+                            border.width: categoryFilterCombo.popup.visible ? 1.5 : 1
+                        }
 
-                                    height: 30
-                                    width: pillRow.implicitWidth + 18
-                                    radius: 15
-                                    color: active ? Qt.rgba(0.12, 0.25, 0.45, 0.95) : "#0B1325"
-                                    border.color: active ? accent : "#2838BDF8"
-                                    border.width: active ? 1.5 : 1
+                        contentItem: RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 28
+                            spacing: 8
 
-                                    Behavior on border.color { ColorAnimation { duration: 140 } }
+                            Rectangle {
+                                width: 8; height: 8; radius: 4
+                                color: root.categoryColor(categoryFilterCombo.currentText || "Tümü")
+                            }
+                            Text {
+                                text: categoryFilterCombo.displayText
+                                color: "#F8FAFC"
+                                font.pixelSize: 12
+                                font.bold: true
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                        }
 
-                                    Row {
-                                        id: pillRow
-                                        anchors.centerIn: parent
-                                        spacing: 6
+                        indicator: Text {
+                            anchors.right: parent.right
+                            anchors.rightMargin: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "▾"
+                            color: "#7DD3FC"
+                            font.pixelSize: 13
+                        }
 
-                                        Rectangle {
-                                            width: 6; height: 6; radius: 3
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            color: accent
-                                        }
-                                        Text {
-                                            text: modelData
-                                            color: active ? "#F8FAFC" : "#CBD5E1"
-                                            font.pixelSize: 11
-                                            font.bold: active
-                                            anchors.verticalCenter: parent.verticalCenter
-                                        }
-                                        Text {
-                                            text: "(" + itemCount + ")"
-                                            color: active ? accent : "#64748B"
-                                            font.pixelSize: 10
-                                            font.bold: active
-                                            anchors.verticalCenter: parent.verticalCenter
-                                        }
-                                    }
+                        delegate: ItemDelegate {
+                            required property string modelData
+                            required property int index
+                            width: categoryFilterCombo.width
+                            highlighted: categoryFilterCombo.highlightedIndex === index
 
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: RecipeBook.categoryFilter = modelData
-                                    }
+                            contentItem: RowLayout {
+                                spacing: 8
+                                Rectangle {
+                                    width: 7; height: 7; radius: 4
+                                    color: root.categoryColor(modelData)
                                 }
+                                Text {
+                                    text: modelData
+                                    color: highlighted ? "#F8FAFC" : "#CBD5E1"
+                                    font.pixelSize: 12
+                                    font.bold: highlighted
+                                    Layout.fillWidth: true
+                                }
+                                Text {
+                                    text: "(" + (RecipeBook.categoryCounts[modelData] !== undefined ? RecipeBook.categoryCounts[modelData] : 0) + ")"
+                                    color: highlighted ? "#7DD3FC" : "#64748B"
+                                    font.pixelSize: 11
+                                }
+                            }
+
+                            background: Rectangle {
+                                radius: 6
+                                color: highlighted ? "#1E3A5F" : "transparent"
+                            }
+                        }
+
+                        popup: Popup {
+                            y: categoryFilterCombo.height + 4
+                            width: categoryFilterCombo.width
+                            padding: 4
+                            contentItem: ListView {
+                                clip: true
+                                implicitHeight: contentHeight
+                                model: categoryFilterCombo.popup.visible ? categoryFilterCombo.delegateModel : null
+                                currentIndex: categoryFilterCombo.highlightedIndex
+                            }
+                            background: Rectangle {
+                                radius: 10
+                                color: "#0B1325"
+                                border.color: "#5538BDF8"
+                                border.width: 1
                             }
                         }
                     }
