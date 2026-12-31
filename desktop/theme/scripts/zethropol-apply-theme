@@ -58,11 +58,20 @@ START_LOGO="$(resolve_asset "$START_LOGO_PRIMARY" "$START_LOGO_FALLBACK" "Başla
 WALLPAPER_IMG="$(resolve_asset "$WALLPAPER_PRIMARY" "$WALLPAPER_FALLBACK" "Masaüstü duvar kağıdı")"
 SPLASH_IMG="$(resolve_asset "$SPLASH_PRIMARY" "$SPLASH_FALLBACK" "Açılış/kapanış görseli")"
 
-# 1. KDE Plasma 6 Renk Şeması
+# 1. KDE Plasma 6 Renk Şeması & Vurgu Rengi / Simge Teması
 if command -v plasma-apply-colorscheme >/dev/null 2>&1; then
     run_cmd plasma-apply-colorscheme ZethropolNeonNavy
 else
     echo "UYARI: plasma-apply-colorscheme bulunamadı; renk şeması adımı atlandı." >&2
+fi
+if command -v kwriteconfig6 >/dev/null 2>&1; then
+    run_cmd kwriteconfig6 --file kdeglobals --group General --key accentColorFromWallpaper false
+    run_cmd kwriteconfig6 --file kdeglobals --group General --key AccentColor "0,229,255"
+    run_cmd kwriteconfig6 --file kdeglobals --group Icons --key Theme "breeze-dark"
+fi
+if [[ "$DRY_RUN" -eq 0 ]]; then
+    pkill -f kioworker >/dev/null 2>&1 || true
+    rm -rf "${HOME}/.cache/thumbnails/"* "${HOME}/.cache/icon-cache.kcache" || true
 fi
 
 # 2. Plasma 6 Masaüstü Teması (SVG panel, dialog, button, tasks, lineedit)

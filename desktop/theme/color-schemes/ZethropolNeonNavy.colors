@@ -131,6 +131,7 @@ ForegroundPositive=32,214,160
 ForegroundVisited=128,85,217
 
 [General]
+AccentColor=0,229,255
 ColorScheme=ZethropolNeonNavy
 Name=Zethropol Neon Navy
 shadeSortColumn=true
