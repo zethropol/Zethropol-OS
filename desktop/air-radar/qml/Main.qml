@@ -44,9 +44,9 @@ ApplicationWindow {
                 id: topHudBg
                 anchors.fill: parent
                 radius: 12
-                color: "#0E172A"
+                color: AirRadarTheme.bgSurface
                 border.width: 1
-                border.color: "#3838BDF8"
+                border.color: AirRadarTheme.chromeBorder
             }
 
             MultiEffect {
@@ -54,7 +54,7 @@ ApplicationWindow {
                 anchors.fill: topHudBg
                 z: -1
                 shadowEnabled: true
-                shadowColor: "#4838BDF8"
+                shadowColor: AirRadarTheme.neonShadow
                 shadowBlur: 0.75
                 shadowVerticalOffset: 4
                 shadowHorizontalOffset: 0
@@ -99,15 +99,15 @@ ApplicationWindow {
                 Button {
                     text: "CSV"
                     onClicked: exportCsvDialog.open()
-                    background: Rectangle { radius: 8; color: "#112244"; border.width: 1; border.color: "#3838BDF8" }
-                    contentItem: Text { text: parent.text; color: "#7DD3FC"; font.pixelSize: 11; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                    background: Rectangle { radius: 8; color: AirRadarTheme.bgSurfaceElevated; border.width: 1; border.color: AirRadarTheme.chromeBorder }
+                    contentItem: Text { text: parent.text; color: AirRadarTheme.accentSoftCyan; font.pixelSize: 11; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                 }
 
                 Button {
                     text: "GeoJSON"
                     onClicked: exportGeoJsonDialog.open()
-                    background: Rectangle { radius: 8; color: "#112244"; border.width: 1; border.color: "#3838BDF8" }
-                    contentItem: Text { text: parent.text; color: "#7DD3FC"; font.pixelSize: 11; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                    background: Rectangle { radius: 8; color: AirRadarTheme.bgSurfaceElevated; border.width: 1; border.color: AirRadarTheme.chromeBorder }
+                    contentItem: Text { text: parent.text; color: AirRadarTheme.accentSoftCyan; font.pixelSize: 11; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                 }
 
                 // Emergency Squawk alert button (visible only when 7500/7600/7700 detected)
@@ -294,9 +294,9 @@ ApplicationWindow {
             Layout.fillWidth: true
             implicitHeight: filterFlow.implicitHeight + 16
             radius: 10
-            color: "#0E172A"
+            color: AirRadarTheme.bgSurface
             border.width: 1
-            border.color: "#3338BDF8"
+            border.color: AirRadarTheme.chromeBorder
 
             Flow {
                 id: filterFlow

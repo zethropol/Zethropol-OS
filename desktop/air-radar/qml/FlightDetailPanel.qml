@@ -15,9 +15,9 @@ Rectangle {
         anchors.fill: parent
         z: -1
         radius: panel.radius
-        color: "#0E172A"
+        color: AirRadarTheme.bgSurface
         border.width: 1
-        border.color: "#3338BDF8"
+        border.color: AirRadarTheme.chromeBorder
     }
 
     MultiEffect {
@@ -25,7 +25,7 @@ Rectangle {
         anchors.fill: panelBg
         z: -2
         shadowEnabled: true
-        shadowColor: "#4538BDF8"
+        shadowColor: AirRadarTheme.neonShadow
         shadowBlur: 0.72
         shadowVerticalOffset: 4
         shadowHorizontalOffset: 0
@@ -125,9 +125,9 @@ Rectangle {
             Layout.fillWidth: true
             implicitHeight: 132
             radius: 10
-            color: "#070C18"
+            color: AirRadarTheme.bgPrimary
             border.width: 1
-            border.color: "#3338BDF8"
+            border.color: AirRadarTheme.chromeBorder
             clip: true
 
             Image {

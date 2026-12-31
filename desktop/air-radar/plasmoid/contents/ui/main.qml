@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.plasma.plasma5support as Plasma5Support
@@ -90,11 +91,11 @@ PlasmoidItem {
         Layout.minimumWidth: 230
         Layout.minimumHeight: 145
         radius: 14
-        color: Qt.rgba(5 / 255, 10 / 255, 24 / 255, root.effectiveOpacity)
+        color: Qt.rgba(Kirigami.Theme.backgroundColor.r, Kirigami.Theme.backgroundColor.g, Kirigami.Theme.backgroundColor.b, root.effectiveOpacity)
         border.width: 1
         border.color: root.emergencyCount > 0
-            ? "#FF5268"
-            : Qt.rgba(42 / 255, 68 / 255, 138 / 255, Math.max(0.35, root.effectiveOpacity))
+            ? Kirigami.Theme.negativeTextColor
+            : Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, Math.max(0.45, root.effectiveOpacity * 0.75))
         clip: true
 
         RowLayout {
@@ -160,7 +161,7 @@ PlasmoidItem {
 
                 Controls.Label {
                     text: "ZETHROPOL AIR RADAR"
-                    color: "#00E5FF"
+                    color: Kirigami.Theme.highlightColor
                     font.pixelSize: 10
                     font.bold: true
                     font.letterSpacing: 1.0
@@ -168,7 +169,7 @@ PlasmoidItem {
 
                 Controls.Label {
                     text: root.aircraftCount + " Uçak"
-                    color: "#F5F8FC"
+                    color: Kirigami.Theme.textColor
                     font.pixelSize: 18
                     font.bold: true
                 }
@@ -178,7 +179,7 @@ PlasmoidItem {
                     text: root.emergencyCount > 0
                         ? ("⚠ " + root.emergencyCount + " ACİL SQUAWK!")
                         : root.feedStatus
-                    color: root.emergencyCount > 0 ? "#FF5268" : "#AEB8C5"
+                    color: root.emergencyCount > 0 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
                     font.pixelSize: 10
                     font.bold: root.emergencyCount > 0
                     elide: Text.ElideRight
