@@ -344,13 +344,9 @@ ApplicationWindow {
                                 Repeater {
                                     model: ["Overall Health", "Hardware Health", "System Activity", "Power"]
 
-                                    delegate: Rectangle {
-                                        color: rootWindow.palette.alternateBase
+                                    delegate: BlueGlassCard {
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: 125
-                                        radius: 8
-                                        border.width: 1
-                                        border.color: rootWindow.palette.mid
 
                                         ColumnLayout {
                                             anchors.fill: parent
@@ -405,13 +401,10 @@ ApplicationWindow {
                                 Repeater {
                                     model: ["CPU", "GPU", "Memory", "Storage", "Network", "Overall Health"]
 
-                                    delegate: Rectangle {
-                                        color: rootWindow.palette.alternateBase
+                                    delegate: BlueGlassCard {
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: 110
                                         radius: 6
-                                        border.width: 1
-                                        border.color: rootWindow.palette.mid
 
                                         ColumnLayout {
                                             anchors.fill: parent
@@ -478,14 +471,10 @@ ApplicationWindow {
                                         Layout.fillWidth: true
                                         spacing: 8
 
-                                        Rectangle {
-                                            color: rootWindow.palette.alternateBase
+                                        BlueGlassCard {
                                             visible: String(SystemState.firmwareStatus).toLowerCase().indexOf("firmware update available") >= 0
                                             Layout.fillWidth: true
                                             Layout.preferredHeight: 72
-                                            radius: 8
-                                            border.width: 1
-                                            border.color: rootWindow.palette.mid
 
                                             RowLayout {
                                                 anchors.fill: parent
@@ -518,14 +507,10 @@ ApplicationWindow {
 
 
 
-                                        Rectangle {
-                                            color: rootWindow.palette.alternateBase
+                                        BlueGlassCard {
                                             visible: RecoveryBridge.available && RecoveryBridge.snapshotCount === 0
                                             Layout.fillWidth: true
                                             Layout.preferredHeight: 72
-                                            radius: 8
-                                            border.width: 1
-                                            border.color: rootWindow.palette.mid
 
                                             RowLayout {
                                                 anchors.fill: parent
@@ -556,14 +541,10 @@ ApplicationWindow {
                                             }
                                         }
 
-                                        Rectangle {
-                                            color: rootWindow.palette.alternateBase
+                                        BlueGlassCard {
                                             visible: ServiceBridge.failed > 0
                                             Layout.fillWidth: true
                                             Layout.preferredHeight: 72
-                                            radius: 8
-                                            border.width: 1
-                                            border.color: rootWindow.palette.mid
 
                                             RowLayout {
                                                 anchors.fill: parent
@@ -593,14 +574,10 @@ ApplicationWindow {
                                             }
                                         }
 
-                                        Rectangle {
-                                            color: rootWindow.palette.alternateBase
+                                        BlueGlassCard {
                                             visible: String(SystemState.overallHealth).toUpperCase() === "WARNING"
                                             Layout.fillWidth: true
                                             Layout.preferredHeight: 72
-                                            radius: 8
-                                            border.width: 1
-                                            border.color: rootWindow.palette.mid
 
                                             RowLayout {
                                                 anchors.fill: parent
@@ -665,13 +642,9 @@ ApplicationWindow {
                                 rowSpacing: 12
                                 columnSpacing: 12
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 125
-                                    radius: 8
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -696,13 +669,9 @@ ApplicationWindow {
                                     }
                                 }
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 125
-                                    radius: 8
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -726,13 +695,9 @@ ApplicationWindow {
                                     }
                                 }
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 125
-                                    radius: 8
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -758,13 +723,9 @@ ApplicationWindow {
                                     }
                                 }
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 125
-                                    radius: 8
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -790,13 +751,9 @@ ApplicationWindow {
                                     }
                                 }
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 125
-                                    radius: 8
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -847,13 +804,9 @@ ApplicationWindow {
                                 rowSpacing: 12
                                 columnSpacing: 12
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 145
-                                    radius: 8
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -882,13 +835,9 @@ ApplicationWindow {
                                     }
                                 }
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 145
-                                    radius: 8
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -914,13 +863,9 @@ ApplicationWindow {
                                     }
                                 }
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 145
-                                    radius: 8
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -949,13 +894,9 @@ ApplicationWindow {
                                     }
                                 }
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 145
-                                    radius: 8
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -1003,11 +944,9 @@ ApplicationWindow {
                                 columnSpacing: 16
                                 rowSpacing: 16
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 120
-                                    radius: 12
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -1031,11 +970,9 @@ ApplicationWindow {
                                     }
                                 }
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 120
-                                    radius: 12
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -1059,11 +996,9 @@ ApplicationWindow {
                                     }
                                 }
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 120
-                                    radius: 12
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -1087,11 +1022,9 @@ ApplicationWindow {
                                     }
                                 }
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 120
-                                    radius: 12
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -1159,14 +1092,11 @@ ApplicationWindow {
                                 }
                             }
 
-                            Rectangle {
+                            BlueGlassCard {
                                 objectName: "recoveryTabQuotaCard"
                                 visible: UpdateInstallBridge.recoveryReadiness && UpdateInstallBridge.recoveryReadiness.code !== undefined
                                 Layout.fillWidth: true
                                 implicitHeight: recQuotaCol.implicitHeight + 20
-                                radius: 8
-                                color: rootWindow.palette.alternateBase
-                                border.width: 1
                                 border.color: (UpdateInstallBridge.recoveryReadiness && UpdateInstallBridge.recoveryReadiness.ready)
                                               ? "#22C55E"
                                               : ((UpdateInstallBridge.recoveryReadiness && UpdateInstallBridge.recoveryReadiness.code === "storage-limit")
@@ -1309,11 +1239,9 @@ ApplicationWindow {
                                 }
                             }
 
-                            Rectangle {
-                                color: rootWindow.palette.alternateBase
+                            BlueGlassCard {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 125
-                                radius: 12
 
                                 ColumnLayout {
                                     anchors.fill: parent
@@ -1357,11 +1285,9 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                                 spacing: 12
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 82
-                                    radius: 10
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -1383,11 +1309,9 @@ ApplicationWindow {
                                     }
                                 }
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 82
-                                    radius: 10
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -1459,13 +1383,9 @@ ApplicationWindow {
                                         spacing: 8
                                         model: RecoveryBridge.recoveryEvents
 
-                                        delegate: Rectangle {
-                                            color: rootWindow.palette.alternateBase
+                                        delegate: BlueGlassCard {
                                             width: ListView.view.width
                                             height: 104
-                                            radius: 10
-                                            border.color: rootWindow.palette.mid
-                                            border.width: 1
 
                                             RowLayout {
                                                 anchors.fill: parent
@@ -1542,13 +1462,9 @@ ApplicationWindow {
                                         spacing: 8
                                         model: RecoveryBridge.recoveryPoints
 
-                                        delegate: Rectangle {
-                                            color: rootWindow.palette.alternateBase
+                                        delegate: BlueGlassCard {
                                             width: ListView.view.width
                                             height: 88
-                                            radius: 10
-                                            border.color: rootWindow.palette.mid
-                                            border.width: 1
 
                                             RowLayout {
                                                 anchors.fill: parent
@@ -1628,15 +1544,11 @@ ApplicationWindow {
                                         }
                                     }
 
-                                    Rectangle {
+                                    BlueGlassCard {
                                         objectName: "recoveryDeleteConfirmPanel"
                                         visible: RecoveryBridge.deleteConfirmationPending && RecoveryBridge.pendingDeleteSnapshotId > 0
-                                        color: rootWindow.palette.alternateBase
                                         Layout.fillWidth: true
                                         implicitHeight: deleteConfirmColumn.implicitHeight + 24
-                                        radius: 10
-                                        border.width: 1
-                                        border.color: rootWindow.palette.mid
 
                                         ColumnLayout {
                                             id: deleteConfirmColumn
@@ -1680,15 +1592,11 @@ ApplicationWindow {
                                         }
                                     }
 
-                                    Rectangle {
+                                    BlueGlassCard {
                                         objectName: "recoveryPreflightPanel"
                                         visible: RecoveryBridge.preflightBusy || RecoveryBridge.selectedRollbackPointId > 0
-                                        color: rootWindow.palette.alternateBase
                                         Layout.fillWidth: true
                                         implicitHeight: preflightColumn.implicitHeight + 28
-                                        radius: 10
-                                        border.width: 1
-                                        border.color: rootWindow.palette.mid
 
                                         ColumnLayout {
                                             id: preflightColumn
@@ -1782,13 +1690,9 @@ ApplicationWindow {
                                 rowSpacing: 12
                                 columnSpacing: 12
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 120
-                                    radius: 10
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -1809,13 +1713,9 @@ ApplicationWindow {
                                     }
                                 }
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 120
-                                    radius: 10
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -1836,13 +1736,9 @@ ApplicationWindow {
                                     }
                                 }
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 120
-                                    radius: 10
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -1863,13 +1759,9 @@ ApplicationWindow {
                                     }
                                 }
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 120
-                                    radius: 10
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -1890,13 +1782,9 @@ ApplicationWindow {
                                     }
                                 }
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 120
-                                    radius: 10
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -1917,13 +1805,9 @@ ApplicationWindow {
                                     }
                                 }
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 120
-                                    radius: 10
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -2117,13 +2001,9 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                                 spacing: 12
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 90
-                                    radius: 8
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     ColumnLayout {
                                         anchors.centerIn: parent
@@ -2141,13 +2021,9 @@ ApplicationWindow {
                                     }
                                 }
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 90
-                                    radius: 8
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     ColumnLayout {
                                         anchors.centerIn: parent
@@ -2165,13 +2041,9 @@ ApplicationWindow {
                                     }
                                 }
 
-                                Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                BlueGlassCard {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 90
-                                    radius: 8
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     ColumnLayout {
                                         anchors.centerIn: parent
@@ -2204,10 +2076,7 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                                 padding: 12
 
-                                background: Rectangle {
-                                    color: rootWindow.palette.alternateBase
-                                    radius: 8
-                                    border.width: 1
+                                background: BlueGlassCard {
                                     border.color: rootWindow.palette.highlight
                                 }
 
@@ -2274,11 +2143,7 @@ ApplicationWindow {
                                 Layout.preferredHeight: Math.min(240, rootWindow.height * 0.3)
                                 padding: 12
 
-                                background: Rectangle {
-                                    color: rootWindow.palette.alternateBase
-                                    radius: 8
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
+                                background: BlueGlassCard {
                                 }
 
                                 ColumnLayout {
@@ -2333,13 +2198,9 @@ ApplicationWindow {
                                 spacing: 8
                                 model: ServiceBridge.services
 
-                                delegate: Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                delegate: BlueGlassCard {
                                     width: ListView.view.width
                                     height: 108
-                                    radius: 8
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     RowLayout {
                                         anchors.fill: parent
@@ -2449,13 +2310,9 @@ ApplicationWindow {
                                 spacing: 8
                                 model: ApplicationBridge.applications
 
-                                delegate: Rectangle {
-                                    color: rootWindow.palette.alternateBase
+                                delegate: BlueGlassCard {
                                     width: ListView.view.width
                                     height: 78
-                                    radius: 8
-                                    border.width: 1
-                                    border.color: rootWindow.palette.mid
 
                                     RowLayout {
                                         anchors.fill: parent

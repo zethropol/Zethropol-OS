@@ -795,12 +795,10 @@ Item {
             }
 
             // Status / error bar
-            Rectangle {
+            BlueGlassCard {
                 Layout.fillWidth: true
                 implicitHeight: statusLabel.implicitHeight + 18
                 radius: 6
-                color: palette.alternateBase
-                border.width: 1
                 border.color: CompatibilityBridge.lastError !== "" ? "#fb7185" : palette.mid
 
                 Label {
@@ -814,14 +812,10 @@ Item {
             }
 
             // Graceful unavailable notice
-            Rectangle {
+            BlueGlassCard {
                 visible: !CompatibilityBridge.available
                 Layout.fillWidth: true
                 implicitHeight: unavailableCol.implicitHeight + 24
-                radius: 8
-                color: palette.alternateBase
-                border.width: 1
-                border.color: palette.mid
 
                 ColumnLayout {
                     id: unavailableCol
@@ -853,13 +847,9 @@ Item {
                 rowSpacing: 10
                 columnSpacing: 10
 
-                Rectangle {
-                    color: palette.alternateBase
+                BlueGlassCard {
                     Layout.fillWidth: true
                     implicitHeight: 96
-                    radius: 8
-                    border.width: 1
-                    border.color: palette.mid
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -885,13 +875,9 @@ Item {
                     }
                 }
 
-                Rectangle {
-                    color: palette.alternateBase
+                BlueGlassCard {
                     Layout.fillWidth: true
                     implicitHeight: 96
-                    radius: 8
-                    border.width: 1
-                    border.color: palette.mid
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -916,13 +902,9 @@ Item {
                     }
                 }
 
-                Rectangle {
-                    color: palette.alternateBase
+                BlueGlassCard {
                     Layout.fillWidth: true
                     implicitHeight: 96
-                    radius: 8
-                    border.width: 1
-                    border.color: palette.mid
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -947,13 +929,9 @@ Item {
                     }
                 }
 
-                Rectangle {
-                    color: palette.alternateBase
+                BlueGlassCard {
                     Layout.fillWidth: true
                     implicitHeight: 96
-                    radius: 8
-                    border.width: 1
-                    border.color: palette.mid
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -988,14 +966,10 @@ Item {
                 Layout.topMargin: 6
             }
 
-            Rectangle {
+            BlueGlassCard {
                 visible: CompatibilityBridge.available && CompatibilityBridge.profileCount === 0
                 Layout.fillWidth: true
                 implicitHeight: 68
-                radius: 8
-                color: palette.alternateBase
-                border.width: 1
-                border.color: palette.mid
 
                 Label {
                     anchors.centerIn: parent
@@ -1008,12 +982,9 @@ Item {
             Repeater {
                 model: CompatibilityBridge.available ? CompatibilityBridge.profiles : []
 
-                delegate: Rectangle {
+                delegate: BlueGlassCard {
                     Layout.fillWidth: true
                     implicitHeight: profileCardCol.implicitHeight + 24
-                    radius: 8
-                    color: palette.alternateBase
-                    border.width: 1
                     border.color: modelData.auditPassed ? palette.mid : "#fb7185"
 
                     ColumnLayout {
@@ -1109,14 +1080,10 @@ Item {
                 Layout.topMargin: 8
             }
 
-            Rectangle {
+            BlueGlassCard {
                 visible: CompatibilityBridge.available
                 Layout.fillWidth: true
                 implicitHeight: launchCol.implicitHeight + 24
-                radius: 8
-                color: palette.alternateBase
-                border.width: 1
-                border.color: palette.mid
 
                 ColumnLayout {
                     id: launchCol

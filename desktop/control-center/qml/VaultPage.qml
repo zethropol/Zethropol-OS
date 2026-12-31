@@ -43,11 +43,9 @@ ScrollView {
             columnSpacing: 12
             rowSpacing: 12
 
-            Rectangle {
+            BlueGlassCard {
                 Layout.fillWidth: true
                 implicitHeight: 82
-                radius: 10
-                color: "#0D1C3A"
                 border.color: VaultBridge.vaultState === "unlocked" ? "#22C55E" : "#1E3A6E"
                 ColumnLayout {
                     anchors.fill: parent
@@ -62,12 +60,9 @@ ScrollView {
                 }
             }
 
-            Rectangle {
+            BlueGlassCard {
                 Layout.fillWidth: true
                 implicitHeight: 82
-                radius: 10
-                color: "#0D1C3A"
-                border.color: "#1E3A6E"
                 ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 12
@@ -81,12 +76,9 @@ ScrollView {
                 }
             }
 
-            Rectangle {
+            BlueGlassCard {
                 Layout.fillWidth: true
                 implicitHeight: 82
-                radius: 10
-                color: "#0D1C3A"
-                border.color: "#1E3A6E"
                 ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 12
@@ -100,11 +92,9 @@ ScrollView {
                 }
             }
 
-            Rectangle {
+            BlueGlassCard {
                 Layout.fillWidth: true
                 implicitHeight: 82
-                radius: 10
-                color: "#0D1C3A"
                 border.color: VaultBridge.recoveryReady ? "#22C55E" : "#F59E0B"
                 ColumnLayout {
                     anchors.fill: parent
@@ -121,12 +111,9 @@ ScrollView {
         }
 
         // Actions card
-        Rectangle {
+        BlueGlassCard {
             Layout.fillWidth: true
             implicitHeight: actionsCol.implicitHeight + 24
-            radius: 10
-            color: "#0D1C3A"
-            border.color: "#1E3A6E"
 
             ColumnLayout {
                 id: actionsCol
@@ -187,12 +174,9 @@ ScrollView {
         }
 
         // Subvolumes list
-        Rectangle {
+        BlueGlassCard {
             Layout.fillWidth: true
             implicitHeight: subCol.implicitHeight + 24
-            radius: 10
-            color: "#0D1C3A"
-            border.color: "#1E3A6E"
 
             ColumnLayout {
                 id: subCol

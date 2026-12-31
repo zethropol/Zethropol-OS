@@ -250,7 +250,7 @@ if(BUILD_TESTING)
         src/PerformanceClient.h)
     qt_add_resources(control_center_performance_test "performance_test_qml"
         PREFIX "/Zethropol/ControlCenter"
-        FILES qml/PerformancePage.qml qml/ZethropolButton.qml)
+        FILES qml/PerformancePage.qml qml/BlueGlassCard.qml qml/ZethropolButton.qml)
     target_include_directories(control_center_performance_test PRIVATE src)
     target_link_libraries(control_center_performance_test PRIVATE
         Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::DBus Qt6::Test)

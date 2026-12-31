@@ -1,6 +1,6 @@
 pkgname=zethropol-control-center
 pkgver=0.2.0
-pkgrel=3
+pkgrel=4
 pkgdesc="Zethropol OS desktop control center"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"
@@ -42,7 +42,7 @@ optdepends=(
     'zethropol-zci-daemon: Zethropol ZCI Daemon D-Bus service'
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=('c498e02e4e6b54c48478c1c77bbf0c7168d989e964054e30033d4dc2556818c3')
+sha256sums=('0cc968d1744226c692517128045d0ffee63100d425fb97e30bd02d4249e9d16e')
 
 build() {
     cmake -S "$srcdir/${pkgname}-${pkgver}/desktop/control-center" \
