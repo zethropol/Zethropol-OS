@@ -212,6 +212,8 @@ private:
     void recordReadingActivity(int pagesDelta, int minutesDelta);
     int computeCurrentStreak() const;
     void downloadCoverById(const QString &bookId, int coverId);
+    void downloadCoverFromUrl(const QString &bookId, const QUrl &coverUrl);
+    void fetchBookCoverGoogleBooks(const QString &bookId, const QString &query);
     QString coversDirPath() const;
     void setStatus(const QString &msg);
     QVariantMap bookToVariant(const Book &b) const;

@@ -1307,15 +1307,27 @@ bool ReadSpaceEngine::setBookCoverFromFile(const QString &bookId, const QString 
 void ReadSpaceEngine::downloadCoverById(const QString &bookId, int coverId)
 {
     if (bookId.isEmpty() || coverId <= 0) return;
-    const QUrl url(QStringLiteral("https://covers.openlibrary.org/b/id/%1-M.jpg").arg(coverId));
-    QNetworkRequest req(url);
+    downloadCoverFromUrl(bookId, QUrl(QStringLiteral("https://covers.openlibrary.org/b/id/%1-M.jpg").arg(coverId)));
+}
+
+void ReadSpaceEngine::downloadCoverFromUrl(const QString &bookId, const QUrl &coverUrl)
+{
+    if (bookId.isEmpty() || !coverUrl.isValid()) return;
+    QNetworkRequest req(coverUrl);
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("ZethropolReadSpace/0.1 (+https://zethropol.org)"));
     QNetworkReply *reply = m_nam.get(req);
     connect(reply, &QNetworkReply::finished, this, [this, reply, bookId]() {
         reply->deleteLater();
-        if (reply->error() != QNetworkReply::NoError) return;
+        if (reply->error() != QNetworkReply::NoError) {
+            setStatus(QStringLiteral("Kapak indirilemedi: %1").arg(reply->errorString()));
+            return;
+        }
         const QByteArray imgData = reply->read(4 * 1024 * 1024);
-        if (imgData.size() < 256) return;
+        if (imgData.size() < 256) {
+            setStatus(QStringLiteral("Geçerli kapak görseli alınamadı."));
+            return;
+        }
         const QString dstPath = QDir(coversDirPath()).filePath(bookId + QStringLiteral(".jpg"));
         QFile f(dstPath);
         if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return;
@@ -1333,6 +1345,42 @@ void ReadSpaceEngine::downloadCoverById(const QString &bookId, int coverId)
     });
 }
 
+void ReadSpaceEngine::fetchBookCoverGoogleBooks(const QString &bookId, const QString &query)
+{
+    QUrl url(QStringLiteral("https://www.googleapis.com/books/v1/volumes"));
+    QUrlQuery uq;
+    uq.addQueryItem(QStringLiteral("q"), query);
+    uq.addQueryItem(QStringLiteral("maxResults"), QStringLiteral("4"));
+    url.setQuery(uq);
+
+    QNetworkRequest req(url);
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("ZethropolReadSpace/0.1 (+https://zethropol.org)"));
+    QNetworkReply *reply = m_nam.get(req);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, bookId]() {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError) {
+            setStatus(QStringLiteral("Google Books kapak araması başarısız: %1").arg(reply->errorString()));
+            return;
+        }
+        const QJsonDocument doc = QJsonDocument::fromJson(reply->read(1024 * 1024));
+        const QJsonArray items = doc.object().value(QStringLiteral("items")).toArray();
+        for (const QJsonValue &v : items) {
+            const QJsonObject vol = v.toObject().value(QStringLiteral("volumeInfo")).toObject();
+            const QJsonObject links = vol.value(QStringLiteral("imageLinks")).toObject();
+            QString thumb = links.value(QStringLiteral("thumbnail")).toString();
+            if (thumb.isEmpty()) thumb = links.value(QStringLiteral("smallThumbnail")).toString();
+            if (!thumb.isEmpty()) {
+                if (thumb.startsWith(QStringLiteral("http://"))) {
+                    thumb.replace(0, 7, QStringLiteral("https://"));
+                }
+                downloadCoverFromUrl(bookId, QUrl(thumb));
+                return;
+            }
+        }
+        setStatus(QStringLiteral("İnternette uygun kapak bulunamadı; 'Kapak Seç' ile yerel görsel ekleyebilirsiniz."));
+    });
+}
+
 void ReadSpaceEngine::fetchBookCoverOnline(const QString &bookId)
 {
     QString query;
@@ -1344,7 +1392,7 @@ void ReadSpaceEngine::fetchBookCoverOnline(const QString &bookId)
     }
     if (query.isEmpty()) return;
 
-    setStatus(QStringLiteral("Kapak görseli aranıyor: %1").arg(query));
+    setStatus(QStringLiteral("İnternette kapak aranıyor: %1").arg(query));
     QUrl url(QStringLiteral("https://openlibrary.org/search.json"));
     QUrlQuery uq;
     uq.addQueryItem(QStringLiteral("q"), query);
@@ -1354,21 +1402,20 @@ void ReadSpaceEngine::fetchBookCoverOnline(const QString &bookId)
     QNetworkRequest req(url);
     req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("ZethropolReadSpace/0.1 (+https://zethropol.org)"));
     QNetworkReply *reply = m_nam.get(req);
-    connect(reply, &QNetworkReply::finished, this, [this, reply, bookId]() {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, bookId, query]() {
         reply->deleteLater();
-        if (reply->error() != QNetworkReply::NoError) {
-            setStatus(QStringLiteral("Kapak araması başarısız: %1").arg(reply->errorString()));
-            return;
-        }
-        const QVariantList results = parseOpenLibraryResponse(reply->read(1024 * 1024));
-        for (const QVariant &v : results) {
-            const int cid = v.toMap().value(QStringLiteral("coverId")).toInt(0);
-            if (cid > 0) {
-                downloadCoverById(bookId, cid);
-                return;
+        if (reply->error() == QNetworkReply::NoError) {
+            const QVariantList results = parseOpenLibraryResponse(reply->read(1024 * 1024));
+            for (const QVariant &v : results) {
+                const int cid = v.toMap().value(QStringLiteral("coverId")).toInt(0);
+                if (cid > 0) {
+                    downloadCoverById(bookId, cid);
+                    return;
+                }
             }
         }
-        setStatus(QStringLiteral("Open Library'de uygun kapak bulunamadı; 'Kapak Seç' ile yerel görsel ekleyebilirsiniz."));
+        // Fallback to Google Books (much better coverage for Turkish editions)
+        fetchBookCoverGoogleBooks(bookId, query);
     });
 }
 

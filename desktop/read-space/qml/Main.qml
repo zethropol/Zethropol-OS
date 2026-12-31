@@ -608,12 +608,12 @@ ApplicationWindow {
                                     spacing: 10
 
                                     Rectangle {
-                                        Layout.preferredWidth: 44
-                                        Layout.preferredHeight: 64
-                                        radius: 6
+                                        Layout.preferredWidth: 66
+                                        Layout.preferredHeight: 96
+                                        radius: 8
                                         color: "#0C1528"
                                         border.width: 1
-                                        border.color: root.borderSubtle
+                                        border.color: "#4438BDF8"
                                         clip: true
 
                                         Image {
