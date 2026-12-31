@@ -1,17 +1,19 @@
 {
+    "KPackageStructure": "Plasma/Theme",
     "KPlugin": {
         "Authors": [
             {
                 "Name": "Zethropol OS Team"
             }
         ],
-        "Category": "Plasma Desktop Theme",
+        "Category": "Plasma Theme",
         "Description": "Zethropol Amber Night — Warm obsidian & molten amber Plasma 6 desktop theme",
         "EnabledByDefault": true,
         "Id": "zethropol-amber-night",
         "License": "MIT",
         "Name": "Zethropol Amber Night",
-        "Version": "0.1.0"
+        "Version": "0.1.0",
+        "Website": "https://github.com/Zevor/Zethropol-OS"
     },
     "X-Plasma-API": "5.0"
 }

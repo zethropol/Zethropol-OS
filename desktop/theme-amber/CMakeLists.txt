@@ -15,6 +15,18 @@ install(FILES color-schemes/ZethropolAmberNight.colors
     DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/desktoptheme/zethropol-amber-night"
     RENAME colors
 )
+install(FILES
+    plasma/desktoptheme/zethropol-amber-night/widgets/panel-background.svg
+    plasma/desktoptheme/zethropol-amber-night/widgets/background.svg
+    plasma/desktoptheme/zethropol-amber-night/widgets/button.svg
+    plasma/desktoptheme/zethropol-amber-night/widgets/tasks.svg
+    plasma/desktoptheme/zethropol-amber-night/widgets/lineedit.svg
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/desktoptheme/zethropol-amber-night/widgets"
+)
+install(FILES
+    plasma/desktoptheme/zethropol-amber-night/dialogs/background.svg
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/desktoptheme/zethropol-amber-night/dialogs"
+)
 
 install(FILES plasma/look-and-feel/org.zethropol.ambernight.desktop/metadata.json
     DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/look-and-feel/org.zethropol.ambernight.desktop"

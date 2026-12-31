@@ -60,6 +60,20 @@ ForegroundNormal=231,213,201
 ForegroundPositive=16,185,129
 ForegroundVisited=180,83,9
 
+[Colors:Header][Inactive]
+BackgroundAlternate=18,14,13
+BackgroundNormal=13,9,8
+DecorationFocus=58,42,34
+DecorationHover=217,119,6
+ForegroundActive=251,191,36
+ForegroundInactive=130,110,98
+ForegroundLink=245,158,11
+ForegroundNegative=239,68,68
+ForegroundNeutral=245,158,11
+ForegroundNormal=180,160,148
+ForegroundPositive=16,185,129
+ForegroundVisited=180,83,9
+
 [Colors:Selection]
 BackgroundAlternate=180,83,9
 BackgroundNormal=217,119,6
