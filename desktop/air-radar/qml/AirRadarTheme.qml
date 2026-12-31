@@ -18,8 +18,8 @@ QtObject {
     readonly property color accentDeepBlue: Qt.darker(sysPal.highlight, 1.35)
     readonly property color accentViolet: Qt.darker(sysPal.highlight, 1.15)
     readonly property color chromeSilver: sysPal.windowText
-    readonly property color chromeBorder: Qt.rgba(sysPal.highlight.r, sysPal.highlight.g, sysPal.highlight.b, 0.35)
-    readonly property color neonShadow: Qt.rgba(sysPal.highlight.r, sysPal.highlight.g, sysPal.highlight.b, 0.32)
+    readonly property color chromeBorder: Qt.rgba(sysPal.highlight.r, sysPal.highlight.g, sysPal.highlight.b, 0.48)
+    readonly property color neonShadow: Qt.rgba(sysPal.highlight.r, sysPal.highlight.g, sysPal.highlight.b, 0.52)
     readonly property color textPrimary: sysPal.windowText
     readonly property color textSecondary: sysPal.placeholderText
 
