@@ -97,6 +97,13 @@ ApplicationWindow {
                 Item { Layout.fillWidth: true }
 
                 Button {
+                    text: AirRadarTheme.amberMode ? "❄ Navy" : "🌙 Amber"
+                    onClicked: AirRadarTheme.amberMode = !AirRadarTheme.amberMode
+                    background: Rectangle { radius: 8; color: AirRadarTheme.bgSurfaceElevated; border.width: 1; border.color: AirRadarTheme.accentCyan }
+                    contentItem: Text { text: parent.text; color: AirRadarTheme.accentSoftCyan; font.pixelSize: 11; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                }
+
+                Button {
                     text: "CSV"
                     onClicked: exportCsvDialog.open()
                     background: Rectangle { radius: 8; color: AirRadarTheme.bgSurfaceElevated; border.width: 1; border.color: AirRadarTheme.chromeBorder }

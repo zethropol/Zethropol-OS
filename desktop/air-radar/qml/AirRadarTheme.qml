@@ -4,33 +4,31 @@ import QtQuick
 QtObject {
     id: themeRoot
 
-    property SystemPalette sysPal: SystemPalette {
-        colorGroup: SystemPalette.Active
-    }
+    // Instant in-app theme toggle: false = Neon Navy (default), true = Amber Night
+    property bool amberMode: false
 
-    // Dynamic system-theme-aware palette (adapts automatically to Neon Navy, Amber Night, etc.)
-    readonly property color bgPrimary: sysPal.window
-    readonly property color bgSurface: sysPal.alternateBase
-    readonly property color bgSurfaceElevated: sysPal.button
-    readonly property color accentCyan: sysPal.highlight
-    readonly property color accentSoftCyan: Qt.lighter(sysPal.highlight, 1.25)
-    readonly property color accentBlue: sysPal.highlight
-    readonly property color accentDeepBlue: Qt.darker(sysPal.highlight, 1.35)
-    readonly property color accentViolet: Qt.darker(sysPal.highlight, 1.15)
-    readonly property color chromeSilver: sysPal.windowText
-    readonly property color chromeBorder: Qt.rgba(sysPal.highlight.r, sysPal.highlight.g, sysPal.highlight.b, 0.48)
-    readonly property color neonShadow: Qt.rgba(sysPal.highlight.r, sysPal.highlight.g, sysPal.highlight.b, 0.52)
-    readonly property color textPrimary: sysPal.windowText
-    readonly property color textSecondary: sysPal.placeholderText
+    readonly property color bgPrimary: amberMode ? "#070606" : "#0B132B"
+    readonly property color bgSurface: amberMode ? "#120E0D" : "#111D3E"
+    readonly property color bgSurfaceElevated: amberMode ? "#1B1412" : "#1B2A4A"
+    readonly property color accentCyan: amberMode ? "#F59E0B" : "#00E5FF"
+    readonly property color accentSoftCyan: amberMode ? "#FBBF24" : "#72F1FF"
+    readonly property color accentBlue: amberMode ? "#D97706" : "#2979FF"
+    readonly property color accentDeepBlue: amberMode ? "#92400E" : "#1554C0"
+    readonly property color accentViolet: amberMode ? "#B45309" : "#8055D9"
+    readonly property color chromeSilver: amberMode ? "#E7D5C9" : "#DCE3EB"
+    readonly property color chromeBorder: amberMode ? "#55D97706" : "#4438BDF8"
+    readonly property color neonShadow: amberMode ? "#55D97706" : "#4838BDF8"
+    readonly property color textPrimary: amberMode ? "#E7D5C9" : "#F5F8FC"
+    readonly property color textSecondary: amberMode ? "#9C8577" : "#AEB8C5"
 
-    // Semantic status colors (kept constant for universal meaning)
+    // Semantic status colors
     readonly property color statusLive: "#20D6A0"
     readonly property color statusStale: "#FFB547"
     readonly property color statusError: "#FF5268"
     readonly property color statusInfo: "#48A8FF"
     readonly property color statusDisabled: "#657187"
 
-    // Retro Green Circular Radar palette (semantic phosphor radar)
+    // Retro Green Circular Radar palette
     readonly property color radarBg: "#031008"
     readonly property color radarGrid: "#124A24"
     readonly property color radarPhosphor: "#00FF66"
