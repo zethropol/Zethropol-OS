@@ -18,6 +18,7 @@
 #include <QNetworkRequest>
 #include <QPainter>
 #include <QPainterPath>
+#include <QRegularExpression>
 #include <QSet>
 #include <QStandardPaths>
 #include <QUrl>
@@ -1356,26 +1357,64 @@ void ReadSpaceEngine::fetchBookCoverGoogleBooks(const QString &bookId, const QSt
     QNetworkRequest req(url);
     req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("ZethropolReadSpace/0.1 (+https://zethropol.org)"));
     QNetworkReply *reply = m_nam.get(req);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, bookId, query]() {
+        reply->deleteLater();
+        if (reply->error() == QNetworkReply::NoError) {
+            const QJsonDocument doc = QJsonDocument::fromJson(reply->read(1024 * 1024));
+            const QJsonArray items = doc.object().value(QStringLiteral("items")).toArray();
+            for (const QJsonValue &v : items) {
+                const QJsonObject vol = v.toObject().value(QStringLiteral("volumeInfo")).toObject();
+                const QJsonObject links = vol.value(QStringLiteral("imageLinks")).toObject();
+                QString thumb = links.value(QStringLiteral("thumbnail")).toString();
+                if (thumb.isEmpty()) thumb = links.value(QStringLiteral("smallThumbnail")).toString();
+                if (!thumb.isEmpty()) {
+                    if (thumb.startsWith(QStringLiteral("http://"))) {
+                        thumb.replace(0, 7, QStringLiteral("https://"));
+                    }
+                    downloadCoverFromUrl(bookId, QUrl(thumb));
+                    return;
+                }
+            }
+        }
+        // Tier 3 fallback: Web book cover image search (great for Turkish editions)
+        fetchBookCoverWebFallback(bookId, query);
+    });
+}
+
+void ReadSpaceEngine::fetchBookCoverWebFallback(const QString &bookId, const QString &query)
+{
+    QUrl url(QStringLiteral("https://www.bing.com/images/search"));
+    QUrlQuery uq;
+    uq.addQueryItem(QStringLiteral("q"), query + QStringLiteral(" kitap kapağı"));
+    uq.addQueryItem(QStringLiteral("first"), QStringLiteral("1"));
+    url.setQuery(uq);
+
+    QNetworkRequest req(url);
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    req.setHeader(QNetworkRequest::UserAgentHeader,
+                  QStringLiteral("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"));
+    QNetworkReply *reply = m_nam.get(req);
     connect(reply, &QNetworkReply::finished, this, [this, reply, bookId]() {
         reply->deleteLater();
         if (reply->error() != QNetworkReply::NoError) {
-            setStatus(QStringLiteral("Google Books kapak araması başarısız: %1").arg(reply->errorString()));
+            setStatus(QStringLiteral("Web kapak araması başarısız; 'Kapak Seç' ile yerel görsel ekleyebilirsiniz."));
             return;
         }
-        const QJsonDocument doc = QJsonDocument::fromJson(reply->read(1024 * 1024));
-        const QJsonArray items = doc.object().value(QStringLiteral("items")).toArray();
-        for (const QJsonValue &v : items) {
-            const QJsonObject vol = v.toObject().value(QStringLiteral("volumeInfo")).toObject();
-            const QJsonObject links = vol.value(QStringLiteral("imageLinks")).toObject();
-            QString thumb = links.value(QStringLiteral("thumbnail")).toString();
-            if (thumb.isEmpty()) thumb = links.value(QStringLiteral("smallThumbnail")).toString();
-            if (!thumb.isEmpty()) {
-                if (thumb.startsWith(QStringLiteral("http://"))) {
-                    thumb.replace(0, 7, QStringLiteral("https://"));
-                }
-                downloadCoverFromUrl(bookId, QUrl(thumb));
-                return;
-            }
+        const QString html = QString::fromUtf8(reply->read(2 * 1024 * 1024));
+        // Prefer direct thumbnail URL (tse*.mm.bing.net) or murl (direct image URL)
+        const QRegularExpression murlRe(QStringLiteral("murl&quot;:&quot;(https?://[^&\"']+\\.(?:jpg|jpeg|png|webp)[^&\"']*)&quot;"),
+                                        QRegularExpression::CaseInsensitiveOption);
+        const auto m1 = murlRe.match(html);
+        if (m1.hasMatch()) {
+            downloadCoverFromUrl(bookId, QUrl(m1.captured(1)));
+            return;
+        }
+        const QRegularExpression turlRe(QStringLiteral("turl&quot;:&quot;(https?://[^&\"']+)&quot;"),
+                                        QRegularExpression::CaseInsensitiveOption);
+        const auto m2 = turlRe.match(html);
+        if (m2.hasMatch()) {
+            downloadCoverFromUrl(bookId, QUrl(m2.captured(1)));
+            return;
         }
         setStatus(QStringLiteral("İnternette uygun kapak bulunamadı; 'Kapak Seç' ile yerel görsel ekleyebilirsiniz."));
     });
