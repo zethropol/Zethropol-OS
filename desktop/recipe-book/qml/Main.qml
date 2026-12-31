@@ -319,66 +319,97 @@ ApplicationWindow {
         // Header
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 68
+            implicitHeight: headerCol.implicitHeight + 24
             radius: 12
             color: "#131B2E"
             border.color: "#1E293B"
 
-            RowLayout {
+            ColumnLayout {
+                id: headerCol
                 anchors.fill: parent
-                anchors.margins: 14
-                spacing: 12
+                anchors.margins: 12
+                spacing: 10
 
-                ColumnLayout {
-                    spacing: 2
-                    Text { text: "Zethropol RecipeBook"; color: "#F8FAFC"; font.pixelSize: 20; font.bold: true }
-                    Text { text: "Tarif Defteri · Otomatik Porsiyon Ölçekleme · Alışveriş Listesi"; color: "#94A3B8"; font.pixelSize: 11 }
-                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 12
 
-                Item { Layout.fillWidth: true }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Text {
+                            text: "Zethropol RecipeBook"
+                            color: "#F8FAFC"
+                            font.pixelSize: 20
+                            font.bold: true
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                        Text {
+                            text: "Tarif Defteri · Otomatik Porsiyon Ölçekleme · Alışveriş Listesi"
+                            color: "#94A3B8"
+                            font.pixelSize: 11
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                    }
 
-                Button {
-                    text: "Benzerleri Tara"
-                    onClicked: {
-                        root.scannedDuplicates = RecipeBook.scanExistingDuplicates(65)
-                        duplicateScanDialog.open()
+                    Button {
+                        text: RecipeBook.busy ? "Aranıyor..." : "İnternetten Ara & Ekle"
+                        enabled: !RecipeBook.busy
+                        leftPadding: 12; rightPadding: 12; topPadding: 7; bottomPadding: 7
+                        onClicked: webImportDialog.open()
+                        background: Rectangle { radius: 8; color: "#065F46"; border.color: "#10B981" }
+                        contentItem: Text { text: parent.text; color: "#ECFDF5"; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                    }
+
+                    Button {
+                        text: "+ Yeni Tarif"
+                        leftPadding: 12; rightPadding: 12; topPadding: 7; bottomPadding: 7
+                        onClicked: addDialog.open()
+                        background: Rectangle { radius: 8; color: "#0284C7"; border.color: "#38BDF8" }
+                        contentItem: Text { text: parent.text; color: "#F8FAFC"; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                     }
                 }
 
-                Button {
-                    text: "PDF / Kitap Al"
-                    onClicked: importBookDialog.open()
-                    background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#334155" }
-                    contentItem: Text { text: parent.text; color: "#A78BFA"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 8
 
-                Button {
-                    text: "Kategorize Et"
-                    onClicked: RecipeBook.recategorizeAllRecipes()
-                    background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#F59E0B" }
-                    contentItem: Text { text: parent.text; color: "#FCD34D"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                }
+                    Button {
+                        text: "Kategorize Et"
+                        leftPadding: 12; rightPadding: 12; topPadding: 6; bottomPadding: 6
+                        onClicked: RecipeBook.recategorizeAllRecipes()
+                        background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#F59E0B" }
+                        contentItem: Text { text: parent.text; color: "#FCD34D"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                    }
 
-                Button {
-                    text: "Toplu Yedekle"
-                    onClicked: exportAllDialog.open()
-                    background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#334155" }
-                    contentItem: Text { text: parent.text; color: "#38BDF8"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                }
+                    Button {
+                        text: "Benzerleri Tara"
+                        leftPadding: 12; rightPadding: 12; topPadding: 6; bottomPadding: 6
+                        onClicked: {
+                            root.scannedDuplicates = RecipeBook.scanExistingDuplicates(65)
+                            duplicateScanDialog.open()
+                        }
+                        background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#334155" }
+                        contentItem: Text { text: parent.text; color: "#E2E8F0"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                    }
 
-                Button {
-                    text: RecipeBook.busy ? "Aranıyor..." : "İnternetten Ara & Ekle"
-                    enabled: !RecipeBook.busy
-                    onClicked: webImportDialog.open()
-                    background: Rectangle { radius: 8; color: "#065F46"; border.color: "#10B981" }
-                    contentItem: Text { text: parent.text; color: "#ECFDF5"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                }
+                    Button {
+                        text: "PDF / Kitap Al"
+                        leftPadding: 12; rightPadding: 12; topPadding: 6; bottomPadding: 6
+                        onClicked: importBookDialog.open()
+                        background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#334155" }
+                        contentItem: Text { text: parent.text; color: "#A78BFA"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                    }
 
-                Button {
-                    text: "+ Yeni Tarif"
-                    onClicked: addDialog.open()
-                    background: Rectangle { radius: 8; color: "#0284C7"; border.color: "#38BDF8" }
-                    contentItem: Text { text: parent.text; color: "#F8FAFC"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                    Button {
+                        text: "Toplu Yedekle"
+                        leftPadding: 12; rightPadding: 12; topPadding: 6; bottomPadding: 6
+                        onClicked: exportAllDialog.open()
+                        background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#334155" }
+                        contentItem: Text { text: parent.text; color: "#38BDF8"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                    }
                 }
             }
         }
