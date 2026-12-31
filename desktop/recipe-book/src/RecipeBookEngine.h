@@ -10,6 +10,8 @@ class RecipeBookEngine : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QVariantList recipes READ recipes NOTIFY recipesChanged)
+    Q_PROPERTY(int totalRecipeCount READ totalRecipeCount NOTIFY recipesChanged)
+    Q_PROPERTY(QVariantMap categoryCounts READ categoryCounts NOTIFY recipesChanged)
     Q_PROPERTY(QStringList categories READ categories CONSTANT)
     Q_PROPERTY(QStringList filterCategories READ filterCategories CONSTANT)
     Q_PROPERTY(QVariantList shoppingList READ shoppingList NOTIFY shoppingListChanged)
@@ -29,6 +31,8 @@ public:
     explicit RecipeBookEngine(QObject *parent = nullptr);
 
     QVariantList recipes() const;
+    int totalRecipeCount() const { return m_allRecipes.size(); }
+    QVariantMap categoryCounts() const;
     QStringList categories() const;
     QStringList filterCategories() const;
     QVariantList shoppingList() const { return m_shoppingList; }

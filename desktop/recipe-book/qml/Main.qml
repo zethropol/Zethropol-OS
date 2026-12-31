@@ -5,16 +5,55 @@ import QtQuick.Layouts
 
 ApplicationWindow {
     id: root
-    width: 1020
-    height: 680
-    minimumWidth: 800
-    minimumHeight: 540
+    width: 1120
+    height: 740
+    minimumWidth: 840
+    minimumHeight: 560
     visible: true
-    title: "Zethropol RecipeBook — Tarif, Porsiyon & Alışveriş Listesi"
-    color: "#0B1020"
+    title: "Zethropol RecipeBook v0.2.0 — Tarif, Porsiyon & Alışveriş Listesi"
+    color: "#070C18"
 
     property int rightTab: 0
+    property bool focusMode: false
     property var scannedDuplicates: []
+    property var checkedIngredients: ({})
+
+    function categoryColor(cat) {
+        switch (cat) {
+        case "Çorba": return "#F59E0B"
+        case "Ana Yemek": return "#38BDF8"
+        case "Pilav & Makarna": return "#FACC15"
+        case "Hamur İşi & Börek": return "#FB923C"
+        case "Salata": return "#10B981"
+        case "Kahvaltı": return "#F472B6"
+        case "Tatlı": return "#C084FC"
+        case "Atıştırmalık": return "#2DD4BF"
+        case "Kahve & İçecek": return "#D97706"
+        default: return "#38BDF8"
+        }
+    }
+
+    function recipeStepLines() {
+        var raw = (RecipeBook.selectedRecipe.steps || "").trim()
+        if (!raw) return []
+        var lines = raw.split(/\n+/)
+        var out = []
+        for (var i = 0; i < lines.length; ++i) {
+            var s = lines[i].trim()
+            if (s.length > 0) out.push(s)
+        }
+        return out
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        z: -1
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#070C18" }
+            GradientStop { position: 0.5; color: "#0B1326" }
+            GradientStop { position: 1.0; color: "#070D1B" }
+        }
+    }
 
     Connections {
         target: RecipeBook
@@ -22,6 +61,9 @@ ApplicationWindow {
             if (RecipeBook.hasPendingDuplicate) {
                 duplicateConflictDialog.open()
             }
+        }
+        function onSelectionChanged() {
+            root.checkedIngredients = ({})
         }
     }
 
@@ -313,16 +355,27 @@ ApplicationWindow {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 18
-        spacing: 14
+        anchors.margins: 16
+        spacing: 12
 
-        // Header
+        // Futuristic Glass + Subtle Neon Header
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: headerCol.implicitHeight + 24
-            radius: 12
-            color: "#131B2E"
-            border.color: "#1E293B"
+            radius: 14
+            color: "#CC0F182D"
+            border.color: "#4538BDF8"
+            border.width: 1
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: -1
+                radius: 15
+                color: "transparent"
+                border.color: "#1A38BDF8"
+                border.width: 2
+                z: -1
+            }
 
             ColumnLayout {
                 id: headerCol
@@ -334,19 +387,62 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     spacing: 12
 
+                    Image {
+                        source: "qrc:/icons/zethropol-recipe-book.png"
+                        Layout.preferredWidth: 38
+                        Layout.preferredHeight: 38
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        mipmap: true
+                    }
+
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 2
-                        Text {
-                            text: "Zethropol RecipeBook"
-                            color: "#F8FAFC"
-                            font.pixelSize: 20
-                            font.bold: true
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
+
+                        RowLayout {
+                            spacing: 8
+                            Text {
+                                text: "Zethropol RecipeBook"
+                                color: "#F8FAFC"
+                                font.pixelSize: 19
+                                font.bold: true
+                                elide: Text.ElideRight
+                            }
+                            Rectangle {
+                                radius: 10
+                                color: "#1F38BDF8"
+                                border.color: "#6638BDF8"
+                                implicitHeight: 20
+                                implicitWidth: verText.implicitWidth + 14
+                                Text {
+                                    id: verText
+                                    anchors.centerIn: parent
+                                    text: "v0.2.0"
+                                    color: "#7DD3FC"
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                }
+                            }
+                            Rectangle {
+                                radius: 10
+                                color: "#1A10B981"
+                                border.color: "#5510B981"
+                                implicitHeight: 20
+                                implicitWidth: countText.implicitWidth + 14
+                                Text {
+                                    id: countText
+                                    anchors.centerIn: parent
+                                    text: RecipeBook.totalRecipeCount + " tarif"
+                                    color: "#6EE7B7"
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                }
+                            }
                         }
+
                         Text {
-                            text: "Tarif Defteri · Otomatik Porsiyon Ölçekleme · Alışveriş Listesi"
+                            text: "Akıllı Tarif Defteri · Otomatik Porsiyon Ölçekleme · Alışveriş Listesi"
                             color: "#94A3B8"
                             font.pixelSize: 11
                             elide: Text.ElideRight
@@ -357,17 +453,33 @@ ApplicationWindow {
                     Button {
                         text: RecipeBook.busy ? "Aranıyor..." : "İnternetten Ara & Ekle"
                         enabled: !RecipeBook.busy
-                        leftPadding: 12; rightPadding: 12; topPadding: 7; bottomPadding: 7
+                        leftPadding: 14; rightPadding: 14; topPadding: 7; bottomPadding: 7
                         onClicked: webImportDialog.open()
-                        background: Rectangle { radius: 8; color: "#065F46"; border.color: "#10B981" }
+                        background: Rectangle {
+                            radius: 10
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: "#065F46" }
+                                GradientStop { position: 1.0; color: "#047857" }
+                            }
+                            border.color: "#34D399"
+                            border.width: 1
+                        }
                         contentItem: Text { text: parent.text; color: "#ECFDF5"; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                     }
 
                     Button {
                         text: "+ Yeni Tarif"
-                        leftPadding: 12; rightPadding: 12; topPadding: 7; bottomPadding: 7
+                        leftPadding: 14; rightPadding: 14; topPadding: 7; bottomPadding: 7
                         onClicked: addDialog.open()
-                        background: Rectangle { radius: 8; color: "#0284C7"; border.color: "#38BDF8" }
+                        background: Rectangle {
+                            radius: 10
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: "#0284C7" }
+                                GradientStop { position: 1.0; color: "#2563EB" }
+                            }
+                            border.color: "#38BDF8"
+                            border.width: 1
+                        }
                         contentItem: Text { text: parent.text; color: "#F8FAFC"; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                     }
                 }
@@ -380,7 +492,7 @@ ApplicationWindow {
                         text: "Kategorize Et"
                         leftPadding: 12; rightPadding: 12; topPadding: 6; bottomPadding: 6
                         onClicked: RecipeBook.recategorizeAllRecipes()
-                        background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#F59E0B" }
+                        background: Rectangle { radius: 8; color: "#1A1E293B"; border.color: "#77F59E0B"; border.width: 1 }
                         contentItem: Text { text: parent.text; color: "#FCD34D"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                     }
 
@@ -391,7 +503,7 @@ ApplicationWindow {
                             root.scannedDuplicates = RecipeBook.scanExistingDuplicates(65)
                             duplicateScanDialog.open()
                         }
-                        background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#334155" }
+                        background: Rectangle { radius: 8; color: "#1A1E293B"; border.color: "#4438BDF8"; border.width: 1 }
                         contentItem: Text { text: parent.text; color: "#E2E8F0"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                     }
 
@@ -399,16 +511,36 @@ ApplicationWindow {
                         text: "PDF / Kitap Al"
                         leftPadding: 12; rightPadding: 12; topPadding: 6; bottomPadding: 6
                         onClicked: importBookDialog.open()
-                        background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#334155" }
-                        contentItem: Text { text: parent.text; color: "#A78BFA"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                        background: Rectangle { radius: 8; color: "#1A1E293B"; border.color: "#66A78BFA"; border.width: 1 }
+                        contentItem: Text { text: parent.text; color: "#C4B5FD"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                     }
 
                     Button {
                         text: "Toplu Yedekle"
                         leftPadding: 12; rightPadding: 12; topPadding: 6; bottomPadding: 6
                         onClicked: exportAllDialog.open()
-                        background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#334155" }
-                        contentItem: Text { text: parent.text; color: "#38BDF8"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                        background: Rectangle { radius: 8; color: "#1A1E293B"; border.color: "#5538BDF8"; border.width: 1 }
+                        contentItem: Text { text: parent.text; color: "#7DD3FC"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                    }
+
+                    Button {
+                        text: root.focusMode ? "Pişirme Modundan Çık" : "Pişirme Modu"
+                        leftPadding: 12; rightPadding: 12; topPadding: 6; bottomPadding: 6
+                        onClicked: root.focusMode = !root.focusMode
+                        background: Rectangle {
+                            radius: 8
+                            color: root.focusMode ? "#3338BDF8" : "#1A1E293B"
+                            border.color: root.focusMode ? "#38BDF8" : "#442DD4BF"
+                            border.width: 1
+                        }
+                        contentItem: Text {
+                            text: parent.text
+                            color: root.focusMode ? "#F8FAFC" : "#5EEAD4"
+                            font.bold: root.focusMode
+                            font.pixelSize: 12
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                        }
                     }
                 }
             }
@@ -420,62 +552,207 @@ ApplicationWindow {
             Layout.fillHeight: true
             spacing: 14
 
-            // Left: Recipe List
+            // Left: Recipe List (hidden in Focus / Cooking Mode)
             Rectangle {
-                Layout.preferredWidth: 300
+                visible: !root.focusMode
+                Layout.preferredWidth: 330
                 Layout.fillHeight: true
-                radius: 12
-                color: "#131B2E"
-                border.color: "#1E293B"
+                radius: 14
+                color: "#CC0E172A"
+                border.color: "#3838BDF8"
+                border.width: 1
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: -1
+                    radius: 15
+                    color: "transparent"
+                    border.color: "#1638BDF8"
+                    border.width: 2
+                    z: -1
+                }
 
                 ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 12
-                    spacing: 8
+                    spacing: 10
 
                     TextField {
+                        id: searchInput
                         Layout.fillWidth: true
-                        placeholderText: "Tarif ara..."
+                        placeholderText: "Tarif veya malzeme ara..."
                         text: RecipeBook.searchQuery
                         onTextChanged: RecipeBook.searchQuery = text
                         color: "#F8FAFC"
                         placeholderTextColor: "#64748B"
-                        background: Rectangle { radius: 8; color: "#0F172A"; border.color: "#334155" }
+                        leftPadding: 12
+                        rightPadding: 12
+                        background: Rectangle {
+                            radius: 10
+                            color: "#091020"
+                            border.color: searchInput.activeFocus ? "#38BDF8" : "#3038BDF8"
+                            border.width: searchInput.activeFocus ? 1.5 : 1
+                        }
                     }
 
-                    ComboBox {
+                    // Futuristic Category Pill Filter Bar
+                    Flickable {
                         Layout.fillWidth: true
-                        model: RecipeBook.filterCategories
-                        onActivated: RecipeBook.categoryFilter = currentText
+                        implicitHeight: 34
+                        contentWidth: catPillRow.implicitWidth
+                        contentHeight: 34
+                        clip: true
+                        flickableDirection: Flickable.HorizontalFlick
+
+                        Row {
+                            id: catPillRow
+                            spacing: 6
+                            height: 32
+
+                            Repeater {
+                                model: RecipeBook.filterCategories
+                                delegate: Rectangle {
+                                    required property string modelData
+                                    property bool active: RecipeBook.categoryFilter === modelData
+                                    property string accent: root.categoryColor(modelData)
+                                    property int itemCount: RecipeBook.categoryCounts[modelData] !== undefined ? RecipeBook.categoryCounts[modelData] : 0
+
+                                    height: 30
+                                    width: pillRow.implicitWidth + 18
+                                    radius: 15
+                                    color: active ? Qt.rgba(0.12, 0.25, 0.45, 0.95) : "#0B1325"
+                                    border.color: active ? accent : "#2838BDF8"
+                                    border.width: active ? 1.5 : 1
+
+                                    Behavior on border.color { ColorAnimation { duration: 140 } }
+
+                                    Row {
+                                        id: pillRow
+                                        anchors.centerIn: parent
+                                        spacing: 6
+
+                                        Rectangle {
+                                            width: 6; height: 6; radius: 3
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            color: accent
+                                        }
+                                        Text {
+                                            text: modelData
+                                            color: active ? "#F8FAFC" : "#CBD5E1"
+                                            font.pixelSize: 11
+                                            font.bold: active
+                                            anchors.verticalCenter: parent.verticalCenter
+                                        }
+                                        Text {
+                                            text: "(" + itemCount + ")"
+                                            color: active ? accent : "#64748B"
+                                            font.pixelSize: 10
+                                            font.bold: active
+                                            anchors.verticalCenter: parent.verticalCenter
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: RecipeBook.categoryFilter = modelData
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     ListView {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        spacing: 6
+                        spacing: 7
                         clip: true
                         model: RecipeBook.recipes
                         delegate: Rectangle {
+                            property bool isSelected: index === RecipeBook.selectedIndex
+                            property string accent: root.categoryColor(modelData.category)
+
                             width: ListView.view.width
-                            height: 54
-                            radius: 8
-                            color: index === RecipeBook.selectedIndex ? "#1E3A8A" : "#0F172A"
-                            border.color: index === RecipeBook.selectedIndex ? "#38BDF8" : "#1E293B"
+                            height: 62
+                            radius: 10
+                            color: isSelected ? "#172747" : "#0A1222"
+                            border.color: isSelected ? "#38BDF8" : "#2238BDF8"
+                            border.width: isSelected ? 1.5 : 1
+
+                            Behavior on color { ColorAnimation { duration: 130 } }
+                            Behavior on border.color { ColorAnimation { duration: 130 } }
+
+                            // Left neon category accent strip
+                            Rectangle {
+                                width: 3
+                                height: parent.height - 16
+                                anchors.left: parent.left
+                                anchors.leftMargin: 5
+                                anchors.verticalCenter: parent.verticalCenter
+                                radius: 2
+                                color: accent
+                                opacity: isSelected ? 1.0 : 0.65
+                            }
 
                             MouseArea {
                                 anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
                                 onClicked: RecipeBook.selectedIndex = index
                             }
 
                             ColumnLayout {
                                 anchors.fill: parent
-                                anchors.margins: 10
-                                spacing: 2
-                                Text { text: modelData.title; color: "#F8FAFC"; font.bold: true; font.pixelSize: 13; elide: Text.ElideRight; Layout.fillWidth: true }
+                                anchors.leftMargin: 15
+                                anchors.rightMargin: 10
+                                anchors.topMargin: 8
+                                anchors.bottomMargin: 8
+                                spacing: 4
+
                                 Text {
-                                    text: modelData.category + " · " + modelData.servings + " kişilik" + (modelData.videoUrl ? " · ▶ Video" : "")
-                                    color: modelData.videoUrl ? "#38BDF8" : "#94A3B8"
-                                    font.pixelSize: 11
+                                    text: modelData.title
+                                    color: "#F8FAFC"
+                                    font.bold: true
+                                    font.pixelSize: 13
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 6
+
+                                    Rectangle {
+                                        radius: 6
+                                        color: "#14FFFFFF"
+                                        border.color: accent
+                                        border.width: 0.8
+                                        implicitHeight: 18
+                                        implicitWidth: catLbl.implicitWidth + 10
+                                        Text {
+                                            id: catLbl
+                                            anchors.centerIn: parent
+                                            text: modelData.category
+                                            color: accent
+                                            font.pixelSize: 10
+                                            font.bold: true
+                                        }
+                                    }
+
+                                    Text {
+                                        text: modelData.servings + " kişilik"
+                                        color: "#94A3B8"
+                                        font.pixelSize: 11
+                                    }
+
+                                    Text {
+                                        visible: Boolean(modelData.videoUrl)
+                                        text: "▶ Video"
+                                        color: "#38BDF8"
+                                        font.pixelSize: 10
+                                        font.bold: true
+                                    }
+
+                                    Item { Layout.fillWidth: true }
                                 }
                             }
                         }
@@ -487,9 +764,20 @@ ApplicationWindow {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 12
-                color: "#131B2E"
-                border.color: "#1E293B"
+                radius: 14
+                color: "#CC0E172A"
+                border.color: "#3838BDF8"
+                border.width: 1
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: -1
+                    radius: 15
+                    color: "transparent"
+                    border.color: "#1638BDF8"
+                    border.width: 2
+                    z: -1
+                }
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -500,18 +788,43 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         spacing: 8
 
-                        Button {
-                            text: "Tarif Detayı"
-                            onClicked: root.rightTab = 0
-                            background: Rectangle { radius: 8; color: root.rightTab === 0 ? "#1D4ED8" : "#0F172A"; border.color: "#334155" }
-                            contentItem: Text { text: parent.text; color: "#F8FAFC"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                        }
+                        // Segmented Control
+                        Rectangle {
+                            radius: 10
+                            color: "#091020"
+                            border.color: "#3038BDF8"
+                            implicitHeight: 36
+                            implicitWidth: segRow.implicitWidth + 8
 
-                        Button {
-                            text: "Alışveriş Listesi (" + RecipeBook.shoppingList.length + ")"
-                            onClicked: root.rightTab = 1
-                            background: Rectangle { radius: 8; color: root.rightTab === 1 ? "#1D4ED8" : "#0F172A"; border.color: "#334155" }
-                            contentItem: Text { text: parent.text; color: "#F8FAFC"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                            Row {
+                                id: segRow
+                                anchors.centerIn: parent
+                                spacing: 4
+
+                                Button {
+                                    text: "Tarif Detayı"
+                                    leftPadding: 14; rightPadding: 14; topPadding: 5; bottomPadding: 5
+                                    onClicked: root.rightTab = 0
+                                    background: Rectangle {
+                                        radius: 8
+                                        color: root.rightTab === 0 ? "#1D4ED8" : "transparent"
+                                        border.color: root.rightTab === 0 ? "#38BDF8" : "transparent"
+                                    }
+                                    contentItem: Text { text: parent.text; color: root.rightTab === 0 ? "#F8FAFC" : "#94A3B8"; font.bold: root.rightTab === 0; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                }
+
+                                Button {
+                                    text: "Alışveriş Listesi (" + RecipeBook.shoppingList.length + ")"
+                                    leftPadding: 14; rightPadding: 14; topPadding: 5; bottomPadding: 5
+                                    onClicked: root.rightTab = 1
+                                    background: Rectangle {
+                                        radius: 8
+                                        color: root.rightTab === 1 ? "#1D4ED8" : "transparent"
+                                        border.color: root.rightTab === 1 ? "#38BDF8" : "transparent"
+                                    }
+                                    contentItem: Text { text: parent.text; color: root.rightTab === 1 ? "#F8FAFC" : "#94A3B8"; font.bold: root.rightTab === 1; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                }
+                            }
                         }
 
                         Item { Layout.fillWidth: true }
@@ -519,34 +832,37 @@ ApplicationWindow {
                         Button {
                             visible: root.rightTab === 0 && RecipeBook.selectedRecipe.title !== undefined
                             text: "Düzenle"
+                            leftPadding: 12; rightPadding: 12; topPadding: 6; bottomPadding: 6
                             onClicked: {
                                 var rec = RecipeBook.selectedRecipe
                                 editTitleField.text = rec.title || ""
                                 var idx = editCatField.find(rec.category || "Ana Yemek")
-                                editCatField.currentIndex = idx >= 0 ? idx : 4
+                                editCatField.currentIndex = idx >= 0 ? idx : 1
                                 editServingsSpin.value = rec.servings || 4
                                 editVideoUrlField.text = rec.videoUrl || ""
                                 editIngArea.text = RecipeBook.formatSelectedIngredientsForEdit()
                                 editStepsArea.text = rec.steps || ""
                                 editDialog.open()
                             }
-                            background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#38BDF8" }
-                            contentItem: Text { text: parent.text; color: "#38BDF8"; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                            background: Rectangle { radius: 8; color: "#1A1E293B"; border.color: "#6638BDF8" }
+                            contentItem: Text { text: parent.text; color: "#7DD3FC"; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                         }
 
                         Button {
                             visible: root.rightTab === 0 && RecipeBook.selectedRecipe.title !== undefined
                             text: "Sil"
+                            leftPadding: 12; rightPadding: 12; topPadding: 6; bottomPadding: 6
                             onClicked: deleteConfirmDialog.open()
-                            background: Rectangle { radius: 8; color: "#450A0A"; border.color: "#EF4444" }
+                            background: Rectangle { radius: 8; color: "#33450A0A"; border.color: "#88EF4444" }
                             contentItem: Text { text: parent.text; color: "#FCA5A5"; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                         }
 
                         Button {
                             visible: root.rightTab === 0 && RecipeBook.selectedRecipe.title !== undefined
-                            text: "Alışveriş Listesine Ekle"
+                            text: "Alışverişe Ekle"
+                            leftPadding: 12; rightPadding: 12; topPadding: 6; bottomPadding: 6
                             onClicked: RecipeBook.addSelectedToShoppingList()
-                            background: Rectangle { radius: 8; color: "#065F46"; border.color: "#10B981" }
+                            background: Rectangle { radius: 8; color: "#065F46"; border.color: "#34D399" }
                             contentItem: Text { text: parent.text; color: "#ECFDF5"; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                         }
                     }
@@ -556,56 +872,95 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         visible: root.rightTab === 0
-                        spacing: 10
+                        spacing: 12
 
                         RowLayout {
                             Layout.fillWidth: true
-                            Text {
-                                text: RecipeBook.selectedRecipe.title || "Tarif Seçin"
-                                color: "#F8FAFC"
-                                font.pixelSize: 18
-                                font.bold: true
+                            spacing: 10
+
+                            ColumnLayout {
                                 Layout.fillWidth: true
+                                spacing: 4
+                                Text {
+                                    text: RecipeBook.selectedRecipe.title || "Tarif Seçin"
+                                    color: "#F8FAFC"
+                                    font.pixelSize: root.focusMode ? 24 : 20
+                                    font.bold: true
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                                Rectangle {
+                                    visible: Boolean(RecipeBook.selectedRecipe.category)
+                                    property string accent: root.categoryColor(RecipeBook.selectedRecipe.category || "")
+                                    radius: 8
+                                    color: "#14FFFFFF"
+                                    border.color: accent
+                                    implicitHeight: 20
+                                    implicitWidth: detailCatLbl.implicitWidth + 14
+                                    Text {
+                                        id: detailCatLbl
+                                        anchors.centerIn: parent
+                                        text: RecipeBook.selectedRecipe.category || ""
+                                        color: parent.accent
+                                        font.pixelSize: 11
+                                        font.bold: true
+                                    }
+                                }
                             }
-                            Text { text: "Porsiyon:"; color: "#94A3B8"; font.pixelSize: 12 }
-                            Button {
-                                text: "-"
-                                implicitWidth: 30
-                                onClicked: RecipeBook.targetServings = RecipeBook.targetServings - 1
-                            }
-                            Text {
-                                text: RecipeBook.targetServings + " kişi"
-                                color: "#38BDF8"
-                                font.bold: true
-                                font.pixelSize: 13
-                            }
-                            Button {
-                                text: "+"
-                                implicitWidth: 30
-                                onClicked: RecipeBook.targetServings = RecipeBook.targetServings + 1
+
+                            // Capsule Portion Scaler
+                            Rectangle {
+                                radius: 18
+                                color: "#091020"
+                                border.color: "#4438BDF8"
+                                implicitHeight: 36
+                                implicitWidth: portionRow.implicitWidth + 12
+
+                                Row {
+                                    id: portionRow
+                                    anchors.centerIn: parent
+                                    spacing: 8
+
+                                    Button {
+                                        text: "−"
+                                        implicitWidth: 28; implicitHeight: 26
+                                        onClicked: RecipeBook.targetServings = RecipeBook.targetServings - 1
+                                        background: Rectangle { radius: 13; color: "#1E293B"; border.color: "#4438BDF8" }
+                                        contentItem: Text { text: parent.text; color: "#7DD3FC"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                    }
+                                    Text {
+                                        text: RecipeBook.targetServings + " Kişilik"
+                                        color: "#38BDF8"
+                                        font.bold: true
+                                        font.pixelSize: 13
+                                        anchors.verticalCenter: parent.verticalCenter
+                                    }
+                                    Button {
+                                        text: "+"
+                                        implicitWidth: 28; implicitHeight: 26
+                                        onClicked: RecipeBook.targetServings = RecipeBook.targetServings + 1
+                                        background: Rectangle { radius: 13; color: "#1E293B"; border.color: "#4438BDF8" }
+                                        contentItem: Text { text: parent.text; color: "#7DD3FC"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                    }
+                                }
                             }
                         }
 
-                        // Video Banner (shown when recipe has an associated video)
+                        // Video Banner
                         Rectangle {
                             visible: Boolean(RecipeBook.selectedRecipe.videoUrl)
                             Layout.fillWidth: true
-                            implicitHeight: 48
-                            radius: 8
+                            implicitHeight: 46
+                            radius: 10
                             color: "#0F1E3A"
-                            border.color: "#2563EB"
+                            border.color: "#5538BDF8"
 
                             RowLayout {
                                 anchors.fill: parent
                                 anchors.margins: 10
                                 spacing: 10
 
-                                Text {
-                                    text: "▶ Videolu Tarif"
-                                    color: "#38BDF8"
-                                    font.bold: true
-                                    font.pixelSize: 12
-                                }
+                                Text { text: "▶ Videolu Tarif"; color: "#38BDF8"; font.bold: true; font.pixelSize: 12 }
                                 Text {
                                     text: RecipeBook.selectedRecipe.videoUrl || ""
                                     color: "#94A3B8"
@@ -615,49 +970,123 @@ ApplicationWindow {
                                 }
                                 Button {
                                     text: "Videoyu İzle"
+                                    leftPadding: 10; rightPadding: 10; topPadding: 4; bottomPadding: 4
                                     onClicked: Qt.openUrlExternally(RecipeBook.selectedRecipe.videoUrl)
                                     background: Rectangle { radius: 6; color: "#DC2626"; border.color: "#F87171" }
-                                    contentItem: Text { text: parent.text; color: "#FFFFFF"; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                    contentItem: Text { text: parent.text; color: "#FFFFFF"; font.bold: true; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                                 }
                             }
                         }
 
-                        Text { text: "Malzemeler (Ölçeklenmiş)"; color: "#94A3B8"; font.bold: true; font.pixelSize: 12 }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text { text: "MALZEMELER (ÖLÇEKLENMİŞ)"; color: "#7DD3FC"; font.bold: true; font.pixelSize: 11; font.letterSpacing: 0.8 }
+                            Item { Layout.fillWidth: true }
+                            Text { text: "Hazırladıklarına tıkla"; color: "#64748B"; font.pixelSize: 10 }
+                        }
 
                         ListView {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 180
-                            spacing: 4
+                            Layout.preferredHeight: root.focusMode ? 220 : 185
+                            spacing: 5
                             clip: true
                             model: RecipeBook.scaledIngredients
                             delegate: Rectangle {
+                                property bool done: Boolean(root.checkedIngredients[index])
                                 width: ListView.view.width
-                                height: 34
-                                radius: 6
-                                color: "#0F172A"
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    anchors.left: parent.left
-                                    anchors.leftMargin: 10
-                                    text: "• " + modelData.displayText
-                                    color: "#E2E8F0"
-                                    font.pixelSize: 13
+                                height: root.focusMode ? 40 : 34
+                                radius: 8
+                                color: done ? "#101E2B" : "#091121"
+                                border.color: done ? "#4410B981" : "#2238BDF8"
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        var copy = Object.assign({}, root.checkedIngredients)
+                                        copy[index] = !done
+                                        root.checkedIngredients = copy
+                                    }
+                                }
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 12
+                                    anchors.rightMargin: 12
+                                    spacing: 10
+
+                                    Rectangle {
+                                        width: 16; height: 16; radius: 4
+                                        color: done ? "#10B981" : "transparent"
+                                        border.color: done ? "#34D399" : "#4438BDF8"
+                                        Text {
+                                            anchors.centerIn: parent
+                                            visible: done
+                                            text: "✓"
+                                            color: "#070C18"
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                        }
+                                    }
+
+                                    Text {
+                                        text: modelData.displayText
+                                        color: done ? "#64748B" : "#E2E8F0"
+                                        font.strikeout: done
+                                        font.pixelSize: root.focusMode ? 15 : 13
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                    }
                                 }
                             }
                         }
 
-                        Text { text: "Hazırlanışı"; color: "#94A3B8"; font.bold: true; font.pixelSize: 12 }
+                        Text { text: "HAZIRLANIŞ ADIMLARI"; color: "#7DD3FC"; font.bold: true; font.pixelSize: 11; font.letterSpacing: 0.8 }
 
-                        ScrollView {
+                        ListView {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            TextArea {
-                                readOnly: true
-                                wrapMode: TextArea.Wrap
-                                text: RecipeBook.selectedRecipe.steps || ""
-                                color: "#CBD5E1"
-                                font.pixelSize: 13
-                                background: Rectangle { radius: 8; color: "#0F172A"; border.color: "#1E293B" }
+                            spacing: 8
+                            clip: true
+                            model: root.recipeStepLines()
+                            delegate: Rectangle {
+                                required property string modelData
+                                required property int index
+                                width: ListView.view.width
+                                implicitHeight: stepRow.implicitHeight + 18
+                                radius: 10
+                                color: "#091121"
+                                border.color: "#2438BDF8"
+
+                                RowLayout {
+                                    id: stepRow
+                                    anchors.fill: parent
+                                    anchors.margins: 9
+                                    spacing: 12
+
+                                    Rectangle {
+                                        Layout.alignment: Qt.AlignTop
+                                        width: 26; height: 26; radius: 8
+                                        color: "#1F38BDF8"
+                                        border.color: "#6638BDF8"
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: (index + 1 < 10 ? "0" : "") + (index + 1)
+                                            color: "#7DD3FC"
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                        }
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: modelData
+                                        color: "#E2E8F0"
+                                        font.pixelSize: root.focusMode ? 15 : 13
+                                        lineHeight: 1.35
+                                        wrapMode: Text.Wrap
+                                    }
+                                }
                             }
                         }
                     }
@@ -671,11 +1100,13 @@ ApplicationWindow {
 
                         RowLayout {
                             Layout.fillWidth: true
+                            Text { text: "ALIŞVERİŞ LİSTESİ"; color: "#7DD3FC"; font.bold: true; font.pixelSize: 11; font.letterSpacing: 0.8 }
                             Item { Layout.fillWidth: true }
                             Button {
                                 text: "Listeyi Temizle"
+                                leftPadding: 10; rightPadding: 10; topPadding: 5; bottomPadding: 5
                                 onClicked: RecipeBook.clearShoppingList()
-                                background: Rectangle { radius: 6; color: "#1E293B"; border.color: "#334155" }
+                                background: Rectangle { radius: 8; color: "#1A1E293B"; border.color: "#66EF4444" }
                                 contentItem: Text { text: parent.text; color: "#FCA5A5"; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                             }
                         }
@@ -688,10 +1119,10 @@ ApplicationWindow {
                             model: RecipeBook.shoppingList
                             delegate: Rectangle {
                                 width: ListView.view.width
-                                height: 40
-                                radius: 8
-                                color: "#0F172A"
-                                border.color: modelData.checked ? "#10B981" : "#1E293B"
+                                height: 42
+                                radius: 10
+                                color: "#091121"
+                                border.color: modelData.checked ? "#5510B981" : "#2438BDF8"
                                 CheckBox {
                                     anchors.verticalCenter: parent.verticalCenter
                                     anchors.left: parent.left
@@ -715,8 +1146,33 @@ ApplicationWindow {
             }
         }
 
-        // Footer
-        Text { text: RecipeBook.statusMessage; color: "#38BDF8"; font.pixelSize: 12 }
+        // Futuristic Status Pill Footer
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 30
+            radius: 10
+            color: "#B30B1325"
+            border.color: "#3038BDF8"
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                spacing: 8
+
+                Rectangle {
+                    width: 7; height: 7; radius: 4
+                    color: RecipeBook.busy ? "#F59E0B" : "#38BDF8"
+                }
+                Text {
+                    text: RecipeBook.statusMessage
+                    color: "#7DD3FC"
+                    font.pixelSize: 12
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+            }
+        }
     }
 
     // Startup Logo Splash Overlay

@@ -2034,6 +2034,22 @@ QStringList RecipeBookEngine::categories() const
     };
 }
 
+QVariantMap RecipeBookEngine::categoryCounts() const
+{
+    QVariantMap counts;
+    counts.insert(QStringLiteral("Tümü"), m_allRecipes.size());
+    for (const QString &cat : categories()) {
+        counts.insert(cat, 0);
+    }
+    for (const QVariant &v : m_allRecipes) {
+        const QString cat = v.toMap().value(QStringLiteral("category")).toString().trimmed();
+        if (!cat.isEmpty()) {
+            counts.insert(cat, counts.value(cat).toInt() + 1);
+        }
+    }
+    return counts;
+}
+
 QStringList RecipeBookEngine::filterCategories() const
 {
     QStringList list;
