@@ -1,0 +1,8 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Zethropol OS Team" }],
+        "Id": "ZethropolAmberCitadel",
+        "License": "MIT",
+        "Name": "Zethropol Amber Citadel"
+    }
+}

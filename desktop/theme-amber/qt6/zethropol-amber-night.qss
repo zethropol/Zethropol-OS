@@ -1,0 +1,44 @@
+/* Zethropol Amber Night — Qt6 Global Stylesheet */
+QWidget {
+    background-color: #070606;
+    color: #E7D5C9;
+    selection-background-color: #D97706;
+    selection-color: #FFFFFF;
+}
+
+QFrame, QGroupBox {
+    background-color: #120E0D;
+    border: 1px solid #3A2A22;
+    border-radius: 10px;
+}
+
+QPushButton {
+    background-color: #15100E;
+    color: #E7D5C9;
+    border: 1px solid #3A2A22;
+    border-radius: 8px;
+    padding: 6px 14px;
+}
+
+QPushButton:hover {
+    background-color: #241914;
+    border-color: #F59E0B;
+}
+
+QPushButton:pressed, QPushButton:default {
+    background-color: #D97706;
+    color: #FFFFFF;
+    border-color: #FBBF24;
+}
+
+QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QSpinBox {
+    background-color: #1B1412;
+    color: #E7D5C9;
+    border: 1px solid #3A2A22;
+    border-radius: 8px;
+    padding: 5px 8px;
+}
+
+QLineEdit:focus, QTextEdit:focus, QComboBox:focus {
+    border-color: #F59E0B;
+}

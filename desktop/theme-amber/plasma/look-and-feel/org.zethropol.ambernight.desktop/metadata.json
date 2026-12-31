@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zethropol OS Team"
+            }
+        ],
+        "Category": "Global Themes (Plasma 6)",
+        "Description": "Zethropol Amber Night — Zero-blue-light obsidian & molten amber night theme with 3 sci-fi wallpapers",
+        "Id": "org.zethropol.ambernight.desktop",
+        "License": "MIT",
+        "Name": "Zethropol Amber Night",
+        "Version": "0.1.0",
+        "Website": "https://github.com/Zevor/Zethropol-OS"
+    }
+}
