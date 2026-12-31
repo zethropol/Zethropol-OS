@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
+import QtQuick.Effects
 import QtQuick.Layouts
 
 ApplicationWindow {
@@ -11,20 +12,61 @@ ApplicationWindow {
     height: 770
     minimumWidth: 880
     minimumHeight: 620
-    title: "Zethropol ReadSpace — Okuma ve Kitap Keşif Merkezi"
-    color: "#080D1B"
+    title: "Zethropol ReadSpace v0.2.0 — Okuma ve Kitap Keşif Merkezi"
+    color: "#070C18"
 
-    readonly property color bgCanvas: "#080D1B"
-    readonly property color bgCard: "#11182D"
-    readonly property color bgCardAlt: "#17223E"
-    readonly property color borderSubtle: "#253459"
-    readonly property color textPrimary: "#F1F5F9"
+    readonly property color bgCanvas: "#070C18"
+    readonly property color bgCard: "#0E172A"
+    readonly property color bgCardAlt: "#101D38"
+    readonly property color borderSubtle: "#2E38BDF8"
+    readonly property color textPrimary: "#F8FAFC"
     readonly property color textSecondary: "#94A3B8"
     readonly property color accentCyan: "#38BDF8"
     readonly property color accentViolet: "#A855F7"
     readonly property color accentGold: "#FBBF24"
-    readonly property color accentEmerald: "#22C55E"
+    readonly property color accentEmerald: "#10B981"
     readonly property color accentDanger: "#EF4444"
+
+    background: Rectangle {
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#070C18" }
+            GradientStop { position: 0.5; color: "#0B1326" }
+            GradientStop { position: 1.0; color: "#070D1B" }
+        }
+    }
+
+    component NeonCard: Rectangle {
+        id: ncard
+        property color cardBorderColor: "#2E38BDF8"
+        property color cardShadowColor: "#4238BDF8"
+        radius: 12
+        color: "transparent"
+        border.width: 0
+
+        Rectangle {
+            id: ncardBg
+            anchors.fill: parent
+            z: -1
+            radius: ncard.radius
+            border.width: 1
+            border.color: ncard.cardBorderColor
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#101D38" }
+                GradientStop { position: 1.0; color: "#0B152A" }
+            }
+        }
+
+        MultiEffect {
+            source: ncardBg
+            anchors.fill: ncardBg
+            z: -2
+            shadowEnabled: true
+            shadowColor: ncard.cardShadowColor
+            shadowBlur: 0.72
+            shadowVerticalOffset: 4
+            shadowHorizontalOffset: 0
+        }
+    }
 
     property int activeTab: 0
     property string targetBookId: ""
@@ -94,19 +136,40 @@ ApplicationWindow {
         anchors.fill: parent
         spacing: 0
 
-        // Top Header & Navigation
-        Rectangle {
+        // Top Header & Navigation with Neon Drop-Shadow
+        Item {
             Layout.fillWidth: true
-            implicitHeight: headerCol.implicitHeight + 20
-            color: "#0D1428"
-            border.width: 1
-            border.color: root.borderSubtle
+            implicitHeight: headerCol.implicitHeight + 36
+
+            Rectangle {
+                id: headerBg
+                anchors.fill: parent
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                anchors.topMargin: 12
+                anchors.bottomMargin: 4
+                radius: 14
+                color: "#0E172A"
+                border.width: 1
+                border.color: "#3838BDF8"
+            }
+
+            MultiEffect {
+                source: headerBg
+                anchors.fill: headerBg
+                z: -1
+                shadowEnabled: true
+                shadowColor: "#4838BDF8"
+                shadowBlur: 0.75
+                shadowVerticalOffset: 5
+                shadowHorizontalOffset: 0
+            }
 
             ColumnLayout {
                 id: headerCol
-                anchors.fill: parent
-                anchors.margins: 10
-                spacing: 8
+                anchors.fill: headerBg
+                anchors.margins: 12
+                spacing: 10
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -114,21 +177,40 @@ ApplicationWindow {
 
                     Image {
                         source: "qrc:/icons/zethropol-read-space.png"
-                        Layout.preferredWidth: 36
-                        Layout.preferredHeight: 36
+                        Layout.preferredWidth: 38
+                        Layout.preferredHeight: 38
                         fillMode: Image.PreserveAspectFit
                         smooth: true
+                        mipmap: true
                     }
 
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 1
+                        spacing: 2
 
-                        Text {
-                            text: "Zethropol ReadSpace"
-                            color: root.textPrimary
-                            font.pixelSize: 18
-                            font.bold: true
+                        RowLayout {
+                            spacing: 8
+                            Text {
+                                text: "Zethropol ReadSpace"
+                                color: root.textPrimary
+                                font.pixelSize: 19
+                                font.bold: true
+                            }
+                            Rectangle {
+                                radius: 10
+                                color: "#1F38BDF8"
+                                border.color: "#6638BDF8"
+                                implicitHeight: 20
+                                implicitWidth: rsVerLbl.implicitWidth + 14
+                                Text {
+                                    id: rsVerLbl
+                                    anchors.centerIn: parent
+                                    text: "v0.2.0"
+                                    color: "#7DD3FC"
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                }
+                            }
                         }
                         Text {
                             text: "Kitaplık: " + ReadSpace.stats.totalBooks
@@ -144,14 +226,49 @@ ApplicationWindow {
                     }
 
                     Button {
+                        id: addBookHeroBtn
                         text: "+ Kitap Ekle"
+                        leftPadding: 14; rightPadding: 14; topPadding: 7; bottomPadding: 7
                         onClicked: root.openAddBookDialog()
+                        background: Item {
+                            implicitWidth: 112
+                            implicitHeight: 34
+                            Rectangle {
+                                id: addHeroBg
+                                anchors.fill: parent
+                                radius: 10
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0; color: addBookHeroBtn.hovered ? "#38BDF8" : "#0EA5E9" }
+                                    GradientStop { position: 1.0; color: "#1D4ED8" }
+                                }
+                                border.color: "#7DD3FC"
+                                border.width: 1
+                            }
+                            MultiEffect {
+                                source: addHeroBg
+                                anchors.fill: addHeroBg
+                                z: -1
+                                shadowEnabled: true
+                                shadowColor: "#4A38BDF8"
+                                shadowBlur: 0.65
+                                shadowVerticalOffset: 3
+                                shadowHorizontalOffset: 0
+                            }
+                        }
+                        contentItem: Text {
+                            text: parent.text
+                            color: "#FFFFFF"
+                            font.bold: true
+                            font.pixelSize: 12
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                        }
                     }
                 }
 
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 6
+                    spacing: 8
 
                     Repeater {
                         model: [
@@ -161,20 +278,37 @@ ApplicationWindow {
                             { title: "Keşif & DNA", idx: 3 },
                             { title: "İstatistikler", idx: 4 }
                         ]
-                        delegate: Rectangle {
+                        delegate: Item {
                             required property var modelData
                             readonly property bool selected: root.activeTab === modelData.idx
                             Layout.fillWidth: true
-                            implicitHeight: 34
-                            radius: 8
-                            color: selected ? root.accentCyan : root.bgCardAlt
-                            border.width: 1
-                            border.color: selected ? root.accentCyan : root.borderSubtle
+                            implicitHeight: 36
+
+                            Rectangle {
+                                id: navTabBg
+                                anchors.fill: parent
+                                radius: 10
+                                color: selected ? "#152748" : "#091121"
+                                border.width: 1
+                                border.color: selected ? root.accentCyan : "#2638BDF8"
+                            }
+
+                            MultiEffect {
+                                visible: selected
+                                source: navTabBg
+                                anchors.fill: navTabBg
+                                z: -1
+                                shadowEnabled: true
+                                shadowColor: "#4838BDF8"
+                                shadowBlur: 0.65
+                                shadowVerticalOffset: 3
+                                shadowHorizontalOffset: 0
+                            }
 
                             Text {
                                 anchors.centerIn: parent
                                 text: modelData.title
-                                color: selected ? "#080D1B" : root.textPrimary
+                                color: selected ? "#F8FAFC" : root.textSecondary
                                 font.pixelSize: 12
                                 font.bold: selected
                             }
@@ -215,13 +349,11 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         spacing: 12
 
-                        Rectangle {
+                        NeonCard {
                             Layout.fillWidth: true
                             implicitHeight: goalCol.implicitHeight + 20
                             radius: 12
-                            color: root.bgCard
-                            border.width: 1
-                            border.color: root.accentViolet
+                            cardBorderColor: root.accentViolet
 
                             ColumnLayout {
                                 id: goalCol
@@ -255,14 +387,13 @@ ApplicationWindow {
                         }
 
                         // Active Reading Session Stopwatch
-                        Rectangle {
+                        NeonCard {
                             visible: ReadSpace.sessionBookId.length > 0
                             Layout.preferredWidth: 320
                             implicitHeight: sessCol.implicitHeight + 20
                             radius: 12
                             color: root.bgCardAlt
-                            border.width: 1
-                            border.color: root.accentCyan
+                            cardBorderColor: root.accentCyan
 
                             ColumnLayout {
                                 id: sessCol
@@ -313,14 +444,12 @@ ApplicationWindow {
                         }
                     }
 
-                    Rectangle {
+                    NeonCard {
                         visible: ReadSpace.readingBooks.length === 0
                         Layout.fillWidth: true
                         implicitHeight: 84
                         radius: 10
-                        color: root.bgCard
-                        border.width: 1
-                        border.color: root.borderSubtle
+                        cardBorderColor: root.borderSubtle
 
                         Text {
                             anchors.centerIn: parent
@@ -332,14 +461,12 @@ ApplicationWindow {
 
                     Repeater {
                         model: ReadSpace.readingBooks
-                        delegate: Rectangle {
+                        delegate: NeonCard {
                             required property var modelData
                             Layout.fillWidth: true
                             implicitHeight: rbCol.implicitHeight + 24
                             radius: 12
-                            color: root.bgCard
-                            border.width: 1
-                            border.color: root.borderSubtle
+                            cardBorderColor: root.borderSubtle
 
                             ColumnLayout {
                                 id: rbCol
@@ -441,13 +568,11 @@ ApplicationWindow {
                     spacing: 12
 
                     // Filter Bar
-                    Rectangle {
+                    NeonCard {
                         Layout.fillWidth: true
                         implicitHeight: lfCol.implicitHeight + 18
                         radius: 10
-                        color: root.bgCard
-                        border.width: 1
-                        border.color: root.borderSubtle
+                        cardBorderColor: root.borderSubtle
 
                         ColumnLayout {
                             id: lfCol
@@ -486,14 +611,12 @@ ApplicationWindow {
                     }
 
                     // Active Loans Highlight Box
-                    Rectangle {
+                    NeonCard {
                         visible: ReadSpace.loanedBooks.length > 0
                         Layout.fillWidth: true
                         implicitHeight: loanCol.implicitHeight + 20
                         radius: 10
-                        color: root.bgCard
-                        border.width: 1
-                        border.color: root.accentGold
+                        cardBorderColor: root.accentGold
 
                         ColumnLayout {
                             id: loanCol
@@ -529,14 +652,12 @@ ApplicationWindow {
                     }
 
                     // Series Tracker
-                    Rectangle {
+                    NeonCard {
                         visible: ReadSpace.seriesGroups.length > 0
                         Layout.fillWidth: true
                         implicitHeight: serCol.implicitHeight + 20
                         radius: 10
-                        color: root.bgCard
-                        border.width: 1
-                        border.color: root.accentViolet
+                        cardBorderColor: root.accentViolet
 
                         ColumnLayout {
                             id: serCol
@@ -588,14 +709,12 @@ ApplicationWindow {
                     // Library Book Cards
                     Repeater {
                         model: ReadSpace.libraryBooks
-                        delegate: Rectangle {
+                        delegate: NeonCard {
                             required property var modelData
                             Layout.fillWidth: true
                             implicitHeight: lbCol.implicitHeight + 20
                             radius: 10
-                            color: root.bgCard
-                            border.width: 1
-                            border.color: modelData.loaned ? root.accentGold : root.borderSubtle
+                            cardBorderColor: modelData.loaned ? root.accentGold : root.borderSubtle
 
                             ColumnLayout {
                                 id: lbCol
@@ -761,14 +880,12 @@ ApplicationWindow {
                         }
                     }
 
-                    Rectangle {
+                    NeonCard {
                         visible: ReadSpace.quotes.length === 0
                         Layout.fillWidth: true
                         implicitHeight: 80
                         radius: 10
-                        color: root.bgCard
-                        border.width: 1
-                        border.color: root.borderSubtle
+                        cardBorderColor: root.borderSubtle
                         Text {
                             anchors.centerIn: parent
                             text: "Henüz kayıtlı alıntı yok. Okuma masasında veya '+ Yeni Alıntı' butonuyla favori cümlelerini saklayabilirsin."
@@ -779,14 +896,12 @@ ApplicationWindow {
 
                     Repeater {
                         model: ReadSpace.quotes
-                        delegate: Rectangle {
+                        delegate: NeonCard {
                             required property var modelData
                             Layout.fillWidth: true
                             implicitHeight: qcCol.implicitHeight + 22
                             radius: 12
-                            color: root.bgCard
-                            border.width: 1
-                            border.color: root.accentViolet
+                            cardBorderColor: root.accentViolet
 
                             ColumnLayout {
                                 id: qcCol
@@ -850,13 +965,11 @@ ApplicationWindow {
                     spacing: 14
 
                     // Reading DNA Card
-                    Rectangle {
+                    NeonCard {
                         Layout.fillWidth: true
                         implicitHeight: dnaCol.implicitHeight + 22
                         radius: 12
-                        color: root.bgCard
-                        border.width: 1
-                        border.color: root.accentCyan
+                        cardBorderColor: root.accentCyan
 
                         ColumnLayout {
                             id: dnaCol
@@ -888,13 +1001,11 @@ ApplicationWindow {
                     }
 
                     // Open Library Online Search
-                    Rectangle {
+                    NeonCard {
                         Layout.fillWidth: true
                         implicitHeight: olCol.implicitHeight + 20
                         radius: 12
-                        color: root.bgCard
-                        border.width: 1
-                        border.color: root.accentViolet
+                        cardBorderColor: root.accentViolet
 
                         ColumnLayout {
                             id: olCol
@@ -951,14 +1062,12 @@ ApplicationWindow {
 
                     Repeater {
                         model: ReadSpace.recommendations
-                        delegate: Rectangle {
+                        delegate: NeonCard {
                             required property var modelData
                             Layout.fillWidth: true
                             implicitHeight: recItemCol.implicitHeight + 22
                             radius: 12
-                            color: root.bgCard
-                            border.width: 1
-                            border.color: root.borderSubtle
+                            cardBorderColor: root.borderSubtle
 
                             ColumnLayout {
                                 id: recItemCol
@@ -1107,14 +1216,12 @@ ApplicationWindow {
                                 { label: "Ödünç Verilen", val: String(ReadSpace.stats.loanedCount) },
                                 { label: "Yıllık Hedef", val: ReadSpace.stats.finishedThisYear + "/" + ReadSpace.yearlyGoal }
                             ]
-                            delegate: Rectangle {
+                            delegate: NeonCard {
                                 required property var modelData
                                 Layout.fillWidth: true
                                 implicitHeight: 74
                                 radius: 10
-                                color: root.bgCard
-                                border.width: 1
-                                border.color: root.borderSubtle
+                                cardBorderColor: root.borderSubtle
 
                                 ColumnLayout {
                                     anchors.centerIn: parent
@@ -1137,13 +1244,11 @@ ApplicationWindow {
                         }
                     }
 
-                    Rectangle {
+                    NeonCard {
                         Layout.fillWidth: true
                         implicitHeight: gbCol.implicitHeight + 22
                         radius: 12
-                        color: root.bgCard
-                        border.width: 1
-                        border.color: root.borderSubtle
+                        cardBorderColor: root.borderSubtle
 
                         ColumnLayout {
                             id: gbCol
