@@ -18,6 +18,7 @@ class ReadSpaceEngine : public QObject
     Q_PROPERTY(QVariantList loanedBooks READ loanedBooks NOTIFY dataChanged)
     Q_PROPERTY(QVariantList quotes READ quotes NOTIFY quotesFilterChanged)
     Q_PROPERTY(QVariantList recommendations READ recommendations NOTIFY dataChanged)
+    Q_PROPERTY(QStringList availableThemes READ availableThemes CONSTANT)
     Q_PROPERTY(QVariantMap readingDna READ readingDna NOTIFY dataChanged)
     Q_PROPERTY(QVariantMap stats READ stats NOTIFY dataChanged)
     Q_PROPERTY(QVariantList onlineResults READ onlineResults NOTIFY onlineSearchChanged)
@@ -45,6 +46,7 @@ public:
     QVariantList loanedBooks() const;
     QVariantList quotes() const;
     QVariantList recommendations() const;
+    QStringList availableThemes() const;
     QVariantMap readingDna() const;
     QVariantMap stats() const;
     QVariantList onlineResults() const { return m_onlineResults; }
@@ -195,6 +197,7 @@ private:
         int seriesOrder = 0;
         QStringList themes;
         QString pitch;
+        QString blurb;
     };
 
     void seedDiscoveryCatalog();

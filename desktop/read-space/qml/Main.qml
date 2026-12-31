@@ -33,6 +33,22 @@ ApplicationWindow {
     readonly property var genreChoices: ["Bilim Kurgu", "Distopya", "Fantastik", "Türk Edebiyatı", "Klasik", "Felsefe", "Psikoloji", "Tarih", "Polisiye", "Bilim", "Kişisel Gelişim", "Genel"]
     readonly property var statusCodes: ["reading", "want", "finished", "abandoned"]
     readonly property var statusLabels: ["Okunuyor", "Okunacak", "Tamamlandı", "Yarım Bırakıldı"]
+    property var selectedThemeTags: []
+
+    function hasThemeTag(tag) {
+        return selectedThemeTags.indexOf(tag) >= 0
+    }
+
+    function toggleThemeTag(tag) {
+        var copy = selectedThemeTags.slice()
+        var idx = copy.indexOf(tag)
+        if (idx >= 0) {
+            copy.splice(idx, 1)
+        } else {
+            copy.push(tag)
+        }
+        selectedThemeTags = copy
+    }
 
     function openAddBookDialog() {
         editingBookId = ""
@@ -45,7 +61,7 @@ ApplicationWindow {
         abSeries.text = ""
         abSeriesOrd.text = "0"
         abShelf.text = ""
-        abTags.text = ""
+        selectedThemeTags = []
         addBookDialog.open()
     }
 
@@ -62,7 +78,13 @@ ApplicationWindow {
         abSeries.text = book.seriesName || ""
         abSeriesOrd.text = String(book.seriesOrder || 0)
         abShelf.text = book.shelfName || ""
-        abTags.text = book.tags || ""
+        var rawTags = (book.tags || "").split(",")
+        var parsed = []
+        for (var i = 0; i < rawTags.length; ++i) {
+            var t = rawTags[i].trim()
+            if (t.length > 0 && parsed.indexOf(t) < 0) parsed.push(t)
+        }
+        selectedThemeTags = parsed
         addBookDialog.open()
     }
 
@@ -915,11 +937,67 @@ ApplicationWindow {
                                     font.pixelSize: 11
                                 }
                                 Text {
-                                    text: modelData.pitch
-                                    color: root.textSecondary
-                                    font.pixelSize: 11
+                                    text: "Konu: " + modelData.pitch
+                                    color: root.textPrimary
+                                    font.pixelSize: 12
                                     wrapMode: Text.WordWrap
                                     Layout.fillWidth: true
+                                }
+                                Rectangle {
+                                    visible: Boolean(modelData.blurb && modelData.blurb.length > 0)
+                                    Layout.fillWidth: true
+                                    implicitHeight: blurbLbl.implicitHeight + 14
+                                    radius: 8
+                                    color: "#0C1528"
+                                    border.width: 1
+                                    border.color: "#33F59E0B"
+
+                                    Rectangle {
+                                        width: 3
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        anchors.margins: 4
+                                        radius: 2
+                                        color: "#F59E0B"
+                                    }
+
+                                    Text {
+                                        id: blurbLbl
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        anchors.leftMargin: 14
+                                        anchors.rightMargin: 10
+                                        text: modelData.blurb || ""
+                                        color: "#FDE68A"
+                                        font.pixelSize: 11
+                                        font.italic: true
+                                        wrapMode: Text.WordWrap
+                                    }
+                                }
+                                Flow {
+                                    visible: Boolean(modelData.themes && modelData.themes.length > 0)
+                                    Layout.fillWidth: true
+                                    spacing: 6
+                                    Repeater {
+                                        model: modelData.themes || []
+                                        delegate: Rectangle {
+                                            required property string modelData
+                                            radius: 10
+                                            color: "#162440"
+                                            border.color: "#3338BDF8"
+                                            implicitHeight: 20
+                                            implicitWidth: recThemeLbl.implicitWidth + 12
+                                            Text {
+                                                id: recThemeLbl
+                                                anchors.centerIn: parent
+                                                text: "#" + modelData
+                                                color: "#7DD3FC"
+                                                font.pixelSize: 10
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1143,9 +1221,54 @@ ApplicationWindow {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 3
-                Label { text: "Tema Etiketleri (Virgülle Ayırın)"; color: root.textSecondary; font.pixelSize: 11; font.bold: true }
-                TextField { id: abTags; Layout.fillWidth: true; placeholderText: "Örn. uzay, felsefe, gizem" }
+                spacing: 6
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label {
+                        text: "Tema Etiketleri (Seçin" + (root.selectedThemeTags.length > 0 ? " — " + root.selectedThemeTags.length + " seçili" : "") + ")"
+                        color: root.textSecondary
+                        font.pixelSize: 11
+                        font.bold: true
+                        Layout.fillWidth: true
+                    }
+                    Button {
+                        visible: root.selectedThemeTags.length > 0
+                        text: "Temizle"
+                        onClicked: root.selectedThemeTags = []
+                    }
+                }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Repeater {
+                        model: ReadSpace.availableThemes
+                        delegate: Rectangle {
+                            required property string modelData
+                            property bool selected: root.hasThemeTag(modelData)
+                            height: 26
+                            width: tagChipLbl.implicitWidth + 18
+                            radius: 13
+                            color: selected ? "#1D4ED8" : "#0F172A"
+                            border.width: 1
+                            border.color: selected ? "#38BDF8" : "#334155"
+
+                            Text {
+                                id: tagChipLbl
+                                anchors.centerIn: parent
+                                text: (parent.selected ? "✓ " : "#") + modelData
+                                color: parent.selected ? "#FFFFFF" : "#CBD5E1"
+                                font.pixelSize: 11
+                                font.bold: parent.selected
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.toggleThemeTag(modelData)
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -1154,13 +1277,14 @@ ApplicationWindow {
             const totalPg = Number(abPages.text) || 250
             const currPg = Number(abCurrentPage.text) || 0
             const serOrd = Number(abSeriesOrd.text) || 0
+            const joinedTags = root.selectedThemeTags.join(", ")
 
             if (root.editingBookId.length > 0) {
                 ReadSpace.updateBook(root.editingBookId, abTitle.text, abAuthor.text, abGenre.currentText,
-                                     totalPg, currPg, statusCode, abSeries.text, serOrd, -1, abTags.text, abShelf.text)
+                                     totalPg, currPg, statusCode, abSeries.text, serOrd, -1, joinedTags, abShelf.text)
             } else {
                 ReadSpace.addBook(abTitle.text, abAuthor.text, abGenre.currentText, totalPg,
-                                  statusCode, abSeries.text, serOrd, 0, abTags.text, abShelf.text)
+                                  statusCode, abSeries.text, serOrd, 0, joinedTags, abShelf.text)
             }
             root.editingBookId = ""
         }

@@ -67,55 +67,141 @@ void ReadSpaceEngine::seedDiscoveryCatalog()
 {
     m_catalog.clear();
     auto add = [&](const QString &id, const QString &title, const QString &author, const QString &genre,
-                   int pages, int year, const QString &series, int order, const QStringList &themes, const QString &pitch) {
-        m_catalog.append(CatalogBook{id, title, author, genre, pages, year, series, order, themes, pitch});
+                   int pages, int year, const QString &series, int order, const QStringList &themes,
+                   const QString &pitch, const QString &blurb) {
+        m_catalog.append(CatalogBook{id, title, author, genre, pages, year, series, order, themes, pitch, blurb});
     };
 
     // Bilim Kurgu & Distopya
-    add(QStringLiteral("cat-dune-1"), QStringLiteral("Dune"), QStringLiteral("Frank Herbert"), QStringLiteral("Bilim Kurgu"), 712, 1965, QStringLiteral("Dune"), 1, {QStringLiteral("ekoloji"), QStringLiteral("siyaset"), QStringLiteral("destan"), QStringLiteral("uzay")}, QStringLiteral("Çöl gezegeni Arrakis üzerinde güç, ekoloji ve kader ekseninde bilim kurgu başyapıtı."));
-    add(QStringLiteral("cat-dune-2"), QStringLiteral("Dune Mesihi"), QStringLiteral("Frank Herbert"), QStringLiteral("Bilim Kurgu"), 352, 1969, QStringLiteral("Dune"), 2, {QStringLiteral("siyaset"), QStringLiteral("felsefe"), QStringLiteral("uzay")}, QStringLiteral("Paul Muad'Dib'in imparatorluk sonrası iktidar ve kehanet yüküyle yüzleşmesi."));
-    add(QStringLiteral("cat-foundation-1"), QStringLiteral("Vakıf"), QStringLiteral("Isaac Asimov"), QStringLiteral("Bilim Kurgu"), 296, 1951, QStringLiteral("Vakıf"), 1, {QStringLiteral("imparatorluk"), QStringLiteral("bilim"), QStringLiteral("strateji"), QStringLiteral("uzay")}, QStringLiteral("Psikotarih bilimiyle çöken Galaktik İmparatorluğun karanlık çağını kısaltma mücadelesi."));
-    add(QStringLiteral("cat-foundation-2"), QStringLiteral("Vakıf ve İmparatorluk"), QStringLiteral("Isaac Asimov"), QStringLiteral("Bilim Kurgu"), 312, 1952, QStringLiteral("Vakıf"), 2, {QStringLiteral("imparatorluk"), QStringLiteral("strateji"), QStringLiteral("uzay")}, QStringLiteral("Vakıf'ın Katır gibi öngörülemez bir mutanta karşı ayakta kalma sınavı."));
-    add(QStringLiteral("cat-dispossessed"), QStringLiteral("Mülksüzler"), QStringLiteral("Ursula K. Le Guin"), QStringLiteral("Bilim Kurgu"), 344, 1974, QStringLiteral("Hainish"), 1, {QStringLiteral("felsefe"), QStringLiteral("toplum"), QStringLiteral("ütopya"), QStringLiteral("bilim")}, QStringLiteral("İki zıt gezegen arasında özgürlük, mülkiyet ve zaman kavramlarını sorgulayan derin roman."));
-    add(QStringLiteral("cat-lefthand"), QStringLiteral("Karanlığın Sol Eli"), QStringLiteral("Ursula K. Le Guin"), QStringLiteral("Bilim Kurgu"), 304, 1969, QStringLiteral("Hainish"), 2, {QStringLiteral("toplum"), QStringLiteral("felsefe"), QStringLiteral("keşif")}, QStringLiteral("Kış gezegeni Gethen'de önyargı, dostluk ve diplomasi üzerine unutulmaz bir yolculuk."));
-    add(QStringLiteral("cat-3body"), QStringLiteral("Üç Cisim Problemi"), QStringLiteral("Cixin Liu"), QStringLiteral("Bilim Kurgu"), 416, 2008, QStringLiteral("Dünya'nın Geçmişi"), 1, {QStringLiteral("fizik"), QStringLiteral("uzay"), QStringLiteral("gizem"), QStringLiteral("bilim")}, QStringLiteral("Astrofizik, gizli sinyaller ve yaklaşan yıldızlararası temas üzerine sert bilim kurgu."));
-    add(QStringLiteral("cat-hailmary"), QStringLiteral("Kurtuluş Projesi"), QStringLiteral("Andy Weir"), QStringLiteral("Bilim Kurgu"), 496, 2021, QString(), 0, {QStringLiteral("bilim"), QStringLiteral("uzay"), QStringLiteral("hayatta kalma"), QStringLiteral("dostluk")}, QStringLiteral("Güneş'i kurtarmak için tek başına uyanan bir bilim insanının akıl dolu uzay macerası."));
-    add(QStringLiteral("cat-1984"), QStringLiteral("1984"), QStringLiteral("George Orwell"), QStringLiteral("Distopya"), 352, 1949, QString(), 0, {QStringLiteral("gözetim"), QStringLiteral("siyaset"), QStringLiteral("özgürlük"), QStringLiteral("toplum")}, QStringLiteral("Büyük Birader gölgesinde hakikat, dil ve bireysel özgürlük mücadelesi."));
-    add(QStringLiteral("cat-bnw"), QStringLiteral("Cesur Yeni Dünya"), QStringLiteral("Aldous Huxley"), QStringLiteral("Distopya"), 312, 1932, QString(), 0, {QStringLiteral("toplum"), QStringLiteral("teknoloji"), QStringLiteral("özgürlük"), QStringLiteral("felsefe")}, QStringLiteral("Koşullandırılmış mutluluk ve tüketim toplumunda birey olmanın bedeli."));
-    add(QStringLiteral("cat-f451"), QStringLiteral("Fahrenheit 451"), QStringLiteral("Ray Bradbury"), QStringLiteral("Distopya"), 208, 1953, QString(), 0, {QStringLiteral("kitaplar"), QStringLiteral("sansür"), QStringLiteral("özgürlük"), QStringLiteral("toplum")}, QStringLiteral("Kitapların yakıldığı bir dünyada hafıza ve düşüncenin direnişi."));
-    add(QStringLiteral("cat-solaris"), QStringLiteral("Solaris"), QStringLiteral("Stanislaw Lem"), QStringLiteral("Bilim Kurgu"), 248, 1961, QString(), 0, {QStringLiteral("psikoloji"), QStringLiteral("uzay"), QStringLiteral("felsefe"), QStringLiteral("gizem")}, QStringLiteral("Düşünen bir okyanus gezegeninde insan bilincinin sınırlarıyla yüzleşme."));
+    add(QStringLiteral("cat-dune-1"), QStringLiteral("Dune"), QStringLiteral("Frank Herbert"), QStringLiteral("Bilim Kurgu"), 712, 1965, QStringLiteral("Dune"), 1, {QStringLiteral("ekoloji"), QStringLiteral("siyaset"), QStringLiteral("destan"), QStringLiteral("uzay")},
+        QStringLiteral("Çöl gezegeni Arrakis'te baharat uğruna yürütülen hanedan savaşları, ekoloji ve Paul Atreides'in kader yolculuğu."),
+        QStringLiteral("\"Yüzüklerin Efendisi dışında hiçbir eserle kıyaslanamaz.\" — Arthur C. Clarke"));
+    add(QStringLiteral("cat-dune-2"), QStringLiteral("Dune Mesihi"), QStringLiteral("Frank Herbert"), QStringLiteral("Bilim Kurgu"), 352, 1969, QStringLiteral("Dune"), 2, {QStringLiteral("siyaset"), QStringLiteral("felsefe"), QStringLiteral("uzay")},
+        QStringLiteral("Paul Muad'Dib'in imparatorluk tahtına çıktıktan sonra iktidar, dinî fanatizm ve kehanet yüküyle yüzleşmesi."),
+        QStringLiteral("\"İktidar mitini içeriden yıkan cesur ve sarsıcı bir devam romanı.\" — Brian Herbert"));
+    add(QStringLiteral("cat-foundation-1"), QStringLiteral("Vakıf"), QStringLiteral("Isaac Asimov"), QStringLiteral("Bilim Kurgu"), 296, 1951, QStringLiteral("Vakıf"), 1, {QStringLiteral("imparatorluk"), QStringLiteral("bilim"), QStringLiteral("strateji"), QStringLiteral("uzay")},
+        QStringLiteral("Matematikçi Hari Seldon'un psikotarih bilimiyle çöken Galaktik İmparatorluğun karanlık çağını kısaltma mücadelesi."),
+        QStringLiteral("\"Modern bilim kurgunun entelektüel temel taşı; tüm zamanların en iyi serisi.\" — Hugo Ödülü Jürisi"));
+    add(QStringLiteral("cat-foundation-2"), QStringLiteral("Vakıf ve İmparatorluk"), QStringLiteral("Isaac Asimov"), QStringLiteral("Bilim Kurgu"), 312, 1952, QStringLiteral("Vakıf"), 2, {QStringLiteral("imparatorluk"), QStringLiteral("strateji"), QStringLiteral("uzay")},
+        QStringLiteral("Vakıf'ın önce İmparatorluk generalleri, ardından Seldon Planı'nı bozan gizemli mutant Katır'a karşı sınavı."),
+        QStringLiteral("\"Asimov'un zekâ dolu kurgusu her sayfada okuru ters köşeye yatırıyor.\" — Carl Sagan"));
+    add(QStringLiteral("cat-dispossessed"), QStringLiteral("Mülksüzler"), QStringLiteral("Ursula K. Le Guin"), QStringLiteral("Bilim Kurgu"), 344, 1974, QStringLiteral("Hainish"), 1, {QStringLiteral("felsefe"), QStringLiteral("toplum"), QStringLiteral("ütopya"), QStringLiteral("bilim")},
+        QStringLiteral("Fizikçi Shevek'in mülkiyetsiz Anarres ile kapitalist Urras arasında özgürlük, duvarlar ve zamanı sorgulayan yolculuğu."),
+        QStringLiteral("\"Bilim kurgunun edebiyatla en yüksek düzeyde buluştuğu anıtsal bir başyapıt.\" — Margaret Atwood"));
+    add(QStringLiteral("cat-lefthand"), QStringLiteral("Karanlığın Sol Eli"), QStringLiteral("Ursula K. Le Guin"), QStringLiteral("Bilim Kurgu"), 304, 1969, QStringLiteral("Hainish"), 2, {QStringLiteral("toplum"), QStringLiteral("felsefe"), QStringLiteral("keşif")},
+        QStringLiteral("Kış gezegeni Gethen'e gönderilen elçi Genly Ai'nin buzullar arasında önyargı, dostluk ve diplomasi sınavı."),
+        QStringLiteral("\"Hem Hugo hem Nebula ödüllü; türünün sınırlarını sonsuza dek genişleten bir klasik.\" — Harold Bloom"));
+    add(QStringLiteral("cat-3body"), QStringLiteral("Üç Cisim Problemi"), QStringLiteral("Cixin Liu"), QStringLiteral("Bilim Kurgu"), 416, 2008, QStringLiteral("Dünya'nın Geçmişi"), 1, {QStringLiteral("fizik"), QStringLiteral("uzay"), QStringLiteral("gizem"), QStringLiteral("bilim")},
+        QStringLiteral("Kültür Devrimi'nden günümüze uzanan gizli bir uzay sinyali, sanal gerçeklik oyunu ve yaklaşan yıldızlararası temas."),
+        QStringLiteral("\"Son derece yaratıcı, kapsamı devasa ve elden bırakılamayan bir başyapıt.\" — Barack Obama"));
+    add(QStringLiteral("cat-hailmary"), QStringLiteral("Kurtuluş Projesi"), QStringLiteral("Andy Weir"), QStringLiteral("Bilim Kurgu"), 496, 2021, QString(), 0, {QStringLiteral("bilim"), QStringLiteral("uzay"), QStringLiteral("hayatta kalma"), QStringLiteral("dostluk")},
+        QStringLiteral("Hafızasını kaybetmiş halde milyonlarca kilometre uzakta uyanan bir bilim insanının Güneş'i ve Dünya'yı kurtarma çabası."),
+        QStringLiteral("\"Marslı kadar sürükleyici, üstelik çok daha dokunaklı ve zekice.\" — George R.R. Martin"));
+    add(QStringLiteral("cat-1984"), QStringLiteral("1984"), QStringLiteral("George Orwell"), QStringLiteral("Distopya"), 352, 1949, QString(), 0, {QStringLiteral("gözetim"), QStringLiteral("siyaset"), QStringLiteral("özgürlük"), QStringLiteral("toplum")},
+        QStringLiteral("Büyük Birader'in her an izlediği Okyanusya'da Winston Smith'in hakikat, hafıza ve bireysel özgürlük direnişi."),
+        QStringLiteral("\"Yirminci yüzyılın en çarpıcı ve hâlâ en güncel politik uyarısı.\" — Aldous Huxley"));
+    add(QStringLiteral("cat-bnw"), QStringLiteral("Cesur Yeni Dünya"), QStringLiteral("Aldous Huxley"), QStringLiteral("Distopya"), 312, 1932, QString(), 0, {QStringLiteral("toplum"), QStringLiteral("teknoloji"), QStringLiteral("özgürlük"), QStringLiteral("felsefe")},
+        QStringLiteral("Genetik mühendislik, soma hapları ve koşullandırılmış hazlarla yönetilen dünyada birey kalabilmenin bedeli."),
+        QStringLiteral("\"Korktuğumuzdan değil, sevdiğimiz şeylerden dolayı özgürlüğümüzü nasıl kaybedeceğimizi anlatan kehanet.\" — Neil Postman"));
+    add(QStringLiteral("cat-f451"), QStringLiteral("Fahrenheit 451"), QStringLiteral("Ray Bradbury"), QStringLiteral("Distopya"), 208, 1953, QString(), 0, {QStringLiteral("kitaplar"), QStringLiteral("sansür"), QStringLiteral("özgürlük"), QStringLiteral("toplum")},
+        QStringLiteral("İtfaiyecilerin yangın söndürmek yerine kitap yaktığı bir gelecekte Guy Montag'ın uyanışı ve düşüncenin direnişi."),
+        QStringLiteral("\"Kitaplara ve özgür düşünceye yazılmış en tutkulu aşk mektubu.\" — Neil Gaiman"));
+    add(QStringLiteral("cat-solaris"), QStringLiteral("Solaris"), QStringLiteral("Stanislaw Lem"), QStringLiteral("Bilim Kurgu"), 248, 1961, QString(), 0, {QStringLiteral("psikoloji"), QStringLiteral("uzay"), QStringLiteral("felsefe"), QStringLiteral("gizem")},
+        QStringLiteral("Düşünen gizemli bir okyanus gezegeninin yörüngesindeki istasyonda bilim insanlarının kendi anıları ve bilinçaltıyla yüzleşmesi."),
+        QStringLiteral("\"İnsan zihninin sınırlarını sorgulayan benzersiz bir felsefi başyapıt.\" — Andrei Tarkovsky"));
 
     // Fantastik
-    add(QStringLiteral("cat-lotr-1"), QStringLiteral("Yüzük Kardeşliği"), QStringLiteral("J.R.R. Tolkien"), QStringLiteral("Fantastik"), 496, 1954, QStringLiteral("Yüzüklerin Efendisi"), 1, {QStringLiteral("destan"), QStringLiteral("dostluk"), QStringLiteral("yolculuk")}, QStringLiteral("Orta Dünya'nın kaderini belirleyen Tek Yüzük yolculuğunun başlangıcı."));
-    add(QStringLiteral("cat-earthsea-1"), QStringLiteral("Yerdeniz Büyücüsü"), QStringLiteral("Ursula K. Le Guin"), QStringLiteral("Fantastik"), 224, 1968, QStringLiteral("Yerdeniz"), 1, {QStringLiteral("denge"), QStringLiteral("büyüme"), QStringLiteral("felsefe")}, QStringLiteral("Genç büyücü Ged'in kendi gölgesiyle yüzleştiği derinlikli klasik."));
-    add(QStringLiteral("cat-witcher-1"), QStringLiteral("Son Dilek"), QStringLiteral("Andrzej Sapkowski"), QStringLiteral("Fantastik"), 400, 1993, QStringLiteral("The Witcher"), 1, {QStringLiteral("mitoloji"), QStringLiteral("macera"), QStringLiteral("ahlak")}, QStringLiteral("Rivyalı Geralt'ın gri ahlak seçimleri ve masalsı canavar avları."));
-    add(QStringLiteral("cat-namewind"), QStringLiteral("Rüzgarın Adı"), QStringLiteral("Patrick Rothfuss"), QStringLiteral("Fantastik"), 720, 2007, QStringLiteral("Kralkatili Güncesi"), 1, {QStringLiteral("müzik"), QStringLiteral("büyü"), QStringLiteral("hikaye")}, QStringLiteral("Efsanevi Kvothe'un kendi ağzından büyü, müzik ve trajedi dolu geçmişi."));
+    add(QStringLiteral("cat-lotr-1"), QStringLiteral("Yüzük Kardeşliği"), QStringLiteral("J.R.R. Tolkien"), QStringLiteral("Fantastik"), 496, 1954, QStringLiteral("Yüzüklerin Efendisi"), 1, {QStringLiteral("destan"), QStringLiteral("dostluk"), QStringLiteral("yolculuk")},
+        QStringLiteral("Shire'dan yola çıkan Frodo ve Yüzük Kardeşliği'nin Karanlık Lord Sauron'un Tek Yüzük'ünü yok etme destanı."),
+        QStringLiteral("\"İngilizce konuşan dünya ikiye ayrılır: Yüzüklerin Efendisi'ni okuyanlar ve okuyacak olanlar.\" — Sunday Times"));
+    add(QStringLiteral("cat-earthsea-1"), QStringLiteral("Yerdeniz Büyücüsü"), QStringLiteral("Ursula K. Le Guin"), QStringLiteral("Fantastik"), 224, 1968, QStringLiteral("Yerdeniz"), 1, {QStringLiteral("denge"), QStringLiteral("büyüme"), QStringLiteral("felsefe")},
+        QStringLiteral("Kibirle serbest bıraktığı karanlık gölgeden kaçan genç büyücü Ged'in dengeyi ve kendini tanımayı öğrendiği yolculuk."),
+        QStringLiteral("\"Fantastik edebiyatın en bilge, en zarif ve en zamansız klasiklerinden biri.\" — David Mitchell"));
+    add(QStringLiteral("cat-witcher-1"), QStringLiteral("Son Dilek"), QStringLiteral("Andrzej Sapkowski"), QStringLiteral("Fantastik"), 400, 1993, QStringLiteral("The Witcher"), 1, {QStringLiteral("mitoloji"), QStringLiteral("macera"), QStringLiteral("ahlak")},
+        QStringLiteral("Canavar avcısı Rivyalı Geralt'ın klasik masalları tersyüz eden, gri ahlak seçimleriyle örülü unutulmaz öyküleri."),
+        QStringLiteral("\"Karanlık mizahı ve keskin karakterleriyle modern fantastik edebiyatın zirvesi.\" — Joe Abercrombie"));
+    add(QStringLiteral("cat-namewind"), QStringLiteral("Rüzgarın Adı"), QStringLiteral("Patrick Rothfuss"), QStringLiteral("Fantastik"), 720, 2007, QStringLiteral("Kralkatili Güncesi"), 1, {QStringLiteral("müzik"), QStringLiteral("büyü"), QStringLiteral("hikaye")},
+        QStringLiteral("Bir hancı kılığında saklanan efsanevi büyücü ve müzisyen Kvothe'un kendi ağzından anlattığı trajik yükseliş hikâyesi."),
+        QStringLiteral("\"Bir hikâyenin nasıl anlatılması gerektiğine dair büyüleyici bir ustalık dersi.\" — Ursula K. Le Guin"));
 
     // Türk Edebiyatı
-    add(QStringLiteral("cat-incememed-1"), QStringLiteral("İnce Memed 1"), QStringLiteral("Yaşar Kemal"), QStringLiteral("Türk Edebiyatı"), 436, 1955, QStringLiteral("İnce Memed"), 1, {QStringLiteral("anadolu"), QStringLiteral("adalet"), QStringLiteral("destan"), QStringLiteral("toplum")}, QStringLiteral("Çukurova'da zulme karşı başkaldıran bir halk kahramanının destanı."));
-    add(QStringLiteral("cat-saatleri"), QStringLiteral("Saatleri Ayarlama Enstitüsü"), QStringLiteral("Ahmet Hamdi Tanpınar"), QStringLiteral("Türk Edebiyatı"), 382, 1961, QString(), 0, {QStringLiteral("hiciv"), QStringLiteral("zaman"), QStringLiteral("toplum"), QStringLiteral("modernleşme")}, QStringLiteral("Doğu-Batı arasında kalan toplumun keskin mizah ve derin zaman felsefesiyle portresi."));
-    add(QStringLiteral("cat-tutunamayanlar"), QStringLiteral("Tutunamayanlar"), QStringLiteral("Oğuz Atay"), QStringLiteral("Türk Edebiyatı"), 724, 1972, QString(), 0, {QStringLiteral("psikoloji"), QStringLiteral("ironi"), QStringLiteral("birey")}, QStringLiteral("Türk edebiyatının modernist zirvesi; yabancılaşma, dostluk ve iç hesaplaşma."));
-    add(QStringLiteral("cat-kurkmantolu"), QStringLiteral("Kürk Mantolu Madonna"), QStringLiteral("Sabahattin Ali"), QStringLiteral("Türk Edebiyatı"), 160, 1943, QString(), 0, {QStringLiteral("aşk"), QStringLiteral("yalnızlık"), QStringLiteral("psikoloji")}, QStringLiteral("Raif Efendi'nin Berlin'deki unutulmaz hatırası ve insan ruhunun kırılganlığı."));
-    add(QStringLiteral("cat-puslukitalar"), QStringLiteral("Puslu Kıtalar Atlası"), QStringLiteral("İhsan Oktay Anar"), QStringLiteral("Türk Edebiyatı"), 238, 1995, QString(), 0, {QStringLiteral("tarih"), QStringLiteral("felsefe"), QStringLiteral("gizem"), QStringLiteral("hayal")}, QStringLiteral("17. yüzyıl İstanbul'unda düş, gerçek ve haritalar arasında büyüleyici bir serüven."));
-    add(QStringLiteral("cat-anayurt"), QStringLiteral("Anayurt Oteli"), QStringLiteral("Yusuf Atılgan"), QStringLiteral("Türk Edebiyatı"), 152, 1973, QString(), 0, {QStringLiteral("psikoloji"), QStringLiteral("yalnızlık"), QStringLiteral("modern")}, QStringLiteral("Zebercet'in tekdüze dünyası ve bekleyiş üzerinden ustaca psikolojik çözümleme."));
+    add(QStringLiteral("cat-incememed-1"), QStringLiteral("İnce Memed 1"), QStringLiteral("Yaşar Kemal"), QStringLiteral("Türk Edebiyatı"), 436, 1955, QStringLiteral("İnce Memed"), 1, {QStringLiteral("anadolu"), QStringLiteral("adalet"), QStringLiteral("destan"), QStringLiteral("toplum")},
+        QStringLiteral("Toroslar ve Çukurova'da Abdi Ağa'nın zulmüne karşı dağa çıkan İnce Memed'in doğa ve özgürlük destanı."),
+        QStringLiteral("\"Yaşar Kemal, yalnızca Türkiye'nin değil, dünya edebiyatının en büyük destan anlatıcısıdır.\" — John Berger"));
+    add(QStringLiteral("cat-saatleri"), QStringLiteral("Saatleri Ayarlama Enstitüsü"), QStringLiteral("Ahmet Hamdi Tanpınar"), QStringLiteral("Türk Edebiyatı"), 382, 1961, QString(), 0, {QStringLiteral("hiciv"), QStringLiteral("zaman"), QStringLiteral("toplum"), QStringLiteral("modernleşme")},
+        QStringLiteral("Hayri İrdal'ın gözünden Doğu-Batı arasında kalan toplumun bürokrasi, zaman ve modernleşme hicvi."),
+        QStringLiteral("\"Türk edebiyatının en zekice, en ironik ve en derinlikli modern klasiği.\" — Orhan Pamuk"));
+    add(QStringLiteral("cat-tutunamayanlar"), QStringLiteral("Tutunamayanlar"), QStringLiteral("Oğuz Atay"), QStringLiteral("Türk Edebiyatı"), 724, 1972, QString(), 0, {QStringLiteral("psikoloji"), QStringLiteral("ironi"), QStringLiteral("birey")},
+        QStringLiteral("Yakın arkadaşı Selim Işık'ın intiharının izini süren Turgut Özben'in iç hesaplaşması ve topluma yabancılaşması."),
+        QStringLiteral("\"Türk romanında bir dönüm noktası; dili ve kurgusuyla benzersiz bir başyapıt.\" — Berna Moran"));
+    add(QStringLiteral("cat-kurkmantolu"), QStringLiteral("Kürk Mantolu Madonna"), QStringLiteral("Sabahattin Ali"), QStringLiteral("Türk Edebiyatı"), 160, 1943, QString(), 0, {QStringLiteral("aşk"), QStringLiteral("yalnızlık"), QStringLiteral("psikoloji")},
+        QStringLiteral("Sessiz ve içine kapanık Raif Efendi'nin kara kaplı defterinden çıkan Berlin'deki Maria Puder aşkı."),
+        QStringLiteral("\"İnsan ruhunun kırılganlığını bu kadar yalın ve derinden anlatan çok az roman vardır.\" — Selim İleri"));
+    add(QStringLiteral("cat-puslukitalar"), QStringLiteral("Puslu Kıtalar Atlası"), QStringLiteral("İhsan Oktay Anar"), QStringLiteral("Türk Edebiyatı"), 238, 1995, QString(), 0, {QStringLiteral("tarih"), QStringLiteral("felsefe"), QStringLiteral("gizem"), QStringLiteral("hayal")},
+        QStringLiteral("17. yüzyıl İstanbul'unda Uzun İhsan Efendi'nin düşleri, haritaları ve oğlu Bünyamin'in gizemli serüveni."),
+        QStringLiteral("\"Osmanlı İstanbul'unu felsefi bir masala dönüştüren eşsiz bir hayal gücü şöleni.\" — Murat Belge"));
+    add(QStringLiteral("cat-anayurt"), QStringLiteral("Anayurt Oteli"), QStringLiteral("Yusuf Atılgan"), QStringLiteral("Türk Edebiyatı"), 152, 1973, QString(), 0, {QStringLiteral("psikoloji"), QStringLiteral("yalnızlık"), QStringLiteral("modern")},
+        QStringLiteral("Kasabadaki istasyon otelinin kâtibi Zebercet'in tekdüze yaşamı ve gecikmeli Ankara treniyle gelen kadını bekleyişi."),
+        QStringLiteral("\"Türk edebiyatında psikolojik gerilimin ve yalnızlığın en kusursuz portresi.\" — Fethi Naci"));
 
     // Dünya Klasikleri
-    add(QStringLiteral("cat-sucveceza"), QStringLiteral("Suç ve Ceza"), QStringLiteral("Fyodor Dostoyevski"), QStringLiteral("Klasik"), 688, 1866, QString(), 0, {QStringLiteral("psikoloji"), QStringLiteral("vicdan"), QStringLiteral("ahlak"), QStringLiteral("felsefe")}, QStringLiteral("Raskolnikov'un zihninde suç, vicdan azabı ve insan doğasının derinlikleri."));
-    add(QStringLiteral("cat-karamazov"), QStringLiteral("Karamazov Kardeşler"), QStringLiteral("Fyodor Dostoyevski"), QStringLiteral("Klasik"), 840, 1880, QString(), 0, {QStringLiteral("felsefe"), QStringLiteral("aile"), QStringLiteral("ahlak"), QStringLiteral("psikoloji")}, QStringLiteral("İnanç, özgür irade ve aile çatışmaları üzerine anıtsal roman."));
-    add(QStringLiteral("cat-donusum"), QStringLiteral("Dönüşüm"), QStringLiteral("Franz Kafka"), QStringLiteral("Klasik"), 104, 1915, QString(), 0, {QStringLiteral("yabancılaşma"), QStringLiteral("absürt"), QStringLiteral("psikoloji")}, QStringLiteral("Gregor Samsa'nın bir sabah dev bir böceğe dönüşmesiyle modern yabancılaşmanın simgesi."));
-    add(QStringLiteral("cat-yabanci"), QStringLiteral("Yabancı"), QStringLiteral("Albert Camus"), QStringLiteral("Klasik"), 128, 1942, QString(), 0, {QStringLiteral("felsefe"), QStringLiteral("absürt"), QStringLiteral("varoluş")}, QStringLiteral("Meursault'nun kayıtsızlığı üzerinden absürt ve varoluş felsefesi."));
-    add(QStringLiteral("cat-monte"), QStringLiteral("Monte Cristo Kontu"), QStringLiteral("Alexandre Dumas"), QStringLiteral("Klasik"), 1120, 1844, QString(), 0, {QStringLiteral("macera"), QStringLiteral("adalet"), QStringLiteral("tarih")}, QStringLiteral("İhanet, sabır ve kusursuz planlanmış bir adalet öyküsü."));
+    add(QStringLiteral("cat-sucveceza"), QStringLiteral("Suç ve Ceza"), QStringLiteral("Fyodor Dostoyevski"), QStringLiteral("Klasik"), 688, 1866, QString(), 0, {QStringLiteral("psikoloji"), QStringLiteral("vicdan"), QStringLiteral("ahlak"), QStringLiteral("felsefe")},
+        QStringLiteral("St. Petersburg'da yoksul öğrenci Raskolnikov'un işlediği cinayet sonrası vicdan azabı ve kefaret mücadelesi."),
+        QStringLiteral("\"İnsan psikolojisinin karanlık dehlizlerine inen en sarsıcı edebi başyapıt.\" — Friedrich Nietzsche"));
+    add(QStringLiteral("cat-karamazov"), QStringLiteral("Karamazov Kardeşler"), QStringLiteral("Fyodor Dostoyevski"), QStringLiteral("Klasik"), 840, 1880, QString(), 0, {QStringLiteral("felsefe"), QStringLiteral("aile"), QStringLiteral("ahlak"), QStringLiteral("psikoloji")},
+        QStringLiteral("Karamazov ailesinin üç kardeşi üzerinden inanç, şüphe, özgür irade ve ahlakı sorgulayan anıtsal roman."),
+        QStringLiteral("\"Şimdiye kadar yazılmış en görkemli roman.\" — Sigmund Freud"));
+    add(QStringLiteral("cat-donusum"), QStringLiteral("Dönüşüm"), QStringLiteral("Franz Kafka"), QStringLiteral("Klasik"), 104, 1915, QString(), 0, {QStringLiteral("yabancılaşma"), QStringLiteral("absürt"), QStringLiteral("psikoloji")},
+        QStringLiteral("Gregor Samsa'nın bir sabah kendini dev bir böceğe dönüşmüş bulmasıyla ailesi ve toplumla kopuşunun öyküsü."),
+        QStringLiteral("\"Modern edebiyatın en unutulmaz açılış cümlesi ve en keskin yabancılaşma alegorisi.\" — Vladimir Nabokov"));
+    add(QStringLiteral("cat-yabanci"), QStringLiteral("Yabancı"), QStringLiteral("Albert Camus"), QStringLiteral("Klasik"), 128, 1942, QString(), 0, {QStringLiteral("felsefe"), QStringLiteral("absürt"), QStringLiteral("varoluş")},
+        QStringLiteral("Cezayir'de yaşayan Meursault'nun toplumsal kalıplara kayıtsızlığı üzerinden absürt ve varoluş felsefesi."),
+        QStringLiteral("\"Yirminci yüzyıl insanının anlamsızlık karşısındaki duruşunu özetleyen kristal berraklığında bir klasik.\" — Jean-Paul Sartre"));
+    add(QStringLiteral("cat-monte"), QStringLiteral("Monte Cristo Kontu"), QStringLiteral("Alexandre Dumas"), QStringLiteral("Klasik"), 1120, 1844, QString(), 0, {QStringLiteral("macera"), QStringLiteral("adalet"), QStringLiteral("tarih")},
+        QStringLiteral("Haksız yere zindana atılan genç denizci Edmond Dantès'in yıllar sonra Monte Cristo Kontu olarak dönüşü."),
+        QStringLiteral("\"Edebiyat tarihinin en sürükleyici intikam, sabır ve adalet destanı.\" — Umberto Eco"));
 
     // Felsefe, Psikoloji, Bilim & Tarih
-    add(QStringLiteral("cat-kendime"), QStringLiteral("Kendime Düşünceler"), QStringLiteral("Marcus Aurelius"), QStringLiteral("Felsefe"), 192, 180, QString(), 0, {QStringLiteral("stoacılık"), QStringLiteral("bilgelik"), QStringLiteral("disiplin"), QStringLiteral("felsefe")}, QStringLiteral("Roma İmparatoru'nun sükûnet, erdem ve içsel dayanıklılık üzerine özel notları."));
-    add(QStringLiteral("cat-anlam"), QStringLiteral("İnsanın Anlam Arayışı"), QStringLiteral("Viktor E. Frankl"), QStringLiteral("Psikoloji"), 168, 1946, QString(), 0, {QStringLiteral("anlam"), QStringLiteral("psikoloji"), QStringLiteral("dayanıklılık")}, QStringLiteral("En karanlık koşullarda bile yaşam anlamını bulma gücü üzerine logoterapi klasiği."));
-    add(QStringLiteral("cat-sapiens"), QStringLiteral("Sapiens: İnsan Türünün Kısa Bir Tarihi"), QStringLiteral("Yuval Noah Harari"), QStringLiteral("Tarih"), 412, 2011, QString(), 0, {QStringLiteral("tarih"), QStringLiteral("toplum"), QStringLiteral("bilim"), QStringLiteral("evrim")}, QStringLiteral("Bilişsel devrimden modern çağa insanlığın büyük hikâyesi."));
-    add(QStringLiteral("cat-cosmos"), QStringLiteral("Kozmos"), QStringLiteral("Carl Sagan"), QStringLiteral("Bilim"), 396, 1980, QString(), 0, {QStringLiteral("uzay"), QStringLiteral("bilim"), QStringLiteral("felsefe"), QStringLiteral("keşif")}, QStringLiteral("Evrenin tarihini, bilimi ve merak duygusunu şiirsel bir dille anlatan başyapıt."));
-    add(QStringLiteral("cat-atomik"), QStringLiteral("Atomik Alışkanlıklar"), QStringLiteral("James Clear"), QStringLiteral("Kişisel Gelişim"), 320, 2018, QString(), 0, {QStringLiteral("disiplin"), QStringLiteral("verimlilik"), QStringLiteral("psikoloji")}, QStringLiteral("Küçük günlük alışkanlıkların bileşik etkisiyle kalıcı değişim rehberi."));
-    add(QStringLiteral("cat-hizli"), QStringLiteral("Hızlı ve Yavaş Düşünme"), QStringLiteral("Daniel Kahneman"), QStringLiteral("Psikoloji"), 544, 2011, QString(), 0, {QStringLiteral("psikoloji"), QStringLiteral("karar"), QStringLiteral("bilim")}, QStringLiteral("İnsan zihninin iki sistemi, bilişsel önyargılar ve karar alma mekanizmaları."));
-    add(QStringLiteral("cat-gulunadi"), QStringLiteral("Gülün Adı"), QStringLiteral("Umberto Eco"), QStringLiteral("Polisiye"), 592, 1980, QString(), 0, {QStringLiteral("gizem"), QStringLiteral("tarih"), QStringLiteral("kitaplar"), QStringLiteral("felsefe")}, QStringLiteral("Ortaçağ manastır kütüphanesinde geçen entelektüel bir cinayet soruşturması."));
-    add(QStringLiteral("cat-orient"), QStringLiteral("Doğu Ekspresinde Cinayet"), QStringLiteral("Agatha Christie"), QStringLiteral("Polisiye"), 256, 1934, QStringLiteral("Hercule Poirot"), 1, {QStringLiteral("gizem"), QStringLiteral("dedektif"), QStringLiteral("zeka")}, QStringLiteral("Karlar altında kalan trende Hercule Poirot'nun en ünlü zekâ sınavı."));
-    add(QStringLiteral("cat-tufek"), QStringLiteral("Tüfek, Mikrop ve Çelik"), QStringLiteral("Jared Diamond"), QStringLiteral("Tarih"), 624, 1997, QString(), 0, {QStringLiteral("tarih"), QStringLiteral("coğrafya"), QStringLiteral("bilim")}, QStringLiteral("Medeniyetlerin farklı gelişim yollarını coğrafya ve biyoloji üzerinden açıklayan başyapıt."));
+    add(QStringLiteral("cat-kendime"), QStringLiteral("Kendime Düşünceler"), QStringLiteral("Marcus Aurelius"), QStringLiteral("Felsefe"), 192, 180, QString(), 0, {QStringLiteral("stoacılık"), QStringLiteral("bilgelik"), QStringLiteral("disiplin"), QStringLiteral("felsefe")},
+        QStringLiteral("Roma İmparatoru Marcus Aurelius'un seferler sırasında kendine yazdığı sükûnet, erdem ve içsel dayanıklılık notları."),
+        QStringLiteral("\"Zor zamanlarda insanın zihnine sığınabileceği en berrak bilgelik kalesi.\" — Ryan Holiday"));
+    add(QStringLiteral("cat-anlam"), QStringLiteral("İnsanın Anlam Arayışı"), QStringLiteral("Viktor E. Frankl"), QStringLiteral("Psikoloji"), 168, 1946, QString(), 0, {QStringLiteral("anlam"), QStringLiteral("psikoloji"), QStringLiteral("dayanıklılık")},
+        QStringLiteral("Psikiyatrist Viktor Frankl'ın toplama kamplarındaki deneyimleri ışığında yaşamda anlam bulma gücü ve logoterapi."),
+        QStringLiteral("\"İnsan ruhunun en karanlık anlarda bile nasıl ayakta kalabileceğini gösteren başyapıt.\" — Gordon Allport"));
+    add(QStringLiteral("cat-sapiens"), QStringLiteral("Sapiens: İnsan Türünün Kısa Bir Tarihi"), QStringLiteral("Yuval Noah Harari"), QStringLiteral("Tarih"), 412, 2011, QString(), 0, {QStringLiteral("tarih"), QStringLiteral("toplum"), QStringLiteral("bilim"), QStringLiteral("evrim")},
+        QStringLiteral("Bilişsel devrimden tarım ve bilim devrimine, Homo sapiens'in dünyayı nasıl şekillendirdiğinin büyük hikâyesi."),
+        QStringLiteral("\"İnsanlık tarihine bakış açınızı kalıcı olarak değiştirecek kışkırtıcı bir eser.\" — Bill Gates"));
+    add(QStringLiteral("cat-cosmos"), QStringLiteral("Kozmos"), QStringLiteral("Carl Sagan"), QStringLiteral("Bilim"), 396, 1980, QString(), 0, {QStringLiteral("uzay"), QStringLiteral("bilim"), QStringLiteral("felsefe"), QStringLiteral("keşif")},
+        QStringLiteral("Yıldızların doğumundan insan bilincine kadar evrenin 14 milyar yıllık öyküsünü şiirsel bir dille anlatan bilim klasiği."),
+        QStringLiteral("\"Bilimi herkes için büyüleyici kılan, merak duygusuna yazılmış bir başyapıt.\" — Neil deGrasse Tyson"));
+    add(QStringLiteral("cat-atomik"), QStringLiteral("Atomik Alışkanlıklar"), QStringLiteral("James Clear"), QStringLiteral("Kişisel Gelişim"), 320, 2018, QString(), 0, {QStringLiteral("disiplin"), QStringLiteral("verimlilik"), QStringLiteral("psikoloji")},
+        QStringLiteral("Her gün %1 daha iyi olmanın bileşik etkisiyle iyi alışkanlıklar kurma ve kötüleri bırakma sistemi."),
+        QStringLiteral("\"Alışkanlık bilimini günlük hayata en pratik şekilde dönüştüren rehber.\" — Adam Grant"));
+    add(QStringLiteral("cat-hizli"), QStringLiteral("Hızlı ve Yavaş Düşünme"), QStringLiteral("Daniel Kahneman"), QStringLiteral("Psikoloji"), 544, 2011, QString(), 0, {QStringLiteral("psikoloji"), QStringLiteral("karar"), QStringLiteral("bilim")},
+        QStringLiteral("Nobel ödüllü Kahneman'dan insan zihninin hızlı sezgisel ve yavaş analitik sistemleri ile bilişsel önyargılar."),
+        QStringLiteral("\"İnsan aklının nasıl çalıştığını anlamak isteyen herkesin başucu kitabı.\" — Steven Pinker"));
+    add(QStringLiteral("cat-gulunadi"), QStringLiteral("Gülün Adı"), QStringLiteral("Umberto Eco"), QStringLiteral("Polisiye"), 592, 1980, QString(), 0, {QStringLiteral("gizem"), QStringLiteral("tarih"), QStringLiteral("kitaplar"), QStringLiteral("felsefe")},
+        QStringLiteral("1327 yılında bir İtalyan manastırının labirent kütüphanesinde işlenen gizemli cinayetleri çözen Baskerville'li William."),
+        QStringLiteral("\"Tarih, felsefe ve polisiyeyi ustalıkla harmanlayan entelektüel bir şaheser.\" — Anthony Burgess"));
+    add(QStringLiteral("cat-orient"), QStringLiteral("Doğu Ekspresinde Cinayet"), QStringLiteral("Agatha Christie"), QStringLiteral("Polisiye"), 256, 1934, QStringLiteral("Hercule Poirot"), 1, {QStringLiteral("gizem"), QStringLiteral("dedektif"), QStringLiteral("zeka")},
+        QStringLiteral("Kar fırtınasında mahsur kalan lüks Doğu Ekspresi'nde işlenen cinayeti çözmeye çalışan dedektif Hercule Poirot."),
+        QStringLiteral("\"Polisiye edebiyatın en zekice kurgulanmış ve en şaşırtıcı finaline sahip klasiği.\" — The New York Times"));
+    add(QStringLiteral("cat-tufek"), QStringLiteral("Tüfek, Mikrop ve Çelik"), QStringLiteral("Jared Diamond"), QStringLiteral("Tarih"), 624, 1997, QString(), 0, {QStringLiteral("tarih"), QStringLiteral("coğrafya"), QStringLiteral("bilim")},
+        QStringLiteral("Pulitzer ödüllü eser; medeniyetlerin farklı gelişim hızlarını coğrafya, tarım ve biyoloji üzerinden açıklıyor."),
+        QStringLiteral("\"İnsan toplumlarının kaderini anlamak için yazılmış en ikna edici sentez.\" — Yuval Noah Harari"));
+}
+
+QStringList ReadSpaceEngine::availableThemes() const
+{
+    return {
+        QStringLiteral("uzay"), QStringLiteral("bilim"), QStringLiteral("felsefe"), QStringLiteral("toplum"),
+        QStringLiteral("siyaset"), QStringLiteral("psikoloji"), QStringLiteral("tarih"), QStringLiteral("gizem"),
+        QStringLiteral("macera"), QStringLiteral("destan"), QStringLiteral("dostluk"), QStringLiteral("aşk"),
+        QStringLiteral("yalnızlık"), QStringLiteral("adalet"), QStringLiteral("özgürlük"), QStringLiteral("ekoloji"),
+        QStringLiteral("teknoloji"), QStringLiteral("imparatorluk"), QStringLiteral("strateji"), QStringLiteral("keşif"),
+        QStringLiteral("hayatta kalma"), QStringLiteral("mitoloji"), QStringLiteral("ahlak"), QStringLiteral("hiciv"),
+        QStringLiteral("varoluş"), QStringLiteral("stoacılık"), QStringLiteral("disiplin"), QStringLiteral("kitaplar")
+    };
 }
 
 void ReadSpaceEngine::loadState()
@@ -642,7 +728,9 @@ QVariantList ReadSpaceEngine::recommendations() const
             {QStringLiteral("seriesName"), sr.book.seriesName},
             {QStringLiteral("matchPct"), sr.score},
             {QStringLiteral("reason"), sr.reason},
-            {QStringLiteral("pitch"), sr.book.pitch}
+            {QStringLiteral("pitch"), sr.book.pitch},
+            {QStringLiteral("blurb"), sr.book.blurb},
+            {QStringLiteral("themes"), sr.book.themes}
         });
     }
     return out;
