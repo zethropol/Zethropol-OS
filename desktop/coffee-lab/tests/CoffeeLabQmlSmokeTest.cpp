@@ -2,6 +2,7 @@
 
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQuickStyle>
 #include <QTemporaryDir>
 #include <QUrl>
 #include <QtTest>
@@ -13,6 +14,11 @@ class CoffeeLabQmlSmokeTest : public QObject
 private slots:
     void testMainQmlLoadsCleanlyWithValidWidth()
     {
+        QCoreApplication::setOrganizationName(QStringLiteral("Zethropol OS"));
+        QCoreApplication::setOrganizationDomain(QStringLiteral("zethropol.org"));
+        QCoreApplication::setApplicationName(QStringLiteral("Zethropol CoffeeLab Test"));
+        QQuickStyle::setStyle(QStringLiteral("Basic"));
+
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
 

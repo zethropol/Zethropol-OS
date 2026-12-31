@@ -61,7 +61,7 @@ zethropol-serendipity-0.2.0-3-x86_64.pkg.tar.zst packages/zethropol-serendipity/
 zethropol-device-center-0.1.0-7-x86_64.pkg.tar.zst packages/zethropol-device-center/zethropol-device-center-0.1.0-7-x86_64.pkg.tar.zst
 zethropol-baby-care-0.2.0-1-x86_64.pkg.tar.zst packages/zethropol-baby-care/zethropol-baby-care-0.2.0-1-x86_64.pkg.tar.zst
 zethropol-craft-book-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-craft-book/zethropol-craft-book-0.1.0-1-x86_64.pkg.tar.zst
-zethropol-coffee-lab-0.1.0-3-x86_64.pkg.tar.zst packages/zethropol-coffee-lab/zethropol-coffee-lab-0.1.0-3-x86_64.pkg.tar.zst
+zethropol-coffee-lab-0.2.0-1-x86_64.pkg.tar.zst packages/zethropol-coffee-lab/zethropol-coffee-lab-0.2.0-1-x86_64.pkg.tar.zst
 zethropol-self-care-0.1.0-2-x86_64.pkg.tar.zst packages/zethropol-self-care/zethropol-self-care-0.1.0-2-x86_64.pkg.tar.zst
 zethropol-scent-lab-0.1.0-2-x86_64.pkg.tar.zst packages/zethropol-scent-lab/zethropol-scent-lab-0.1.0-2-x86_64.pkg.tar.zst
 zethropol-ferment-lab-0.2.0-1-x86_64.pkg.tar.zst packages/zethropol-ferment-lab/zethropol-ferment-lab-0.2.0-1-x86_64.pkg.tar.zst

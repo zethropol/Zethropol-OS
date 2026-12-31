@@ -1,5 +1,8 @@
+import QtCore
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
+import QtQuick.Effects
 import QtQuick.Layouts
 
 ApplicationWindow {
@@ -10,39 +13,131 @@ ApplicationWindow {
     minimumWidth: 940
     minimumHeight: 650
     visible: true
-    title: "Zethropol CoffeeLab — Kahve Hazırlama ve Keşif Stüdyosu"
+    title: "Zethropol CoffeeLab v0.2.0 — Kahve Hazırlama ve Keşif Stüdyosu"
 
-    readonly property color bgBase: "#060B18"
-    readonly property color bgCard: "#0D1730"
-    readonly property color bgInput: "#111F40"
-    readonly property color borderSubtle: "#1D325E"
-    readonly property color accentPrimary: "#00E5FF"
-    readonly property color accentSecondary: "#38BDF8"
-    readonly property color textPrimary: "#F0F4FF"
-    readonly property color textMuted: "#8DA2C8"
+    property bool amberMode: false
+    Settings {
+        category: "Appearance"
+        property alias amberMode: root.amberMode
+    }
+
+    readonly property color bgBase: amberMode ? "#070606" : "#070C18"
+    readonly property color bgGradMid: amberMode ? "#120D0B" : "#0B1326"
+    readonly property color bgCard: amberMode ? "#140F0D" : "#0E172A"
+    readonly property color bgInput: amberMode ? "#1E1613" : "#101D38"
+    readonly property color borderSubtle: amberMode ? "#55D97706" : "#4438BDF8"
+    readonly property color accentPrimary: amberMode ? "#F59E0B" : "#38BDF8"
+    readonly property color accentSecondary: amberMode ? "#FBBF24" : "#72F1FF"
+    readonly property color neonShadow: amberMode ? "#50D97706" : "#4538BDF8"
+    readonly property color textPrimary: amberMode ? "#E7D5C9" : "#F0F4FF"
+    readonly property color textMuted: amberMode ? "#9C8577" : "#8DA2C8"
     readonly property color successColor: "#10B981"
     readonly property color warningColor: "#F59E0B"
     readonly property color dangerColor: "#EF4444"
 
     color: bgBase
     property int currentTab: 0
+    property string pendingDeleteKind: ""
+    property string pendingDeleteId: ""
+    property string pendingDeleteLabel: ""
+
+    function requestDelete(kind, id, label) {
+        pendingDeleteKind = kind
+        pendingDeleteId = id
+        pendingDeleteLabel = label
+        confirmDeleteDialog.open()
+    }
+
+    function fileUrlToLocalPath(url) {
+        var s = url.toString()
+        if (s.startsWith("file://")) return decodeURIComponent(s.slice(7))
+        return s
+    }
+
+    // Deep gradient background (v0.2.0 standard)
+    Rectangle {
+        anchors.fill: parent
+        z: -10
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: root.bgBase }
+            GradientStop { position: 0.5; color: root.bgGradMid }
+            GradientStop { position: 1.0; color: root.bgBase }
+        }
+    }
+
+    Dialog {
+        id: confirmDeleteDialog
+        title: "Silme Onayı"
+        modal: true
+        anchors.centerIn: Overlay.overlay
+        standardButtons: Dialog.Yes | Dialog.No
+        onAccepted: {
+            if (root.pendingDeleteKind === "brew") CoffeeLab.deleteBrew(root.pendingDeleteId)
+            else if (root.pendingDeleteKind === "bean") CoffeeLab.deleteBean(root.pendingDeleteId)
+            else if (root.pendingDeleteKind === "cafe") CoffeeLab.deleteFavoriteCafe(root.pendingDeleteId)
+        }
+        Label {
+            text: "\"" + root.pendingDeleteLabel + "\" kaydını silmek istediğinize emin misiniz?"
+            wrapMode: Text.WordWrap
+        }
+    }
+
+    FileDialog {
+        id: journalFileDialog
+        title: "HTML Günlük Kaydet"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["HTML (*.html)"]
+        onAccepted: journalPath.text = root.fileUrlToLocalPath(selectedFile)
+    }
+
+    FileDialog {
+        id: backupSaveDialog
+        title: "CoffeeLab Yedek Kaydet"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["CoffeeLab Yedek (*.zcl-backup *.json)"]
+        onAccepted: backupPath.text = root.fileUrlToLocalPath(selectedFile)
+    }
+
+    FileDialog {
+        id: backupOpenDialog
+        title: "CoffeeLab Yedek Seç"
+        fileMode: FileDialog.OpenFile
+        nameFilters: ["CoffeeLab Yedek (*.zcl-backup *.json)"]
+        onAccepted: backupPath.text = root.fileUrlToLocalPath(selectedFile)
+    }
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 16
         spacing: 12
 
-        // Header
-        Rectangle {
+        // Header with v0.2.0 Neon Drop-Shadow & Persistent Theme Selector
+        Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 66
-            radius: 12
-            color: root.bgCard
-            border.color: root.borderSubtle
-            border.width: 1
+
+            Rectangle {
+                id: headerBg
+                anchors.fill: parent
+                radius: 12
+                color: root.bgCard
+                border.color: root.borderSubtle
+                border.width: 1
+            }
+
+            MultiEffect {
+                source: headerBg
+                anchors.fill: headerBg
+                z: -1
+                shadowEnabled: true
+                shadowColor: root.neonShadow
+                shadowBlur: 0.72
+                shadowVerticalOffset: 4
+                shadowHorizontalOffset: 0
+            }
 
             RowLayout {
-                anchors.fill: parent
+                anchors.fill: headerBg
                 anchors.leftMargin: 14
                 anchors.rightMargin: 14
                 spacing: 12
@@ -83,6 +178,14 @@ ApplicationWindow {
                     text: "Demlemeler: " + (CoffeeLab.labStats.brewCount || 0) + " · Ort: " + (CoffeeLab.labStats.avgScore || "0.0") + "/10"
                     color: root.textMuted
                     font.pixelSize: 12
+                }
+
+                ComboBox {
+                    id: themeSelectorCombo
+                    Layout.preferredWidth: 126
+                    model: ["Neon Navy", "Amber Night"]
+                    currentIndex: root.amberMode ? 1 : 0
+                    onActivated: root.amberMode = (currentIndex === 1)
                 }
             }
         }
@@ -224,7 +327,9 @@ ApplicationWindow {
                                 Text { text: "Gövde"; color: root.textMuted; font.pixelSize: 11 }
                                 SpinBox { id: sBody; from: 1; to: 5; value: 3; Layout.preferredWidth: 76 }
                                 Text { text: "Denge"; color: root.textMuted; font.pixelSize: 11 }
-                                SpinBox { id: sBal; from: 1; to: 5; value: 4; Layout.preferredWidth: 76 }
+                                SpinBox { id: sBal; from: 1; to: 5; value: 4; Layout.preferredWidth: 72 }
+                                Text { text: "Bitiş"; color: root.textMuted; font.pixelSize: 11 }
+                                SpinBox { id: sAftertaste; from: 1; to: 5; value: 4; Layout.preferredWidth: 72 }
                                 Text { text: "Skor/10"; color: root.textMuted; font.pixelSize: 11 }
                                 TextField { id: brewScoreField; text: "8.5"; Layout.preferredWidth: 56 }
                             }
@@ -267,7 +372,7 @@ ApplicationWindow {
                                             brewGrindField.text,
                                             brewDurSpin.value,
                                             brewVerdictCombo.currentText,
-                                            sAcidity.value, sSweet.value, sBody.value, sBal.value, sBal.value,
+                                            sAcidity.value, sSweet.value, sBody.value, sBal.value, sAftertaste.value,
                                             parseFloat(brewScoreField.text.replace(",", ".")) || 8.0,
                                             brewTagsField.text,
                                             brewNotesField.text,
@@ -292,13 +397,32 @@ ApplicationWindow {
                             anchors.fill: parent
                             anchors.margins: 12
                             spacing: 8
-                            Text { text: "Demleme Geçmişi (" + CoffeeLab.brews.length + ")"; color: root.textPrimary; font.pixelSize: 14; font.bold: true }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                Text { text: "Demleme Geçmişi (" + CoffeeLab.brews.length + ")"; color: root.textPrimary; font.pixelSize: 14; font.bold: true; Layout.fillWidth: true }
+                                TextField {
+                                    id: brewHistoryFilter
+                                    placeholderText: "Geçmişte ara (yöntem, çekirdek, not)..."
+                                    Layout.preferredWidth: 260
+                                }
+                            }
                             ListView {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 clip: true
                                 spacing: 6
-                                model: CoffeeLab.brews
+                                model: {
+                                    var q = brewHistoryFilter.text.trim().toLowerCase()
+                                    if (!q.length) return CoffeeLab.brews
+                                    var out = []
+                                    for (var i = 0; i < CoffeeLab.brews.length; ++i) {
+                                        var b = CoffeeLab.brews[i]
+                                        var hay = ((b.method || "") + " " + (b.beanName || "") + " " + (b.flavorTags || "") + " " + (b.notes || "")).toLowerCase()
+                                        if (hay.indexOf(q) >= 0) out.push(b)
+                                    }
+                                    return out
+                                }
                                 delegate: Rectangle {
                                     required property var modelData
                                     width: ListView.view.width
@@ -338,7 +462,7 @@ ApplicationWindow {
                                         Button { text: "A"; Layout.preferredWidth: 32; onClicked: { CoffeeLab.compareBrewAId = modelData.id; root.currentTab = 2 } }
                                         Button { text: "B"; Layout.preferredWidth: 32; onClicked: { CoffeeLab.compareBrewBId = modelData.id; root.currentTab = 2 } }
                                         Button { text: "★"; Layout.preferredWidth: 32; onClicked: CoffeeLab.toggleBrewReference(modelData.id) }
-                                        Button { text: "×"; Layout.preferredWidth: 30; onClicked: CoffeeLab.deleteBrew(modelData.id) }
+                                        Button { text: "×"; Layout.preferredWidth: 30; onClicked: root.requestDelete("brew", modelData.id, modelData.method + " · " + modelData.beanName) }
                                     }
                                 }
                             }
@@ -434,7 +558,7 @@ ApplicationWindow {
                                         highlighted: modelData.id === CoffeeLab.activeBeanId
                                         onClicked: CoffeeLab.selectBean(modelData.id)
                                     }
-                                    Button { text: "Sil"; onClicked: CoffeeLab.deleteBean(modelData.id) }
+                                    Button { text: "Sil"; onClicked: root.requestDelete("bean", modelData.id, modelData.name) }
                                 }
                             }
                         }
@@ -738,7 +862,7 @@ ApplicationWindow {
                                         }
                                     }
                                     Button { text: "📍"; Layout.preferredWidth: 30; onClicked: CoffeeLab.openCafeInBrowser(modelData.name, modelData.lat, modelData.lon) }
-                                    Button { text: "×"; Layout.preferredWidth: 28; onClicked: CoffeeLab.deleteFavoriteCafe(modelData.id) }
+                                    Button { text: "×"; Layout.preferredWidth: 28; onClicked: root.requestDelete("cafe", modelData.id, modelData.name) }
                                 }
                             }
                         }
@@ -864,6 +988,7 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             spacing: 8
                             TextField { id: journalPath; text: CoffeeLab.defaultExportDirectory() + "/coffeelab-gunluk.html"; Layout.fillWidth: true }
+                            Button { text: "Gözat..."; onClicked: journalFileDialog.open() }
                             Button { text: "HTML Günlük Dışa Aktar"; highlighted: true; onClicked: CoffeeLab.exportBrewJournalHtml(journalPath.text) }
                         }
                     }
@@ -885,7 +1010,9 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             spacing: 8
                             TextField { id: backupPath; text: CoffeeLab.defaultExportDirectory() + "/coffeelab-yedek.zcl-backup"; Layout.fillWidth: true }
+                            Button { text: "Yedek Yeri..."; onClicked: backupSaveDialog.open() }
                             Button { text: "Yedek Al"; onClicked: CoffeeLab.exportBackupJson(backupPath.text) }
+                            Button { text: "Dosya Seç..."; onClicked: backupOpenDialog.open() }
                             Button { text: "Yedekten Geri Yükle"; highlighted: true; onClicked: CoffeeLab.importBackupJson(backupPath.text) }
                         }
                     }
@@ -910,7 +1037,7 @@ ApplicationWindow {
         id: splashOverlay
         anchors.fill: parent
         z: 9999
-        color: "#060B18"
+        color: root.bgBase
         visible: opacity > 0.01
         opacity: 1.0
 
@@ -934,7 +1061,7 @@ ApplicationWindow {
             Text {
                 id: splashTitle
                 text: "Zethropol CoffeeLab"
-                color: "#F0F4FF"
+                color: root.textPrimary
                 font.pixelSize: 26
                 font.bold: true
                 Layout.alignment: Qt.AlignHCenter
@@ -944,7 +1071,7 @@ ApplicationWindow {
             Text {
                 id: splashSubtitle
                 text: "Demleme Stüdyosu · Dial-In Karşılaştırma · Kahve Keşfi"
-                color: "#8DA2C8"
+                color: root.textMuted
                 font.pixelSize: 13
                 Layout.alignment: Qt.AlignHCenter
                 opacity: 0.0
