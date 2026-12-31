@@ -127,7 +127,7 @@ def probe_wine(wine_bin: str | None = None) -> WineRuntimeInfo:
     except OSError:
         pass
 
-    # Detect pure WoW64 (Wine 11 on Arch/CachyOS: x86_64-unix + i386-windows + x86_64-windows, no i386-unix)
+    # Detect pure WoW64 (Wine 11 on Arch Linux: x86_64-unix + i386-windows + x86_64-windows, no i386-unix)
     # vs traditional multiarch Wine (has i386-unix).
     prefix_root = resolved.parent.parent
     lib_candidates = (
