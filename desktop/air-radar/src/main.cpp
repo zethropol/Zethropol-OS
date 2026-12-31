@@ -12,6 +12,7 @@ int main(int argc, char *argv[])
 
     QGuiApplication app(argc, argv);
     app.setOrganizationName(QStringLiteral("Zethropol"));
+    app.setOrganizationDomain(QStringLiteral("zethropol.org"));
     app.setApplicationName(QStringLiteral("zethropol-air-radar"));
     app.setApplicationDisplayName(QStringLiteral("Zethropol Air Radar"));
     app.setWindowIcon(QIcon(QStringLiteral(":/air-radar/data/zethropol-air-radar.png")));

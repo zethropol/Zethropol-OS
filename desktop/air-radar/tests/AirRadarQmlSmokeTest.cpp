@@ -30,6 +30,9 @@ class AirRadarQmlSmokeTest : public QObject {
 private slots:
     void mainQmlLoadsMapAndRetroRadarWithSyncedSelectionAndFiltering()
     {
+        QCoreApplication::setOrganizationName(QStringLiteral("Zethropol"));
+        QCoreApplication::setOrganizationDomain(QStringLiteral("zethropol.org"));
+        QCoreApplication::setApplicationName(QStringLiteral("zethropol-air-radar-test"));
         QQuickStyle::setStyle(QStringLiteral("Basic"));
         QTemporaryDir dir;
         QVERIFY(dir.isValid());

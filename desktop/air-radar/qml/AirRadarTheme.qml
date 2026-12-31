@@ -1,4 +1,5 @@
 pragma Singleton
+import QtCore
 import QtQuick
 
 QtObject {
@@ -6,6 +7,11 @@ QtObject {
 
     // Instant in-app theme toggle: false = Neon Navy (default), true = Amber Night
     property bool amberMode: false
+
+    property Settings themeSettings: Settings {
+        category: "Appearance"
+        property alias amberMode: themeRoot.amberMode
+    }
 
     readonly property color bgPrimary: amberMode ? "#070606" : "#0B132B"
     readonly property color bgSurface: amberMode ? "#120E0D" : "#111D3E"
