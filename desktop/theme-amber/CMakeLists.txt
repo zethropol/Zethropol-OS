@@ -68,6 +68,10 @@ install(FILES kvantum/ZethropolAmberNight/ZethropolAmberNight.kvconfig
     DESTINATION "${CMAKE_INSTALL_DATADIR}/Kvantum/ZethropolAmberNight"
 )
 
+install(DIRECTORY icons/zethropol-amber-icons
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/icons"
+)
+
 install(PROGRAMS scripts/zethropol-apply-amber-theme
     DESTINATION "${CMAKE_INSTALL_BINDIR}"
 )

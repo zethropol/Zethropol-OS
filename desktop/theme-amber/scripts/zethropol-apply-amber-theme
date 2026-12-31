@@ -37,8 +37,10 @@ command -v plasma-apply-desktoptheme >/dev/null 2>&1 && plasma-apply-desktopthem
 if command -v kwriteconfig6 >/dev/null 2>&1; then
     kwriteconfig6 --file kdeglobals --group General --key accentColorFromWallpaper false || true
     kwriteconfig6 --file kdeglobals --group General --key AccentColor "217,119,6" || true
+    kwriteconfig6 --file kdeglobals --group Icons --key Theme "zethropol-amber-icons" || true
 fi
-rm -f "${HOME}/.cache/icon-cache.kcache" || true
+pkill -f kioworker >/dev/null 2>&1 || true
+rm -rf "${HOME}/.cache/thumbnails/"* "${HOME}/.cache/icon-cache.kcache" || true
 WP_PATH="/usr/share/wallpapers/${WALLPAPER_ID}/contents/images/1920x1080.jpg"
 if [[ -f "$WP_PATH" ]] && command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
     plasma-apply-wallpaperimage "$WP_PATH" || true

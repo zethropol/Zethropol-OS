@@ -5,7 +5,7 @@ widgetStyle=Breeze
 ColorScheme=ZethropolAmberNight
 
 [kdeglobals][Icons]
-Theme=breeze-dark
+Theme=zethropol-amber-icons
 
 [plasmarc][Theme]
 name=zethropol-amber-night

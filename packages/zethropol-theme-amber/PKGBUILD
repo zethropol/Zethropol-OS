@@ -1,7 +1,7 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-theme-amber
 pkgver=0.1.0
-pkgrel=3
+pkgrel=4
 pkgdesc="Zethropol Amber Night — Obsidian & molten amber Plasma 6 Global Theme, color scheme, Kvantum, QSS and 3 sci-fi wallpapers"
 url="https://github.com/Zevor/Zethropol-OS"
 arch=("any")
