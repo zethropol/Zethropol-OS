@@ -40,10 +40,12 @@ void runRegionCapture(HybridResolver &resolver, LensPopup &popup) {
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
+    app.setOrganizationName(QStringLiteral("Zethropol"));
+    app.setOrganizationDomain(QStringLiteral("zethropol.org"));
     app.setApplicationName(QStringLiteral("zethropol-context-lens"));
-    app.setApplicationVersion(QStringLiteral("0.1.0"));
+    app.setApplicationVersion(QStringLiteral("0.2.0"));
     app.setWindowIcon(QIcon(QStringLiteral(":/icons/zethropol-context-lens.png")));
-    app.setQuitOnLastWindowClosed(true);
+    app.setQuitOnLastWindowClosed(false);
 
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("Zethropol OS Anlık 'Bu Nedir?' Ekran Merceği (Instant Context Lens)"));
@@ -88,6 +90,8 @@ int main(int argc, char *argv[]) {
             runRegionCapture(resolver, popup);
         });
     });
+
+    QObject::connect(&popup, &LensPopup::popupClosed, &app, &QApplication::quit);
 
     if (parser.isSet(imageOpt)) {
         const CaptureResult cap = CaptureEngine::extractFromImageFile(parser.value(imageOpt));

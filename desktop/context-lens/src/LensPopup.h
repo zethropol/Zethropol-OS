@@ -1,6 +1,9 @@
 #pragma once
 
 #include "ContextTypes.h"
+#include <QComboBox>
+#include <QFrame>
+#include <QGraphicsDropShadowEffect>
 #include <QLabel>
 #include <QPoint>
 #include <QPushButton>
@@ -22,12 +25,19 @@ public:
 
 signals:
     void regionCaptureRequested();
+    void popupClosed();
 
 protected:
     void keyPressEvent(QKeyEvent *event) override;
     void changeEvent(QEvent *event) override;
+    void closeEvent(QCloseEvent *event) override;
 
 private:
+    void applyTheme(bool amberMode);
+
+    QFrame *m_card = nullptr;
+    QGraphicsDropShadowEffect *m_shadow = nullptr;
+    QComboBox *m_themeCombo = nullptr;
     QLabel *m_badgeLabel = nullptr;
     QLabel *m_sourceLabel = nullptr;
     QLabel *m_inputLabel = nullptr;
@@ -41,6 +51,7 @@ private:
     QString m_copyText;
     QString m_actionUrl;
     bool m_allowAutoDismiss = true;
+    bool m_amberMode = false;
 };
 
 } // namespace zethropol::lens
