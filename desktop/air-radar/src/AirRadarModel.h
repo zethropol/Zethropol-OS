@@ -8,6 +8,8 @@
 #include <QAbstractListModel>
 #include <QDateTime>
 #include <QHash>
+#include <QNetworkAccessManager>
+#include <QPair>
 #include <QTimer>
 #include <QVariantList>
 #include <QVariantMap>
@@ -64,6 +66,8 @@ class AirRadarModel : public QAbstractListModel {
     Q_PROPERTY(QString selectedIcao24 READ selectedIcao24 NOTIFY selectionChanged)
     Q_PROPERTY(bool followSelected READ followSelected WRITE setFollowSelected NOTIFY selectionChanged)
     Q_PROPERTY(QVariantMap selectedFlight READ selectedFlight NOTIFY selectionChanged)
+    Q_PROPERTY(QString selectedPhotoUrl READ selectedPhotoUrl NOTIFY selectedPhotoChanged)
+    Q_PROPERTY(QString selectedPhotoCredit READ selectedPhotoCredit NOTIFY selectedPhotoChanged)
     Q_PROPERTY(QVariantList airports READ airports CONSTANT)
     Q_PROPERTY(QStringList regions READ regions CONSTANT)
     Q_PROPERTY(QString selectedRegion READ selectedRegion WRITE setSelectedRegion NOTIFY configChanged)
@@ -169,6 +173,8 @@ public:
     bool followSelected() const { return m_followSelected; }
     void setFollowSelected(bool follow);
     QVariantMap selectedFlight() const;
+    QString selectedPhotoUrl() const { return m_selectedPhotoUrl; }
+    QString selectedPhotoCredit() const { return m_selectedPhotoCredit; }
     QVariantList airports() const;
     QStringList regions() const;
     QString selectedRegion() const { return m_selectedRegion; }
@@ -188,6 +194,9 @@ public:
     Q_INVOKABLE void clearAlerts();
     Q_INVOKABLE bool clearTileCache();
     Q_INVOKABLE bool addToWatchlist(const QString &token);
+    Q_INVOKABLE void fetchSelectedAircraftPhoto();
+    Q_INVOKABLE bool exportFlightsCsv(const QString &filePathOrUrl) const;
+    Q_INVOKABLE bool exportFlightsGeoJson(const QString &filePathOrUrl) const;
     Q_INVOKABLE bool removeFromWatchlist(const QString &token);
     Q_INVOKABLE bool toggleWatchlist(const QString &token);
     Q_INVOKABLE bool isWatched(const QString &icao24, const QString &callsign = QString()) const;
@@ -217,6 +226,7 @@ signals:
     void filterChanged();
     void statusChanged();
     void selectionChanged();
+    void selectedPhotoChanged();
     void alertsChanged();
     void watchlistChanged();
 
@@ -263,6 +273,10 @@ private:
     QTimer m_pollTimer;
     QTimer m_staleTimer;
     bool m_autoPolling = true;
+    QNetworkAccessManager m_photoNam;
+    QHash<QString, QPair<QString, QString>> m_photoCache;
+    QString m_selectedPhotoUrl;
+    QString m_selectedPhotoCredit;
 };
 
 } // namespace zethropol::airradar

@@ -1,14 +1,35 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
 
 Rectangle {
     id: panel
     objectName: "flightDetailPanel"
-    color: AirRadarTheme.bgSurface
-    border.width: 1
-    border.color: AirRadarTheme.chromeBorder
+    color: "transparent"
+    border.width: 0
     radius: 12
+
+    Rectangle {
+        id: panelBg
+        anchors.fill: parent
+        z: -1
+        radius: panel.radius
+        color: "#0E172A"
+        border.width: 1
+        border.color: "#3338BDF8"
+    }
+
+    MultiEffect {
+        source: panelBg
+        anchors.fill: panelBg
+        z: -2
+        shadowEnabled: true
+        shadowColor: "#4538BDF8"
+        shadowBlur: 0.72
+        shadowVerticalOffset: 4
+        shadowHorizontalOffset: 0
+    }
 
     readonly property var flight: AirRadar.selectedFlight
     readonly property bool hasSelection: flight && flight.icao24 !== undefined && flight.icao24.length > 0
@@ -96,6 +117,44 @@ Rectangle {
             Layout.fillWidth: true
             height: 1
             color: AirRadarTheme.chromeBorder
+        }
+
+        // Real aircraft photo preview (Planespotters.net)
+        Rectangle {
+            visible: panel.hasSelection && AirRadar.selectedPhotoUrl.length > 0
+            Layout.fillWidth: true
+            implicitHeight: 132
+            radius: 10
+            color: "#070C18"
+            border.width: 1
+            border.color: "#3338BDF8"
+            clip: true
+
+            Image {
+                anchors.fill: parent
+                source: AirRadar.selectedPhotoUrl
+                fillMode: Image.PreserveAspectCrop
+                smooth: true
+                mipmap: true
+            }
+
+            Rectangle {
+                visible: AirRadar.selectedPhotoCredit.length > 0
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.margins: 6
+                radius: 6
+                color: "#B3070C18"
+                implicitHeight: 20
+                implicitWidth: creditLbl.implicitWidth + 12
+                Text {
+                    id: creditLbl
+                    anchors.centerIn: parent
+                    text: "📷 " + AirRadar.selectedPhotoCredit
+                    color: "#CBD5E1"
+                    font.pixelSize: 10
+                }
+            }
         }
 
         Text {

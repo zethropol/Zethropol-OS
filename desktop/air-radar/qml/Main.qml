@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
+import QtQuick.Effects
 import QtQuick.Layouts
 
 ApplicationWindow {
@@ -9,22 +11,54 @@ ApplicationWindow {
     height: 780
     minimumWidth: 860
     minimumHeight: 560
-    title: "Zethropol Air Radar"
+    title: "Zethropol Air Radar v0.2.0"
     color: AirRadarTheme.bgPrimary
+
+    FileDialog {
+        id: exportCsvDialog
+        title: "Aktif Uçuşları CSV Olarak Dışa Aktar"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["CSV (*.csv)"]
+        onAccepted: AirRadar.exportFlightsCsv(selectedFile)
+    }
+
+    FileDialog {
+        id: exportGeoJsonDialog
+        title: "Aktif Uçuşları ve İzi GeoJSON Olarak Dışa Aktar"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["GeoJSON (*.geojson *.json)"]
+        onAccepted: AirRadar.exportFlightsGeoJson(selectedFile)
+    }
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 12
         spacing: 10
 
-        // Top Orbit Chrome HUD Bar
-        Rectangle {
+        // Top Orbit Chrome HUD Bar with Neon Drop-Shadow
+        Item {
             Layout.fillWidth: true
             implicitHeight: 58
-            radius: 12
-            color: AirRadarTheme.bgSurface
-            border.width: 1
-            border.color: AirRadarTheme.chromeBorder
+
+            Rectangle {
+                id: topHudBg
+                anchors.fill: parent
+                radius: 12
+                color: "#0E172A"
+                border.width: 1
+                border.color: "#3838BDF8"
+            }
+
+            MultiEffect {
+                source: topHudBg
+                anchors.fill: topHudBg
+                z: -1
+                shadowEnabled: true
+                shadowColor: "#4838BDF8"
+                shadowBlur: 0.75
+                shadowVerticalOffset: 4
+                shadowHorizontalOffset: 0
+            }
 
             RowLayout {
                 anchors.fill: parent
@@ -61,6 +95,20 @@ ApplicationWindow {
                 }
 
                 Item { Layout.fillWidth: true }
+
+                Button {
+                    text: "CSV"
+                    onClicked: exportCsvDialog.open()
+                    background: Rectangle { radius: 8; color: "#112244"; border.width: 1; border.color: "#3838BDF8" }
+                    contentItem: Text { text: parent.text; color: "#7DD3FC"; font.pixelSize: 11; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                }
+
+                Button {
+                    text: "GeoJSON"
+                    onClicked: exportGeoJsonDialog.open()
+                    background: Rectangle { radius: 8; color: "#112244"; border.width: 1; border.color: "#3838BDF8" }
+                    contentItem: Text { text: parent.text; color: "#7DD3FC"; font.pixelSize: 11; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                }
 
                 // Emergency Squawk alert button (visible only when 7500/7600/7700 detected)
                 Button {

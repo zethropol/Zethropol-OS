@@ -8,6 +8,12 @@
 #include <QDir>
 #include <QPointF>
 #include <QStandardPaths>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QUrl>
 #include <algorithm>
 #include <cmath>
@@ -1000,6 +1006,147 @@ void AirRadarModel::selectAircraft(const QString &icao24)
         emit dataChanged(index(0, 0), index(m_filteredIndices.size() - 1, 0), {SelectedRole});
     }
     emit selectionChanged();
+    fetchSelectedAircraftPhoto();
+}
+
+void AirRadarModel::fetchSelectedAircraftPhoto()
+{
+    m_selectedPhotoUrl.clear();
+    m_selectedPhotoCredit.clear();
+    if (m_selectedIcao24.isEmpty()) {
+        emit selectedPhotoChanged();
+        return;
+    }
+    if (m_photoCache.contains(m_selectedIcao24)) {
+        const auto cached = m_photoCache.value(m_selectedIcao24);
+        m_selectedPhotoUrl = cached.first;
+        m_selectedPhotoCredit = cached.second;
+        emit selectedPhotoChanged();
+        return;
+    }
+    emit selectedPhotoChanged();
+
+    const QString targetIcao = m_selectedIcao24;
+    const QUrl url(QStringLiteral("https://api.planespotters.net/pub/photos/hex/%1").arg(targetIcao));
+    QNetworkRequest req(url);
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("ZethropolAirRadar/0.2 (+https://zethropol.org)"));
+    QNetworkReply *reply = m_photoNam.get(req);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, targetIcao]() {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError) return;
+        const QJsonDocument doc = QJsonDocument::fromJson(reply->read(512 * 1024));
+        const QJsonArray photos = doc.object().value(QStringLiteral("photos")).toArray();
+        QString photoUrl;
+        QString credit;
+        if (!photos.isEmpty()) {
+            const QJsonObject p0 = photos.first().toObject();
+            photoUrl = p0.value(QStringLiteral("thumbnail_large")).toObject().value(QStringLiteral("src")).toString();
+            if (photoUrl.isEmpty()) {
+                photoUrl = p0.value(QStringLiteral("thumbnail")).toObject().value(QStringLiteral("src")).toString();
+            }
+            credit = p0.value(QStringLiteral("photographer")).toString();
+        }
+        m_photoCache.insert(targetIcao, qMakePair(photoUrl, credit));
+        if (m_selectedIcao24 == targetIcao) {
+            m_selectedPhotoUrl = photoUrl;
+            m_selectedPhotoCredit = credit;
+            emit selectedPhotoChanged();
+        }
+    });
+}
+
+bool AirRadarModel::exportFlightsCsv(const QString &filePathOrUrl) const
+{
+    QString path = filePathOrUrl.trimmed();
+    if (path.startsWith(QStringLiteral("file://"))) path = QUrl(path).toLocalFile();
+    if (path.isEmpty()) return false;
+    if (!path.endsWith(QStringLiteral(".csv"), Qt::CaseInsensitive)) path += QStringLiteral(".csv");
+
+    QStringList lines;
+    lines << QStringLiteral("icao24,callsign,operator,model,altitude_ft,speed_kt,heading_deg,lat,lon,squawk");
+    for (int idx : m_filteredIndices) {
+        if (idx < 0 || idx >= m_flights.size()) continue;
+        const FlightRecord &f = m_flights.at(idx);
+        lines << QStringLiteral("%1,\"%2\",\"%3\",\"%4\",%5,%6,%7,%8,%9,%10")
+                     .arg(f.icao24,
+                          QString(f.callsign).replace(QLatin1Char('"'), QStringLiteral("\"\"")),
+                          QString(f.operatorName).replace(QLatin1Char('"'), QStringLiteral("\"\"")),
+                          QString(f.aircraftModel).replace(QLatin1Char('"'), QStringLiteral("\"\"")))
+                     .arg(f.hasAltitude ? f.altitudeFeet : 0)
+                     .arg(f.hasGroundSpeed ? f.groundSpeedKnots : 0.0, 0, 'f', 1)
+                     .arg(f.hasHeading ? f.headingDeg : 0.0, 0, 'f', 1)
+                     .arg(f.latitude, 0, 'f', 5)
+                     .arg(f.longitude, 0, 'f', 5)
+                     .arg(f.squawk);
+    }
+
+    QFile out(path);
+    if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) return false;
+    out.write(lines.join(QLatin1Char('\n')).toUtf8());
+    return true;
+}
+
+bool AirRadarModel::exportFlightsGeoJson(const QString &filePathOrUrl) const
+{
+    QString path = filePathOrUrl.trimmed();
+    if (path.startsWith(QStringLiteral("file://"))) path = QUrl(path).toLocalFile();
+    if (path.isEmpty()) return false;
+    if (!path.endsWith(QStringLiteral(".geojson"), Qt::CaseInsensitive) && !path.endsWith(QStringLiteral(".json"), Qt::CaseInsensitive)) {
+        path += QStringLiteral(".geojson");
+    }
+
+    QJsonArray features;
+    for (int idx : m_filteredIndices) {
+        if (idx < 0 || idx >= m_flights.size()) continue;
+        const FlightRecord &f = m_flights.at(idx);
+        features.append(QJsonObject{
+            {QStringLiteral("type"), QStringLiteral("Feature")},
+            {QStringLiteral("geometry"), QJsonObject{
+                {QStringLiteral("type"), QStringLiteral("Point")},
+                {QStringLiteral("coordinates"), QJsonArray{f.longitude, f.latitude}}
+            }},
+            {QStringLiteral("properties"), QJsonObject{
+                {QStringLiteral("icao24"), f.icao24},
+                {QStringLiteral("callsign"), f.callsign},
+                {QStringLiteral("operator"), f.operatorName},
+                {QStringLiteral("model"), f.aircraftModel},
+                {QStringLiteral("altitude_ft"), f.hasAltitude ? f.altitudeFeet : 0},
+                {QStringLiteral("speed_kt"), f.hasGroundSpeed ? f.groundSpeedKnots : 0.0},
+                {QStringLiteral("heading_deg"), f.hasHeading ? f.headingDeg : 0.0},
+                {QStringLiteral("squawk"), f.squawk}
+            }}
+        });
+    }
+
+    if (!m_selectedIcao24.isEmpty() && m_trailsByIcao.contains(m_selectedIcao24)) {
+        const auto &trail = m_trailsByIcao.value(m_selectedIcao24);
+        if (trail.size() >= 2) {
+            QJsonArray coords;
+            for (const TrackPoint &pt : trail) {
+                coords.append(QJsonArray{pt.longitude, pt.latitude});
+            }
+            features.append(QJsonObject{
+                {QStringLiteral("type"), QStringLiteral("Feature")},
+                {QStringLiteral("geometry"), QJsonObject{
+                    {QStringLiteral("type"), QStringLiteral("LineString")},
+                    {QStringLiteral("coordinates"), coords}
+                }},
+                {QStringLiteral("properties"), QJsonObject{
+                    {QStringLiteral("icao24"), m_selectedIcao24},
+                    {QStringLiteral("type"), QStringLiteral("trail")}
+                }}
+            });
+        }
+    }
+
+    const QJsonObject fc{
+        {QStringLiteral("type"), QStringLiteral("FeatureCollection")},
+        {QStringLiteral("features"), features}
+    };
+    QFile out(path);
+    if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+    out.write(QJsonDocument(fc).toJson(QJsonDocument::Indented));
+    return true;
 }
 
 void AirRadarModel::clearSelection()
