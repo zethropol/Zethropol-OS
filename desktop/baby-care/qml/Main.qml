@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
+import QtQuick.Effects
 import QtQuick.Layouts
 
 ApplicationWindow {
@@ -10,37 +12,119 @@ ApplicationWindow {
     minimumWidth: 880
     minimumHeight: 620
     visible: true
-    title: "Zethropol BabyCare — Bebek Bakım ve Gelişim Günlüğü"
+    title: "Zethropol BabyCare v0.2.0 — Bebek Bakım ve Gelişim Günlüğü"
 
     readonly property bool isNight: BabyCare.nightMode
-    readonly property color bgBase: isNight ? "#070606" : "#060B18"
-    readonly property color bgCard: isNight ? "#120E0D" : "#0D1730"
-    readonly property color bgInput: isNight ? "#1B1412" : "#111F40"
-    readonly property color borderSubtle: isNight ? "#2E221D" : "#1D325E"
-    readonly property color accentPrimary: isNight ? "#D97706" : "#00E5FF"
-    readonly property color accentSecondary: isNight ? "#B45309" : "#38BDF8"
-    readonly property color textPrimary: isNight ? "#E7D5C9" : "#F0F4FF"
-    readonly property color textMuted: isNight ? "#9C8577" : "#8DA2C8"
+    readonly property color bgBase: isNight ? "#070606" : "#070C18"
+    readonly property color bgCard: isNight ? "#120E0D" : "#0E172A"
+    readonly property color bgInput: isNight ? "#1B1412" : "#091020"
+    readonly property color borderSubtle: isNight ? "#3A2A22" : "#2E38BDF8"
+    readonly property color accentPrimary: isNight ? "#D97706" : "#38BDF8"
+    readonly property color accentSecondary: isNight ? "#B45309" : "#7DD3FC"
+    readonly property color textPrimary: isNight ? "#E7D5C9" : "#F8FAFC"
+    readonly property color textMuted: isNight ? "#9C8577" : "#94A3B8"
     readonly property color dangerColor: "#EF4444"
     readonly property color successColor: "#10B981"
     readonly property color warningColor: "#F59E0B"
 
+    background: Rectangle {
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: root.isNight ? "#070606" : "#070C18" }
+            GradientStop { position: 0.5; color: root.isNight ? "#0D0908" : "#0B1326" }
+            GradientStop { position: 1.0; color: root.isNight ? "#070606" : "#070D1B" }
+        }
+    }
+
+    component NeonCard: Rectangle {
+        id: ncard
+        property color cardBorderColor: root.borderSubtle
+        property color cardShadowColor: root.isNight ? "#33D97706" : "#4238BDF8"
+        radius: 12
+        color: "transparent"
+        border.width: 0
+
+        Rectangle {
+            id: ncardBg
+            anchors.fill: parent
+            z: -1
+            radius: ncard.radius
+            border.width: 1
+            border.color: ncard.cardBorderColor
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: root.isNight ? "#15100E" : "#101D38" }
+                GradientStop { position: 1.0; color: root.isNight ? "#0F0B0A" : "#0B152A" }
+            }
+        }
+
+        MultiEffect {
+            source: ncardBg
+            anchors.fill: ncardBg
+            z: -2
+            shadowEnabled: true
+            shadowColor: ncard.cardShadowColor
+            shadowBlur: 0.72
+            shadowVerticalOffset: 4
+            shadowHorizontalOffset: 0
+        }
+    }
+
     color: bgBase
     property int currentTab: 0
+    property string pendingDeleteEventId: ""
+
+    Dialog {
+        id: deleteEventConfirmDialog
+        modal: true
+        anchors.centerIn: parent
+        width: 380
+        title: "Kaydı Sil"
+        standardButtons: Dialog.Yes | Dialog.No
+        Label {
+            width: parent.width
+            text: "Bu bakım/sağlık kaydı kalıcı olarak silinsin mi?"
+            color: root.textPrimary
+            wrapMode: Text.WordWrap
+        }
+        onAccepted: {
+            if (root.pendingDeleteEventId.length > 0) {
+                BabyCare.deleteEvent(root.pendingDeleteEventId)
+                root.pendingDeleteEventId = ""
+            }
+        }
+    }
+
+    FileDialog {
+        id: syncFileDialog
+        title: "Senkronizasyon Paketi Seç"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["BabyCare Sync (*.zbc-sync)", "Tüm Dosyalar (*)"]
+        onAccepted: syncFileField.text = selectedFile.toString().replace("file://", "")
+    }
+
+    FolderDialog {
+        id: sharedFolderDialog
+        title: "Paylaşımlı Klasör Seç"
+        onAccepted: sharedFolderField.text = selectedFolder.toString().replace("file://", "")
+    }
+
+    FileDialog {
+        id: reportFileDialog
+        title: "Doktor Raporu Kayıt Yeri Seç"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["HTML Raporu (*.html)"]
+        onAccepted: reportPathField.text = selectedFile.toString().replace("file://", "")
+    }
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 16
         spacing: 12
 
-        // Header
-        Rectangle {
+        // Header with Neon Drop-Shadow
+        NeonCard {
             Layout.fillWidth: true
             Layout.preferredHeight: 68
-            radius: 12
-            color: root.bgCard
-            border.color: root.borderSubtle
-            border.width: 1
+            radius: 14
 
             RowLayout {
                 anchors.fill: parent
@@ -60,13 +144,30 @@ ApplicationWindow {
                 ColumnLayout {
                     spacing: 2
                     Layout.fillWidth: true
-                    Text {
-                        text: "Zethropol BabyCare · " + (BabyCare.activeBaby.name || "Bebeğim")
-                        color: root.textPrimary
-                        font.pixelSize: 17
-                        font.bold: true
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
+                    RowLayout {
+                        spacing: 8
+                        Text {
+                            text: "Zethropol BabyCare · " + (BabyCare.activeBaby.name || "Bebeğim")
+                            color: root.textPrimary
+                            font.pixelSize: 17
+                            font.bold: true
+                            elide: Text.ElideRight
+                        }
+                        Rectangle {
+                            radius: 10
+                            color: root.isNight ? "#26D97706" : "#1F38BDF8"
+                            border.color: root.accentPrimary
+                            implicitHeight: 20
+                            implicitWidth: bcVerLbl.implicitWidth + 14
+                            Text {
+                                id: bcVerLbl
+                                anchors.centerIn: parent
+                                text: "v0.2.0"
+                                color: root.accentSecondary
+                                font.pixelSize: 10
+                                font.bold: true
+                            }
+                        }
                     }
                     Text {
                         text: BabyCare.activeBabyAgeLabel + "  •  Uyanıklık Penceresi: " + (BabyCare.todayStats.recommendedWakeWindow || "—")
@@ -198,15 +299,13 @@ ApplicationWindow {
                                     sub: BabyCare.todayStats.latestWeightPercentile || "—"
                                 }
                             ]
-                            delegate: Rectangle {
+                            delegate: NeonCard {
                                 required property var modelData
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 1
                                 Layout.preferredHeight: 90
                                 radius: 10
-                                color: root.bgCard
-                                border.color: root.borderSubtle
-                                border.width: 1
+                                cardBorderColor: root.borderSubtle
 
                                 ColumnLayout {
                                     anchors.fill: parent
@@ -226,14 +325,12 @@ ApplicationWindow {
                         spacing: 12
 
                         // Live Feeding Timer Card
-                        Rectangle {
+                        NeonCard {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
                             Layout.preferredHeight: 142
                             radius: 10
-                            color: root.bgCard
-                            border.color: BabyCare.feedingTimerRunning ? root.accentPrimary : root.borderSubtle
-                            border.width: 1
+                            cardBorderColor: BabyCare.feedingTimerRunning ? root.accentPrimary : root.borderSubtle
 
                             ColumnLayout {
                                 anchors.fill: parent
@@ -284,14 +381,12 @@ ApplicationWindow {
                         }
 
                         // Live Sleep Timer Card
-                        Rectangle {
+                        NeonCard {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
                             Layout.preferredHeight: 142
                             radius: 10
-                            color: root.bgCard
-                            border.color: BabyCare.sleepTimerRunning ? root.accentPrimary : root.borderSubtle
-                            border.width: 1
+                            cardBorderColor: BabyCare.sleepTimerRunning ? root.accentPrimary : root.borderSubtle
 
                             ColumnLayout {
                                 anchors.fill: parent
@@ -341,13 +436,11 @@ ApplicationWindow {
                     }
 
                     // 1-Tap Quick Care Buttons
-                    Rectangle {
+                    NeonCard {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 90
                         radius: 10
-                        color: root.bgCard
-                        border.color: root.borderSubtle
-                        border.width: 1
+                        cardBorderColor: root.borderSubtle
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -372,13 +465,11 @@ ApplicationWindow {
                     }
 
                     // Recent Timeline
-                    Rectangle {
+                    NeonCard {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 290
                         radius: 10
-                        color: root.bgCard
-                        border.color: root.borderSubtle
-                        border.width: 1
+                        cardBorderColor: root.borderSubtle
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -417,7 +508,10 @@ ApplicationWindow {
                                         Button {
                                             text: "Sil"
                                             Layout.preferredWidth: 46
-                                            onClicked: BabyCare.deleteEvent(modelData.id)
+                                            onClicked: {
+                                                root.pendingDeleteEventId = modelData.id
+                                                deleteEventConfirmDialog.open()
+                                            }
                                         }
                                     }
                                 }
@@ -432,13 +526,11 @@ ApplicationWindow {
                 spacing: 12
 
                 // Feeding Panel
-                Rectangle {
+                NeonCard {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 10
-                    color: root.bgCard
-                    border.color: root.borderSubtle
-                    border.width: 1
+                    cardBorderColor: root.borderSubtle
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -505,13 +597,11 @@ ApplicationWindow {
                 }
 
                 // Sleep Panel
-                Rectangle {
+                NeonCard {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 10
-                    color: root.bgCard
-                    border.color: root.borderSubtle
-                    border.width: 1
+                    cardBorderColor: root.borderSubtle
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -579,13 +669,11 @@ ApplicationWindow {
                 spacing: 12
 
                 // Growth & WHO Percentile
-                Rectangle {
+                NeonCard {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 10
-                    color: root.bgCard
-                    border.color: root.borderSubtle
-                    border.width: 1
+                    cardBorderColor: root.borderSubtle
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -652,13 +740,11 @@ ApplicationWindow {
                 }
 
                 // Milestones
-                Rectangle {
+                NeonCard {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 10
-                    color: root.bgCard
-                    border.color: root.borderSubtle
-                    border.width: 1
+                    cardBorderColor: root.borderSubtle
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -702,13 +788,11 @@ ApplicationWindow {
                 spacing: 12
 
                 // Turkey Vaccine Schedule
-                Rectangle {
+                NeonCard {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 10
-                    color: root.bgCard
-                    border.color: root.borderSubtle
-                    border.width: 1
+                    cardBorderColor: root.borderSubtle
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -755,13 +839,11 @@ ApplicationWindow {
                 }
 
                 // Fever & Medication Log
-                Rectangle {
+                NeonCard {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 10
-                    color: root.bgCard
-                    border.color: root.borderSubtle
-                    border.width: 1
+                    cardBorderColor: root.borderSubtle
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -877,14 +959,12 @@ ApplicationWindow {
                     spacing: 12
 
                     // Left: Baby Illnesses Guide (Searchable & Filterable)
-                    Rectangle {
+                    NeonCard {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.preferredWidth: 560
                         radius: 10
-                        color: root.bgCard
-                        border.color: root.borderSubtle
-                        border.width: 1
+                        cardBorderColor: root.borderSubtle
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -980,14 +1060,12 @@ ApplicationWindow {
                     }
 
                     // Right: Doctor-Supervised Supplements & Support Recommendations
-                    Rectangle {
+                    NeonCard {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.preferredWidth: 440
                         radius: 10
-                        color: root.bgCard
-                        border.color: root.borderSubtle
-                        border.width: 1
+                        cardBorderColor: root.borderSubtle
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -1080,13 +1158,11 @@ ApplicationWindow {
             ColumnLayout {
                 spacing: 12
 
-                Rectangle {
+                NeonCard {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 110
                     radius: 10
-                    color: root.bgCard
-                    border.color: root.borderSubtle
-                    border.width: 1
+                    cardBorderColor: root.borderSubtle
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -1107,13 +1183,11 @@ ApplicationWindow {
                     }
                 }
 
-                Rectangle {
+                NeonCard {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 210
                     radius: 10
-                    color: root.bgCard
-                    border.color: root.borderSubtle
-                    border.width: 1
+                    cardBorderColor: root.borderSubtle
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -1131,6 +1205,10 @@ ApplicationWindow {
                                 id: syncFileField
                                 text: BabyCare.defaultExportDirectory() + "/babycare-paylasim.zbc-sync"
                                 Layout.fillWidth: true
+                            }
+                            Button {
+                                text: "Gözat..."
+                                onClicked: syncFileDialog.open()
                             }
                             Button {
                                 text: "Dışa Aktar (.zbc-sync)"
@@ -1151,6 +1229,10 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                             }
                             Button {
+                                text: "Klasör Seç..."
+                                onClicked: sharedFolderDialog.open()
+                            }
+                            Button {
                                 text: "Klasörü Kaydet"
                                 onClicked: BabyCare.setSharedFolderPath(sharedFolderField.text)
                             }
@@ -1163,13 +1245,11 @@ ApplicationWindow {
                     }
                 }
 
-                Rectangle {
+                NeonCard {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 130
                     radius: 10
-                    color: root.bgCard
-                    border.color: root.borderSubtle
-                    border.width: 1
+                    cardBorderColor: root.borderSubtle
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -1183,6 +1263,7 @@ ApplicationWindow {
                                 text: BabyCare.defaultExportDirectory() + "/babycare-doktor-raporu.html"
                                 Layout.fillWidth: true
                             }
+                            Button { text: "Gözat..."; onClicked: reportFileDialog.open() }
                             Button { text: "Son 7 Gün"; onClicked: BabyCare.exportDoctorReportHtml(reportPathField.text, 7) }
                             Button { text: "Son 14 Gün"; highlighted: true; onClicked: BabyCare.exportDoctorReportHtml(reportPathField.text, 14) }
                             Button { text: "Son 30 Gün"; onClicked: BabyCare.exportDoctorReportHtml(reportPathField.text, 30) }
@@ -1197,13 +1278,11 @@ ApplicationWindow {
             RowLayout {
                 spacing: 12
 
-                Rectangle {
+                NeonCard {
                     Layout.preferredWidth: 300
                     Layout.fillHeight: true
                     radius: 10
-                    color: root.bgCard
-                    border.color: root.borderSubtle
-                    border.width: 1
+                    cardBorderColor: root.borderSubtle
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -1240,13 +1319,11 @@ ApplicationWindow {
                     }
                 }
 
-                Rectangle {
+                NeonCard {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 10
-                    color: root.bgCard
-                    border.color: root.borderSubtle
-                    border.width: 1
+                    cardBorderColor: root.borderSubtle
 
                     ColumnLayout {
                         anchors.fill: parent
