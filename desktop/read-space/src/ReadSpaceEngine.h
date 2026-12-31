@@ -124,6 +124,10 @@ public:
     Q_INVOKABLE QString addCatalogRecommendation(const QString &catalogId, const QString &status = QStringLiteral("want"));
     Q_INVOKABLE void searchOnlineBooks(const QString &query);
     Q_INVOKABLE QString addOnlineResultToLibrary(int index, const QString &status = QStringLiteral("want"));
+    Q_INVOKABLE bool setBookCoverFromFile(const QString &bookId, const QString &filePathOrUrl);
+    Q_INVOKABLE void fetchBookCoverOnline(const QString &bookId);
+    Q_INVOKABLE bool exportQuotesMarkdown(const QString &filePathOrUrl) const;
+    Q_INVOKABLE bool exportQuoteCardPng(const QString &quoteId, const QString &filePathOrUrl) const;
 
     // Backup
     Q_INVOKABLE bool exportLibraryJson(const QString &filePathOrUrl) const;
@@ -167,6 +171,8 @@ private:
         QString loanedTo;
         qint64 loanedAtMs = 0;
         QString loanNote;
+        // Cached local cover image path
+        QString coverPath;
     };
 
     struct Quote {
@@ -205,6 +211,8 @@ private:
     void saveState() const;
     void recordReadingActivity(int pagesDelta, int minutesDelta);
     int computeCurrentStreak() const;
+    void downloadCoverById(const QString &bookId, int coverId);
+    QString coversDirPath() const;
     void setStatus(const QString &msg);
     QVariantMap bookToVariant(const Book &b) const;
 

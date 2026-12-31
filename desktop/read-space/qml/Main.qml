@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 
 ApplicationWindow {
@@ -34,6 +35,7 @@ ApplicationWindow {
     readonly property var statusCodes: ["reading", "want", "finished", "abandoned"]
     readonly property var statusLabels: ["Okunuyor", "Okunacak", "Tamamlandı", "Yarım Bırakıldı"]
     property var selectedThemeTags: []
+    property string targetQuoteId: ""
 
     function hasThemeTag(tag) {
         return selectedThemeTags.indexOf(tag) >= 0
@@ -603,19 +605,69 @@ ApplicationWindow {
 
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    spacing: 8
-                                    Text {
-                                        text: (modelData.favorite ? "★ " : "") + modelData.title
-                                        color: root.textPrimary
-                                        font.pixelSize: 14
-                                        font.bold: true
-                                        Layout.fillWidth: true
+                                    spacing: 10
+
+                                    Rectangle {
+                                        Layout.preferredWidth: 44
+                                        Layout.preferredHeight: 64
+                                        radius: 6
+                                        color: "#0C1528"
+                                        border.width: 1
+                                        border.color: root.borderSubtle
+                                        clip: true
+
+                                        Image {
+                                            anchors.fill: parent
+                                            visible: Boolean(modelData.coverUrl && modelData.coverUrl.length > 0)
+                                            source: modelData.coverUrl || ""
+                                            fillMode: Image.PreserveAspectCrop
+                                            smooth: true
+                                            mipmap: true
+                                        }
+                                        Text {
+                                            anchors.centerIn: parent
+                                            visible: !(modelData.coverUrl && modelData.coverUrl.length > 0)
+                                            text: (modelData.title || "?").slice(0, 1).toUpperCase()
+                                            color: root.accentCyan
+                                            font.pixelSize: 18
+                                            font.bold: true
+                                        }
                                     }
-                                    Text {
-                                        text: modelData.author + " • " + modelData.genre + " • " + modelData.statusLabel
-                                              + (modelData.rating > 0 ? (" • " + modelData.rating + "★") : "")
-                                        color: root.accentCyan
-                                        font.pixelSize: 11
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 3
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 8
+                                            Text {
+                                                text: (modelData.favorite ? "★ " : "") + modelData.title
+                                                color: root.textPrimary
+                                                font.pixelSize: 14
+                                                font.bold: true
+                                                Layout.fillWidth: true
+                                            }
+                                            Text {
+                                                text: modelData.author + " • " + modelData.genre + " • " + modelData.statusLabel
+                                                      + (modelData.rating > 0 ? (" • " + modelData.rating + "★") : "")
+                                                color: root.accentCyan
+                                                font.pixelSize: 11
+                                            }
+                                        }
+                                        RowLayout {
+                                            spacing: 6
+                                            Button {
+                                                text: "Kapak Bul"
+                                                onClicked: ReadSpace.fetchBookCoverOnline(modelData.id)
+                                            }
+                                            Button {
+                                                text: "Kapak Seç"
+                                                onClicked: {
+                                                    root.targetBookId = modelData.id
+                                                    coverFileDialog.open()
+                                                }
+                                            }
+                                        }
                                     }
                                 }
 
@@ -692,6 +744,11 @@ ApplicationWindow {
                             onTextChanged: ReadSpace.quoteSearchQuery = text
                         }
                         Button {
+                            text: "Markdown Dışa Aktar"
+                            enabled: ReadSpace.quotes.length > 0
+                            onClicked: exportQuotesMdDialog.open()
+                        }
+                        Button {
                             text: "+ Yeni Alıntı"
                             onClicked: {
                                 root.targetBookId = ReadSpace.readingBooks.length > 0 ? ReadSpace.readingBooks[0].id : ""
@@ -755,6 +812,13 @@ ApplicationWindow {
                                         color: root.accentCyan
                                         font.pixelSize: 11
                                         Layout.fillWidth: true
+                                    }
+                                    Button {
+                                        text: "Kart (PNG)"
+                                        onClicked: {
+                                            root.targetQuoteId = modelData.id
+                                            exportQuotePngDialog.open()
+                                        }
                                     }
                                     Button {
                                         text: "Kopyala"
@@ -1325,6 +1389,30 @@ ApplicationWindow {
             TextField { id: qTagsField; Layout.fillWidth: true; placeholderText: "Etiketler (örn. özgürlük, hayat, felsefe)" }
         }
         onAccepted: ReadSpace.addQuote(root.targetBookId, Number(qPageField.text) || 0, qTextField.text, qTagsField.text)
+    }
+
+    FileDialog {
+        id: coverFileDialog
+        title: "Kitap Kapağı Seç"
+        fileMode: FileDialog.OpenFile
+        nameFilters: ["Görseller (*.png *.jpg *.jpeg *.webp)"]
+        onAccepted: ReadSpace.setBookCoverFromFile(root.targetBookId, selectedFile)
+    }
+
+    FileDialog {
+        id: exportQuotesMdDialog
+        title: "Alıntıları Markdown Olarak Dışa Aktar"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["Markdown (*.md)"]
+        onAccepted: ReadSpace.exportQuotesMarkdown(selectedFile)
+    }
+
+    FileDialog {
+        id: exportQuotePngDialog
+        title: "Alıntı Kartını PNG Olarak Kaydet"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["PNG Görseli (*.png)"]
+        onAccepted: ReadSpace.exportQuoteCardPng(root.targetQuoteId, selectedFile)
     }
 
     // Dialog: Review Book

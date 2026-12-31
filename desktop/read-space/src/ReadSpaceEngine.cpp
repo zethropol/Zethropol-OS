@@ -5,13 +5,19 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QFont>
 #include <QGuiApplication>
+#include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLinearGradient>
 #include <QMap>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QPainter>
+#include <QPainterPath>
 #include <QSet>
 #include <QStandardPaths>
 #include <QUrl>
@@ -245,6 +251,7 @@ void ReadSpaceEngine::loadState()
         b.loanedTo = o.value(QStringLiteral("loanedTo")).toString();
         b.loanedAtMs = static_cast<qint64>(o.value(QStringLiteral("loanedAtMs")).toDouble());
         b.loanNote = o.value(QStringLiteral("loanNote")).toString();
+        b.coverPath = o.value(QStringLiteral("coverPath")).toString();
         if (!b.id.isEmpty() && !b.title.isEmpty()) m_books.append(b);
     }
 
@@ -306,7 +313,8 @@ void ReadSpaceEngine::saveState() const
             {QStringLiteral("loaned"), b.loaned},
             {QStringLiteral("loanedTo"), b.loanedTo},
             {QStringLiteral("loanedAtMs"), static_cast<double>(b.loanedAtMs)},
-            {QStringLiteral("loanNote"), b.loanNote}
+            {QStringLiteral("loanNote"), b.loanNote},
+            {QStringLiteral("coverPath"), b.coverPath}
         });
     }
     root.insert(QStringLiteral("books"), booksArr);
@@ -475,7 +483,9 @@ QVariantMap ReadSpaceEngine::bookToVariant(const Book &b) const
         {QStringLiteral("loanedTo"), b.loanedTo},
         {QStringLiteral("loanedDays"), loanedDays},
         {QStringLiteral("loanedAtText"), b.loanedAtMs > 0 ? QDateTime::fromMSecsSinceEpoch(b.loanedAtMs).toString(QStringLiteral("dd.MM.yyyy")) : QString()},
-        {QStringLiteral("loanNote"), b.loanNote}
+        {QStringLiteral("loanNote"), b.loanNote},
+        {QStringLiteral("coverPath"), b.coverPath},
+        {QStringLiteral("coverUrl"), (!b.coverPath.isEmpty() && QFile::exists(b.coverPath)) ? QUrl::fromLocalFile(b.coverPath).toString() : QString()}
     };
 }
 
@@ -1192,12 +1202,14 @@ QVariantList ReadSpaceEngine::parseOpenLibraryResponse(const QByteArray &jsonByt
         const QJsonArray subjects = o.value(QStringLiteral("subject")).toArray();
         if (!subjects.isEmpty()) genre = subjects.first().toString().left(28);
 
+        const int coverId = o.value(QStringLiteral("cover_i")).toInt(0);
         out.append(QVariantMap{
             {QStringLiteral("title"), title},
             {QStringLiteral("author"), author},
             {QStringLiteral("genre"), genre},
             {QStringLiteral("totalPages"), qBound(30, pages, 3000)},
-            {QStringLiteral("publishYear"), year}
+            {QStringLiteral("publishYear"), year},
+            {QStringLiteral("coverId"), coverId}
         });
         if (out.size() >= 12) break;
     }
@@ -1246,13 +1258,213 @@ QString ReadSpaceEngine::addOnlineResultToLibrary(int index, const QString &stat
 {
     if (index < 0 || index >= m_onlineResults.size()) return {};
     const QVariantMap item = m_onlineResults.at(index).toMap();
-    return addBook(item.value(QStringLiteral("title")).toString(),
-                   item.value(QStringLiteral("author")).toString(),
-                   item.value(QStringLiteral("genre")).toString(),
-                   item.value(QStringLiteral("totalPages"), 300).toInt(),
-                   status,
-                   QString(), 0,
-                   item.value(QStringLiteral("publishYear"), 0).toInt());
+    const QString id = addBook(item.value(QStringLiteral("title")).toString(),
+                               item.value(QStringLiteral("author")).toString(),
+                               item.value(QStringLiteral("genre")).toString(),
+                               item.value(QStringLiteral("totalPages"), 300).toInt(),
+                               status,
+                               QString(), 0,
+                               item.value(QStringLiteral("publishYear"), 0).toInt());
+    const int coverId = item.value(QStringLiteral("coverId")).toInt(0);
+    if (!id.isEmpty() && coverId > 0) {
+        downloadCoverById(id, coverId);
+    }
+    return id;
+}
+
+QString ReadSpaceEngine::coversDirPath() const
+{
+    const QFileInfo fi(m_dataFilePath);
+    const QString dirPath = fi.dir().filePath(QStringLiteral("covers"));
+    QDir().mkpath(dirPath);
+    return dirPath;
+}
+
+bool ReadSpaceEngine::setBookCoverFromFile(const QString &bookId, const QString &filePathOrUrl)
+{
+    QString srcPath = filePathOrUrl.trimmed();
+    if (srcPath.startsWith(QStringLiteral("file://"))) srcPath = QUrl(srcPath).toLocalFile();
+    if (srcPath.isEmpty() || !QFile::exists(srcPath)) return false;
+
+    const QFileInfo fi(srcPath);
+    const QString ext = fi.suffix().isEmpty() ? QStringLiteral("png") : fi.suffix().toLower();
+    const QString dstPath = QDir(coversDirPath()).filePath(bookId + QLatin1Char('.') + ext);
+    QFile::remove(dstPath);
+    if (!QFile::copy(srcPath, dstPath)) return false;
+
+    for (Book &b : m_books) {
+        if (b.id == bookId) {
+            b.coverPath = dstPath;
+            saveState();
+            emit dataChanged();
+            setStatus(QStringLiteral("Kapak görseli güncellendi: %1").arg(b.title));
+            return true;
+        }
+    }
+    return false;
+}
+
+void ReadSpaceEngine::downloadCoverById(const QString &bookId, int coverId)
+{
+    if (bookId.isEmpty() || coverId <= 0) return;
+    const QUrl url(QStringLiteral("https://covers.openlibrary.org/b/id/%1-M.jpg").arg(coverId));
+    QNetworkRequest req(url);
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("ZethropolReadSpace/0.1 (+https://zethropol.org)"));
+    QNetworkReply *reply = m_nam.get(req);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, bookId]() {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError) return;
+        const QByteArray imgData = reply->read(4 * 1024 * 1024);
+        if (imgData.size() < 256) return;
+        const QString dstPath = QDir(coversDirPath()).filePath(bookId + QStringLiteral(".jpg"));
+        QFile f(dstPath);
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return;
+        f.write(imgData);
+        f.close();
+        for (Book &b : m_books) {
+            if (b.id == bookId) {
+                b.coverPath = dstPath;
+                saveState();
+                emit dataChanged();
+                setStatus(QStringLiteral("Kapak indirildi ve önbelleğe alındı: %1").arg(b.title));
+                break;
+            }
+        }
+    });
+}
+
+void ReadSpaceEngine::fetchBookCoverOnline(const QString &bookId)
+{
+    QString query;
+    for (const Book &b : m_books) {
+        if (b.id == bookId) {
+            query = b.title + (b.author.isEmpty() ? QString() : (QLatin1Char(' ') + b.author));
+            break;
+        }
+    }
+    if (query.isEmpty()) return;
+
+    setStatus(QStringLiteral("Kapak görseli aranıyor: %1").arg(query));
+    QUrl url(QStringLiteral("https://openlibrary.org/search.json"));
+    QUrlQuery uq;
+    uq.addQueryItem(QStringLiteral("q"), query);
+    uq.addQueryItem(QStringLiteral("limit"), QStringLiteral("3"));
+    url.setQuery(uq);
+
+    QNetworkRequest req(url);
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("ZethropolReadSpace/0.1 (+https://zethropol.org)"));
+    QNetworkReply *reply = m_nam.get(req);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, bookId]() {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError) {
+            setStatus(QStringLiteral("Kapak araması başarısız: %1").arg(reply->errorString()));
+            return;
+        }
+        const QVariantList results = parseOpenLibraryResponse(reply->read(1024 * 1024));
+        for (const QVariant &v : results) {
+            const int cid = v.toMap().value(QStringLiteral("coverId")).toInt(0);
+            if (cid > 0) {
+                downloadCoverById(bookId, cid);
+                return;
+            }
+        }
+        setStatus(QStringLiteral("Open Library'de uygun kapak bulunamadı; 'Kapak Seç' ile yerel görsel ekleyebilirsiniz."));
+    });
+}
+
+bool ReadSpaceEngine::exportQuotesMarkdown(const QString &filePathOrUrl) const
+{
+    QString path = filePathOrUrl.trimmed();
+    if (path.startsWith(QStringLiteral("file://"))) path = QUrl(path).toLocalFile();
+    if (path.isEmpty()) return false;
+    if (!path.endsWith(QStringLiteral(".md"), Qt::CaseInsensitive)) {
+        path += QStringLiteral(".md");
+    }
+
+    QStringList lines;
+    lines << QStringLiteral("# Zethropol ReadSpace — Alıntılar");
+    lines << QStringLiteral("_Dışa aktarma tarihi: %1_")
+                 .arg(QDateTime::currentDateTime().toString(QStringLiteral("dd.MM.yyyy HH:mm")));
+    lines << QString();
+
+    for (const Quote &q : m_quotes) {
+        lines << QStringLiteral("> “%1”").arg(q.text);
+        QString meta = QStringLiteral("— **%1**").arg(q.bookTitle);
+        if (!q.bookAuthor.isEmpty()) meta += QStringLiteral(" (%1)").arg(q.bookAuthor);
+        if (q.pageNumber > 0) meta += QStringLiteral(" • s. %1").arg(q.pageNumber);
+        if (!q.tags.isEmpty()) meta += QStringLiteral(" • `%1`").arg(q.tags);
+        lines << meta;
+        lines << QString();
+    }
+
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) return false;
+    f.write(lines.join(QLatin1Char('\n')).toUtf8());
+    return true;
+}
+
+bool ReadSpaceEngine::exportQuoteCardPng(const QString &quoteId, const QString &filePathOrUrl) const
+{
+    QString path = filePathOrUrl.trimmed();
+    if (path.startsWith(QStringLiteral("file://"))) path = QUrl(path).toLocalFile();
+    if (path.isEmpty()) return false;
+    if (!path.endsWith(QStringLiteral(".png"), Qt::CaseInsensitive)) {
+        path += QStringLiteral(".png");
+    }
+
+    const Quote *found = nullptr;
+    for (const Quote &q : m_quotes) {
+        if (q.id == quoteId) {
+            found = &q;
+            break;
+        }
+    }
+    if (!found) return false;
+
+    QImage img(1200, 630, QImage::Format_ARGB32);
+    QPainter p(&img);
+    p.setRenderHint(QPainter::Antialiasing, true);
+    p.setRenderHint(QPainter::TextAntialiasing, true);
+
+    QLinearGradient bg(0, 0, 1200, 630);
+    bg.setColorAt(0.0, QColor(QStringLiteral("#070C18")));
+    bg.setColorAt(0.5, QColor(QStringLiteral("#0E1A33")));
+    bg.setColorAt(1.0, QColor(QStringLiteral("#070D1B")));
+    p.fillRect(img.rect(), bg);
+
+    QPainterPath cardPath;
+    cardPath.addRoundedRect(QRectF(52, 48, 1096, 534), 24, 24);
+    p.fillPath(cardPath, QColor(14, 23, 42, 220));
+    p.setPen(QPen(QColor(56, 189, 248, 120), 2));
+    p.drawPath(cardPath);
+
+    QFont markFont(QStringLiteral("Serif"), 72, QFont::Bold);
+    p.setFont(markFont);
+    p.setPen(QColor(QStringLiteral("#38BDF8")));
+    p.drawText(QRect(92, 68, 120, 100), Qt::AlignLeft | Qt::AlignTop, QStringLiteral("“"));
+
+    QFont quoteFont(QStringLiteral("Sans Serif"), 24);
+    quoteFont.setItalic(true);
+    p.setFont(quoteFont);
+    p.setPen(QColor(QStringLiteral("#F8FAFC")));
+    p.drawText(QRect(110, 160, 980, 290), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap,
+               QStringLiteral("“%1”").arg(found->text));
+
+    QString attr = QStringLiteral("— %1").arg(found->bookTitle);
+    if (!found->bookAuthor.isEmpty()) attr += QStringLiteral(" · %1").arg(found->bookAuthor);
+    if (found->pageNumber > 0) attr += QStringLiteral(" · s. %1").arg(found->pageNumber);
+    QFont attrFont(QStringLiteral("Sans Serif"), 16, QFont::DemiBold);
+    p.setFont(attrFont);
+    p.setPen(QColor(QStringLiteral("#7DD3FC")));
+    p.drawText(QRect(110, 470, 980, 44), Qt::AlignLeft | Qt::AlignVCenter, attr);
+
+    QFont wmFont(QStringLiteral("Sans Serif"), 12);
+    p.setFont(wmFont);
+    p.setPen(QColor(148, 163, 184, 160));
+    p.drawText(QRect(110, 526, 980, 32), Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("Zethropol ReadSpace"));
+
+    p.end();
+    return img.save(path, "PNG");
 }
 
 bool ReadSpaceEngine::exportLibraryJson(const QString &filePathOrUrl) const
