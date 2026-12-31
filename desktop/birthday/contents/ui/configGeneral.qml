@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 import org.zethropol.birthday 1.0
 
 Item {
@@ -177,6 +178,7 @@ Item {
                             Controls.Label {
                                 Layout.fillWidth: true
                                 text: modelData.fullName + " (" + modelData.day + " " + BirthdayStore.monthNameTr(modelData.month) + " • " + modelData.categoryLabel + ")"
+                                color: Kirigami.Theme.textColor
                                 elide: Text.ElideRight
                             }
                             Controls.Button {

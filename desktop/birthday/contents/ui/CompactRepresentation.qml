@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 
 Item {
     id: compactRoot
@@ -17,14 +18,14 @@ Item {
         anchors.fill: parent
         anchors.margins: 2
         radius: 8
-        color: "#0B132B"
+        color: Kirigami.Theme.backgroundColor
         border.width: 1
-        border.color: "#00E5FF"
+        border.color: Kirigami.Theme.highlightColor
 
         Controls.Label {
             anchors.centerIn: parent
             text: String(new Date().getDate())
-            color: "#FFFFFF"
+            color: Kirigami.Theme.textColor
             font.pixelSize: 12
             font.bold: true
         }

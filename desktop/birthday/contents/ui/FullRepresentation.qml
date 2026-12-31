@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 import org.zethropol.birthday 1.0
 
 Item {
@@ -92,15 +93,15 @@ Item {
     Layout.preferredWidth: 340
     Layout.preferredHeight: 370
 
-    // Fixed Orbit Chrome – Neon Navy Surface
+    // Theme-aware Plasma 6 Surface (adapts automatically to Neon Navy, Amber Night, etc.)
     Rectangle {
         id: surface
         objectName: "birthdaySurface"
         anchors.fill: parent
         radius: 16
-        color: Qt.rgba(5 / 255, 10 / 255, 24 / 255, fullRoot.effectiveOpacity)
+        color: Qt.rgba(Kirigami.Theme.backgroundColor.r, Kirigami.Theme.backgroundColor.g, Kirigami.Theme.backgroundColor.b, fullRoot.effectiveOpacity)
         border.width: 1
-        border.color: Qt.rgba(142 / 255, 159 / 255, 184 / 255, Math.max(0.35, fullRoot.effectiveOpacity))
+        border.color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, Math.max(0.42, fullRoot.effectiveOpacity * 0.72))
         clip: true
 
         Rectangle {
@@ -108,9 +109,8 @@ Item {
             radius: surface.radius
             opacity: fullRoot.effectiveOpacity
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#111D3E" }
-                GradientStop { position: 0.55; color: "#0B132B" }
-                GradientStop { position: 1.0; color: "#050A18" }
+                GradientStop { position: 0.0; color: Kirigami.Theme.alternateBackgroundColor }
+                GradientStop { position: 1.0; color: Kirigami.Theme.backgroundColor }
             }
         }
 
@@ -129,8 +129,8 @@ Item {
                     implicitWidth: 26
                     implicitHeight: 26
                     onClicked: fullRoot.prevMonth()
-                    contentItem: Controls.Label { text: parent.text; color: "#00E5FF"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                    background: Rectangle { radius: 7; color: "#111D3E"; border.width: 1; border.color: "#2A448A" }
+                    contentItem: Controls.Label { text: parent.text; color: Kirigami.Theme.highlightColor; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                    background: Rectangle { radius: 7; color: Kirigami.Theme.alternateBackgroundColor; border.width: 1; border.color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.45) }
                 }
 
                 Controls.Label {
@@ -139,7 +139,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     text: (fullRoot.store ? fullRoot.store.monthNameTr(fullRoot.viewMonth) : "")
                           + (fullRoot.showYearInHeader ? (" " + fullRoot.viewYear) : "")
-                    color: "#FFFFFF"
+                    color: Kirigami.Theme.textColor
                     font.pixelSize: fullRoot.baseFontPx + 2
                     font.bold: true
                     elide: Text.ElideRight
@@ -151,8 +151,8 @@ Item {
                     implicitWidth: 26
                     implicitHeight: 26
                     onClicked: fullRoot.nextMonth()
-                    contentItem: Controls.Label { text: parent.text; color: "#00E5FF"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                    background: Rectangle { radius: 7; color: "#111D3E"; border.width: 1; border.color: "#2A448A" }
+                    contentItem: Controls.Label { text: parent.text; color: Kirigami.Theme.highlightColor; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                    background: Rectangle { radius: 7; color: Kirigami.Theme.alternateBackgroundColor; border.width: 1; border.color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.45) }
                 }
 
                 Controls.ToolButton {
@@ -161,8 +161,8 @@ Item {
                     implicitWidth: 26
                     implicitHeight: 26
                     onClicked: fullRoot.openAddForm()
-                    contentItem: Controls.Label { text: parent.text; color: "#050A18"; font.pixelSize: 15; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                    background: Rectangle { radius: 7; color: "#00E5FF"; border.width: 1; border.color: "#C4D4EC" }
+                    contentItem: Controls.Label { text: parent.text; color: Kirigami.Theme.highlightedTextColor; font.pixelSize: 15; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                    background: Rectangle { radius: 7; color: Kirigami.Theme.highlightColor; border.width: 1; border.color: Qt.lighter(Kirigami.Theme.highlightColor, 1.25) }
                 }
             }
 
@@ -179,7 +179,7 @@ Item {
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
                         text: modelData
-                        color: "#8E9FB8"
+                        color: Kirigami.Theme.disabledTextColor
                         font.pixelSize: Math.max(9, fullRoot.baseFontPx - 2)
                         font.bold: true
                     }
@@ -212,8 +212,8 @@ Item {
                              : hasBday  ? Qt.rgba(17 / 255, 29 / 255, 62 / 255, 0.92)
                                         : Qt.rgba(11 / 255, 19 / 255, 43 / 255, 0.55)
                         border.width: isSel ? 1.5 : (modelData.isToday ? 1.2 : (hasBday ? 1 : 0))
-                        border.color: isSel ? "#00E5FF"
-                                    : modelData.isToday ? "#2979FF"
+                        border.color: isSel ? Kirigami.Theme.highlightColor
+                                    : modelData.isToday ? Kirigami.Theme.highlightColor
                                     : hasBday ? modelData.markerColor : "transparent"
 
                         Column {
@@ -224,7 +224,7 @@ Item {
                             Controls.Label {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: String(modelData.day)
-                                color: modelData.isToday ? "#00E5FF" : "#E8F2FF"
+                                color: modelData.isToday ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
                                 font.pixelSize: fullRoot.baseFontPx
                                 font.bold: Boolean(modelData.isToday || hasBday)
                             }
@@ -236,7 +236,7 @@ Item {
                                 width: Math.round(6 * fullRoot.scaleFactor)
                                 height: Math.round(6 * fullRoot.scaleFactor)
                                 radius: width * 0.5
-                                color: modelData.markerColor || "#00E5FF"
+                                color: modelData.markerColor || Kirigami.Theme.highlightColor
                             }
                         }
 
@@ -261,7 +261,7 @@ Item {
                 radius: 10
                 color: Qt.rgba(17 / 255, 29 / 255, 62 / 255, 0.85)
                 border.width: 1
-                border.color: "#2A448A"
+                border.color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.45)
 
                 ColumnLayout {
                     id: dayListCol
@@ -276,7 +276,7 @@ Item {
                                   ? (" • " + fullRoot.selectedDayEntries.length + " doğum günü")
                                   : " • Kayıt yok"))
                             : "Ayrıntı için bir güne dokunun"
-                        color: "#00E5FF"
+                        color: Kirigami.Theme.highlightColor
                         font.pixelSize: Math.max(9, fullRoot.baseFontPx - 2)
                         font.bold: true
                         elide: Text.ElideRight
@@ -292,7 +292,7 @@ Item {
                             Controls.Label {
                                 Layout.fillWidth: true
                                 text: modelData.fullName + " (" + modelData.categoryLabel + ")"
-                                color: "#FFFFFF"
+                                color: Kirigami.Theme.textColor
                                 font.pixelSize: Math.max(9, fullRoot.baseFontPx - 1)
                                 elide: Text.ElideRight
                             }
@@ -323,7 +323,7 @@ Item {
                                     fullRoot.store.removeBirthday(modelData.id)
                                     fullRoot.pendingDeleteId = ""
                                 }
-                                contentItem: Controls.Label { text: parent.text; color: "#FFFFFF"; font.pixelSize: 9; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                contentItem: Controls.Label { text: parent.text; color: Kirigami.Theme.textColor; font.pixelSize: 9; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                                 background: Rectangle { radius: 5; color: "#D32F2F" }
                             }
 
@@ -333,7 +333,7 @@ Item {
                                 implicitHeight: 20
                                 onClicked: fullRoot.pendingDeleteId = ""
                                 contentItem: Controls.Label { text: parent.text; color: "#B8D8FF"; font.pixelSize: 9; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                                background: Rectangle { radius: 5; color: "#2A448A" }
+                                background: Rectangle { radius: 5; color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.45) }
                             }
                         }
                     }
@@ -356,7 +356,7 @@ Item {
 
                 Controls.Label {
                     text: fullRoot.editingId.length > 0 ? "Kaydı Düzenle" : "Yeni Doğum Günü"
-                    color: "#00E5FF"
+                    color: Kirigami.Theme.highlightColor
                     font.pixelSize: 13
                     font.bold: true
                 }
