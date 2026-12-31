@@ -289,17 +289,20 @@ ApplicationWindow {
             }
         }
 
-        // Search, Filter & Map Provider Bar (shared across Map & Retro Radar)
+        // Search, Filter & Map Provider Bar (responsive wrapping Flow, zero overflow)
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 46
+            implicitHeight: filterFlow.implicitHeight + 16
             radius: 10
-            color: AirRadarTheme.bgSurface
+            color: "#0E172A"
             border.width: 1
-            border.color: AirRadarTheme.chromeBorder
+            border.color: "#3338BDF8"
 
-            RowLayout {
-                anchors.fill: parent
+            Flow {
+                id: filterFlow
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
                 anchors.leftMargin: 12
                 anchors.rightMargin: 12
                 spacing: 8
@@ -307,7 +310,7 @@ ApplicationWindow {
                 TextField {
                     id: searchInput
                     objectName: "flightSearchInput"
-                    Layout.preferredWidth: 190
+                    width: 180
                     placeholderText: "Çağrı kodu / ICAO24 ara..."
                     color: AirRadarTheme.textPrimary
                     placeholderTextColor: AirRadarTheme.textSecondary
@@ -324,7 +327,7 @@ ApplicationWindow {
                 TextField {
                     id: modelInput
                     objectName: "modelFilterInput"
-                    Layout.preferredWidth: 140
+                    width: 135
                     placeholderText: "Model (örn. A321)"
                     color: AirRadarTheme.textPrimary
                     placeholderTextColor: AirRadarTheme.textSecondary
@@ -341,7 +344,7 @@ ApplicationWindow {
                 ComboBox {
                     id: altCombo
                     objectName: "minAltCombo"
-                    Layout.preferredWidth: 150
+                    width: 145
                     model: ["Tüm İrtifalar", "≥ 10.000 ft", "≥ 25.000 ft", "≥ 35.000 ft"]
                     onCurrentIndexChanged: {
                         const thresholds = [0, 10000, 25000, 35000]
@@ -393,18 +396,18 @@ ApplicationWindow {
                     }
                 }
 
-                Item { Layout.fillWidth: true }
-
                 Text {
                     text: "Bölge:"
                     color: AirRadarTheme.textSecondary
                     font.pixelSize: 11
+                    height: 32
+                    verticalAlignment: Text.AlignVCenter
                 }
 
                 ComboBox {
                     id: regionCombo
                     objectName: "regionSelectorCombo"
-                    Layout.preferredWidth: 145
+                    width: 140
                     model: AirRadar.regions
                     function syncToActiveRegion() {
                         const idx = AirRadar.regions.indexOf(AirRadar.selectedRegion)
@@ -424,12 +427,14 @@ ApplicationWindow {
                     text: "Şehir:"
                     color: AirRadarTheme.textSecondary
                     font.pixelSize: 11
+                    height: 32
+                    verticalAlignment: Text.AlignVCenter
                 }
 
                 ComboBox {
                     id: cityCombo
                     objectName: "citySelectorCombo"
-                    Layout.preferredWidth: 165
+                    width: 155
                     model: AirRadar.regionCities
                     textRole: "name"
                     function syncToActiveCity() {
