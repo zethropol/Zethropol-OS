@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
 
 ApplicationWindow {
@@ -9,22 +10,22 @@ ApplicationWindow {
     height: 760
     minimumWidth: 860
     minimumHeight: 580
-    title: "Zethropol Hub — Uygulama, Widget ve Tema Merkezi"
+    title: "Zethropol Hub v0.2.0 — Uygulama, Widget ve Tema Merkezi"
     color: OrbitTheme.bgBase
 
     property bool showLogDrawer: false
 
-    // Subtle Neon Navy atmospheric radial sheen
+    // Deep midnight-blue gradient backdrop
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#09132E" }
-            GradientStop { position: 0.55; color: OrbitTheme.bgBase }
-            GradientStop { position: 1.0; color: "#030712" }
+            GradientStop { position: 0.0; color: "#070C18" }
+            GradientStop { position: 0.5; color: "#0B1326" }
+            GradientStop { position: 1.0; color: "#070D1B" }
         }
     }
 
-    component ChromeButton: Rectangle {
+    component ChromeButton: Item {
         id: btn
         property string text: ""
         property bool primary: false
@@ -33,34 +34,50 @@ ApplicationWindow {
 
         implicitHeight: 36
         implicitWidth: Math.max(108, btnLabel.implicitWidth + 28)
-        radius: OrbitTheme.radiusSm
         opacity: enabledBtn ? 1.0 : 0.45
 
-        gradient: Gradient {
-            GradientStop {
-                position: 0.0
-                color: primary
-                    ? (btnArea.containsMouse ? OrbitTheme.chromeHoverTop : OrbitTheme.chromeTop)
-                    : (btnArea.containsMouse ? OrbitTheme.darkChromeHoverTop : OrbitTheme.darkChromeTop)
+        Rectangle {
+            id: btnBg
+            anchors.fill: parent
+            radius: OrbitTheme.radiusMd
+            gradient: Gradient {
+                GradientStop {
+                    position: 0.0
+                    color: btn.primary
+                        ? (btnArea.containsMouse ? OrbitTheme.chromeHoverTop : OrbitTheme.chromeTop)
+                        : (btnArea.containsMouse ? OrbitTheme.darkChromeHoverTop : OrbitTheme.darkChromeTop)
+                }
+                GradientStop {
+                    position: 1.0
+                    color: btn.primary
+                        ? (btnArea.containsMouse ? OrbitTheme.chromeHoverBot : OrbitTheme.chromeBot)
+                        : (btnArea.containsMouse ? OrbitTheme.darkChromeHoverBot : OrbitTheme.darkChromeBot)
+                }
             }
-            GradientStop {
-                position: 1.0
-                color: primary
-                    ? (btnArea.containsMouse ? OrbitTheme.chromeHoverBot : OrbitTheme.chromeBot)
-                    : (btnArea.containsMouse ? OrbitTheme.darkChromeHoverBot : OrbitTheme.darkChromeBot)
-            }
+            border.width: 1
+            border.color: btn.primary
+                ? (btnArea.containsMouse ? "#7DD3FC" : OrbitTheme.accentPrimary)
+                : (btnArea.containsMouse ? OrbitTheme.accentPrimary : OrbitTheme.borderStrong)
         }
-        border.width: 1
-        border.color: primary
-            ? (btnArea.containsMouse ? OrbitTheme.accentPrimary : "#FFFFFF")
-            : (btnArea.containsMouse ? OrbitTheme.accentPrimary : OrbitTheme.borderStrong)
+
+        MultiEffect {
+            visible: btn.primary || btnArea.containsMouse
+            source: btnBg
+            anchors.fill: btnBg
+            z: -1
+            shadowEnabled: true
+            shadowColor: OrbitTheme.neonShadow
+            shadowBlur: 0.65
+            shadowVerticalOffset: 3
+            shadowHorizontalOffset: 0
+        }
 
         Text {
             id: btnLabel
             anchors.centerIn: parent
             text: btn.text
-            color: btn.primary ? OrbitTheme.textOnChrome : OrbitTheme.textPrimary
-            font.pixelSize: 13
+            color: btn.primary ? "#FFFFFF" : OrbitTheme.textPrimary
+            font.pixelSize: 12
             font.weight: Font.DemiBold
         }
 
@@ -74,7 +91,7 @@ ApplicationWindow {
         }
     }
 
-    component CategoryTab: Rectangle {
+    component CategoryTab: Item {
         id: tab
         property string key: ""
         property string label: ""
@@ -83,10 +100,27 @@ ApplicationWindow {
 
         implicitHeight: 40
         implicitWidth: tabRow.implicitWidth + 32
-        radius: OrbitTheme.radiusMd
-        color: active ? OrbitTheme.bgSurfaceSecondary : (tabArea.containsMouse ? OrbitTheme.bgSurface : "transparent")
-        border.width: 1
-        border.color: active ? OrbitTheme.accentPrimary : (tabArea.containsMouse ? OrbitTheme.borderStrong : OrbitTheme.borderSubtle)
+
+        Rectangle {
+            id: tabBg
+            anchors.fill: parent
+            radius: OrbitTheme.radiusMd
+            color: tab.active ? "#152748" : (tabArea.containsMouse ? OrbitTheme.bgSurface : "#091121")
+            border.width: 1
+            border.color: tab.active ? OrbitTheme.accentPrimary : (tabArea.containsMouse ? OrbitTheme.borderStrong : OrbitTheme.borderSubtle)
+        }
+
+        MultiEffect {
+            visible: tab.active
+            source: tabBg
+            anchors.fill: tabBg
+            z: -1
+            shadowEnabled: true
+            shadowColor: OrbitTheme.neonShadow
+            shadowBlur: 0.65
+            shadowVerticalOffset: 3
+            shadowHorizontalOffset: 0
+        }
 
         RowLayout {
             id: tabRow
@@ -95,8 +129,8 @@ ApplicationWindow {
 
             Text {
                 text: tab.label
-                color: tab.active ? OrbitTheme.accentPrimary : OrbitTheme.textPrimary
-                font.pixelSize: 14
+                color: tab.active ? "#F8FAFC" : OrbitTheme.textSecondary
+                font.pixelSize: 13
                 font.weight: tab.active ? Font.Bold : Font.Medium
             }
 
@@ -133,14 +167,30 @@ ApplicationWindow {
         anchors.margins: 20
         spacing: 14
 
-        // Top Header Bar
-        Rectangle {
+        // Top Header Bar with Neon Drop-Shadow
+        Item {
             Layout.fillWidth: true
             implicitHeight: 74
-            radius: OrbitTheme.radiusLg
-            color: OrbitTheme.bgSurface
-            border.width: 1
-            border.color: OrbitTheme.borderStrong
+
+            Rectangle {
+                id: headerBg
+                anchors.fill: parent
+                radius: OrbitTheme.radiusLg
+                color: OrbitTheme.bgSurface
+                border.width: 1
+                border.color: OrbitTheme.borderStrong
+            }
+
+            MultiEffect {
+                source: headerBg
+                anchors.fill: headerBg
+                z: -1
+                shadowEnabled: true
+                shadowColor: OrbitTheme.neonShadow
+                shadowBlur: 0.75
+                shadowVerticalOffset: 5
+                shadowHorizontalOffset: 0
+            }
 
             RowLayout {
                 anchors.fill: parent
@@ -150,15 +200,33 @@ ApplicationWindow {
 
                 ColumnLayout {
                     spacing: 2
-                    Text {
-                        text: "ZETHROPOL HUB"
-                        color: OrbitTheme.accentPrimary
-                        font.pixelSize: 19
-                        font.weight: Font.Bold
-                        font.letterSpacing: 1.4
+                    RowLayout {
+                        spacing: 8
+                        Text {
+                            text: "ZETHROPOL HUB"
+                            color: OrbitTheme.accentPrimary
+                            font.pixelSize: 19
+                            font.weight: Font.Bold
+                            font.letterSpacing: 1.4
+                        }
+                        Rectangle {
+                            radius: 10
+                            color: OrbitTheme.cyanGlowSubtle
+                            border.color: OrbitTheme.accentPrimary
+                            implicitHeight: 20
+                            implicitWidth: hubVerLbl.implicitWidth + 14
+                            Text {
+                                id: hubVerLbl
+                                anchors.centerIn: parent
+                                text: "v0.2.0"
+                                color: OrbitTheme.accentPrimaryHover
+                                font.pixelSize: 10
+                                font.bold: true
+                            }
+                        }
                     }
                     Text {
-                        text: "Orbit Chrome – Neon Navy  •  Depo: " + hubModel.repoDirectory
+                        text: "Uygulama, Widget ve Tema Merkezi  •  Depo: " + hubModel.repoDirectory
                         color: OrbitTheme.textSecondary
                         font.pixelSize: 11
                         elide: Text.ElideMiddle
@@ -233,22 +301,37 @@ ApplicationWindow {
             }
         }
 
-        // Package Grid / List
-        Rectangle {
+        // Package Grid / List with Neon Drop-Shadow
+        Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: OrbitTheme.radiusLg
-            color: OrbitTheme.bgSurface
-            border.width: 1
-            border.color: OrbitTheme.borderSubtle
-            clip: true
+
+            Rectangle {
+                id: gridPanelBg
+                anchors.fill: parent
+                radius: OrbitTheme.radiusLg
+                color: OrbitTheme.bgSurface
+                border.width: 1
+                border.color: OrbitTheme.borderSubtle
+            }
+
+            MultiEffect {
+                source: gridPanelBg
+                anchors.fill: gridPanelBg
+                z: -1
+                shadowEnabled: true
+                shadowColor: "#4238BDF8"
+                shadowBlur: 0.75
+                shadowVerticalOffset: 5
+                shadowHorizontalOffset: 0
+            }
 
             GridView {
                 id: pkgGrid
                 anchors.fill: parent
                 anchors.margins: 14
                 cellWidth: Math.max(320, Math.floor((width - 8) / Math.max(1, Math.floor(width / 340))))
-                cellHeight: 142
+                cellHeight: 148
                 model: hubModel
                 clip: true
 
@@ -258,15 +341,34 @@ ApplicationWindow {
                     width: pkgGrid.cellWidth
                     height: pkgGrid.cellHeight
 
-                    Rectangle {
+                    Item {
                         anchors.fill: parent
-                        anchors.margins: 6
-                        radius: OrbitTheme.radiusMd
-                        color: cardArea.containsMouse ? OrbitTheme.bgSurfaceHover : OrbitTheme.bgSurfaceSecondary
-                        border.width: 1
-                        border.color: stateKey === "update_available"
-                            ? OrbitTheme.accentPrimary
-                            : (cardArea.containsMouse ? OrbitTheme.borderStrong : OrbitTheme.borderSubtle)
+                        anchors.margins: 7
+
+                        Rectangle {
+                            id: pkgCardBg
+                            anchors.fill: parent
+                            radius: OrbitTheme.radiusMd
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: cardArea.containsMouse ? OrbitTheme.bgSurfaceHover : OrbitTheme.bgSurfaceSecondary }
+                                GradientStop { position: 1.0; color: "#0B152A" }
+                            }
+                            border.width: 1
+                            border.color: stateKey === "update_available"
+                                ? OrbitTheme.accentPrimary
+                                : (cardArea.containsMouse ? "#6638BDF8" : OrbitTheme.borderSubtle)
+                        }
+
+                        MultiEffect {
+                            source: pkgCardBg
+                            anchors.fill: pkgCardBg
+                            z: -1
+                            shadowEnabled: true
+                            shadowColor: stateKey === "update_available" ? "#5538BDF8" : (cardArea.containsMouse ? "#4538BDF8" : "#2838BDF8")
+                            shadowBlur: 0.65
+                            shadowVerticalOffset: 4
+                            shadowHorizontalOffset: 0
+                        }
 
                         MouseArea {
                             id: cardArea

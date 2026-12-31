@@ -2,51 +2,52 @@ pragma Singleton
 import QtQuick
 
 QtObject {
-    // Orbit Chrome – Neon Navy core surfaces (Ana pencere #0B132B, İkincil panel #111D3E)
-    readonly property color bgBase: "#0B132B"
-    readonly property color bgSurface: "#111D3E"
-    readonly property color bgSurfaceSecondary: "#1B2A4A"
-    readonly property color bgSurfaceHover: "#253653"
-    readonly property color bgInput: "#050A18"
+    // Calming Neon Navy v0.2.0 glass surfaces
+    readonly property color bgBase: "#070C18"
+    readonly property color bgSurface: "#0E172A"
+    readonly property color bgSurfaceSecondary: "#101D38"
+    readonly property color bgSurfaceHover: "#16274B"
+    readonly property color bgInput: "#091020"
 
-    // Typography (Orbit Chrome)
-    readonly property color textPrimary: "#F5F8FC"
-    readonly property color textSecondary: "#AEB8C5"
-    readonly property color textMuted: "#8995A5"
-    readonly property color textOnChrome: "#050A18"
+    // Typography
+    readonly property color textPrimary: "#F8FAFC"
+    readonly property color textSecondary: "#94A3B8"
+    readonly property color textMuted: "#64748B"
+    readonly property color textOnChrome: "#F8FAFC"
 
     // Neon Accents
-    readonly property color accentPrimary: "#00E5FF"
-    readonly property color accentPrimaryHover: "#72F1FF"
-    readonly property color accentCobalt: "#2979FF"
-    readonly property color accentDeepBlue: "#1554C0"
+    readonly property color accentPrimary: "#38BDF8"
+    readonly property color accentPrimaryHover: "#7DD3FC"
+    readonly property color accentCobalt: "#2563EB"
+    readonly property color accentDeepBlue: "#1D4ED8"
     readonly property color accentSecondary: "#8055D9"
 
     // Semantic status colors
-    readonly property color success: "#20D6A0"
-    readonly property color warning: "#FFB547"
-    readonly property color error: "#FF5268"
-    readonly property color info: "#48A8FF"
-    readonly property color disabled: "#657187"
+    readonly property color success: "#10B981"
+    readonly property color warning: "#F59E0B"
+    readonly property color error: "#EF4444"
+    readonly property color info: "#38BDF8"
+    readonly property color disabled: "#64748B"
 
-    // Borders & controlled cyan glow
-    readonly property color borderSubtle: "#253653"
-    readonly property color borderStrong: "#515D6D"
-    readonly property color borderFocus: "#00E5FF"
-    readonly property color cyanGlowSubtle: Qt.rgba(0.0, 0.898, 1.0, 0.16)
+    // Borders & subtle neon drop-shadow tokens
+    readonly property color borderSubtle: "#2B38BDF8"
+    readonly property color borderStrong: "#4838BDF8"
+    readonly property color borderFocus: "#38BDF8"
+    readonly property color cyanGlowSubtle: Qt.rgba(0.22, 0.74, 0.97, 0.16)
+    readonly property color neonShadow: "#4838BDF8"
 
-    // Metallic surface tokens — Polished Chrome (Orbit Chrome)
-    readonly property color chromeTop: "#F5F8FC"
-    readonly property color chromeMid: "#DCE3EB"
-    readonly property color chromeBot: "#AEB8C5"
-    readonly property color chromeHoverTop: "#F5F8FC"
-    readonly property color chromeHoverBot: "#C2CBD6"
+    // Primary gradient tokens
+    readonly property color chromeTop: "#0EA5E9"
+    readonly property color chromeMid: "#0284C7"
+    readonly property color chromeBot: "#1D4ED8"
+    readonly property color chromeHoverTop: "#38BDF8"
+    readonly property color chromeHoverBot: "#2563EB"
 
-    // Metallic surface tokens — Dark Chrome
-    readonly property color darkChromeTop: "#1B2A4A"
-    readonly property color darkChromeBot: "#0B132B"
-    readonly property color darkChromeHoverTop: "#253653"
-    readonly property color darkChromeHoverBot: "#111D3E"
+    // Dark glass button tokens
+    readonly property color darkChromeTop: "#112244"
+    readonly property color darkChromeBot: "#0B162E"
+    readonly property color darkChromeHoverTop: "#1A356B"
+    readonly property color darkChromeHoverBot: "#102348"
 
     readonly property int radiusSm: 8
     readonly property int radiusMd: 10
