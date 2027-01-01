@@ -52,7 +52,7 @@ Button {
 
     background: Rectangle {
         y: control.down ? 1 : 0
-        implicitWidth: Math.max(36, Math.round(76 * control.sUi))
+        implicitWidth: Math.max(28, Math.round(44 * control.sUi))
         implicitHeight: control.scaledHeight
         radius: control.scaledRadius
         opacity: control.enabled ? 1.0 : 0.48

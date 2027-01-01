@@ -232,9 +232,10 @@ Item {
                     id: quickNoteInput
                     objectName: "quickNoteInput"
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     placeholderText: "Hızlı not başlığı yaz ve Enter'a bas..."
-                    placeholderTextColor: "#6B86BA"
-                    color: "#FFFFFF"
+                    placeholderTextColor: fullRoot.themeTextMuted
+                    color: fullRoot.themeTextMain
                     font.pixelSize: scaling.sp(13, 7)
                     padding: scaling.px(8, 2)
                     onAccepted: {
@@ -249,9 +250,9 @@ Item {
                     }
                     background: Rectangle {
                         radius: scaling.px(8, 3)
-                        color: "#0A1030"
+                        color: fullRoot.themeBgBase
                         border.width: 1
-                        border.color: quickNoteInput.activeFocus ? "#00E5FF" : "#1F3370"
+                        border.color: quickNoteInput.activeFocus ? fullRoot.themeAccent : Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.35)
                     }
                 }
 
@@ -305,10 +306,12 @@ Item {
                 TextField {
                     id: searchNotesInput
                     objectName: "searchNotesInput"
-                    Layout.preferredWidth: scaling.px(200, 14)
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 60
+                    Layout.maximumWidth: scaling.px(220, 80)
                     placeholderText: "Not veya etiket ara..."
-                    placeholderTextColor: "#6B86BA"
-                    color: "#FFFFFF"
+                    placeholderTextColor: fullRoot.themeTextMuted
+                    color: fullRoot.themeTextMain
                     font.pixelSize: scaling.sp(12, 7)
                     padding: scaling.px(7, 2)
                     text: fullRoot.notesModel ? fullRoot.notesModel.searchQuery : ""
@@ -513,10 +516,12 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    Layout.minimumWidth: 0
+                    clip: true
                     radius: scaling.px(12, 3)
-                    color: "#0A1030"
+                    color: fullRoot.themeBgSurface
                     border.width: 1
-                    border.color: "#1F3370"
+                    border.color: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.35)
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -526,15 +531,16 @@ Item {
 
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: scaling.px(8, 2)
+                            spacing: scaling.px(6, 2)
 
                             TextField {
                                 id: editorTitleField
                                 objectName: "editorNoteTitleField"
                                 Layout.fillWidth: true
+                                Layout.minimumWidth: 0
                                 placeholderText: "Not başlığı..."
-                                placeholderTextColor: "#6B86BA"
-                                color: "#FFFFFF"
+                                placeholderTextColor: fullRoot.themeTextMuted
+                                color: fullRoot.themeTextMain
                                 font.pixelSize: scaling.sp(14, 7)
                                 font.bold: true
                                 padding: scaling.px(8, 2)
@@ -542,9 +548,9 @@ Item {
                                 onEditingFinished: fullRoot.flushAutoSave()
                                 background: Rectangle {
                                     radius: scaling.px(8, 3)
-                                    color: "#050818"
+                                    color: fullRoot.themeBgBase
                                     border.width: 1
-                                    border.color: editorTitleField.activeFocus ? "#00E5FF" : "#1F3370"
+                                    border.color: editorTitleField.activeFocus ? fullRoot.themeAccent : Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.35)
                                 }
                             }
 
@@ -583,33 +589,37 @@ Item {
                             TextField {
                                 id: editorTagField
                                 objectName: "editorNoteTagField"
-                                Layout.preferredWidth: scaling.px(160, 14)
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 60
+                                Layout.maximumWidth: scaling.px(160, 80)
                                 placeholderText: "Etiket (isteğe bağlı)"
-                                placeholderTextColor: "#6B86BA"
-                                color: "#FFFFFF"
+                                placeholderTextColor: fullRoot.themeTextMuted
+                                color: fullRoot.themeTextMain
                                 font.pixelSize: scaling.sp(12, 7)
                                 padding: scaling.px(6, 2)
                                 onTextEdited: fullRoot.scheduleAutoSave()
                                 onEditingFinished: fullRoot.flushAutoSave()
                                 background: Rectangle {
                                     radius: scaling.px(8, 3)
-                                    color: "#050818"
+                                    color: fullRoot.themeBgBase
                                     border.width: 1
-                                    border.color: editorTagField.activeFocus ? "#00E5FF" : "#1F3370"
+                                    border.color: editorTagField.activeFocus ? fullRoot.themeAccent : Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.35)
                                 }
                             }
 
-                            Item { Layout.fillWidth: true }
-
                             Text {
                                 objectName: "autoSaveStatusLabel"
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                horizontalAlignment: Text.AlignRight
+                                elide: Text.ElideRight
                                 text: autoSaveTimer.running
                                     ? "Kaydediliyor..."
                                     : (fullRoot.notesModel && fullRoot.notesModel.lastSavedAt.length > 0
                                         ? "Otomatik kaydedildi: " + fullRoot.notesModel.lastSavedAt
                                         : "Anlık kayıt etkin")
                                 textFormat: Text.PlainText
-                                color: "#00E5FF"
+                                color: fullRoot.themeAccent
                                 font.pixelSize: scaling.sp(11, 7)
                             }
                         }
