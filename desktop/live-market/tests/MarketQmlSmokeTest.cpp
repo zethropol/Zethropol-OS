@@ -19,6 +19,10 @@ class MarketQmlSmokeTest : public QObject {
 private slots:
     void mainDashboardLoadsWithoutErrors()
     {
+        QCoreApplication::setOrganizationName(QStringLiteral("Zethropol"));
+        QCoreApplication::setOrganizationDomain(QStringLiteral("zethropol.org"));
+        QCoreApplication::setApplicationName(QStringLiteral("ZethropolLiveMarket"));
+
         QTemporaryDir dir;
         MarketStore store(dir.filePath(QStringLiteral("smoke.sqlite")));
         QVERIFY(store.open());

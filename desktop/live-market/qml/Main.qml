@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
 import Zethropol.LiveMarket
 
@@ -18,6 +19,61 @@ ApplicationWindow {
     property bool showMoversPanel: true
     property bool showChartPanel: true
     property bool showWatchlistPanel: true
+    property int autoRefreshMs: 30000
+    property string pendingDeleteKind: ""
+    property var pendingDeleteTarget: null
+    property string pendingDeleteLabel: ""
+
+    Rectangle {
+        anchors.fill: parent
+        z: -10
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: MarketTheme.gradTop }
+            GradientStop { position: 0.5; color: MarketTheme.gradMid }
+            GradientStop { position: 1.0; color: MarketTheme.gradBot }
+        }
+    }
+
+    Shortcut {
+        sequences: [StandardKey.Refresh, "F5"]
+        onActivated: if (MarketModel) MarketModel.refreshNow()
+    }
+
+    Timer {
+        interval: Math.max(5000, win.autoRefreshMs)
+        running: win.autoRefreshMs > 0
+        repeat: true
+        onTriggered: if (MarketModel) MarketModel.refreshNow()
+    }
+
+    Dialog {
+        id: confirmDeleteDialog
+        modal: true
+        anchors.centerIn: parent
+        width: 400
+        title: qsTr("Silme Onayı")
+        standardButtons: Dialog.Yes | Dialog.No
+        Text {
+            width: parent.width
+            text: qsTr("\"%1\" kaydını silmek istediğinize emin misiniz?").arg(win.pendingDeleteLabel)
+            color: MarketTheme.textPrimary
+            font.pixelSize: 12
+            wrapMode: Text.WordWrap
+        }
+        onAccepted: {
+            if (!MarketModel) return
+            if (win.pendingDeleteKind === "alert") {
+                MarketModel.removeAlert(win.pendingDeleteTarget)
+            } else if (win.pendingDeleteKind === "portfolio") {
+                MarketModel.removePortfolio(win.pendingDeleteTarget)
+            } else if (win.pendingDeleteKind === "byok") {
+                MarketModel.removeApiKey(win.pendingDeleteTarget)
+            }
+            win.pendingDeleteKind = ""
+            win.pendingDeleteTarget = null
+            win.pendingDeleteLabel = ""
+        }
+    }
 
     function persistLayout() {
         if (!MarketModel) return
@@ -51,12 +107,19 @@ ApplicationWindow {
         // Top Terminal Header Bar — ALWAYS a single horizontal row at 960px, 1280px, and 1920px
         Rectangle {
             id: topHeaderBar
-            readonly property bool compactMode: win.width < 1150
+            readonly property bool compactMode: win.width < 1260
             Layout.fillWidth: true
             Layout.preferredHeight: 56
             color: MarketTheme.bgSecondary
             border.color: MarketTheme.panelBorder
             border.width: 1
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowBlur: 0.7
+                shadowVerticalOffset: 4
+                shadowColor: MarketTheme.neonShadow
+            }
 
             RowLayout {
                 id: headerRow
@@ -113,6 +176,17 @@ ApplicationWindow {
                         font.pixelSize: 10
                         font.bold: true
                     }
+                }
+
+                ComboBox {
+                    id: themeSelector
+                    objectName: "themeSelector"
+                    Layout.preferredWidth: topHeaderBar.compactMode ? 96 : 114
+                    Layout.preferredHeight: 30
+                    font.pixelSize: topHeaderBar.compactMode ? 10 : 11
+                    model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                    currentIndex: Math.max(0, model.indexOf(MarketTheme.themeName))
+                    onActivated: MarketTheme.themeName = currentText
                 }
 
                 ComboBox {
@@ -886,7 +960,15 @@ ApplicationWindow {
                                 required property var modelData
                                 Layout.fillWidth: true
                                 Text { text: modelData.symbol + " (" + modelData.condition + " " + modelData.threshold + ")"; color: MarketTheme.textPrimary; Layout.fillWidth: true }
-                                Button { text: qsTr("Sil"); onClicked: if (MarketModel) MarketModel.removeAlert(modelData.id) }
+                                Button {
+                                    text: qsTr("Sil")
+                                    onClicked: {
+                                        win.pendingDeleteKind = "alert"
+                                        win.pendingDeleteTarget = modelData.id
+                                        win.pendingDeleteLabel = modelData.symbol + " alarmı"
+                                        confirmDeleteDialog.open()
+                                    }
+                                }
                             }
                         }
                     }
@@ -932,7 +1014,15 @@ ApplicationWindow {
                                     Layout.fillWidth: true
                                     Text { text: modelData.name + " (" + modelData.baseCurrency + ")"; color: MarketTheme.cyan; font.bold: true; Layout.fillWidth: true }
                                     Text { text: qsTr("Toplam: %1").arg(Number(modelData.totalValue).toFixed(2)); color: MarketTheme.textPrimary }
-                                    Button { text: qsTr("Sil"); onClicked: if (MarketModel) MarketModel.removePortfolio(modelData.id) }
+                                    Button {
+                                        text: qsTr("Sil")
+                                        onClicked: {
+                                            win.pendingDeleteKind = "portfolio"
+                                            win.pendingDeleteTarget = modelData.id
+                                            win.pendingDeleteLabel = modelData.name || qsTr("Portföy")
+                                            confirmDeleteDialog.open()
+                                        }
+                                    }
                                 }
                                 Repeater {
                                     model: MarketModel ? MarketModel.portfolioBreakdown(modelData.id) : []
@@ -988,7 +1078,12 @@ ApplicationWindow {
                             }
                             Button {
                                 text: qsTr("Sil")
-                                onClicked: if (MarketModel) { MarketModel.removeApiKey(byokProvider.currentText); byokStatus.text = qsTr("Silindi.") }
+                                onClicked: {
+                                    win.pendingDeleteKind = "byok"
+                                    win.pendingDeleteTarget = byokProvider.currentText
+                                    win.pendingDeleteLabel = byokProvider.currentText + " API anahtarı"
+                                    confirmDeleteDialog.open()
+                                }
                             }
                             Button {
                                 text: qsTr("Bağlantıyı Test Et")

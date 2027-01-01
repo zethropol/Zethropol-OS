@@ -1,5 +1,5 @@
 pkgname=zethropol-live-market
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="Zethropol Canlı Piyasa Değerleri — Finansal terminal, OHLC grafik ve çoklu piyasa izleme uygulaması"
 arch=('x86_64')
