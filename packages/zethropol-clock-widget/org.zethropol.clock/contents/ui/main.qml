@@ -1,6 +1,8 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
+import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.notification
@@ -10,6 +12,13 @@ PlasmoidItem {
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: fullRepresentation
+
+    // Theme-aware Plasma 6 palette (Neon Navy, Amber Night, Slate Mist)
+    readonly property color themeBgBase: Kirigami.Theme.backgroundColor
+    readonly property color themeBgSurface: Kirigami.Theme.alternateBackgroundColor
+    readonly property color themeAccent: Kirigami.Theme.highlightColor
+    readonly property color themeTextMain: Kirigami.Theme.textColor
+    readonly property color themeTextMuted: Kirigami.Theme.disabledTextColor
 
     readonly property real scaleFactor: Plasmoid.configuration.scalePercent / 100
     readonly property var trLocale: Qt.locale("tr_TR")
@@ -193,18 +202,18 @@ PlasmoidItem {
             anchors.margins: 2
             radius: 10
             border.width: 1
-            border.color: compactMouse.containsMouse ? "#00E5FF" : "#2979FF"
+            border.color: compactMouse.containsMouse ? root.themeAccent : Qt.rgba(root.themeAccent.r, root.themeAccent.g, root.themeAccent.b, 0.55)
             gradient: Gradient {
                 orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: compactMouse.containsMouse ? "#1B2D6B" : "#101B46" }
-                GradientStop { position: 1.0; color: compactMouse.containsMouse ? "#0E1944" : "#080E29" }
+                GradientStop { position: 0.0; color: compactMouse.containsMouse ? Qt.lighter(root.themeBgSurface, 1.15) : root.themeBgSurface }
+                GradientStop { position: 1.0; color: root.themeBgBase }
             }
 
             Text {
                 id: compactLabel
                 anchors.centerIn: parent
                 text: root.clockText()
-                color: "#E6F4FF"
+                color: root.themeTextMain
                 font.family: "monospace"
                 font.bold: true
                 font.pixelSize: 13
@@ -219,7 +228,7 @@ PlasmoidItem {
                 anchors.bottomMargin: 1
                 height: 2
                 radius: 1
-                color: "#00E5FF"
+                color: root.themeAccent
                 opacity: compactMouse.containsMouse ? 0.95 : 0.72
             }
         }
@@ -250,12 +259,19 @@ PlasmoidItem {
             opacity: Plasmoid.configuration.backgroundOpacity / 100
             gradient: Gradient {
                 orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: "#0E173D" }
-                GradientStop { position: 0.55; color: "#080E29" }
-                GradientStop { position: 1.0; color: "#050818" }
+                GradientStop { position: 0.0; color: root.themeBgSurface }
+                GradientStop { position: 0.55; color: root.themeBgBase }
+                GradientStop { position: 1.0; color: Qt.darker(root.themeBgBase, 1.12) }
             }
             border.width: 1
-            border.color: root.alerts.length > 0 ? "#FF1744" : "#2979FF"
+            border.color: root.alerts.length > 0 ? "#FF1744" : Qt.rgba(root.themeAccent.r, root.themeAccent.g, root.themeAccent.b, 0.55)
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowBlur: 0.68
+                shadowVerticalOffset: 4
+                shadowColor: Qt.rgba(root.themeAccent.r, root.themeAccent.g, root.themeAccent.b, 0.28)
+            }
 
             // Cyberpunk PCB Grid + Circuit Traces + Orbit Chrome Corner Brackets
             Canvas {

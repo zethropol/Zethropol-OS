@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 
 // Alarm / hatırlatıcı ekleme-düzenleme formu (widget içi katman)
 Rectangle {
@@ -12,10 +13,10 @@ Rectangle {
     signal removed(string itemId)
     signal cancelled()
 
-    color: "#F2060A1E"
+    color: Qt.rgba(Kirigami.Theme.backgroundColor.r, Kirigami.Theme.backgroundColor.g, Kirigami.Theme.backgroundColor.b, 0.96)
     radius: unit
     border.width: 2
-    border.color: "#8055D9"
+    border.color: Kirigami.Theme.highlightColor
 
     readonly property var dayNames: ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]
     property string defaultDate: ""

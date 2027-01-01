@@ -1,11 +1,25 @@
 pkgname=zethropol-clock-widget
-pkgver=0.1.0
-pkgrel=6
+pkgver=0.2.0
+pkgrel=1
 pkgdesc="Zethropol OS Plasma 6 clock, calendar, alarm and reminder plasmoid"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("any")
 license=("MIT")
 depends=("plasma-workspace" "qt6-declarative" "libplasma" "kirigami" "knotifications")
+
+check() {
+    python3 -c '
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+meta = json.loads((root / "metadata.json").read_text(encoding="utf-8"))
+assert meta["KPlugin"]["Id"] == "org.zethropol.clock"
+main_qml = (root / "contents/ui/main.qml").read_text(encoding="utf-8")
+assert "Kirigami.Theme" in main_qml and "MultiEffect" in main_qml
+ed_qml = (root / "contents/ui/ItemEditor.qml").read_text(encoding="utf-8")
+assert "Kirigami.Theme" in ed_qml
+print("PASS: zethropol-clock-widget metadata and Kirigami.Theme verified.")
+' "$startdir/org.zethropol.clock"
+}
 
 package() {
     local dest="$pkgdir/usr/share/plasma/plasmoids/org.zethropol.clock"
