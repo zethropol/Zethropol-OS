@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(zethropol_tv VERSION 0.1.0 LANGUAGES CXX)
+project(zethropol_tv VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -53,10 +53,16 @@ target_link_libraries(zethropol-tv PRIVATE
     zethropol_tv_core
 )
 
+set_source_files_properties(qml/TvTheme.qml PROPERTIES
+    QT_QML_SINGLETON_TYPE TRUE
+    QT_RESOURCE_ALIAS TvTheme.qml
+)
+
 qt_add_qml_module(zethropol-tv
     URI Zethropol.TV
     VERSION 1.0
     QML_FILES
+        qml/TvTheme.qml
         qml/Main.qml
         qml/VideoOsd.qml
         qml/ChannelSidebar.qml
@@ -133,9 +139,14 @@ if(BUILD_TESTING)
         zethropol_tv_core
         Qt6::Test
     )
+    set_source_files_properties(tests/smoke/qmldir PROPERTIES QT_RESOURCE_ALIAS qmldir)
+    set_source_files_properties(tests/smoke/qmldir_qml PROPERTIES QT_RESOURCE_ALIAS qml/qmldir)
     qt_add_resources(tv_qml_smoke_test "tv_smoke_qml"
         PREFIX "/qt/qml/Zethropol/TV"
         FILES
+            tests/smoke/qmldir
+            tests/smoke/qmldir_qml
+            qml/TvTheme.qml
             qml/Main.qml
             qml/VideoOsd.qml
             qml/ChannelSidebar.qml

@@ -2,12 +2,20 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
 
 Rectangle {
     id: epgBar
     implicitHeight: EpgBridge.hasEpgData ? 124 : 68
-    color: "#eb0B132B"
+    color: Qt.rgba(TvTheme.bgDeep.r, TvTheme.bgDeep.g, TvTheme.bgDeep.b, 0.92)
+    layer.enabled: true
+    layer.effect: MultiEffect {
+        shadowEnabled: true
+        shadowBlur: 0.65
+        shadowVerticalOffset: -3
+        shadowColor: TvTheme.shadowColor
+    }
 
     property bool epgPinned: true
     readonly property bool hovered: epgHover.hovered
@@ -29,7 +37,7 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         height: 1
-        color: "#253653"
+        color: TvTheme.bgSurfaceAlt
     }
 
     ColumnLayout {
@@ -47,7 +55,7 @@ Rectangle {
 
             Label {
                 text: "YAYIN AKIŞI (2 SAATLİK PENCERE)"
-                color: "#AEB8C5"
+                color: TvTheme.textSecondary
                 font.pixelSize: 10
                 font.bold: true
                 font.letterSpacing: 1.1
@@ -57,8 +65,8 @@ Rectangle {
 
             Rectangle {
                 radius: 6
-                color: addEpgMouse.containsMouse ? "#1B2A4A" : "#111D3E"
-                border.color: addEpgMouse.containsMouse ? "#2979FF" : "#253653"
+                color: addEpgMouse.containsMouse ? TvTheme.bgSurface : TvTheme.bgBase
+                border.color: addEpgMouse.containsMouse ? TvTheme.accentSecondary : TvTheme.bgSurfaceAlt
                 border.width: 1
                 implicitWidth: addEpgLbl.implicitWidth + 14
                 implicitHeight: 22
@@ -67,7 +75,7 @@ Rectangle {
                     id: addEpgLbl
                     anchors.centerIn: parent
                     text: "+ XMLTV EPG"
-                    color: "#AEB8C5"
+                    color: TvTheme.textSecondary
                     font.pixelSize: 10
                     font.bold: true
                 }
@@ -85,8 +93,8 @@ Rectangle {
 
             Rectangle {
                 radius: 6
-                color: epgBar.epgPinned ? "#1B2A4A" : (pinMouse.containsMouse ? "#1B2A4A" : "#111D3E")
-                border.color: epgBar.epgPinned ? "#2979FF" : "#253653"
+                color: epgBar.epgPinned ? TvTheme.bgSurface : (pinMouse.containsMouse ? TvTheme.bgSurface : TvTheme.bgBase)
+                border.color: epgBar.epgPinned ? TvTheme.accentSecondary : TvTheme.bgSurfaceAlt
                 border.width: 1
                 implicitWidth: pinLbl.implicitWidth + 14
                 implicitHeight: 22
@@ -95,7 +103,7 @@ Rectangle {
                     id: pinLbl
                     anchors.centerIn: parent
                     text: epgBar.epgPinned ? "Sabit" : "Otomatik Gizle"
-                    color: epgBar.epgPinned ? "#72F1FF" : "#AEB8C5"
+                    color: epgBar.epgPinned ? TvTheme.textPrimary : TvTheme.textSecondary
                     font.pixelSize: 10
                     font.bold: true
                 }
@@ -120,13 +128,13 @@ Rectangle {
                 Layout.preferredWidth: 8
                 Layout.preferredHeight: 8
                 radius: 4
-                color: "#475569"
+                color: TvTheme.borderStrong
             }
 
             Label {
                 objectName: "epgFallbackLabel"
                 text: EpgBridge.fallbackMessage
-                color: "#94a3b8"
+                color: TvTheme.textMuted
                 font.pixelSize: 13
             }
 
@@ -146,8 +154,8 @@ Rectangle {
                 Layout.preferredWidth: Math.min(340, Math.max(250, epgBar.width * 0.34))
                 Layout.fillHeight: true
                 radius: 10
-                color: "#132136"
-                border.color: "#2979FF"
+                color: TvTheme.bgBase
+                border.color: TvTheme.accentSecondary
                 border.width: 1
 
                 ColumnLayout {
@@ -163,12 +171,12 @@ Rectangle {
                             Layout.preferredWidth: 7
                             Layout.preferredHeight: 7
                             radius: 3.5
-                            color: "#ef4444"
+                            color: TvTheme.liveRed
                         }
 
                         Label {
                             text: "ŞU AN YAYINDA"
-                            color: "#60b0ff"
+                            color: TvTheme.textMuted
                             font.pixelSize: 10
                             font.bold: true
                         }
@@ -178,7 +186,7 @@ Rectangle {
                         Label {
                             objectName: "epgCurrentTimeLabel"
                             text: EpgBridge.hasCurrentProgram ? EpgBridge.currentTimeRange : ""
-                            color: "#94a3b8"
+                            color: TvTheme.textMuted
                             font.pixelSize: 11
                         }
                     }
@@ -189,7 +197,7 @@ Rectangle {
                         text: EpgBridge.hasCurrentProgram
                             ? EpgBridge.currentTitle
                             : EpgBridge.fallbackMessage
-                        color: "#F5F8FC"
+                        color: TvTheme.textPrimary
                         font.pixelSize: 13
                         font.bold: true
                         elide: Text.ElideRight
@@ -204,7 +212,7 @@ Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 5
                             radius: 2.5
-                            color: "#1e2e47"
+                            color: TvTheme.bgSurface
 
                             Rectangle {
                                 objectName: "epgProgressFill"
@@ -215,15 +223,15 @@ Rectangle {
                                 radius: 2.5
                                 gradient: Gradient {
                                     orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: "#2979FF" }
-                                    GradientStop { position: 1.0; color: "#665cff" }
+                                    GradientStop { position: 0.0; color: TvTheme.accentSecondary }
+                                    GradientStop { position: 1.0; color: TvTheme.borderStrong }
                                 }
                             }
                         }
 
                         Label {
                             text: EpgBridge.currentRemainingMinutes + " dk kaldı"
-                            color: "#48A8FF"
+                            color: TvTheme.accentSecondary
                             font.pixelSize: 10
                             font.bold: true
                         }
@@ -254,8 +262,8 @@ Rectangle {
                             width: 230
                             height: parent.height
                             radius: 10
-                            color: "#111a29"
-                            border.color: "#253653"
+                            color: TvTheme.bgBase
+                            border.color: TvTheme.bgSurfaceAlt
                             border.width: 1
 
                             ColumnLayout {
@@ -267,14 +275,14 @@ Rectangle {
                                     Layout.fillWidth: true
                                     Label {
                                         text: upcomingCard.modelData.timeRange
-                                        color: "#60b0ff"
+                                        color: TvTheme.textMuted
                                         font.pixelSize: 11
                                         font.bold: true
                                     }
                                     Item { Layout.fillWidth: true }
                                     Label {
                                         text: "+" + upcomingCard.modelData.startsInMinutes + " dk"
-                                        color: "#AEB8C5"
+                                        color: TvTheme.textSecondary
                                         font.pixelSize: 10
                                     }
                                 }
@@ -282,7 +290,7 @@ Rectangle {
                                 Label {
                                     Layout.fillWidth: true
                                     text: upcomingCard.modelData.title
-                                    color: "#e2ecf8"
+                                    color: TvTheme.textPrimary
                                     font.pixelSize: 12
                                     font.bold: true
                                     elide: Text.ElideRight
@@ -293,7 +301,7 @@ Rectangle {
                                     text: upcomingCard.modelData.category.length > 0
                                         ? (upcomingCard.modelData.category + " • " + upcomingCard.modelData.durationMinutes + " dk")
                                         : (upcomingCard.modelData.durationMinutes + " dk")
-                                    color: "#AEB8C5"
+                                    color: TvTheme.textSecondary
                                     font.pixelSize: 11
                                     elide: Text.ElideRight
                                 }
@@ -306,8 +314,8 @@ Rectangle {
                         width: 260
                         height: parent.height
                         radius: 10
-                        color: "#101724"
-                        border.color: "#1f2b3e"
+                        color: TvTheme.bgBase
+                        border.color: TvTheme.bgSurface
                         border.width: 1
 
                         Label {
@@ -316,7 +324,7 @@ Rectangle {
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.WordWrap
                             text: "Önümüzdeki 2 saat için ek program kaydı bulunmuyor."
-                            color: "#AEB8C5"
+                            color: TvTheme.textSecondary
                             font.pixelSize: 12
                         }
                     }

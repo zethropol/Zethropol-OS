@@ -6,7 +6,7 @@ import QtQuick.Layouts
 
 Rectangle {
     id: sidebar
-    color: "#0B132B"
+    color: TvTheme.bgDeep
     clip: true
 
     readonly property bool searchFocused: searchInput.activeFocus
@@ -22,7 +22,7 @@ Rectangle {
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         width: 1
-        color: "#253653"
+        color: TvTheme.bgSurfaceAlt
     }
 
     ColumnLayout {
@@ -37,15 +37,15 @@ Rectangle {
 
             Label {
                 text: "Kanallar"
-                color: "#F5F8FC"
+                color: TvTheme.textPrimary
                 font.pixelSize: 17
                 font.bold: true
             }
 
             Rectangle {
                 radius: 9
-                color: "#111D3E"
-                border.color: "#253653"
+                color: TvTheme.bgBase
+                border.color: TvTheme.bgSurfaceAlt
                 border.width: 1
                 implicitWidth: countLbl.implicitWidth + 14
                 implicitHeight: 22
@@ -54,7 +54,7 @@ Rectangle {
                     id: countLbl
                     anchors.centerIn: parent
                     text: ChannelBridge.filteredChannelCount + " / " + ChannelBridge.totalChannelCount
-                    color: "#48A8FF"
+                    color: TvTheme.accentSecondary
                     font.pixelSize: 11
                     font.bold: true
                 }
@@ -65,10 +65,10 @@ Rectangle {
             Rectangle {
                 radius: 8
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: addSrcMouse.containsMouse ? "#00E5FF" : "#F5F8FC" }
-                    GradientStop { position: 1.0; color: addSrcMouse.containsMouse ? "#2979FF" : "#DCE3EB" }
+                    GradientStop { position: 0.0; color: addSrcMouse.containsMouse ? TvTheme.accentPrimary : TvTheme.textPrimary }
+                    GradientStop { position: 1.0; color: addSrcMouse.containsMouse ? TvTheme.accentSecondary : TvTheme.textPrimary }
                 }
-                border.color: "#00E5FF"
+                border.color: TvTheme.accentPrimary
                 border.width: 1
                 implicitWidth: addSrcLbl.implicitWidth + 14
                 implicitHeight: 28
@@ -77,7 +77,7 @@ Rectangle {
                     id: addSrcLbl
                     anchors.centerIn: parent
                     text: "+ Kaynak"
-                    color: "#0B132B"
+                    color: TvTheme.bgDeep
                     font.pixelSize: 11
                     font.bold: true
                 }
@@ -93,8 +93,8 @@ Rectangle {
 
             Rectangle {
                 radius: 7
-                color: collapseMouse.containsMouse ? "#1B2A4A" : "#111D3E"
-                border.color: "#253653"
+                color: collapseMouse.containsMouse ? TvTheme.bgSurface : TvTheme.bgBase
+                border.color: TvTheme.bgSurfaceAlt
                 border.width: 1
                 implicitWidth: 28
                 implicitHeight: 28
@@ -102,7 +102,7 @@ Rectangle {
                 Label {
                     anchors.centerIn: parent
                     text: "⟩"
-                    color: "#AEB8C5"
+                    color: TvTheme.textSecondary
                     font.pixelSize: 13
                     font.bold: true
                 }
@@ -124,8 +124,8 @@ Rectangle {
             Layout.fillWidth: true
             implicitHeight: 36
             placeholderText: "Kanal ara (ad, kategori veya numara)..."
-            placeholderTextColor: "#64748b"
-            color: "#F5F8FC"
+            placeholderTextColor: TvTheme.borderStrong
+            color: TvTheme.textPrimary
             font.pixelSize: 13
             leftPadding: 12
             rightPadding: clearSearchBtn.visible ? 30 : 12
@@ -134,8 +134,8 @@ Rectangle {
 
             background: Rectangle {
                 radius: 9
-                color: "#111927"
-                border.color: searchInput.activeFocus ? "#2979FF" : "#263348"
+                color: TvTheme.bgBase
+                border.color: searchInput.activeFocus ? TvTheme.accentSecondary : TvTheme.bgSurface
                 border.width: 1
             }
 
@@ -148,12 +148,12 @@ Rectangle {
                 width: 22
                 height: 22
                 radius: 11
-                color: clearMouse.containsMouse ? "#29384e" : "transparent"
+                color: clearMouse.containsMouse ? TvTheme.bgSurfaceAlt : "transparent"
 
                 Label {
                     anchors.centerIn: parent
                     text: "×"
-                    color: "#94a3b8"
+                    color: TvTheme.textMuted
                     font.pixelSize: 14
                 }
 
@@ -194,25 +194,25 @@ Rectangle {
                         GradientStop {
                             position: 0.0
                             color: mediaTab.isSelected
-                                ? "#F5F8FC"
-                                : (mediaTabMouse.containsMouse ? "#152557" : "#0C153B")
+                                ? TvTheme.textPrimary
+                                : (mediaTabMouse.containsMouse ? TvTheme.bgSurface : TvTheme.bgDeep)
                         }
                         GradientStop {
                             position: 1.0
                             color: mediaTab.isSelected
-                                ? "#DCE3EB"
-                                : (mediaTabMouse.containsMouse ? "#0F1D48" : "#080F2C")
+                                ? TvTheme.textPrimary
+                                : (mediaTabMouse.containsMouse ? TvTheme.bgBase : TvTheme.bgDeep)
                         }
                     }
                     border.color: isSelected
-                        ? "#00E5FF"
-                        : (mediaTabMouse.containsMouse ? "#2979FF" : "#1c2d61")
+                        ? TvTheme.accentPrimary
+                        : (mediaTabMouse.containsMouse ? TvTheme.accentSecondary : TvTheme.bgSurface)
                     border.width: 1
 
                     Label {
                         anchors.centerIn: parent
                         text: mediaTab.modelData.label + " (" + mediaTab.modelData.count + ")"
-                        color: mediaTab.isSelected ? "#0B132B" : "#B8D8FF"
+                        color: mediaTab.isSelected ? TvTheme.bgDeep : TvTheme.textSecondary
                         font.pixelSize: 11
                         font.bold: mediaTab.isSelected
                     }
@@ -243,16 +243,16 @@ Rectangle {
                 Layout.preferredHeight: 28
                 radius: 7
                 color: canScrollLeft
-                    ? (catLeftMouse.containsMouse ? "#1B2A4A" : "#141d2c")
-                    : "#0f1623"
-                border.color: canScrollLeft ? "#263348" : "#1a2333"
+                    ? (catLeftMouse.containsMouse ? TvTheme.bgSurface : TvTheme.bgBase)
+                    : TvTheme.bgDeep
+                border.color: canScrollLeft ? TvTheme.bgSurface : TvTheme.bgBase
                 border.width: 1
                 opacity: canScrollLeft ? 1.0 : 0.45
 
                 Label {
                     anchors.centerIn: parent
                     text: "‹"
-                    color: "#AEB8C5"
+                    color: TvTheme.textSecondary
                     font.pixelSize: 14
                     font.bold: true
                 }
@@ -313,18 +313,18 @@ Rectangle {
                             height: 28
                             width: chipLbl.implicitWidth + 20
                             color: chipItem.isSelected
-                                ? "#2979FF"
-                                : (chipMouse.containsMouse ? "#1d2b40" : "#141d2c")
+                                ? TvTheme.accentSecondary
+                                : (chipMouse.containsMouse ? TvTheme.bgSurface : TvTheme.bgBase)
                             border.color: chipItem.isSelected
-                                ? "#60b0ff"
-                                : (chipMouse.containsMouse ? "#2979FF" : "#263348")
+                                ? TvTheme.textMuted
+                                : (chipMouse.containsMouse ? TvTheme.accentSecondary : TvTheme.bgSurface)
                             border.width: 1
 
                             Label {
                                 id: chipLbl
                                 anchors.centerIn: parent
                                 text: chipItem.modelData === "Favoriler" ? "★ Favoriler" : chipItem.modelData
-                                color: chipItem.isSelected ? "#ffffff" : "#AEB8C5"
+                                color: chipItem.isSelected ? TvTheme.textPrimary : TvTheme.textSecondary
                                 font.pixelSize: 11
                                 font.bold: chipItem.isSelected
                             }
@@ -349,16 +349,16 @@ Rectangle {
                 Layout.preferredHeight: 28
                 radius: 7
                 color: canScrollRight
-                    ? (catRightMouse.containsMouse ? "#1B2A4A" : "#141d2c")
-                    : "#0f1623"
-                border.color: canScrollRight ? "#263348" : "#1a2333"
+                    ? (catRightMouse.containsMouse ? TvTheme.bgSurface : TvTheme.bgBase)
+                    : TvTheme.bgDeep
+                border.color: canScrollRight ? TvTheme.bgSurface : TvTheme.bgBase
                 border.width: 1
                 opacity: canScrollRight ? 1.0 : 0.45
 
                 Label {
                     anchors.centerIn: parent
                     text: "›"
-                    color: "#AEB8C5"
+                    color: TvTheme.textSecondary
                     font.pixelSize: 14
                     font.bold: true
                 }
@@ -412,11 +412,11 @@ Rectangle {
                 readonly property bool hovered: rowMouseArea.containsMouse
 
                 color: active
-                    ? (hovered ? "#172d63" : "#0f1e47")
-                    : (hovered ? "#111c40" : "#111D3E")
+                    ? (hovered ? TvTheme.bgSurface : TvTheme.bgBase)
+                    : (hovered ? TvTheme.bgBase : TvTheme.bgBase)
                 border.color: active
-                    ? (isRadio ? "#00E5FF" : "#2979FF")
-                    : (hovered ? "#8000E5FF" : "#192854")
+                    ? (isRadio ? TvTheme.accentPrimary : TvTheme.accentSecondary)
+                    : (hovered ? Qt.rgba(TvTheme.accentPrimary.r, TvTheme.accentPrimary.g, TvTheme.accentPrimary.b, 0.50) : TvTheme.bgSurface)
                 border.width: active ? 1.5 : 1
 
                 Behavior on color { ColorAnimation { duration: 110 } }
@@ -431,7 +431,7 @@ Rectangle {
                     anchors.margins: 8
                     width: 3
                     radius: 1.5
-                    color: rowItem.isRadio ? "#00E5FF" : "#2979FF"
+                    color: rowItem.isRadio ? TvTheme.accentPrimary : TvTheme.accentSecondary
                 }
 
                 // Mandatory full-row hover + single-click MouseArea (Qt.PointingHandCursor)
@@ -455,7 +455,7 @@ Rectangle {
                         text: rowItem.channelNumber < 10
                             ? ("0" + rowItem.channelNumber)
                             : String(rowItem.channelNumber)
-                        color: rowItem.active ? "#00E5FF" : "#7e9ad4"
+                        color: rowItem.active ? TvTheme.accentPrimary : TvTheme.textMuted
                         font.pixelSize: 12
                         font.bold: true
                         Layout.preferredWidth: 22
@@ -467,8 +467,8 @@ Rectangle {
                         Layout.preferredWidth: 38
                         Layout.preferredHeight: 38
                         radius: 9
-                        color: rowItem.active ? "#152b63" : "#0B132B"
-                        border.color: rowItem.active ? "#00E5FF" : (rowItem.isRadio ? "#2979FF" : "#1f346b")
+                        color: rowItem.active ? TvTheme.bgSurface : TvTheme.bgDeep
+                        border.color: rowItem.active ? TvTheme.accentPrimary : (rowItem.isRadio ? TvTheme.accentSecondary : TvTheme.bgSurface)
                         border.width: 1
                         clip: true
 
@@ -491,7 +491,7 @@ Rectangle {
                                 : (rowItem.channelName.length > 0
                                     ? rowItem.channelName.substring(0, 2).toUpperCase()
                                     : "TV")
-                            color: rowItem.isRadio ? "#00E5FF" : (rowItem.active ? "#FFFFFF" : "#B8D8FF")
+                            color: rowItem.isRadio ? TvTheme.accentPrimary : (rowItem.active ? TvTheme.textPrimary : TvTheme.textSecondary)
                             font.pixelSize: rowItem.isRadio ? 16 : 12
                             font.bold: true
                         }
@@ -505,7 +505,7 @@ Rectangle {
                         Label {
                             Layout.fillWidth: true
                             text: rowItem.channelName
-                            color: rowItem.active ? "#FFFFFF" : (rowItem.hovered ? "#FFFFFF" : "#E6F1FF")
+                            color: rowItem.active ? TvTheme.textPrimary : (rowItem.hovered ? TvTheme.textPrimary : TvTheme.textPrimary)
                             font.pixelSize: 13
                             font.bold: rowItem.active || rowItem.hovered
                             elide: Text.ElideRight
@@ -518,13 +518,13 @@ Rectangle {
                                 Layout.preferredWidth: 6
                                 Layout.preferredHeight: 6
                                 radius: 3
-                                color: rowItem.isRadio ? "#00E5FF" : "#ef4444"
+                                color: rowItem.isRadio ? TvTheme.accentPrimary : TvTheme.liveRed
                             }
                             Rectangle {
                                 visible: rowItem.isRadio
                                 radius: 4
-                                color: "#0E224D"
-                                border.color: "#00E5FF"
+                                color: TvTheme.bgBase
+                                border.color: TvTheme.accentPrimary
                                 border.width: 1
                                 implicitWidth: radioTagLbl.implicitWidth + 8
                                 implicitHeight: 15
@@ -533,7 +533,7 @@ Rectangle {
                                     id: radioTagLbl
                                     anchors.centerIn: parent
                                     text: "♫ RADYO"
-                                    color: "#00E5FF"
+                                    color: TvTheme.accentPrimary
                                     font.pixelSize: 9
                                     font.bold: true
                                 }
@@ -543,7 +543,7 @@ Rectangle {
                                 text: rowItem.active
                                     ? ("Yayında • " + rowItem.channelGroup)
                                     : rowItem.channelGroup
-                                color: rowItem.active ? "#00E5FF" : "#B8D8FF"
+                                color: rowItem.active ? TvTheme.accentPrimary : TvTheme.textSecondary
                                 font.pixelSize: 11
                                 elide: Text.ElideRight
                             }
@@ -555,12 +555,12 @@ Rectangle {
                         Layout.preferredWidth: 24
                         Layout.preferredHeight: 24
                         radius: 6
-                        color: favMouse.containsMouse ? "#1b2e66" : "transparent"
+                        color: favMouse.containsMouse ? TvTheme.bgSurface : "transparent"
 
                         Label {
                             anchors.centerIn: parent
                             text: rowItem.favorite ? "★" : "☆"
-                            color: rowItem.favorite ? "#fbbf24" : (favMouse.containsMouse ? "#FFFFFF" : "#7e9ad4")
+                            color: rowItem.favorite ? TvTheme.warningAmber : (favMouse.containsMouse ? TvTheme.textPrimary : TvTheme.textMuted)
                             font.pixelSize: 14
                         }
 
@@ -579,14 +579,14 @@ Rectangle {
                         Layout.preferredWidth: 24
                         Layout.preferredHeight: 24
                         radius: 6
-                        color: remMouse.containsMouse ? "#4c1d29" : "#121b3d"
-                        border.color: remMouse.containsMouse ? "#fb7185" : "#24356b"
+                        color: remMouse.containsMouse ? TvTheme.bgSurface : TvTheme.bgBase
+                        border.color: remMouse.containsMouse ? TvTheme.textMuted : TvTheme.bgSurfaceAlt
                         border.width: 1
 
                         Label {
                             anchors.centerIn: parent
                             text: "×"
-                            color: remMouse.containsMouse ? "#ffe4e6" : "#B8D8FF"
+                            color: remMouse.containsMouse ? TvTheme.textPrimary : TvTheme.textSecondary
                             font.pixelSize: 14
                             font.bold: true
                         }
@@ -612,7 +612,7 @@ Rectangle {
                 text: ChannelBridge.selectedCategory === "Favoriler"
                     ? "Henüz favori kanal eklenmedi."
                     : "Arama ölçütüne uyan kanal bulunamadı."
-                color: "#64748b"
+                color: TvTheme.borderStrong
                 font.pixelSize: 13
             }
         }
@@ -627,7 +627,7 @@ Rectangle {
                 Layout.fillWidth: true
                 visible: ChannelBridge.statusMessage.length > 0
                 text: ChannelBridge.statusMessage
-                color: "#B8D8FF"
+                color: TvTheme.textSecondary
                 font.pixelSize: 11
                 elide: Text.ElideRight
             }
@@ -635,8 +635,8 @@ Rectangle {
             Rectangle {
                 visible: ChannelBridge.hiddenChannelCount > 0
                 radius: 6
-                color: restoreMouse.containsMouse ? "#1b2e66" : "#111D3E"
-                border.color: "#2979FF"
+                color: restoreMouse.containsMouse ? TvTheme.bgSurface : TvTheme.bgBase
+                border.color: TvTheme.accentSecondary
                 border.width: 1
                 implicitWidth: restoreLbl.implicitWidth + 12
                 implicitHeight: 22
@@ -645,7 +645,7 @@ Rectangle {
                     id: restoreLbl
                     anchors.centerIn: parent
                     text: "Gizlenenleri Geri Al (" + ChannelBridge.hiddenChannelCount + ")"
-                    color: "#00E5FF"
+                    color: TvTheme.accentPrimary
                     font.pixelSize: 10
                     font.bold: true
                 }

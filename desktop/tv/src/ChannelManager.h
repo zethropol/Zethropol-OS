@@ -62,6 +62,7 @@ class ChannelManager : public QAbstractListModel
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
     Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
     Q_PROPERTY(int lastRejectedUrlCount READ lastRejectedUrlCount NOTIFY lastRejectedUrlCountChanged)
+    Q_PROPERTY(int themeIndex READ themeIndex WRITE setThemeIndex NOTIFY themeIndexChanged)
 
 public:
     enum Roles {
@@ -122,6 +123,8 @@ public:
     bool loading() const { return m_loading; }
     QString statusMessage() const { return m_statusMessage; }
     int lastRejectedUrlCount() const { return m_lastRejectedUrlCount; }
+    int themeIndex() const { return m_themeIndex; }
+    void setThemeIndex(int idx);
 
     Q_INVOKABLE bool selectChannel(int filteredIndex);
     Q_INVOKABLE bool selectChannelById(const QString &channelId);
@@ -154,6 +157,7 @@ signals:
     void loadingChanged();
     void statusMessageChanged();
     void lastRejectedUrlCountChanged();
+    void themeIndexChanged();
     void channelSelected(const QString &streamUrl, const QString &name, const QString &tvgId);
 
 private:
@@ -185,6 +189,7 @@ private:
     bool m_loading = false;
     QString m_statusMessage;
     int m_lastRejectedUrlCount = 0;
+    int m_themeIndex = 0;
 
     QNetworkAccessManager m_network;
     QPointer<QNetworkReply> m_activeReply;

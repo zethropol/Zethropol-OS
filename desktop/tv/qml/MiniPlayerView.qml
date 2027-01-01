@@ -7,7 +7,7 @@ import QtQuick.Layouts
 Rectangle {
     id: miniRoot
     objectName: "miniPlayerView"
-    color: "#0B132B"
+    color: TvTheme.bgDeep
     clip: true
 
     property var player: null
@@ -27,9 +27,9 @@ Rectangle {
         height: 2
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: "#00E5FF" }
-            GradientStop { position: 0.5; color: "#2979FF" }
-            GradientStop { position: 1.0; color: "#00E5FF" }
+            GradientStop { position: 0.0; color: TvTheme.accentPrimary }
+            GradientStop { position: 0.5; color: TvTheme.accentSecondary }
+            GradientStop { position: 1.0; color: TvTheme.accentPrimary }
         }
     }
 
@@ -39,10 +39,10 @@ Rectangle {
         anchors.margins: 10
         radius: 14
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#0E173D" }
-            GradientStop { position: 1.0; color: "#080E29" }
+            GradientStop { position: 0.0; color: TvTheme.bgBase }
+            GradientStop { position: 1.0; color: TvTheme.bgDeep }
         }
-        border.color: "#2979FF"
+        border.color: TvTheme.accentSecondary
         border.width: 1
 
         // Subtle chrome top bevel highlight
@@ -53,7 +53,7 @@ Rectangle {
             anchors.leftMargin: 14
             anchors.rightMargin: 14
             height: 1
-            color: "#44D8ECFF"
+            color: Qt.rgba(TvTheme.textPrimary.r, TvTheme.textPrimary.g, TvTheme.textPrimary.b, 0.27)
         }
 
         ColumnLayout {
@@ -71,8 +71,8 @@ Rectangle {
                     Layout.preferredWidth: 46
                     Layout.preferredHeight: 46
                     radius: 12
-                    color: "#0B132B"
-                    border.color: miniRoot.isRadio ? "#00E5FF" : "#2979FF"
+                    color: TvTheme.bgDeep
+                    border.color: miniRoot.isRadio ? TvTheme.accentPrimary : TvTheme.accentSecondary
                     border.width: 1.5
 
                     Row {
@@ -89,7 +89,7 @@ Rectangle {
                                 radius: 2
                                 anchors.bottom: parent.bottom
                                 anchors.bottomMargin: -10
-                                color: index % 2 === 0 ? "#00E5FF" : "#2979FF"
+                                color: index % 2 === 0 ? TvTheme.accentPrimary : TvTheme.accentSecondary
                                 transform: Scale {
                                     id: eqScale
                                     origin.x: 2
@@ -129,7 +129,7 @@ Rectangle {
                         text: ChannelBridge.currentChannelName.length > 0
                             ? ChannelBridge.currentChannelName
                             : "Zethropol TV • Mini Mod"
-                        color: "#FFFFFF"
+                        color: TvTheme.textPrimary
                         font.pixelSize: 16
                         font.bold: true
                         elide: Text.ElideRight
@@ -141,8 +141,8 @@ Rectangle {
                         Rectangle {
                             objectName: "miniModeCategoryBadge"
                             radius: 8
-                            color: "#0E224D"
-                            border.color: miniRoot.isRadio ? "#00E5FF" : "#2979FF"
+                            color: TvTheme.bgBase
+                            border.color: miniRoot.isRadio ? TvTheme.accentPrimary : TvTheme.accentSecondary
                             border.width: 1
                             implicitWidth: badgeLbl.implicitWidth + 12
                             implicitHeight: 20
@@ -153,7 +153,7 @@ Rectangle {
                                 text: miniRoot.isRadio
                                     ? ("♫ RADYO • " + (ChannelBridge.currentChannelGroup.length > 0 ? ChannelBridge.currentChannelGroup : "Radyo"))
                                     : ("TV • " + (ChannelBridge.currentChannelGroup.length > 0 ? ChannelBridge.currentChannelGroup : "Genel"))
-                                color: miniRoot.isRadio ? "#00E5FF" : "#CFE4FF"
+                                color: miniRoot.isRadio ? TvTheme.accentPrimary : TvTheme.textPrimary
                                 font.pixelSize: 10
                                 font.bold: true
                             }
@@ -174,8 +174,8 @@ Rectangle {
                                 return "Hazır"
                             }
                             color: (miniRoot.player && miniRoot.player.playbackState === "error")
-                                ? "#FF6B8B"
-                                : (miniRoot.isPlaying ? "#00E5FF" : "#B8D8FF")
+                                ? TvTheme.textMuted
+                                : (miniRoot.isPlaying ? TvTheme.accentPrimary : TvTheme.textSecondary)
                             font.pixelSize: 11
                             elide: Text.ElideRight
                         }
@@ -189,17 +189,17 @@ Rectangle {
                     implicitWidth: expandLbl.implicitWidth + 18
                     implicitHeight: 32
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: expandMouse.containsMouse ? "#FFFFFF" : "#F5F8FC" }
-                        GradientStop { position: 1.0; color: expandMouse.containsMouse ? "#CFE8FF" : "#DCE3EB" }
+                        GradientStop { position: 0.0; color: expandMouse.containsMouse ? TvTheme.textPrimary : TvTheme.textPrimary }
+                        GradientStop { position: 1.0; color: expandMouse.containsMouse ? TvTheme.textPrimary : TvTheme.textPrimary }
                     }
-                    border.color: expandMouse.containsMouse ? "#00E5FF" : "#8BB4E8"
+                    border.color: expandMouse.containsMouse ? TvTheme.accentPrimary : TvTheme.textSecondary
                     border.width: 1
 
                     Label {
                         id: expandLbl
                         anchors.centerIn: parent
                         text: "⤢ Tam TV"
-                        color: "#06102A"
+                        color: TvTheme.bgDeep
                         font.pixelSize: 11
                         font.bold: true
                     }
@@ -219,7 +219,7 @@ Rectangle {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
-                color: "#253653"
+                color: TvTheme.bgSurfaceAlt
             }
 
             // Controls row: Prev, Play/Pause, Next, Mute, Volume Slider
@@ -234,16 +234,16 @@ Rectangle {
                     implicitWidth: 36
                     implicitHeight: 34
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: prevMouse.containsMouse ? "#F5FAFF" : "#DCE8F8" }
-                        GradientStop { position: 1.0; color: prevMouse.containsMouse ? "#CCE4FF" : "#B8CBE6" }
+                        GradientStop { position: 0.0; color: prevMouse.containsMouse ? TvTheme.textPrimary : TvTheme.textPrimary }
+                        GradientStop { position: 1.0; color: prevMouse.containsMouse ? TvTheme.textPrimary : TvTheme.textSecondary }
                     }
-                    border.color: prevMouse.containsMouse ? "#00E5FF" : "#7EA8DC"
+                    border.color: prevMouse.containsMouse ? TvTheme.accentPrimary : TvTheme.textMuted
                     border.width: 1
 
                     Label {
                         anchors.centerIn: parent
                         text: "⏮"
-                        color: "#07112B"
+                        color: TvTheme.bgDeep
                         font.pixelSize: 13
                     }
 
@@ -264,17 +264,17 @@ Rectangle {
                     implicitWidth: playLbl.implicitWidth + 20
                     implicitHeight: 34
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: playMouse.containsMouse ? "#00E5FF" : "#FFFFFF" }
-                        GradientStop { position: 1.0; color: playMouse.containsMouse ? "#2979FF" : "#D4E4F8" }
+                        GradientStop { position: 0.0; color: playMouse.containsMouse ? TvTheme.accentPrimary : TvTheme.textPrimary }
+                        GradientStop { position: 1.0; color: playMouse.containsMouse ? TvTheme.accentSecondary : TvTheme.textPrimary }
                     }
-                    border.color: "#00E5FF"
+                    border.color: TvTheme.accentPrimary
                     border.width: 1.5
 
                     Label {
                         id: playLbl
                         anchors.centerIn: parent
                         text: miniRoot.isPlaying ? "⏸ Duraklat" : "▶ Oynat"
-                        color: "#0B132B"
+                        color: TvTheme.bgDeep
                         font.pixelSize: 12
                         font.bold: true
                     }
@@ -296,16 +296,16 @@ Rectangle {
                     implicitWidth: 36
                     implicitHeight: 34
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: nextMouse.containsMouse ? "#F5FAFF" : "#DCE8F8" }
-                        GradientStop { position: 1.0; color: nextMouse.containsMouse ? "#CCE4FF" : "#B8CBE6" }
+                        GradientStop { position: 0.0; color: nextMouse.containsMouse ? TvTheme.textPrimary : TvTheme.textPrimary }
+                        GradientStop { position: 1.0; color: nextMouse.containsMouse ? TvTheme.textPrimary : TvTheme.textSecondary }
                     }
-                    border.color: nextMouse.containsMouse ? "#00E5FF" : "#7EA8DC"
+                    border.color: nextMouse.containsMouse ? TvTheme.accentPrimary : TvTheme.textMuted
                     border.width: 1
 
                     Label {
                         anchors.centerIn: parent
                         text: "⏭"
-                        color: "#07112B"
+                        color: TvTheme.bgDeep
                         font.pixelSize: 13
                     }
 
@@ -328,18 +328,18 @@ Rectangle {
                     implicitWidth: 34
                     implicitHeight: 34
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: muteMouse.containsMouse ? "#F5FAFF" : "#DCE8F8" }
-                        GradientStop { position: 1.0; color: muteMouse.containsMouse ? "#CCE4FF" : "#B8CBE6" }
+                        GradientStop { position: 0.0; color: muteMouse.containsMouse ? TvTheme.textPrimary : TvTheme.textPrimary }
+                        GradientStop { position: 1.0; color: muteMouse.containsMouse ? TvTheme.textPrimary : TvTheme.textSecondary }
                     }
                     border.color: (miniRoot.player && miniRoot.player.muted)
-                        ? "#F59E0B"
-                        : (muteMouse.containsMouse ? "#00E5FF" : "#7EA8DC")
+                        ? TvTheme.warningAmber
+                        : (muteMouse.containsMouse ? TvTheme.accentPrimary : TvTheme.textMuted)
                     border.width: 1
 
                     Label {
                         anchors.centerIn: parent
                         text: (miniRoot.player && miniRoot.player.muted) ? "🔇" : "🔊"
-                        color: "#07112B"
+                        color: TvTheme.bgDeep
                         font.pixelSize: 13
                     }
 
@@ -375,7 +375,7 @@ Rectangle {
                         width: miniVolSlider.availableWidth
                         height: 5
                         radius: 2.5
-                        color: "#162452"
+                        color: TvTheme.bgSurface
 
                         Rectangle {
                             width: miniVolSlider.visualPosition * parent.width
@@ -383,8 +383,8 @@ Rectangle {
                             radius: 2.5
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
-                                GradientStop { position: 0.0; color: "#2979FF" }
-                                GradientStop { position: 1.0; color: "#00E5FF" }
+                                GradientStop { position: 0.0; color: TvTheme.accentSecondary }
+                                GradientStop { position: 1.0; color: TvTheme.accentPrimary }
                             }
                         }
                     }
@@ -395,8 +395,8 @@ Rectangle {
                         implicitWidth: 14
                         implicitHeight: 14
                         radius: 7
-                        color: "#00E5FF"
-                        border.color: "#FFFFFF"
+                        color: TvTheme.accentPrimary
+                        border.color: TvTheme.textPrimary
                         border.width: 1.5
                     }
                 }
@@ -405,7 +405,7 @@ Rectangle {
                     text: (miniRoot.player && miniRoot.player.muted)
                         ? "0%"
                         : ((miniRoot.player ? miniRoot.player.volume : 80) + "%")
-                    color: "#B8D8FF"
+                    color: TvTheme.textSecondary
                     font.pixelSize: 11
                     font.bold: true
                     Layout.preferredWidth: 32

@@ -2,17 +2,25 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
 
 Rectangle {
     id: osdRoot
     implicitHeight: 54
     radius: 14
-    gradient: Gradient {
-        GradientStop { position: 0.0; color: "#ee0E173D" }
-        GradientStop { position: 1.0; color: "#ee070D26" }
+    layer.enabled: true
+    layer.effect: MultiEffect {
+        shadowEnabled: true
+        shadowBlur: 0.7
+        shadowVerticalOffset: 4
+        shadowColor: TvTheme.shadowColor
     }
-    border.color: "#2979FF"
+    gradient: Gradient {
+        GradientStop { position: 0.0; color: Qt.rgba(TvTheme.bgBase.r, TvTheme.bgBase.g, TvTheme.bgBase.b, 0.93) }
+        GradientStop { position: 1.0; color: Qt.rgba(TvTheme.bgDeep.r, TvTheme.bgDeep.g, TvTheme.bgDeep.b, 0.93) }
+    }
+    border.color: TvTheme.accentSecondary
     border.width: 1
 
     property var player: null
@@ -62,26 +70,26 @@ Rectangle {
             GradientStop {
                 position: 0.0
                 color: btn.activeHighlight
-                    ? (btnMouse.containsMouse ? "#FFFFFF" : "#EAF3FF")
-                    : (btnMouse.containsMouse ? "#1C2E63" : "#111C42")
+                    ? (btnMouse.containsMouse ? TvTheme.textPrimary : TvTheme.textPrimary)
+                    : (btnMouse.containsMouse ? TvTheme.bgSurface : TvTheme.bgBase)
             }
             GradientStop {
                 position: 1.0
                 color: btn.activeHighlight
-                    ? (btnMouse.containsMouse ? "#CCE8FF" : "#C5D9F2")
-                    : (btnMouse.containsMouse ? "#132250" : "#0A1230")
+                    ? (btnMouse.containsMouse ? TvTheme.textPrimary : TvTheme.textSecondary)
+                    : (btnMouse.containsMouse ? TvTheme.bgBase : TvTheme.bgDeep)
             }
         }
         border.color: btn.activeHighlight
-            ? "#00E5FF"
-            : (btnMouse.containsMouse ? "#00E5FF" : "#2A4480")
+            ? TvTheme.accentPrimary
+            : (btnMouse.containsMouse ? TvTheme.accentPrimary : TvTheme.bgSurfaceAlt)
         border.width: 1
 
         Label {
             id: btnLabel
             anchors.centerIn: parent
             text: btn.labelText
-            color: btn.activeHighlight ? "#0B132B" : "#E6F0FF"
+            color: btn.activeHighlight ? TvTheme.bgDeep : TvTheme.textPrimary
             font.pixelSize: 12
             font.bold: btn.activeHighlight
         }
@@ -144,7 +152,7 @@ Rectangle {
         Rectangle {
             Layout.preferredWidth: 1
             Layout.preferredHeight: 24
-            color: "#253145"
+            color: TvTheme.bgSurface
         }
 
         OsdBtn {
@@ -177,7 +185,7 @@ Rectangle {
             text: (osdRoot.player && osdRoot.player.muted)
                 ? "0%"
                 : ((osdRoot.player ? osdRoot.player.volume : 80) + "%")
-            color: "#9aa7b8"
+            color: TvTheme.textSecondary
             font.pixelSize: 11
             Layout.preferredWidth: 32
         }
@@ -190,15 +198,15 @@ Rectangle {
             radius: 7
             implicitHeight: 24
             implicitWidth: audioBadgeLbl.implicitWidth + 14
-            color: (osdRoot.player && osdRoot.player.audioOutputError) ? "#3b171c" : "#2f2511"
-            border.color: (osdRoot.player && osdRoot.player.audioOutputError) ? "#ef4444" : "#f59e0b"
+            color: (osdRoot.player && osdRoot.player.audioOutputError) ? TvTheme.bgBase : TvTheme.bgSurface
+            border.color: (osdRoot.player && osdRoot.player.audioOutputError) ? TvTheme.liveRed : TvTheme.warningAmber
             border.width: 1
 
             Label {
                 id: audioBadgeLbl
                 anchors.centerIn: parent
                 text: (osdRoot.player && osdRoot.player.audioOutputError) ? "Ses Hatası" : "Ses İzi Yok"
-                color: (osdRoot.player && osdRoot.player.audioOutputError) ? "#fca5a5" : "#fcd34d"
+                color: (osdRoot.player && osdRoot.player.audioOutputError) ? TvTheme.textSecondary : TvTheme.warningAmber
                 font.pixelSize: 10
                 font.bold: true
             }

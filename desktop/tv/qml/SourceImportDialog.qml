@@ -12,14 +12,14 @@ Dialog {
 
     background: Rectangle {
         radius: 14
-        color: "#0f1623"
-        border.color: "#2b3b54"
+        color: TvTheme.bgDeep
+        border.color: TvTheme.bgSurfaceAlt
         border.width: 1
     }
 
     header: Rectangle {
         implicitHeight: 50
-        color: "#131d2e"
+        color: TvTheme.bgBase
         radius: 14
 
         Label {
@@ -27,7 +27,7 @@ Dialog {
             anchors.left: parent.left
             anchors.leftMargin: 18
             text: dlg.title
-            color: "#F5F8FC"
+            color: TvTheme.textPrimary
             font.pixelSize: 16
             font.bold: true
         }
@@ -60,8 +60,8 @@ Dialog {
             Layout.fillWidth: true
             implicitHeight: secLbl.implicitHeight + 16
             radius: 9
-            color: "#142238"
-            border.color: "#24436e"
+            color: TvTheme.bgBase
+            border.color: TvTheme.bgSurfaceAlt
             border.width: 1
 
             Label {
@@ -69,7 +69,7 @@ Dialog {
                 anchors.fill: parent
                 anchors.margins: 8
                 wrapMode: Text.WordWrap
-                color: "#72F1FF"
+                color: TvTheme.textPrimary
                 font.pixelSize: 11
                 text: "Güvenlik politikası: Yalnızca http:// ve https:// akış adreslerine izin verilir. file://, exec://, lua:// gibi şemalar ve mpv betikleri otomatik olarak engellenir (M3U maks. 4 MiB, XMLTV maks. 16 MiB, zaman aşımı 15 sn)."
             }
@@ -78,7 +78,7 @@ Dialog {
         // Section 1: M3U Playlist Import
         Label {
             text: "1. M3U / M3U8 Kanal Listesi"
-            color: "#e9f3ff"
+            color: TvTheme.textPrimary
             font.pixelSize: 13
             font.bold: true
         }
@@ -92,12 +92,12 @@ Dialog {
                 objectName: "m3uUrlInput"
                 Layout.fillWidth: true
                 placeholderText: "https://ornek.com/kanallar.m3u8"
-                placeholderTextColor: "#64748b"
-                color: "#F5F8FC"
+                placeholderTextColor: TvTheme.borderStrong
+                color: TvTheme.textPrimary
                 background: Rectangle {
                     radius: 8
-                    color: "#0b111c"
-                    border.color: m3uUrlField.activeFocus ? "#2979FF" : "#253653"
+                    color: TvTheme.bgDeep
+                    border.color: m3uUrlField.activeFocus ? TvTheme.accentSecondary : TvTheme.bgSurfaceAlt
                     border.width: 1
                 }
             }
@@ -123,7 +123,7 @@ Dialog {
                 text: "Mevcut listeyi değiştir"
                 contentItem: Label {
                     text: replaceCheck.text
-                    color: "#AEB8C5"
+                    color: TvTheme.textSecondary
                     font.pixelSize: 12
                     leftPadding: replaceCheck.indicator.width + 6
                     verticalAlignment: Text.AlignVCenter
@@ -143,20 +143,20 @@ Dialog {
             wrapMode: Text.WordWrap
             visible: ChannelBridge.statusMessage.length > 0
             text: ChannelBridge.statusMessage
-            color: "#94a3b8"
+            color: TvTheme.textMuted
             font.pixelSize: 11
         }
 
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 1
-            color: "#253653"
+            color: TvTheme.bgSurfaceAlt
         }
 
         // Section 2: Single Channel or Official Live Broadcast Page (StreamResolver)
         Label {
             text: "2. Tekil Kanal veya Resmi Canlı Yayın Sayfası"
-            color: "#e9f3ff"
+            color: TvTheme.textPrimary
             font.pixelSize: 13
             font.bold: true
         }
@@ -170,12 +170,12 @@ Dialog {
                 objectName: "singleChannelNameInput"
                 Layout.preferredWidth: 165
                 placeholderText: "Kanal adı (opsiyonel)"
-                placeholderTextColor: "#64748b"
-                color: "#F5F8FC"
+                placeholderTextColor: TvTheme.borderStrong
+                color: TvTheme.textPrimary
                 background: Rectangle {
                     radius: 8
-                    color: "#0b111c"
-                    border.color: singleNameField.activeFocus ? "#2979FF" : "#253653"
+                    color: TvTheme.bgDeep
+                    border.color: singleNameField.activeFocus ? TvTheme.accentSecondary : TvTheme.bgSurfaceAlt
                     border.width: 1
                 }
             }
@@ -185,12 +185,12 @@ Dialog {
                 objectName: "singleChannelGroupInput"
                 Layout.preferredWidth: 115
                 placeholderText: "Kategori"
-                placeholderTextColor: "#64748b"
-                color: "#F5F8FC"
+                placeholderTextColor: TvTheme.borderStrong
+                color: TvTheme.textPrimary
                 background: Rectangle {
                     radius: 8
-                    color: "#0b111c"
-                    border.color: singleGroupField.activeFocus ? "#2979FF" : "#253653"
+                    color: TvTheme.bgDeep
+                    border.color: singleGroupField.activeFocus ? TvTheme.accentSecondary : TvTheme.bgSurfaceAlt
                     border.width: 1
                 }
             }
@@ -207,12 +207,12 @@ Dialog {
                 objectName: "singleChannelUrlInput"
                 Layout.fillWidth: true
                 placeholderText: "https://resmi-yayinci.com/canli veya .m3u8 / resolve://https://..."
-                placeholderTextColor: "#64748b"
-                color: "#F5F8FC"
+                placeholderTextColor: TvTheme.borderStrong
+                color: TvTheme.textPrimary
                 background: Rectangle {
                     radius: 8
-                    color: "#0b111c"
-                    border.color: singleUrlField.activeFocus ? "#2979FF" : "#253653"
+                    color: TvTheme.bgDeep
+                    border.color: singleUrlField.activeFocus ? TvTheme.accentSecondary : TvTheme.bgSurfaceAlt
                     border.width: 1
                 }
             }
@@ -233,7 +233,7 @@ Dialog {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 1
-            color: "#253653"
+            color: TvTheme.bgSurfaceAlt
         }
 
         // Section 3: XMLTV EPG Import (.xml and .xml.gz)
@@ -243,7 +243,7 @@ Dialog {
 
             Label {
                 text: "3. XMLTV Yayın Akışı (EPG — .xml / .xml.gz)"
-                color: "#e9f3ff"
+                color: TvTheme.textPrimary
                 font.pixelSize: 13
                 font.bold: true
             }
@@ -265,12 +265,12 @@ Dialog {
                 objectName: "epgUrlInput"
                 Layout.fillWidth: true
                 placeholderText: "https://ornek.com/epg.xml veya epg.xml.gz"
-                placeholderTextColor: "#64748b"
-                color: "#F5F8FC"
+                placeholderTextColor: TvTheme.borderStrong
+                color: TvTheme.textPrimary
                 background: Rectangle {
                     radius: 8
-                    color: "#0b111c"
-                    border.color: epgUrlField.activeFocus ? "#2979FF" : "#253653"
+                    color: TvTheme.bgDeep
+                    border.color: epgUrlField.activeFocus ? TvTheme.accentSecondary : TvTheme.bgSurfaceAlt
                     border.width: 1
                 }
             }
@@ -292,7 +292,7 @@ Dialog {
             wrapMode: Text.WordWrap
             visible: EpgBridge.statusMessage.length > 0
             text: EpgBridge.statusMessage
-            color: "#94a3b8"
+            color: TvTheme.textMuted
             font.pixelSize: 11
         }
     }

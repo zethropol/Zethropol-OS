@@ -13,6 +13,7 @@
 #include <QNetworkRequest>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QSettings>
 #include <QStandardPaths>
 
 #include <algorithm>
@@ -45,7 +46,7 @@ QString extractM3uAttribute(const QString &extinfHeader, const QString &attrName
     return match.hasMatch() ? match.captured(1) : QString();
 }
 
-constexpr int kStateSchemaVersion = 22;
+constexpr int kStateSchemaVersion = 23;
 
 QString inferMediaType(const QString &explicitType, const QString &group, const QString &streamUrl)
 {
@@ -571,6 +572,26 @@ QVector<ChannelEntry> buildLegalDefaultChannels()
             "https://www.taytv.com/canli-yayin",
             "https://www.youtube.com/@TayTvOfficial/live",
             "",
+            "",
+        },
+        {
+            "SifirTV.tr",
+            "Sıfır TV",
+            "Spor",
+            "",
+            "https://www.youtube.com/@sifirtv/live",
+            "https://www.youtube.com/@sifirtv/streams",
+            "https://www.youtube.com/@sifirtv/videos",
+            "",
+        },
+        {
+            "BiKanal.tr",
+            "Bi Kanal",
+            "Ulusal",
+            "",
+            "https://www.bikanal.com",
+            "https://www.youtube.com/@BiKanaltv/live",
+            "https://www.youtube.com/@BiKanaltv/streams",
             "",
         },
         // --- Bilim ve Teknoloji ---
@@ -1484,6 +1505,9 @@ ChannelManager::ChannelManager(const QString &configDirOverride, QObject *parent
         m_configDir = base + QStringLiteral("/zethropol/tv");
     }
 
+    QSettings themeSettings(QStringLiteral("Zethropol"), QStringLiteral("TV"));
+    m_themeIndex = qBound(0, themeSettings.value(QStringLiteral("themeIndex"), 0).toInt(), 2);
+
     loadPersistedState();
     if (!m_hasPersistedState && m_allChannels.isEmpty()) {
         loadDefaultChannels();
@@ -1491,6 +1515,18 @@ ChannelManager::ChannelManager(const QString &configDirOverride, QObject *parent
         rebuildCategories();
         rebuildFilter();
     }
+}
+
+void ChannelManager::setThemeIndex(int idx)
+{
+    const int clamped = qBound(0, idx, 2);
+    if (m_themeIndex == clamped) {
+        return;
+    }
+    m_themeIndex = clamped;
+    QSettings themeSettings(QStringLiteral("Zethropol"), QStringLiteral("TV"));
+    themeSettings.setValue(QStringLiteral("themeIndex"), m_themeIndex);
+    emit themeIndexChanged();
 }
 
 ChannelManager::~ChannelManager()
@@ -2297,7 +2333,7 @@ void ChannelManager::loadDefaultChannels()
     emit totalChannelCountChanged();
     rebuildCategories();
     rebuildFilter();
-    setStatusMessage(QStringLiteral("114 kanallı (67 TV + 47 Radyo) resmi açık yayın listesi yüklendi."));
+    setStatusMessage(QStringLiteral("116 kanallı (69 TV + 47 Radyo) resmi açık yayın listesi yüklendi."));
 }
 
 void ChannelManager::resetToDefaultChannels()
@@ -2550,7 +2586,7 @@ void ChannelManager::loadPersistedState()
                     }
                 }
             }
-            setStatusMessage(QStringLiteral("114 kanallı (67 TV + 47 Radyo) varsayılan listeye yükseltildi."));
+            setStatusMessage(QStringLiteral("116 kanallı (69 TV + 47 Radyo) varsayılan listeye yükseltildi."));
             savePersistedState();
             return;
         }

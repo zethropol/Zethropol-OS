@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
 import QtQuick.Window
 import Zethropol.TV 1.0
@@ -17,7 +18,13 @@ ApplicationWindow {
             ? (ChannelBridge.currentChannelName + " — Zethropol TV Mini")
             : "Zethropol TV — Mini Mod")
         : "Zethropol TV"
-    color: "#0B132B"
+    color: TvTheme.bgBase
+
+    Binding {
+        target: TvTheme
+        property: "themeIndex"
+        value: ChannelBridge.themeIndex
+    }
 
     property bool sidebarOpen: true
     property bool epgPinned: true
@@ -225,7 +232,7 @@ ApplicationWindow {
 
             Rectangle {
                 anchors.fill: parent
-                color: "#06090f"
+                color: TvTheme.bgDeep
             }
 
             MpvItem {
@@ -255,8 +262,8 @@ ApplicationWindow {
                 visible: opacity > 0.01
                 opacity: (root.osdActive || mpvPlayer.playbackState !== "playing") ? 1.0 : 0.0
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#d9080c12" }
-                    GradientStop { position: 1.0; color: "#00080c12" }
+                    GradientStop { position: 0.0; color: Qt.rgba(TvTheme.bgDeep.r, TvTheme.bgDeep.g, TvTheme.bgDeep.b, 0.85) }
+                    GradientStop { position: 1.0; color: Qt.rgba(TvTheme.bgDeep.r, TvTheme.bgDeep.g, TvTheme.bgDeep.b, 0.00) }
                 }
 
                 Behavior on opacity {
@@ -273,8 +280,8 @@ ApplicationWindow {
                         Layout.preferredWidth: 44
                         Layout.preferredHeight: 32
                         radius: 8
-                        color: "#16243b"
-                        border.color: "#2979FF"
+                        color: TvTheme.bgBase
+                        border.color: TvTheme.accentSecondary
                         border.width: 1
                         visible: ChannelBridge.currentChannelNumber > 0
 
@@ -283,7 +290,7 @@ ApplicationWindow {
                             text: ChannelBridge.currentChannelNumber < 10
                                 ? ("0" + ChannelBridge.currentChannelNumber)
                                 : String(ChannelBridge.currentChannelNumber)
-                            color: "#e9f3ff"
+                            color: TvTheme.textPrimary
                             font.pixelSize: 13
                             font.bold: true
                         }
@@ -300,7 +307,7 @@ ApplicationWindow {
                                 text: ChannelBridge.currentChannelName.length > 0
                                     ? ChannelBridge.currentChannelName
                                     : "Zethropol TV"
-                                color: "#F5F8FC"
+                                color: TvTheme.textPrimary
                                 font.pixelSize: 18
                                 font.bold: true
                                 elide: Text.ElideRight
@@ -310,8 +317,8 @@ ApplicationWindow {
                             Rectangle {
                                 visible: mpvPlayer.playbackState === "playing"
                                 radius: 10
-                                color: "#33ef4444"
-                                border.color: "#ef4444"
+                                color: Qt.rgba(TvTheme.liveRed.r, TvTheme.liveRed.g, TvTheme.liveRed.b, 0.20)
+                                border.color: TvTheme.liveRed
                                 border.width: 1
                                 implicitWidth: liveRow.implicitWidth + 14
                                 implicitHeight: 22
@@ -324,12 +331,12 @@ ApplicationWindow {
                                         width: 7
                                         height: 7
                                         radius: 3.5
-                                        color: "#ef4444"
+                                        color: TvTheme.liveRed
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
                                     Label {
                                         text: "CANLI"
-                                        color: "#fecaca"
+                                        color: TvTheme.textSecondary
                                         font.pixelSize: 10
                                         font.bold: true
                                     }
@@ -341,8 +348,37 @@ ApplicationWindow {
                             text: ChannelBridge.currentChannelGroup.length > 0
                                 ? ChannelBridge.currentChannelGroup
                                 : "Sağdaki listeden bir kanal seçin veya M3U kaynağı ekleyin"
-                            color: "#8d98a5"
+                            color: TvTheme.textMuted
                             font.pixelSize: 12
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    // Theme selector ComboBox
+                    ComboBox {
+                        id: tvThemeCombo
+                        objectName: "tvThemeCombo"
+                        model: TvTheme.themeNames
+                        currentIndex: ChannelBridge.themeIndex
+                        implicitWidth: 132
+                        implicitHeight: 34
+                        onActivated: function(idx) {
+                            ChannelBridge.themeIndex = idx
+                        }
+                        background: Rectangle {
+                            radius: 9
+                            color: TvTheme.bgSurfaceAlt
+                            border.width: 1
+                            border.color: tvThemeCombo.hovered ? TvTheme.accentPrimary : TvTheme.borderStrong
+                        }
+                        contentItem: Text {
+                            leftPadding: 10
+                            rightPadding: 22
+                            text: tvThemeCombo.displayText
+                            color: TvTheme.textPrimary
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                            verticalAlignment: Text.AlignVCenter
                             elide: Text.ElideRight
                         }
                     }
@@ -352,10 +388,10 @@ ApplicationWindow {
                         objectName: "topMiniModeButton"
                         radius: 9
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: topMiniMouse.containsMouse ? "#FFFFFF" : "#F5F8FC" }
-                            GradientStop { position: 1.0; color: topMiniMouse.containsMouse ? "#CFE8FF" : "#DCE3EB" }
+                            GradientStop { position: 0.0; color: topMiniMouse.containsMouse ? TvTheme.textPrimary : TvTheme.textPrimary }
+                            GradientStop { position: 1.0; color: topMiniMouse.containsMouse ? TvTheme.textPrimary : TvTheme.textPrimary }
                         }
-                        border.color: topMiniMouse.containsMouse ? "#00E5FF" : "#7EA8DC"
+                        border.color: topMiniMouse.containsMouse ? TvTheme.accentPrimary : TvTheme.textMuted
                         border.width: 1
                         implicitWidth: topMiniLbl.implicitWidth + 20
                         implicitHeight: 34
@@ -364,7 +400,7 @@ ApplicationWindow {
                             id: topMiniLbl
                             anchors.centerIn: parent
                             text: "▣ Mini Mod"
-                            color: "#06102A"
+                            color: TvTheme.bgDeep
                             font.pixelSize: 12
                             font.bold: true
                         }
@@ -383,8 +419,8 @@ ApplicationWindow {
                     Rectangle {
                         visible: !root.sidebarOpen
                         radius: 8
-                        color: reopenMouse.containsMouse ? "#1B2A4A" : "#cc111827"
-                        border.color: reopenMouse.containsMouse ? "#2979FF" : "#303740"
+                        color: reopenMouse.containsMouse ? TvTheme.bgSurface : Qt.rgba(TvTheme.bgBase.r, TvTheme.bgBase.g, TvTheme.bgBase.b, 0.80)
+                        border.color: reopenMouse.containsMouse ? TvTheme.accentSecondary : TvTheme.bgSurfaceAlt
                         border.width: 1
                         implicitWidth: reopenLabel.implicitWidth + 24
                         implicitHeight: 34
@@ -393,7 +429,7 @@ ApplicationWindow {
                             id: reopenLabel
                             anchors.centerIn: parent
                             text: "Kanallar (C)"
-                            color: "#e9f3ff"
+                            color: TvTheme.textPrimary
                             font.pixelSize: 12
                             font.bold: true
                         }
@@ -421,10 +457,10 @@ ApplicationWindow {
                 implicitHeight: radioStageCol.implicitHeight + 40
                 radius: 18
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#f20E173D" }
-                    GradientStop { position: 1.0; color: "#f2070D26" }
+                    GradientStop { position: 0.0; color: Qt.rgba(TvTheme.bgBase.r, TvTheme.bgBase.g, TvTheme.bgBase.b, 0.95) }
+                    GradientStop { position: 1.0; color: Qt.rgba(TvTheme.bgDeep.r, TvTheme.bgDeep.g, TvTheme.bgDeep.b, 0.95) }
                 }
-                border.color: "#2979FF"
+                border.color: TvTheme.accentSecondary
                 border.width: 1.5
                 visible: ChannelBridge.currentChannelIsRadio
                          && !statusOverlay.visible
@@ -439,8 +475,8 @@ ApplicationWindow {
                     Rectangle {
                         Layout.alignment: Qt.AlignHCenter
                         radius: 12
-                        color: "#0E224D"
-                        border.color: "#00E5FF"
+                        color: TvTheme.bgBase
+                        border.color: TvTheme.accentPrimary
                         border.width: 1
                         implicitWidth: radioBadgeRow.implicitWidth + 18
                         implicitHeight: 26
@@ -451,7 +487,7 @@ ApplicationWindow {
                             spacing: 6
                             Label {
                                 text: "♫ CANLI RADYO"
-                                color: "#00E5FF"
+                                color: TvTheme.accentPrimary
                                 font.pixelSize: 11
                                 font.bold: true
                             }
@@ -462,7 +498,7 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
                         text: ChannelBridge.currentChannelName
-                        color: "#FFFFFF"
+                        color: TvTheme.textPrimary
                         font.pixelSize: 22
                         font.bold: true
                         elide: Text.ElideRight
@@ -472,7 +508,7 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
                         text: ChannelBridge.currentChannelGroup + " • Ses Yayını"
-                        color: "#B8D8FF"
+                        color: TvTheme.textSecondary
                         font.pixelSize: 13
                     }
 
@@ -482,10 +518,10 @@ ApplicationWindow {
                         Layout.topMargin: 4
                         radius: 10
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: radioMiniMouse.containsMouse ? "#00E5FF" : "#FFFFFF" }
-                            GradientStop { position: 1.0; color: radioMiniMouse.containsMouse ? "#2979FF" : "#CFE0F6" }
+                            GradientStop { position: 0.0; color: radioMiniMouse.containsMouse ? TvTheme.accentPrimary : TvTheme.textPrimary }
+                            GradientStop { position: 1.0; color: radioMiniMouse.containsMouse ? TvTheme.accentSecondary : TvTheme.textPrimary }
                         }
-                        border.color: "#00E5FF"
+                        border.color: TvTheme.accentPrimary
                         border.width: 1.5
                         implicitWidth: radioMiniLbl.implicitWidth + 28
                         implicitHeight: 38
@@ -494,7 +530,7 @@ ApplicationWindow {
                             id: radioMiniLbl
                             anchors.centerIn: parent
                             text: "▣ Mini Moda Geç"
-                            color: "#0B132B"
+                            color: TvTheme.bgDeep
                             font.pixelSize: 13
                             font.bold: true
                         }
@@ -519,8 +555,8 @@ ApplicationWindow {
                 width: Math.min(parent.width - 64, 480)
                 implicitHeight: statusCol.implicitHeight + 36
                 radius: 16
-                color: "#e60d1420"
-                border.color: mpvPlayer.playbackState === "error" ? "#ef4444" : "#2b3b54"
+                color: Qt.rgba(TvTheme.bgDeep.r, TvTheme.bgDeep.g, TvTheme.bgDeep.b, 0.90)
+                border.color: mpvPlayer.playbackState === "error" ? TvTheme.liveRed : TvTheme.bgSurfaceAlt
                 border.width: 1
                 visible: mpvPlayer.playbackState === "resolving"
                          || mpvPlayer.playbackState === "loading"
@@ -548,7 +584,7 @@ ApplicationWindow {
                                 return "Canlı Yayına Bağlanılıyor..."
                             return "Zethropol TV Hazır"
                         }
-                        color: mpvPlayer.playbackState === "error" ? "#fca5a5" : "#e9f3ff"
+                        color: mpvPlayer.playbackState === "error" ? TvTheme.textSecondary : TvTheme.textPrimary
                         font.pixelSize: 16
                         font.bold: true
                     }
@@ -558,7 +594,7 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WordWrap
-                        color: "#9aa7b8"
+                        color: TvTheme.textSecondary
                         font.pixelSize: 13
                         text: {
                             if (StreamResolverBridge.resolving || mpvPlayer.playbackState === "resolving") {
@@ -597,7 +633,7 @@ ApplicationWindow {
 
                         Rectangle {
                             radius: 8
-                            color: retryMouse.containsMouse ? "#2596ff" : "#2979FF"
+                            color: retryMouse.containsMouse ? TvTheme.accentSecondary : TvTheme.accentSecondary
                             implicitWidth: retryLbl.implicitWidth + 24
                             implicitHeight: 34
 
@@ -605,7 +641,7 @@ ApplicationWindow {
                                 id: retryLbl
                                 anchors.centerIn: parent
                                 text: "Tekrar Dene"
-                                color: "#ffffff"
+                                color: TvTheme.textPrimary
                                 font.pixelSize: 12
                                 font.bold: true
                             }
@@ -633,8 +669,8 @@ ApplicationWindow {
                             visible: ChannelBridge.currentChannelSourcePageUrl.length > 0
                                      && ChannelBridge.currentChannelStreamUrl.length > 0
                             radius: 8
-                            color: pageResolveMouse.containsMouse ? "#25344d" : "#182336"
-                            border.color: "#2b4670"
+                            color: pageResolveMouse.containsMouse ? TvTheme.bgSurface : TvTheme.bgBase
+                            border.color: TvTheme.bgSurfaceAlt
                             border.width: 1
                             implicitWidth: pageResolveLbl.implicitWidth + 20
                             implicitHeight: 34
@@ -643,7 +679,7 @@ ApplicationWindow {
                                 id: pageResolveLbl
                                 anchors.centerIn: parent
                                 text: "Sayfadan Çöz"
-                                color: "#72F1FF"
+                                color: TvTheme.textPrimary
                                 font.pixelSize: 12
                                 font.bold: true
                             }
@@ -663,8 +699,8 @@ ApplicationWindow {
 
                         Rectangle {
                             radius: 8
-                            color: nextErrMouse.containsMouse ? "#253142" : "#182130"
-                            border.color: "#334155"
+                            color: nextErrMouse.containsMouse ? TvTheme.bgSurface : TvTheme.bgBase
+                            border.color: TvTheme.bgSurfaceAlt
                             border.width: 1
                             implicitWidth: nextErrLbl.implicitWidth + 22
                             implicitHeight: 34
@@ -673,7 +709,7 @@ ApplicationWindow {
                                 id: nextErrLbl
                                 anchors.centerIn: parent
                                 text: "Sonraki Kanal"
-                                color: "#e2e8f0"
+                                color: TvTheme.textPrimary
                                 font.pixelSize: 12
                             }
                             MouseArea {
@@ -824,16 +860,16 @@ ApplicationWindow {
         }
 
         Overlay.modal: Rectangle {
-            color: "#b3050818"
+            color: Qt.rgba(TvTheme.bgDeep.r, TvTheme.bgDeep.g, TvTheme.bgDeep.b, 0.70)
         }
 
         background: Rectangle {
             radius: 16
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#0E173D" }
-                GradientStop { position: 1.0; color: "#080E29" }
+                GradientStop { position: 0.0; color: TvTheme.bgBase }
+                GradientStop { position: 1.0; color: TvTheme.bgDeep }
             }
-            border.color: "#2979FF"
+            border.color: TvTheme.accentSecondary
             border.width: 1.5
 
             Rectangle {
@@ -845,9 +881,9 @@ ApplicationWindow {
                 radius: 2
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "#00E5FF" }
-                    GradientStop { position: 0.5; color: "#2979FF" }
-                    GradientStop { position: 1.0; color: "#00E5FF" }
+                    GradientStop { position: 0.0; color: TvTheme.accentPrimary }
+                    GradientStop { position: 0.5; color: TvTheme.accentSecondary }
+                    GradientStop { position: 1.0; color: TvTheme.accentPrimary }
                 }
             }
         }
@@ -868,14 +904,14 @@ ApplicationWindow {
                     Layout.preferredWidth: 32
                     Layout.preferredHeight: 32
                     radius: 8
-                    color: "#2D2110"
-                    border.color: "#F59E0B"
+                    color: TvTheme.bgBase
+                    border.color: TvTheme.warningAmber
                     border.width: 1
 
                     Label {
                         anchors.centerIn: parent
                         text: "!"
-                        color: "#FCD34D"
+                        color: TvTheme.warningAmber
                         font.pixelSize: 16
                         font.bold: true
                     }
@@ -884,7 +920,7 @@ ApplicationWindow {
                 Label {
                     Layout.fillWidth: true
                     text: "Kanalı Kaldır"
-                    color: "#FFFFFF"
+                    color: TvTheme.textPrimary
                     font.pixelSize: 16
                     font.bold: true
                 }
@@ -897,7 +933,7 @@ ApplicationWindow {
                 Layout.rightMargin: 20
                 wrapMode: Text.WordWrap
                 text: "\"" + removeConfirmDialog.pendingChannelName + "\" kanalını listeden kaldırmak istiyor musunuz?"
-                color: "#FFFFFF"
+                color: TvTheme.textPrimary
                 font.pixelSize: 13
             }
 
@@ -907,7 +943,7 @@ ApplicationWindow {
                 Layout.rightMargin: 20
                 wrapMode: Text.WordWrap
                 text: "Varsayılan kanallar daha sonra 'Gizlenenleri Geri Al' ile geri yüklenebilir."
-                color: "#B8D8FF"
+                color: TvTheme.textSecondary
                 font.pixelSize: 11
             }
 
@@ -926,15 +962,15 @@ ApplicationWindow {
                     radius: 9
                     implicitWidth: cancelLbl.implicitWidth + 26
                     implicitHeight: 34
-                    color: cancelMouse.containsMouse ? "#1b2e66" : "#0B132B"
-                    border.color: cancelMouse.containsMouse ? "#00E5FF" : "#2979FF"
+                    color: cancelMouse.containsMouse ? TvTheme.bgSurface : TvTheme.bgDeep
+                    border.color: cancelMouse.containsMouse ? TvTheme.accentPrimary : TvTheme.accentSecondary
                     border.width: 1
 
                     Label {
                         id: cancelLbl
                         anchors.centerIn: parent
                         text: "İptal"
-                        color: "#FFFFFF"
+                        color: TvTheme.textPrimary
                         font.pixelSize: 12
                         font.bold: true
                     }
@@ -954,15 +990,15 @@ ApplicationWindow {
                     radius: 9
                     implicitWidth: confirmLbl.implicitWidth + 26
                     implicitHeight: 34
-                    color: confirmMouse.containsMouse ? "#e11d48" : "#be123c"
-                    border.color: confirmMouse.containsMouse ? "#fda4af" : "#fb7185"
+                    color: confirmMouse.containsMouse ? TvTheme.liveRed : TvTheme.liveRed
+                    border.color: confirmMouse.containsMouse ? TvTheme.textSecondary : TvTheme.textMuted
                     border.width: 1
 
                     Label {
                         id: confirmLbl
                         anchors.centerIn: parent
                         text: "Kaldır"
-                        color: "#FFFFFF"
+                        color: TvTheme.textPrimary
                         font.pixelSize: 12
                         font.bold: true
                     }

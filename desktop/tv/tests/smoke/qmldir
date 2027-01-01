@@ -1,0 +1,2 @@
+module Zethropol.TV
+singleton TvTheme 1.0 TvTheme.qml
