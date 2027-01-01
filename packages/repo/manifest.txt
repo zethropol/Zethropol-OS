@@ -22,7 +22,7 @@ zethropol-clock-widget-0.2.0-1-any.pkg.tar.zst packages/zethropol-clock-widget/z
 zethropol-todo-0.1.0-10-x86_64.pkg.tar.zst packages/zethropol-todo/zethropol-todo-0.1.0-10-x86_64.pkg.tar.zst
 zethropol-notes-widget-0.2.0-2-x86_64.pkg.tar.zst packages/zethropol-notes-widget/zethropol-notes-widget-0.2.0-2-x86_64.pkg.tar.zst
 zethropol-quick-launch-widget-0.1.0-9-x86_64.pkg.tar.zst packages/zethropol-quick-launch-widget/zethropol-quick-launch-widget-0.1.0-9-x86_64.pkg.tar.zst
-zethropol-quick-access-widget-0.1.0-9-x86_64.pkg.tar.zst packages/zethropol-quick-access-widget/zethropol-quick-access-widget-0.1.0-9-x86_64.pkg.tar.zst
+zethropol-quick-access-widget-0.2.0-1-x86_64.pkg.tar.zst packages/zethropol-quick-access-widget/zethropol-quick-access-widget-0.2.0-1-x86_64.pkg.tar.zst
 zethropol-earthquake-widget-0.2.0-1-x86_64.pkg.tar.zst packages/zethropol-earthquake-widget/zethropol-earthquake-widget-0.2.0-1-x86_64.pkg.tar.zst
 zethropol-theme-0.1.0-10-any.pkg.tar.zst packages/zethropol-theme/zethropol-theme-0.1.0-10-any.pkg.tar.zst
 zethropol-zepica-sdcpp-0.1.0.r825c96f0-1-x86_64.pkg.tar.zst packages/zethropol-zepica-sdcpp/zethropol-zepica-sdcpp-0.1.0.r825c96f0-1-x86_64.pkg.tar.zst
