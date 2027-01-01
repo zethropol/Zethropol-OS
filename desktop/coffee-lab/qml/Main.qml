@@ -15,22 +15,24 @@ ApplicationWindow {
     visible: true
     title: "Zethropol CoffeeLab v0.2.0 — Kahve Hazırlama ve Keşif Stüdyosu"
 
-    property bool amberMode: false
+    property int themeMode: 0
+    readonly property bool amberMode: themeMode === 1
+    readonly property bool slateMode: themeMode === 2
     Settings {
         category: "Appearance"
-        property alias amberMode: root.amberMode
+        property alias themeMode: root.themeMode
     }
 
-    readonly property color bgBase: amberMode ? "#070606" : "#070C18"
-    readonly property color bgGradMid: amberMode ? "#120D0B" : "#0B1326"
-    readonly property color bgCard: amberMode ? "#140F0D" : "#0E172A"
-    readonly property color bgInput: amberMode ? "#1E1613" : "#101D38"
-    readonly property color borderSubtle: amberMode ? "#55D97706" : "#4438BDF8"
-    readonly property color accentPrimary: amberMode ? "#F59E0B" : "#38BDF8"
-    readonly property color accentSecondary: amberMode ? "#FBBF24" : "#72F1FF"
-    readonly property color neonShadow: amberMode ? "#50D97706" : "#4538BDF8"
-    readonly property color textPrimary: amberMode ? "#E7D5C9" : "#F0F4FF"
-    readonly property color textMuted: amberMode ? "#9C8577" : "#8DA2C8"
+    readonly property color bgBase: slateMode ? "#2C3440" : (amberMode ? "#070606" : "#070C18")
+    readonly property color bgGradMid: slateMode ? "#313A47" : (amberMode ? "#120D0B" : "#0B1326")
+    readonly property color bgCard: slateMode ? "#36404E" : (amberMode ? "#140F0D" : "#0E172A")
+    readonly property color bgInput: slateMode ? "#252C36" : (amberMode ? "#1E1613" : "#101D38")
+    readonly property color borderSubtle: slateMode ? "#485466" : (amberMode ? "#55D97706" : "#4438BDF8")
+    readonly property color accentPrimary: slateMode ? "#5BA8B8" : (amberMode ? "#F59E0B" : "#38BDF8")
+    readonly property color accentSecondary: slateMode ? "#6FB8C7" : (amberMode ? "#FBBF24" : "#72F1FF")
+    readonly property color neonShadow: slateMode ? "#47141A22" : (amberMode ? "#50D97706" : "#4538BDF8")
+    readonly property color textPrimary: slateMode ? "#E2E7EE" : (amberMode ? "#E7D5C9" : "#F0F4FF")
+    readonly property color textMuted: slateMode ? "#A5B2C4" : (amberMode ? "#9C8577" : "#8DA2C8")
     readonly property color successColor: "#10B981"
     readonly property color warningColor: "#F59E0B"
     readonly property color dangerColor: "#EF4444"
@@ -182,10 +184,10 @@ ApplicationWindow {
 
                 ComboBox {
                     id: themeSelectorCombo
-                    Layout.preferredWidth: 126
-                    model: ["Neon Navy", "Amber Night"]
-                    currentIndex: root.amberMode ? 1 : 0
-                    onActivated: root.amberMode = (currentIndex === 1)
+                    Layout.preferredWidth: 130
+                    model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                    currentIndex: root.themeMode
+                    onActivated: root.themeMode = currentIndex
                 }
             }
         }

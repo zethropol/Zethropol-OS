@@ -33,7 +33,7 @@ protected:
     void closeEvent(QCloseEvent *event) override;
 
 private:
-    void applyTheme(bool amberMode);
+    void applyTheme(int themeMode);
 
     QFrame *m_card = nullptr;
     QGraphicsDropShadowEffect *m_shadow = nullptr;
@@ -51,7 +51,7 @@ private:
     QString m_copyText;
     QString m_actionUrl;
     bool m_allowAutoDismiss = true;
-    bool m_amberMode = false;
+    int m_themeMode = 0;
 };
 
 } // namespace zethropol::lens

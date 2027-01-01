@@ -295,10 +295,10 @@ ApplicationWindow {
 
                 ComboBox {
                     id: themeSelectorCombo
-                    width: 125
-                    model: ["Neon Navy", "Amber Night"]
-                    currentIndex: AirRadarTheme.amberMode ? 1 : 0
-                    onActivated: AirRadarTheme.amberMode = (currentIndex === 1)
+                    width: 128
+                    model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                    currentIndex: AirRadarTheme.themeMode
+                    onActivated: AirRadarTheme.themeMode = currentIndex
                 }
 
                 Button {

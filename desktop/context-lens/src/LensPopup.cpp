@@ -47,18 +47,18 @@ LensPopup::LensPopup(QWidget *parent)
     m_sourceLabel = new QLabel(QStringLiteral("Yerel"), m_card);
 
     m_themeCombo = new QComboBox(m_card);
-    m_themeCombo->addItems({QStringLiteral("Neon Navy"), QStringLiteral("Amber Night")});
+    m_themeCombo->addItems({QStringLiteral("Neon Navy"), QStringLiteral("Amber Night"), QStringLiteral("Slate Mist")});
     m_themeCombo->setFixedHeight(22);
 
     QSettings settings(QStringLiteral("Zethropol"), QStringLiteral("zethropol-context-lens"));
-    m_amberMode = settings.value(QStringLiteral("Appearance/amberMode"), false).toBool();
-    m_themeCombo->setCurrentIndex(m_amberMode ? 1 : 0);
+    m_themeMode = qBound(0, settings.value(QStringLiteral("Appearance/themeMode"), 0).toInt(), 2);
+    m_themeCombo->setCurrentIndex(m_themeMode);
 
     connect(m_themeCombo, qOverload<int>(&QComboBox::activated), this, [this](int idx) {
-        m_amberMode = (idx == 1);
+        m_themeMode = qBound(0, idx, 2);
         QSettings st(QStringLiteral("Zethropol"), QStringLiteral("zethropol-context-lens"));
-        st.setValue(QStringLiteral("Appearance/amberMode"), m_amberMode);
-        applyTheme(m_amberMode);
+        st.setValue(QStringLiteral("Appearance/themeMode"), m_themeMode);
+        applyTheme(m_themeMode);
     });
 
     header->addWidget(m_badgeLabel);
@@ -137,21 +137,33 @@ LensPopup::LensPopup(QWidget *parent)
     layout->addLayout(actions);
 
     outer->addWidget(m_card);
-    applyTheme(m_amberMode);
+    applyTheme(m_themeMode);
 }
 
-void LensPopup::applyTheme(bool amberMode) {
-    const QString bgCard = amberMode ? QStringLiteral("rgba(20, 15, 13, 245)") : QStringLiteral("rgba(14, 23, 42, 245)");
-    const QString border = amberMode ? QStringLiteral("rgba(217, 119, 6, 120)") : QStringLiteral("rgba(56, 189, 248, 115)");
-    const QString accent = amberMode ? QStringLiteral("#F59E0B") : QStringLiteral("#38BDF8");
-    const QString badgeBg = amberMode ? QStringLiteral("rgba(245, 158, 11, 45)") : QStringLiteral("rgba(56, 189, 248, 45)");
-    const QString hoverBg = amberMode ? QStringLiteral("rgba(245, 158, 11, 60)") : QStringLiteral("rgba(56, 189, 248, 55)");
-    const QString textMain = amberMode ? QStringLiteral("#E7D5C9") : QStringLiteral("#F8FAFC");
-    const QString textBody = amberMode ? QStringLiteral("#DCC7B8") : QStringLiteral("#E2E8F0");
-    const QString textMuted = amberMode ? QStringLiteral("#9C8577") : QStringLiteral("#94A3B8");
-    const QString comboBg = amberMode ? QStringLiteral("#1E1613") : QStringLiteral("#101D38");
+void LensPopup::applyTheme(int themeMode) {
+    const bool amberMode = (themeMode == 1);
+    const bool slateMode = (themeMode == 2);
+    const QString bgCard = slateMode ? QStringLiteral("rgba(54, 64, 78, 240)")
+                                     : (amberMode ? QStringLiteral("rgba(20, 15, 13, 245)") : QStringLiteral("rgba(14, 23, 42, 245)"));
+    const QString border = slateMode ? QStringLiteral("rgba(72, 84, 102, 220)")
+                                     : (amberMode ? QStringLiteral("rgba(217, 119, 6, 120)") : QStringLiteral("rgba(56, 189, 248, 115)"));
+    const QString accent = slateMode ? QStringLiteral("#5BA8B8")
+                                     : (amberMode ? QStringLiteral("#F59E0B") : QStringLiteral("#38BDF8"));
+    const QString badgeBg = slateMode ? QStringLiteral("rgba(91, 168, 184, 48)")
+                                      : (amberMode ? QStringLiteral("rgba(245, 158, 11, 45)") : QStringLiteral("rgba(56, 189, 248, 45)"));
+    const QString hoverBg = slateMode ? QStringLiteral("rgba(111, 184, 199, 60)")
+                                      : (amberMode ? QStringLiteral("rgba(245, 158, 11, 60)") : QStringLiteral("rgba(56, 189, 248, 55)"));
+    const QString textMain = slateMode ? QStringLiteral("#E2E7EE")
+                                       : (amberMode ? QStringLiteral("#E7D5C9") : QStringLiteral("#F8FAFC"));
+    const QString textBody = slateMode ? QStringLiteral("#E2E7EE")
+                                       : (amberMode ? QStringLiteral("#DCC7B8") : QStringLiteral("#E2E8F0"));
+    const QString textMuted = slateMode ? QStringLiteral("#A5B2C4")
+                                        : (amberMode ? QStringLiteral("#9C8577") : QStringLiteral("#94A3B8"));
+    const QString comboBg = slateMode ? QStringLiteral("#252C36")
+                                      : (amberMode ? QStringLiteral("#1E1613") : QStringLiteral("#101D38"));
 
-    m_shadow->setColor(amberMode ? QColor(217, 119, 6, 85) : QColor(56, 189, 248, 75));
+    m_shadow->setColor(slateMode ? QColor(20, 26, 34, 72)
+                                 : (amberMode ? QColor(217, 119, 6, 85) : QColor(56, 189, 248, 75)));
 
     m_card->setStyleSheet(QStringLiteral(
         "#lensCard {"

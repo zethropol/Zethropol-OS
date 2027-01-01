@@ -1,7 +1,7 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-coffee-lab
 pkgver=0.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Zethropol CoffeeLab — Specialty coffee dial-in studio, A/B brew comparison, mood recommender & nearby cafe discovery"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"

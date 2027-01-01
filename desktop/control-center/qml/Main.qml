@@ -6,10 +6,12 @@ import QtQuick.Layouts
 
 ApplicationWindow {
     id: rootWindow
-    property bool amberMode: false
+    property int themeMode: 0
+    readonly property bool amberMode: themeMode === 1
+    readonly property bool slateMode: themeMode === 2
     Settings {
         category: "Appearance"
-        property alias amberMode: rootWindow.amberMode
+        property alias themeMode: rootWindow.themeMode
     }
     onClosing: function(close) {
         if (UpdateInstallBridge.busy) {
@@ -166,8 +168,8 @@ ApplicationWindow {
 
             gradient: Gradient {
                 orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: rootWindow.amberMode ? "#140D0B" : "#09152E" }
-                GradientStop { position: 1.0; color: rootWindow.amberMode ? "#0A0706" : "#060E21" }
+                GradientStop { position: 0.0; color: rootWindow.slateMode ? "#28303B" : (rootWindow.amberMode ? "#140D0B" : "#09152E") }
+                GradientStop { position: 1.0; color: rootWindow.slateMode ? "#252C36" : (rootWindow.amberMode ? "#0A0706" : "#060E21") }
             }
 
             // Top calming accent strip
@@ -178,9 +180,9 @@ ApplicationWindow {
                 height: 2
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: rootWindow.amberMode ? "#FBBF24" : "#60E5FF" }
-                    GradientStop { position: 0.5; color: rootWindow.amberMode ? "#F59E0B" : "#38BDF8" }
-                    GradientStop { position: 1.0; color: rootWindow.amberMode ? "#B45309" : "#2563EB" }
+                    GradientStop { position: 0.0; color: rootWindow.slateMode ? "#6FB8C7" : (rootWindow.amberMode ? "#FBBF24" : "#60E5FF") }
+                    GradientStop { position: 0.5; color: rootWindow.slateMode ? "#5BA8B8" : (rootWindow.amberMode ? "#F59E0B" : "#38BDF8") }
+                    GradientStop { position: 1.0; color: rootWindow.slateMode ? "#6E8EB8" : (rootWindow.amberMode ? "#B45309" : "#2563EB") }
                 }
             }
 
@@ -190,7 +192,7 @@ ApplicationWindow {
                 anchors.bottom: parent.bottom
                 anchors.right: parent.right
                 width: 1
-                color: rootWindow.amberMode ? "#40D97706" : "#1B3566"
+                color: rootWindow.slateMode ? "#485466" : (rootWindow.amberMode ? "#40D97706" : "#1B3566")
             }
 
             ColumnLayout {
@@ -256,16 +258,16 @@ ApplicationWindow {
                     spacing: 4
                     Label {
                         text: "Renk Teması"
-                        color: rootWindow.amberMode ? "#9C8577" : "#8BB4E0"
+                        color: rootWindow.slateMode ? "#A5B2C4" : (rootWindow.amberMode ? "#9C8577" : "#8BB4E0")
                         font.pixelSize: 11
                         font.bold: true
                     }
                     ComboBox {
                         id: controlCenterThemeCombo
                         Layout.fillWidth: true
-                        model: ["Neon Navy", "Amber Night"]
-                        currentIndex: rootWindow.amberMode ? 1 : 0
-                        onActivated: rootWindow.amberMode = (currentIndex === 1)
+                        model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                        currentIndex: rootWindow.themeMode
+                        onActivated: rootWindow.themeMode = currentIndex
                     }
                 }
             }
@@ -278,8 +280,8 @@ ApplicationWindow {
 
             gradient: Gradient {
                 orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: "#071126" }
-                GradientStop { position: 1.0; color: "#050B1A" }
+                GradientStop { position: 0.0; color: rootWindow.slateMode ? "#2C3440" : (rootWindow.amberMode ? "#0B0807" : "#071126") }
+                GradientStop { position: 1.0; color: rootWindow.slateMode ? "#252C36" : (rootWindow.amberMode ? "#070606" : "#050B1A") }
             }
 
             ColumnLayout {
