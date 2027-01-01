@@ -40,16 +40,29 @@ PlasmoidItem {
 
     function getJson(url, ok, fail) {
         var xhr = new XMLHttpRequest()
-        xhr.timeout = 15000
-        xhr.onreadystatechange = function() {
-            if (xhr.readyState !== XMLHttpRequest.DONE) return
-            if (xhr.status === 200) {
-                try { ok(JSON.parse(xhr.responseText)); return } catch (e) { }
-            }
+        var settled = false
+        function doneFail() {
+            if (settled) return
+            settled = true
             fail()
         }
-        xhr.ontimeout = fail
+        xhr.timeout = 12000
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE || settled) return
+            if (xhr.status === 200) {
+                try {
+                    const parsed = JSON.parse(xhr.responseText)
+                    settled = true
+                    ok(parsed)
+                    return
+                } catch (e) { }
+            }
+            doneFail()
+        }
+        xhr.ontimeout = doneFail
+        xhr.onerror = doneFail
         xhr.open("GET", url)
+        xhr.setRequestHeader("Accept", "application/json")
         xhr.send()
     }
 
@@ -171,39 +184,37 @@ PlasmoidItem {
     }
 
     function fetchSolana() {
-        getJson("https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd", function(cg) {
+        // 1) Binance public market data mirror (non-geo-blocked, used by Zethropol Live Market)
+        getJson("https://data-api.binance.vision/api/v3/ticker/price?symbol=SOLUSDT", function(bn) {
             try {
-                if (cg && cg.solana && cg.solana.usd) {
-                    applySolUsd(cg.solana.usd)
+                if (bn && bn.price) {
+                    applySolUsd(bn.price)
                     finish()
                     return
                 }
             } catch (e) { }
-            fetchSolanaKraken()
-        }, function() { fetchSolanaKraken() })
+            fetchSolanaBitstamp()
+        }, function() { fetchSolanaBitstamp() })
     }
 
-    function fetchSolanaKraken() {
-        getJson("https://api.kraken.com/0/public/Ticker?pair=SOLUSD", function(kr) {
+    function fetchSolanaBitstamp() {
+        getJson("https://www.bitstamp.net/api/v2/ticker/solusd/", function(bs) {
             try {
-                if (kr && kr.result) {
-                    const keys = Object.keys(kr.result)
-                    if (keys.length > 0 && kr.result[keys[0]].c && kr.result[keys[0]].c.length > 0) {
-                        applySolUsd(kr.result[keys[0]].c[0])
-                        finish()
-                        return
-                    }
+                if (bs && bs.last) {
+                    applySolUsd(bs.last)
+                    finish()
+                    return
                 }
             } catch (e) { }
-            fetchSolanaCoinbase()
-        }, function() { fetchSolanaCoinbase() })
+            fetchSolanaCryptoCom()
+        }, function() { fetchSolanaCryptoCom() })
     }
 
-    function fetchSolanaCoinbase() {
-        getJson("https://api.coinbase.com/v2/prices/SOL-USD/spot", function(cb) {
+    function fetchSolanaCryptoCom() {
+        getJson("https://api.crypto.com/exchange/v1/public/get-tickers?instrument_name=SOL_USDT", function(cc) {
             try {
-                if (cb && cb.data && cb.data.amount) {
-                    applySolUsd(cb.data.amount)
+                if (cc && cc.result && cc.result.data && cc.result.data.length > 0 && cc.result.data[0].a) {
+                    applySolUsd(cc.result.data[0].a)
                     finish()
                     return
                 }

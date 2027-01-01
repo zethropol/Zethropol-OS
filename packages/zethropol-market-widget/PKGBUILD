@@ -1,6 +1,6 @@
 pkgname=zethropol-market-widget
 pkgver=0.2.0
-pkgrel=5
+pkgrel=6
 pkgdesc="Zethropol OS Plasma 6 market rates plasmoid (USD, EUR, GBP, gold, silver, BTC, ETH, SOL)"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("any")
