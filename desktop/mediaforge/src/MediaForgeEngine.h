@@ -15,6 +15,7 @@ class MediaForgeEngine : public QObject
     Q_PROPERTY(QString durationInfo READ durationInfo NOTIFY mediaChanged)
     Q_PROPERTY(QString originalSizeFormatted READ originalSizeFormatted NOTIFY mediaChanged)
     Q_PROPERTY(QString outputSizeFormatted READ outputSizeFormatted NOTIFY conversionChanged)
+    Q_PROPERTY(QString lastOutputPath READ lastOutputPath NOTIFY conversionChanged)
     Q_PROPERTY(QString comparisonSummary READ comparisonSummary NOTIFY conversionChanged)
     Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
@@ -32,6 +33,7 @@ public:
     QString durationInfo() const { return m_durationInfo; }
     QString originalSizeFormatted() const { return formatBytes(m_originalSizeBytes); }
     QString outputSizeFormatted() const { return formatBytes(m_outputSizeBytes); }
+    QString lastOutputPath() const { return m_lastOutputPath; }
     QString comparisonSummary() const { return m_comparisonSummary; }
     QString statusMessage() const { return m_statusMessage; }
     bool busy() const { return m_busy; }
@@ -53,6 +55,8 @@ public:
                                        const QString &outputFolderOrUrl,
                                        const QString &targetFormat,
                                        const QString &qualityPreset);
+    Q_INVOKABLE bool openLastOutput() const;
+    Q_INVOKABLE bool openLastOutputFolder() const;
 
     static QString normalizePath(const QString &pathOrUrl);
     static QString detectMediaType(const QString &filePath);
@@ -89,6 +93,7 @@ private:
     QString m_durationInfo = QStringLiteral("-");
     quint64 m_originalSizeBytes = 0;
     quint64 m_outputSizeBytes = 0;
+    QString m_lastOutputPath;
     QString m_comparisonSummary;
     QString m_statusMessage = QStringLiteral("Video, ses veya görsel dosyasını sürükleyip bırakın.");
     bool m_busy = false;

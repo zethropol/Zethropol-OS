@@ -285,6 +285,7 @@ bool MediaForgeEngine::convertMedia(const QString &targetFormat,
     }
 
     m_outputSizeBytes = static_cast<quint64>(QFileInfo(outPath).size());
+    m_lastOutputPath = outPath;
     m_comparisonSummary = formatSizeComparison(m_originalSizeBytes, m_outputSizeBytes);
     emit conversionChanged();
     setStatus(QStringLiteral("Tamamlandı: %1 (%2)").arg(QFileInfo(outPath).fileName(), m_comparisonSummary));
@@ -338,6 +339,7 @@ bool MediaForgeEngine::mergeVideoAndAudio(const QString &videoPathOrUrl,
     }
 
     m_outputSizeBytes = static_cast<quint64>(QFileInfo(outPath).size());
+    m_lastOutputPath = outPath;
     emit conversionChanged();
     setStatus(QStringLiteral("Birleştirildi: %1 (%2)")
                   .arg(QFileInfo(outPath).fileName(), formatBytes(m_outputSizeBytes)));
@@ -386,4 +388,18 @@ int MediaForgeEngine::convertFolderBatch(const QString &inputFolderOrUrl,
                   .arg(files.size())
                   .arg(fmt.toUpper()));
     return converted;
+}
+
+bool MediaForgeEngine::openLastOutput() const
+{
+    if (m_lastOutputPath.isEmpty() || !QFileInfo::exists(m_lastOutputPath)) return false;
+    return QProcess::startDetached(QStringLiteral("xdg-open"), {m_lastOutputPath});
+}
+
+bool MediaForgeEngine::openLastOutputFolder() const
+{
+    if (m_lastOutputPath.isEmpty()) return false;
+    const QString dir = QFileInfo(m_lastOutputPath).absolutePath();
+    if (!QFileInfo::exists(dir)) return false;
+    return QProcess::startDetached(QStringLiteral("xdg-open"), {dir});
 }

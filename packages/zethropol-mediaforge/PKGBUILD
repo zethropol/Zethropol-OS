@@ -1,10 +1,10 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-mediaforge
-pkgver=0.1.0
-pkgrel=2
+pkgver=0.2.0
+pkgrel=1
 pkgdesc="Zethropol MediaForge — Universal offline video, audio, and image converter and editor"
 arch=('x86_64')
-url="https://github.com/Zevor/Zethropol-OS"
+url="https://github.com/zethropol/Zethropol-OS"
 license=('MIT')
 depends=('qt6-base' 'qt6-declarative' 'ffmpeg')
 optdepends=('imagemagick: Fast image format conversion (WebP/AVIF/PNG/JPG)')
@@ -14,10 +14,17 @@ build() {
     cmake -S "${startdir}/../../desktop/mediaforge" -B "${srcdir}/build" \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX=/usr \
-        -DBUILD_TESTING=OFF
+        -DBUILD_TESTING=ON
     cmake --build "${srcdir}/build" --parallel
+}
+
+check() {
+    QT_QPA_PLATFORM=offscreen \
+        ctest --test-dir "${srcdir}/build" --output-on-failure
 }
 
 package() {
     DESTDIR="${pkgdir}" cmake --install "${srcdir}/build"
+    install -Dm644 "${startdir}/../../LICENSE" \
+        "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }
