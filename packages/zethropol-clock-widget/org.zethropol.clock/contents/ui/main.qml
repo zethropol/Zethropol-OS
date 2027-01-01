@@ -266,17 +266,16 @@ PlasmoidItem {
             id: mainCard
             anchors.fill: parent
             anchors.margins: 8
-            radius: view.unit
+            radius: 16
             clip: true
             opacity: Plasmoid.configuration.backgroundOpacity / 100
             gradient: Gradient {
                 orientation: Gradient.Vertical
                 GradientStop { position: 0.0; color: root.themeBgSurface }
-                GradientStop { position: 0.55; color: root.themeBgBase }
-                GradientStop { position: 1.0; color: Qt.darker(root.themeBgBase, 1.12) }
+                GradientStop { position: 1.0; color: root.themeBgBase }
             }
             border.width: 1
-            border.color: root.alerts.length > 0 ? "#FF1744" : Qt.rgba(root.themeAccent.r, root.themeAccent.g, root.themeAccent.b, 0.55)
+            border.color: root.alerts.length > 0 ? "#FF1744" : Qt.rgba(root.themeAccent.r, root.themeAccent.g, root.themeAccent.b, 0.45)
 
             // Soft inner border glow / vignette
             Rectangle {
@@ -389,7 +388,7 @@ PlasmoidItem {
         }
 
         ColumnLayout {
-            anchors { fill: parent; margins: view.unit * 0.85 }
+            anchors { fill: mainCard; margins: 14 }
             spacing: view.unit * 0.38
 
             // Micro Chrono-HUD Telemetry Header
@@ -434,18 +433,16 @@ PlasmoidItem {
                 font.family: "monospace"
                 font.bold: true
                 font.pixelSize: view.unit * 3.1
-                style: Text.Outline
-                styleColor: Qt.rgba(5 / 255, 8 / 255, 24 / 255, 0.85)
             }
 
-            // 0-60 saniye canlı neon ilerleme çubuğu
+            // 0-60 saniye canlı ilerleme çubuğu
             Rectangle {
                 Layout.fillWidth: true
                 Layout.leftMargin: view.unit * 1.2
                 Layout.rightMargin: view.unit * 1.2
                 height: 3
                 radius: 1.5
-                color: Qt.rgba(27 / 255, 39 / 255, 102 / 255, 0.75)
+                color: Qt.rgba(root.themeAccent.r, root.themeAccent.g, root.themeAccent.b, 0.22)
 
                 Rectangle {
                     anchors.left: parent.left
@@ -491,7 +488,7 @@ PlasmoidItem {
                         width: parent.width / 7
                         horizontalAlignment: Text.AlignHCenter
                         text: root.trLocale.dayName((index + 1) % 7, Locale.ShortFormat)
-                        color: "#8055D9"; font.bold: true; font.pixelSize: view.unit * 0.8
+                        color: root.themeTextMuted; font.bold: true; font.pixelSize: view.unit * 0.8
                     }
                 }
             }
