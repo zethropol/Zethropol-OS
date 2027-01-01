@@ -21,13 +21,43 @@ PlasmoidItem {
     property int aircraftCount: 0
     property int emergencyCount: 0
     property string feedStatus: "Bağlanıyor..."
+    property bool isOffline: false
     property real sweepDeg: 0.0
 
+    function parseAdsbV2(text, providerLabel) {
+        const data = JSON.parse(text)
+        const ac = data.ac || []
+        const blips = []
+        let emerg = 0
+        const kmPerDegLat = 111.32
+        const kmPerDegLon = 111.32 * Math.cos(41.0082 * Math.PI / 180.0)
+        for (let i = 0; i < ac.length; ++i) {
+            const a = ac[i]
+            if (typeof a.lat !== "number" || typeof a.lon !== "number") continue
+            const nx = ((a.lon - 28.9784) * kmPerDegLon) / 200.0
+            const ny = ((41.0082 - a.lat) * kmPerDegLat) / 200.0
+            if (Math.hypot(nx, ny) > 1.0) continue
+            const sq = (a.squawk || "").toString()
+            const isEm = (sq === "7500" || sq === "7600" || sq === "7700")
+            if (isEm) emerg += 1
+            blips.push({ nx: nx, ny: ny, emergency: isEm })
+        }
+        if (blips.length === 0) return false
+        root.miniBlips = blips
+        root.aircraftCount = blips.length
+        root.emergencyCount = emerg
+        root.isOffline = false
+        root.feedStatus = "Canlı (" + providerLabel + ") • İstanbul"
+        return true
+    }
+
     function fetchOpenSkyFallback() {
+        let settled = false
         const xhr = new XMLHttpRequest()
         xhr.open("GET", "https://opensky-network.org/api/states/all?lamin=39.2&lomin=26.5&lamax=42.8&lomax=31.5")
         xhr.onreadystatechange = function() {
-            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            if (xhr.readyState !== XMLHttpRequest.DONE || settled) return
+            settled = true
             if (xhr.status === 200) {
                 try {
                     const data = JSON.parse(xhr.responseText)
@@ -51,60 +81,71 @@ PlasmoidItem {
                     root.miniBlips = blips
                     root.aircraftCount = blips.length
                     root.emergencyCount = emerg
+                    root.isOffline = false
                     root.feedStatus = "Canlı (OpenSky) • İstanbul"
                 } catch (e) {
+                    root.isOffline = true
                     root.feedStatus = "Veri ayrıştırma hatası"
                 }
             } else {
-                root.feedStatus = "Çevrimdışı (" + xhr.status + ")"
+                root.isOffline = true
+                root.feedStatus = "Çevrimdışı (" + xhr.status + ") • Yeniden deneniyor..."
             }
+        }
+        xhr.send()
+    }
+
+    function fetchAirplanesLiveFallback() {
+        let settled = false
+        const xhr = new XMLHttpRequest()
+        xhr.open("GET", "https://api.airplanes.live/v2/point/41.0082/28.9784/108")
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE || settled) return
+            settled = true
+            if (xhr.status === 200) {
+                try {
+                    if (root.parseAdsbV2(xhr.responseText, "Airplanes.live")) return
+                } catch (e) {}
+            }
+            root.fetchOpenSkyFallback()
         }
         xhr.send()
     }
 
     function refreshMiniFeed() {
+        let settled = false
         const xhr = new XMLHttpRequest()
         xhr.open("GET", "https://api.adsb.lol/v2/point/41.0082/28.9784/108")
         xhr.onreadystatechange = function() {
-            if (xhr.readyState !== XMLHttpRequest.DONE) return
+            if (xhr.readyState !== XMLHttpRequest.DONE || settled) return
+            settled = true
             if (xhr.status === 200) {
                 try {
-                    const data = JSON.parse(xhr.responseText)
-                    const ac = data.ac || []
-                    const blips = []
-                    let emerg = 0
-                    const kmPerDegLat = 111.32
-                    const kmPerDegLon = 111.32 * Math.cos(41.0082 * Math.PI / 180.0)
-                    for (let i = 0; i < ac.length; ++i) {
-                        const a = ac[i]
-                        if (typeof a.lat !== "number" || typeof a.lon !== "number") continue
-                        const nx = ((a.lon - 28.9784) * kmPerDegLon) / 200.0
-                        const ny = ((41.0082 - a.lat) * kmPerDegLat) / 200.0
-                        if (Math.hypot(nx, ny) > 1.0) continue
-                        const sq = (a.squawk || "").toString()
-                        const isEm = (sq === "7500" || sq === "7600" || sq === "7700")
-                        if (isEm) emerg += 1
-                        blips.push({ nx: nx, ny: ny, emergency: isEm })
-                    }
-                    if (blips.length === 0) {
-                        root.fetchOpenSkyFallback()
-                        return
-                    }
-                    root.miniBlips = blips
-                    root.aircraftCount = blips.length
-                    root.emergencyCount = emerg
-                    root.feedStatus = "Canlı • İstanbul"
-                } catch (e) {
-                    root.fetchOpenSkyFallback()
-                }
-            } else {
-                root.fetchOpenSkyFallback()
+                    if (root.parseAdsbV2(xhr.responseText, "ADSB.lol")) return
+                } catch (e) {}
             }
+            root.fetchAirplanesLiveFallback()
         }
         xhr.send()
     }
 
-    Component.onCompleted: refreshMiniFeed()
+    // Delay initial fetch slightly after Plasma shell startup so network/TLS is ready
+    Timer {
+        id: startupTimer
+        interval: 1500
+        running: true
+        repeat: false
+        onTriggered: root.refreshMiniFeed()
+    }
+
+    // Fast retry while offline (e.g. right after Plasma restart or wake from sleep)
+    Timer {
+        id: offlineRetryTimer
+        interval: 6000
+        running: root.isOffline
+        repeat: true
+        onTriggered: root.refreshMiniFeed()
+    }
 
     Timer {
         interval: 45000
