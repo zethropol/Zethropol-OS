@@ -13,6 +13,10 @@ class ReadSpaceQmlSmokeTest : public QObject
 private slots:
     void testMainQmlLoadsCleanlyWithValidWidth()
     {
+        QCoreApplication::setOrganizationName(QStringLiteral("Zethropol"));
+        QCoreApplication::setOrganizationDomain(QStringLiteral("zethropol.org"));
+        QCoreApplication::setApplicationName(QStringLiteral("ZethropolReadSpace"));
+
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
 

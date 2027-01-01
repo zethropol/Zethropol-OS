@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Dialogs
 import QtQuick.Effects
 import QtQuick.Layouts
+import QtCore
 
 ApplicationWindow {
     id: root
@@ -13,32 +14,85 @@ ApplicationWindow {
     minimumWidth: 880
     minimumHeight: 620
     title: "Zethropol ReadSpace v0.2.0 — Okuma ve Kitap Keşif Merkezi"
-    color: "#070C18"
+    color: root.bgCanvas
 
-    readonly property color bgCanvas: "#070C18"
-    readonly property color bgCard: "#0E172A"
-    readonly property color bgCardAlt: "#101D38"
-    readonly property color borderSubtle: "#2E38BDF8"
-    readonly property color textPrimary: "#F8FAFC"
-    readonly property color textSecondary: "#94A3B8"
-    readonly property color accentCyan: "#38BDF8"
+    Settings {
+        id: uiSettings
+        category: "Appearance"
+        property string themeName: "Neon Navy"
+    }
+
+    readonly property var themes: ({
+        "Neon Navy": {
+            gradTop: "#070C18", gradMid: "#0B1326", gradBot: "#070D1B",
+            bgCard: "#0E172A", bgCardAlt: "#101D38", cardBot: "#0B152A",
+            borderSubtle: "#2E38BDF8", textPrimary: "#F8FAFC", textSecondary: "#94A3B8",
+            accentCyan: "#38BDF8", shadowColor: "#4838BDF8"
+        },
+        "Amber Night": {
+            gradTop: "#140E08", gradMid: "#1C140C", gradBot: "#120C07",
+            bgCard: "#231910", bgCardAlt: "#2B1F14", cardBot: "#1C140C",
+            borderSubtle: "#48F59E0B", textPrimary: "#FEF3C7", textSecondary: "#D6B892",
+            accentCyan: "#F59E0B", shadowColor: "#48F59E0B"
+        },
+        "Slate Mist": {
+            gradTop: "#28303B", gradMid: "#2C3440", gradBot: "#252C36",
+            bgCard: "#36404E", bgCardAlt: "#3B4656", cardBot: "#2E3744",
+            borderSubtle: "#485466", textPrimary: "#E2E7EE", textSecondary: "#A5B2C4",
+            accentCyan: "#5BA8B8", shadowColor: "#485BA8B8"
+        }
+    })
+    readonly property var activeTheme: themes[uiSettings.themeName] || themes["Neon Navy"]
+
+    readonly property color bgCanvas: activeTheme.gradMid
+    readonly property color bgCard: activeTheme.bgCard
+    readonly property color bgCardAlt: activeTheme.bgCardAlt
+    readonly property color borderSubtle: activeTheme.borderSubtle
+    readonly property color textPrimary: activeTheme.textPrimary
+    readonly property color textSecondary: activeTheme.textSecondary
+    readonly property color accentCyan: activeTheme.accentCyan
     readonly property color accentViolet: "#A855F7"
     readonly property color accentGold: "#FBBF24"
     readonly property color accentEmerald: "#10B981"
     readonly property color accentDanger: "#EF4444"
 
+    property string pendingDeleteKind: ""
+    property string pendingDeleteId: ""
+    property string pendingDeleteTitle: ""
+
     background: Rectangle {
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#070C18" }
-            GradientStop { position: 0.5; color: "#0B1326" }
-            GradientStop { position: 1.0; color: "#070D1B" }
+            GradientStop { position: 0.0; color: root.activeTheme.gradTop }
+            GradientStop { position: 0.5; color: root.activeTheme.gradMid }
+            GradientStop { position: 1.0; color: root.activeTheme.gradBot }
+        }
+    }
+
+    Dialog {
+        id: confirmDeleteDialog
+        modal: true
+        anchors.centerIn: parent
+        width: 400
+        title: "Silme Onayı"
+        standardButtons: Dialog.Yes | Dialog.No
+        Text {
+            width: parent.width
+            text: "\"" + root.pendingDeleteTitle + "\" kaydını silmek istediğinize emin misiniz?"
+            color: root.textPrimary
+            font.pixelSize: 12
+            wrapMode: Text.WordWrap
+        }
+        onAccepted: {
+            if (root.pendingDeleteKind === "book") ReadSpace.deleteBook(root.pendingDeleteId)
+            else if (root.pendingDeleteKind === "quote") ReadSpace.deleteQuote(root.pendingDeleteId)
+            root.pendingDeleteKind = ""; root.pendingDeleteId = ""; root.pendingDeleteTitle = ""
         }
     }
 
     component NeonCard: Rectangle {
         id: ncard
-        property color cardBorderColor: "#2E38BDF8"
-        property color cardShadowColor: "#4238BDF8"
+        property color cardBorderColor: root.borderSubtle
+        property color cardShadowColor: root.activeTheme.shadowColor
         radius: 12
         color: "transparent"
         border.width: 0
@@ -51,8 +105,8 @@ ApplicationWindow {
             border.width: 1
             border.color: ncard.cardBorderColor
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#101D38" }
-                GradientStop { position: 1.0; color: "#0B152A" }
+                GradientStop { position: 0.0; color: root.bgCardAlt }
+                GradientStop { position: 1.0; color: root.activeTheme.cardBot }
             }
         }
 
@@ -223,6 +277,15 @@ ApplicationWindow {
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
+                    }
+
+                    ComboBox {
+                        id: themeCombo
+                        model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                        currentIndex: Math.max(0, model.indexOf(uiSettings.themeName))
+                        implicitWidth: 124
+                        font.pixelSize: 11
+                        onActivated: uiSettings.themeName = currentText
                     }
 
                     Button {
@@ -831,7 +894,12 @@ ApplicationWindow {
                                     }
                                     Button {
                                         text: "Sil"
-                                        onClicked: ReadSpace.deleteBook(modelData.id)
+                                        onClicked: {
+                                            root.pendingDeleteKind = "book"
+                                            root.pendingDeleteId = modelData.id
+                                            root.pendingDeleteTitle = modelData.title || "Kitap"
+                                            confirmDeleteDialog.open()
+                                        }
                                     }
                                 }
                             }
@@ -941,7 +1009,12 @@ ApplicationWindow {
                                     }
                                     Button {
                                         text: "Sil"
-                                        onClicked: ReadSpace.deleteQuote(modelData.id)
+                                        onClicked: {
+                                            root.pendingDeleteKind = "quote"
+                                            root.pendingDeleteId = modelData.id
+                                            root.pendingDeleteTitle = modelData.bookTitle ? (modelData.bookTitle + " alıntısı") : "Alıntı"
+                                            confirmDeleteDialog.open()
+                                        }
                                     }
                                 }
                             }
