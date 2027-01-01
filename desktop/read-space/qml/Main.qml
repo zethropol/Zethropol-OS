@@ -203,9 +203,9 @@ ApplicationWindow {
                 anchors.topMargin: 12
                 anchors.bottomMargin: 4
                 radius: 14
-                color: "#0E172A"
+                color: root.bgCard
                 border.width: 1
-                border.color: "#3838BDF8"
+                border.color: root.borderSubtle
             }
 
             MultiEffect {
@@ -213,7 +213,7 @@ ApplicationWindow {
                 anchors.fill: headerBg
                 z: -1
                 shadowEnabled: true
-                shadowColor: "#4838BDF8"
+                shadowColor: root.activeTheme.shadowColor
                 shadowBlur: 0.75
                 shadowVerticalOffset: 5
                 shadowHorizontalOffset: 0
@@ -252,15 +252,15 @@ ApplicationWindow {
                             }
                             Rectangle {
                                 radius: 10
-                                color: "#1F38BDF8"
-                                border.color: "#6638BDF8"
+                                color: root.bgCardAlt
+                                border.color: root.accentCyan
                                 implicitHeight: 20
                                 implicitWidth: rsVerLbl.implicitWidth + 14
                                 Text {
                                     id: rsVerLbl
                                     anchors.centerIn: parent
                                     text: "v0.2.0"
-                                    color: "#7DD3FC"
+                                    color: root.accentCyan
                                     font.pixelSize: 10
                                     font.bold: true
                                 }
@@ -301,10 +301,10 @@ ApplicationWindow {
                                 anchors.fill: parent
                                 radius: 10
                                 gradient: Gradient {
-                                    GradientStop { position: 0.0; color: addBookHeroBtn.hovered ? "#38BDF8" : "#0EA5E9" }
-                                    GradientStop { position: 1.0; color: "#1D4ED8" }
+                                    GradientStop { position: 0.0; color: addBookHeroBtn.hovered ? "#38BDF8" : root.accentCyan }
+                                    GradientStop { position: 1.0; color: root.bgCardAlt }
                                 }
-                                border.color: "#7DD3FC"
+                                border.color: root.accentCyan
                                 border.width: 1
                             }
                             MultiEffect {
@@ -351,7 +351,7 @@ ApplicationWindow {
                                 id: navTabBg
                                 anchors.fill: parent
                                 radius: 10
-                                color: selected ? "#152748" : "#091121"
+                                color: selected ? root.bgCardAlt : root.bgCanvas
                                 border.width: 1
                                 border.color: selected ? root.accentCyan : "#2638BDF8"
                             }
@@ -362,7 +362,7 @@ ApplicationWindow {
                                 anchors.fill: navTabBg
                                 z: -1
                                 shadowEnabled: true
-                                shadowColor: "#4838BDF8"
+                                shadowColor: root.activeTheme.shadowColor
                                 shadowBlur: 0.65
                                 shadowVerticalOffset: 3
                                 shadowHorizontalOffset: 0
@@ -1239,7 +1239,7 @@ ApplicationWindow {
                                                 id: recThemeLbl
                                                 anchors.centerIn: parent
                                                 text: "#" + modelData
-                                                color: "#7DD3FC"
+                                                color: root.accentCyan
                                                 font.pixelSize: 10
                                             }
                                         }
@@ -1490,7 +1490,7 @@ ApplicationWindow {
                             height: 26
                             width: tagChipLbl.implicitWidth + 18
                             radius: 13
-                            color: selected ? "#1D4ED8" : "#0F172A"
+                            color: selected ? root.bgCardAlt : "#0F172A"
                             border.width: 1
                             border.color: selected ? "#38BDF8" : "#334155"
 
