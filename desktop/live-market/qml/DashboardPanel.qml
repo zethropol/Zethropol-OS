@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 
 Rectangle {
@@ -13,6 +14,13 @@ Rectangle {
     border.color: MarketTheme.panelBorder
     clip: true
     implicitHeight: panelLayout.implicitHeight + 24
+    layer.enabled: true
+    layer.effect: MultiEffect {
+        shadowEnabled: true
+        shadowBlur: 0.72
+        shadowVerticalOffset: 4
+        shadowColor: MarketTheme.neonShadow
+    }
 
     ColumnLayout {
         id: panelLayout
@@ -31,7 +39,7 @@ Rectangle {
             }
             Rectangle {
                 visible: root.badgeText.length > 0
-                color: "#1B2C59"
+                color: MarketTheme.bgSecondary
                 border.color: MarketTheme.cyan
                 border.width: 1
                 radius: 4
