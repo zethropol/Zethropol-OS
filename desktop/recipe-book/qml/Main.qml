@@ -210,14 +210,6 @@ ApplicationWindow {
                     }
                 }
                 Item { Layout.fillWidth: true }
-                ComboBox {
-                    id: recipeThemeCombo
-                    model: ["Neon Navy", "Amber Night", "Slate Mist"]
-                    currentIndex: Math.max(0, model.indexOf(uiSettings.themeName))
-                    implicitWidth: 122
-                    font.pixelSize: 11
-                    onActivated: uiSettings.themeName = currentText
-                }
                 Button {
                     text: "Yine de Ayrı Ekle"
                     onClicked: {
@@ -512,6 +504,15 @@ ApplicationWindow {
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
+                    }
+
+                    ComboBox {
+                        id: recipeThemeCombo
+                        model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                        currentIndex: Math.max(0, model.indexOf(uiSettings.themeName))
+                        implicitWidth: 124
+                        font.pixelSize: 11
+                        onActivated: uiSettings.themeName = currentText
                     }
 
                     Button {
