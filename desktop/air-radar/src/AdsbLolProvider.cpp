@@ -10,6 +10,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
+#include <memory>
 
 namespace zethropol::airradar {
 
@@ -165,59 +167,78 @@ void AdsbLolProvider::fetchPoint(double latitude, double longitude, int radiusNm
 {
     cancel();
 
-    const QUrl url(buildPointUrl(latitude, longitude, radiusNm));
-    QNetworkRequest req(url);
-    req.setTransferTimeout(kDefaultTimeoutMs);
-    req.setRawHeader("Accept", "application/json");
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("ZethropolAirRadar/0.1.0"));
+    const int clampedRadius = std::clamp(radiusNm, 1, 250);
+    const QString latStr = QString::number(latitude, 'f', 4);
+    const QString lonStr = QString::number(longitude, 'f', 4);
+    const QString radStr = QString::number(clampedRadius);
 
-    QNetworkReply *reply = m_network.get(req);
-    m_activeReply = reply;
+    const QStringList mirrors = {
+        QStringLiteral("https://api.adsb.lol/v2/point/%1/%2/%3").arg(latStr, lonStr, radStr),
+        QStringLiteral("https://api.airplanes.live/v2/point/%1/%2/%3").arg(latStr, lonStr, radStr),
+        QStringLiteral("https://api.adsb.fi/v2/point/%1/%2/%3").arg(latStr, lonStr, radStr)
+    };
+    const QStringList labels = {
+        QStringLiteral("ADSB.lol"),
+        QStringLiteral("Airplanes.live"),
+        QStringLiteral("ADSB.fi")
+    };
 
-    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
-        if (m_activeReply == reply) {
-            m_activeReply = nullptr;
-        }
-        const int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        const QByteArray body = reply->readAll();
-        const QByteArray retryAfter = reply->rawHeader("Retry-After");
-        const QNetworkReply::NetworkError netErr = reply->error();
-        const QString errStr = reply->errorString();
-        reply->deleteLater();
+    auto tryMirror = std::make_shared<std::function<void(int)>>();
+    *tryMirror = [this, mirrors, labels, tryMirror](int idx) {
+        QNetworkRequest req(QUrl(mirrors.at(idx)));
+        req.setTransferTimeout(kDefaultTimeoutMs);
+        req.setRawHeader("Accept", "application/json");
+        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("ZethropolAirRadar/0.2.0"));
 
-        if (netErr == QNetworkReply::OperationCanceledError) {
-            return;
-        }
+        QNetworkReply *reply = m_network.get(req);
+        m_activeReply = reply;
 
-        if (statusCode == 429) {
+        connect(reply, &QNetworkReply::finished, this, [this, reply, idx, mirrors, labels, tryMirror]() {
+            if (m_activeReply == reply) {
+                m_activeReply = nullptr;
+            }
+            const int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+            const QByteArray body = reply->readAll();
+            const QByteArray retryAfter = reply->rawHeader("Retry-After");
+            const QNetworkReply::NetworkError netErr = reply->error();
+            const QString errStr = reply->errorString();
+            reply->deleteLater();
+
+            if (netErr == QNetworkReply::OperationCanceledError) {
+                return;
+            }
+
+            const bool failed = (netErr != QNetworkReply::NoError || statusCode == 429 || (statusCode != 0 && statusCode >= 400));
+            if (!failed) {
+                ProviderFetchResult parsed = parsePointResponse(body);
+                if (parsed.ok && (!parsed.flights.isEmpty() || idx + 1 >= mirrors.size())) {
+                    parsed.providerDisplayName = labels.at(idx);
+                    emit fetchCompleted(parsed);
+                    return;
+                }
+            }
+
+            if (idx + 1 < mirrors.size()) {
+                (*tryMirror)(idx + 1);
+                return;
+            }
+
             ProviderFetchResult res;
             res.ok = false;
-            res.rateLimited = true;
-            res.httpStatus = 429;
-            res.providerId = providerId();
-            res.providerDisplayName = displayName();
-            res.retryAfterSec = parseRetryAfterSeconds(retryAfter, 60);
-            res.fetchedAtUtc = QDateTime::currentDateTimeUtc();
-            res.errorMessage = QStringLiteral("API hız sınırına ulaşıldı (HTTP 429). %1 sn sonra yeniden denenecek.")
-                                   .arg(res.retryAfterSec);
-            emit fetchCompleted(res);
-            return;
-        }
-
-        if (netErr != QNetworkReply::NoError || (statusCode != 0 && statusCode >= 400)) {
-            ProviderFetchResult res;
-            res.ok = false;
+            res.rateLimited = (statusCode == 429);
             res.httpStatus = statusCode;
             res.providerId = providerId();
             res.providerDisplayName = displayName();
+            res.retryAfterSec = (statusCode == 429) ? parseRetryAfterSeconds(retryAfter, 60) : 0;
             res.fetchedAtUtc = QDateTime::currentDateTimeUtc();
-            res.errorMessage = QStringLiteral("ADSB.lol bağlantı hatası: %1").arg(errStr);
+            res.errorMessage = (statusCode == 429)
+                ? QStringLiteral("API hız sınırına ulaşıldı (HTTP 429). %1 sn sonra yeniden denenecek.").arg(res.retryAfterSec)
+                : QStringLiteral("ADSB bağlantı hatası: %1").arg(errStr);
             emit fetchCompleted(res);
-            return;
-        }
+        });
+    };
 
-        emit fetchCompleted(parsePointResponse(body));
-    });
+    (*tryMirror)(0);
 }
 
 void AdsbLolProvider::cancel()
