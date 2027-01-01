@@ -1,9 +1,11 @@
 #include "NewsModel.h"
 #include "RssParser.h"
 
+#include <QClipboard>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
+#include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -12,6 +14,7 @@
 #include <QNetworkRequest>
 #include <QProcess>
 #include <QSet>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QUrl>
 
@@ -42,6 +45,9 @@ NewsModel::NewsModel(QObject *parent)
     if (m_systemLang.isEmpty() || m_systemLang == QStringLiteral("c")) {
         m_systemLang = QStringLiteral("tr");
     }
+
+    QSettings settings(QStringLiteral("Zethropol"), QStringLiteral("TeknoHaber"));
+    m_themeIndex = qBound(0, settings.value(QStringLiteral("themeIndex"), 0).toInt(), 2);
 
     loadCache();
 
@@ -122,6 +128,22 @@ void NewsModel::setActiveCategory(const QString &cat) {
     m_activeCategory = cat;
     emit activeCategoryChanged();
     rebuildVisible();
+}
+
+void NewsModel::setSearchQuery(const QString &query) {
+    if (m_searchQuery == query) return;
+    m_searchQuery = query;
+    emit searchQueryChanged();
+    rebuildVisible();
+}
+
+void NewsModel::setThemeIndex(int idx) {
+    const int clamped = qBound(0, idx, 2);
+    if (m_themeIndex == clamped) return;
+    m_themeIndex = clamped;
+    QSettings settings(QStringLiteral("Zethropol"), QStringLiteral("TeknoHaber"));
+    settings.setValue(QStringLiteral("themeIndex"), m_themeIndex);
+    emit themeIndexChanged();
 }
 
 const NewsItem *NewsModel::findSelected() const {
@@ -214,6 +236,15 @@ void NewsModel::openSelectedInBrowser() {
     }
 }
 
+void NewsModel::copySelectedUrl() {
+    const auto *item = findSelected();
+    if (!item || item->url.isEmpty()) return;
+    if (auto *cb = QGuiApplication::clipboard()) {
+        cb->setText(item->url);
+        setStatusMessage(QStringLiteral("Kaynak bağlantısı panoya kopyalandı"));
+    }
+}
+
 void NewsModel::refresh() {
     if (m_loading) return;
     const auto feeds = defaultFeeds();
@@ -286,10 +317,21 @@ void NewsModel::refresh() {
 void NewsModel::rebuildVisible() {
     beginResetModel();
     m_visibleIndices.clear();
+    const QString q = m_searchQuery.trimmed();
     for (int i = 0; i < m_allItems.size(); ++i) {
-        if (m_activeCategory == QStringLiteral("Tümü") || m_allItems[i].category == m_activeCategory) {
-            m_visibleIndices.append(i);
+        const NewsItem &it = m_allItems[i];
+        if (m_activeCategory != QStringLiteral("Tümü") && it.category != m_activeCategory) {
+            continue;
         }
+        if (!q.isEmpty()) {
+            const bool matched = it.title.contains(q, Qt::CaseInsensitive)
+                || it.summary.contains(q, Qt::CaseInsensitive)
+                || it.sourceName.contains(q, Qt::CaseInsensitive)
+                || it.category.contains(q, Qt::CaseInsensitive)
+                || it.translatedTitle.contains(q, Qt::CaseInsensitive);
+            if (!matched) continue;
+        }
+        m_visibleIndices.append(i);
     }
     endResetModel();
 }

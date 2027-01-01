@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
 
 ApplicationWindow {
@@ -12,12 +13,27 @@ ApplicationWindow {
     title: "Zethropol Tekno Haber"
     color: OrbitTheme.bgBase
 
+    Binding {
+        target: OrbitTheme
+        property: "themeIndex"
+        value: newsModel.themeIndex
+    }
+
+    Shortcut {
+        sequence: "F5"
+        onActivated: if (!newsModel.loading) newsModel.refresh()
+    }
+    Shortcut {
+        sequence: "Ctrl+R"
+        onActivated: if (!newsModel.loading) newsModel.refresh()
+    }
+
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#09132E" }
+            GradientStop { position: 0.0; color: OrbitTheme.bgGradTop }
             GradientStop { position: 0.55; color: OrbitTheme.bgBase }
-            GradientStop { position: 1.0; color: "#030712" }
+            GradientStop { position: 1.0; color: OrbitTheme.bgGradBot }
         }
     }
 
@@ -29,7 +45,7 @@ ApplicationWindow {
         signal clicked()
 
         implicitHeight: 34
-        implicitWidth: Math.max(100, btnLabel.implicitWidth + 26)
+        implicitWidth: Math.max(96, btnLabel.implicitWidth + 24)
         radius: 8
         opacity: enabledBtn ? 1.0 : 0.45
 
@@ -49,7 +65,7 @@ ApplicationWindow {
         }
         border.width: 1
         border.color: primary
-            ? (btnArea.containsMouse ? OrbitTheme.accentPrimary : "#FFFFFF")
+            ? (btnArea.containsMouse ? OrbitTheme.accentPrimary : OrbitTheme.btnPrimaryBorder)
             : (btnArea.containsMouse ? OrbitTheme.accentPrimary : OrbitTheme.borderStrong)
 
         Text {
@@ -76,71 +92,124 @@ ApplicationWindow {
         anchors.margins: 18
         spacing: 12
 
-        // Header
+        // 2-Row Header (overflow-safe at minimumWidth 900)
         Rectangle {
+            id: headerCard
             Layout.fillWidth: true
-            implicitHeight: 66
+            implicitHeight: headerCol.implicitHeight + 22
             radius: 12
             color: OrbitTheme.bgSurface
             border.width: 1
             border.color: OrbitTheme.borderStrong
 
-            RowLayout {
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowBlur: 0.7
+                shadowVerticalOffset: 4
+                shadowColor: OrbitTheme.shadowColor
+            }
+
+            ColumnLayout {
+                id: headerCol
                 anchors.fill: parent
                 anchors.leftMargin: 18
                 anchors.rightMargin: 18
-                spacing: 12
+                anchors.topMargin: 11
+                anchors.bottomMargin: 11
+                spacing: 10
 
-                ColumnLayout {
-                    spacing: 2
-                    Text {
-                        text: "ZETHROPOL TEKNO HABER"
-                        color: OrbitTheme.accentPrimary
-                        font.pixelSize: 18
-                        font.weight: Font.Bold
-                        font.letterSpacing: 1.3
-                    }
-                    Text {
-                        text: newsModel.statusMessage
-                        color: OrbitTheme.textSecondary
-                        font.pixelSize: 11
-                    }
-                }
+                // Row 1: Title + Status + Theme Selector + Refresh
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 12
 
-                Item { Layout.fillWidth: true }
-
-                Repeater {
-                    model: ["Tümü", "Yapay Zekâ", "Açık Kaynak", "Güvenlik", "Bilim & Uzay", "Teknoloji"]
-                    delegate: Rectangle {
-                        required property string modelData
-                        readonly property bool active: newsModel.activeCategory === modelData
-                        implicitHeight: 30
-                        implicitWidth: catLbl.implicitWidth + 18
-                        radius: 8
-                        color: active ? OrbitTheme.bgSurfaceSecondary : "transparent"
-                        border.width: 1
-                        border.color: active ? OrbitTheme.accentPrimary : OrbitTheme.borderSubtle
-
+                    ColumnLayout {
+                        spacing: 2
+                        Layout.fillWidth: true
                         Text {
-                            id: catLbl
-                            anchors.centerIn: parent
-                            text: modelData
-                            color: active ? OrbitTheme.accentPrimary : OrbitTheme.textSecondary
+                            text: "ZETHROPOL TEKNO HABER"
+                            color: OrbitTheme.accentPrimary
+                            font.pixelSize: 18
+                            font.weight: Font.Bold
+                            font.letterSpacing: 1.3
+                        }
+                        Text {
+                            text: newsModel.statusMessage
+                            color: OrbitTheme.textSecondary
+                            font.pixelSize: 11
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                    }
+
+                    ComboBox {
+                        id: themeCombo
+                        objectName: "themeCombo"
+                        model: OrbitTheme.themeNames
+                        currentIndex: newsModel.themeIndex
+                        implicitWidth: 140
+                        implicitHeight: 34
+                        onActivated: function(idx) {
+                            newsModel.themeIndex = idx
+                        }
+                        background: Rectangle {
+                            radius: 8
+                            color: OrbitTheme.bgSurfaceSecondary
+                            border.width: 1
+                            border.color: themeCombo.hovered ? OrbitTheme.accentPrimary : OrbitTheme.borderStrong
+                        }
+                        contentItem: Text {
+                            leftPadding: 10
+                            rightPadding: 24
+                            text: themeCombo.displayText
+                            color: OrbitTheme.textPrimary
                             font.pixelSize: 12
-                            font.weight: active ? Font.Bold : Font.Normal
+                            font.weight: Font.Medium
+                            verticalAlignment: Text.AlignVCenter
+                            elide: Text.ElideRight
                         }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: newsModel.activeCategory = modelData
-                        }
+                    }
+
+                    ChromeButton {
+                        text: newsModel.loading ? "Yükleniyor..." : "Yenile"
+                        enabledBtn: !newsModel.loading
+                        onClicked: newsModel.refresh()
                     }
                 }
 
-                ChromeButton {
-                    text: newsModel.loading ? "Yükleniyor..." : "Yenile"
-                    enabledBtn: !newsModel.loading
-                    onClicked: newsModel.refresh()
+                // Row 2: Category chips (Flow prevents overflow)
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Repeater {
+                        model: ["Tümü", "Yapay Zekâ", "Açık Kaynak", "Güvenlik", "Bilim & Uzay", "Teknoloji"]
+                        delegate: Rectangle {
+                            required property string modelData
+                            readonly property bool active: newsModel.activeCategory === modelData
+                            implicitHeight: 28
+                            implicitWidth: catLbl.implicitWidth + 18
+                            radius: 8
+                            color: active ? OrbitTheme.cyanGlowSubtle : "transparent"
+                            border.width: 1
+                            border.color: active ? OrbitTheme.accentPrimary : OrbitTheme.borderSubtle
+
+                            Text {
+                                id: catLbl
+                                anchors.centerIn: parent
+                                text: modelData
+                                color: active ? OrbitTheme.accentPrimary : OrbitTheme.textSecondary
+                                font.pixelSize: 12
+                                font.weight: active ? Font.Bold : Font.Normal
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: newsModel.activeCategory = modelData
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -153,84 +222,152 @@ ApplicationWindow {
 
             // Left Feed
             Rectangle {
-                Layout.preferredWidth: 420
+                id: feedPanel
+                Layout.preferredWidth: 400
                 Layout.fillHeight: true
                 radius: 12
                 color: OrbitTheme.bgSurface
                 border.width: 1
                 border.color: OrbitTheme.borderSubtle
-                clip: true
 
-                ListView {
-                    id: feedList
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    shadowEnabled: true
+                    shadowBlur: 0.7
+                    shadowVerticalOffset: 4
+                    shadowColor: OrbitTheme.shadowColor
+                }
+
+                ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 10
                     spacing: 8
-                    model: newsModel
-                    clip: true
 
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-
-                    delegate: Rectangle {
-                        width: feedList.width - 6
-                        height: cardCol.implicitHeight + 20
-                        radius: 10
-                        readonly property bool isSelected: newsModel.selectedId === articleId
-                        color: isSelected ? OrbitTheme.bgSurfaceHover : OrbitTheme.bgSurfaceSecondary
+                    // Live Search Bar
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 36
+                        radius: 8
+                        color: OrbitTheme.bgInput
                         border.width: 1
-                        border.color: isSelected ? OrbitTheme.accentPrimary : OrbitTheme.borderSubtle
+                        border.color: searchField.activeFocus ? OrbitTheme.accentPrimary : OrbitTheme.borderSubtle
 
-                        ColumnLayout {
-                            id: cardCol
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.margins: 10
-                            spacing: 5
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 8
+                            spacing: 6
 
-                            RowLayout {
+                            TextField {
+                                id: searchField
                                 Layout.fillWidth: true
-                                Text {
-                                    text: sourceName + " • " + category
-                                    color: OrbitTheme.accentPrimary
-                                    font.pixelSize: 11
-                                    font.weight: Font.DemiBold
-                                    Layout.fillWidth: true
-                                    elide: Text.ElideRight
-                                }
-                                Text {
-                                    text: publishedText
-                                    color: OrbitTheme.textMuted
-                                    font.pixelSize: 10
-                                }
-                            }
-
-                            Text {
-                                text: originalTitle
+                                placeholderText: "Haber, kaynak veya konu ara..."
+                                placeholderTextColor: OrbitTheme.textMuted
                                 color: OrbitTheme.textPrimary
-                                font.pixelSize: 13
-                                font.weight: Font.Bold
-                                wrapMode: Text.WordWrap
-                                maximumLineCount: 2
-                                elide: Text.ElideRight
-                                Layout.fillWidth: true
+                                font.pixelSize: 12
+                                background: null
+                                onTextChanged: newsModel.searchQuery = text
                             }
 
                             Text {
-                                text: originalSummary
+                                visible: searchField.text.length > 0
+                                text: "×"
                                 color: OrbitTheme.textSecondary
-                                font.pixelSize: 11
-                                wrapMode: Text.WordWrap
-                                maximumLineCount: 2
-                                elide: Text.ElideRight
-                                Layout.fillWidth: true
+                                font.pixelSize: 16
+                                font.bold: true
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: searchField.text = ""
+                                }
+                            }
+                        }
+                    }
+
+                    ListView {
+                        id: feedList
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        spacing: 8
+                        model: newsModel
+                        clip: true
+
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+                        delegate: Rectangle {
+                            width: feedList.width - 6
+                            height: cardCol.implicitHeight + 20
+                            radius: 10
+                            readonly property bool isSelected: newsModel.selectedId === articleId
+                            color: isSelected ? OrbitTheme.bgSurfaceHover : OrbitTheme.bgSurfaceSecondary
+                            border.width: 1
+                            border.color: isSelected ? OrbitTheme.accentPrimary : OrbitTheme.borderSubtle
+
+                            ColumnLayout {
+                                id: cardCol
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: 10
+                                spacing: 5
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text {
+                                        text: sourceName + " • " + category
+                                        color: OrbitTheme.accentPrimary
+                                        font.pixelSize: 11
+                                        font.weight: Font.DemiBold
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
+                                    }
+                                    Text {
+                                        text: publishedText
+                                        color: OrbitTheme.textMuted
+                                        font.pixelSize: 10
+                                    }
+                                }
+
+                                Text {
+                                    text: originalTitle
+                                    color: OrbitTheme.textPrimary
+                                    font.pixelSize: 13
+                                    font.weight: Font.Bold
+                                    wrapMode: Text.WordWrap
+                                    maximumLineCount: 2
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+
+                                Text {
+                                    text: originalSummary
+                                    color: OrbitTheme.textSecondary
+                                    font.pixelSize: 11
+                                    wrapMode: Text.WordWrap
+                                    maximumLineCount: 2
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: newsModel.selectArticleById(articleId)
                             }
                         }
 
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: newsModel.selectArticleById(articleId)
+                        Text {
+                            anchors.centerIn: parent
+                            visible: feedList.count === 0
+                            width: parent.width - 24
+                            horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.WordWrap
+                            text: searchField.text.length > 0
+                                ? "Aramanızla eşleşen haber bulunamadı."
+                                : (newsModel.loading ? "Haberler yükleniyor..." : "Henüz haber yok. Yenile butonuna tıklayın.")
+                            color: OrbitTheme.textMuted
+                            font.pixelSize: 12
                         }
                     }
                 }
@@ -238,13 +375,21 @@ ApplicationWindow {
 
             // Right Article Reader
             Rectangle {
+                id: readerPanel
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: 12
                 color: OrbitTheme.bgSurface
                 border.width: 1
                 border.color: OrbitTheme.borderStrong
-                clip: true
+
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    shadowEnabled: true
+                    shadowBlur: 0.7
+                    shadowVerticalOffset: 4
+                    shadowColor: OrbitTheme.shadowColor
+                }
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -280,6 +425,7 @@ ApplicationWindow {
                             color: OrbitTheme.textSecondary
                             font.pixelSize: 12
                             Layout.fillWidth: true
+                            elide: Text.ElideRight
                         }
                     }
 
@@ -359,7 +505,7 @@ ApplicationWindow {
                         }
                     }
 
-                    // Footer: Source URL + Open in Browser
+                    // Footer: Source URL + Copy + Open in Browser
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 54
@@ -372,7 +518,7 @@ ApplicationWindow {
                             anchors.fill: parent
                             anchors.leftMargin: 14
                             anchors.rightMargin: 14
-                            spacing: 12
+                            spacing: 10
 
                             ColumnLayout {
                                 spacing: 2
@@ -393,7 +539,13 @@ ApplicationWindow {
                             }
 
                             ChromeButton {
-                                text: "Kaynağa Git (Tarayıcıda Aç)"
+                                text: "Kopyala"
+                                implicitWidth: 84
+                                onClicked: newsModel.copySelectedUrl()
+                            }
+
+                            ChromeButton {
+                                text: "Kaynağa Git"
                                 primary: true
                                 onClicked: newsModel.openSelectedInBrowser()
                             }

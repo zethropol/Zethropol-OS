@@ -1,7 +1,7 @@
 pkgname=zethropol-tekno-haber
 pkgver=1.0.0
-pkgrel=4
-pkgdesc="Zethropol Tekno Haber — Hibrit teknoloji haberleri Plasma widget ve masaüstü uygulaması (Orbit Chrome - Neon Navy)"
+pkgrel=5
+pkgdesc="Zethropol Tekno Haber — Hibrit teknoloji haberleri Plasma widget ve masaüstü uygulaması"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"
 license=('MIT')
@@ -10,6 +10,8 @@ depends=(
     'gcc-libs'
     'qt6-base'
     'qt6-declarative'
+    'kirigami'
+    'libplasma'
 )
 makedepends=(
     'cmake'
@@ -32,5 +34,8 @@ check() {
 }
 
 package() {
+    local repo_root
+    repo_root="$(cd "${startdir}/../.." && pwd)"
     DESTDIR="${pkgdir}" cmake --install "${srcdir}/build"
+    install -Dm644 "${repo_root}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }

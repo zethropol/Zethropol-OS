@@ -20,6 +20,8 @@ class NewsModel : public QAbstractListModel {
     Q_PROPERTY(bool translating READ translating NOTIFY translatingChanged)
     Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
     Q_PROPERTY(QString activeCategory READ activeCategory WRITE setActiveCategory NOTIFY activeCategoryChanged)
+    Q_PROPERTY(QString searchQuery READ searchQuery WRITE setSearchQuery NOTIFY searchQueryChanged)
+    Q_PROPERTY(int themeIndex READ themeIndex WRITE setThemeIndex NOTIFY themeIndexChanged)
     Q_PROPERTY(QString selectedId READ selectedId NOTIFY selectionChanged)
     Q_PROPERTY(QString selectedTitle READ selectedTitle NOTIFY selectionChanged)
     Q_PROPERTY(QString selectedBody READ selectedBody NOTIFY selectionChanged)
@@ -64,6 +66,12 @@ public:
     QString activeCategory() const { return m_activeCategory; }
     void setActiveCategory(const QString &cat);
 
+    QString searchQuery() const { return m_searchQuery; }
+    void setSearchQuery(const QString &query);
+
+    int themeIndex() const { return m_themeIndex; }
+    void setThemeIndex(int idx);
+
     QString selectedId() const;
     QString selectedTitle() const;
     QString selectedBody() const;
@@ -80,6 +88,7 @@ public:
     Q_INVOKABLE void selectArticleById(const QString &id);
     Q_INVOKABLE void openArticleInApp(const QString &id);
     Q_INVOKABLE void openSelectedInBrowser();
+    Q_INVOKABLE void copySelectedUrl();
 
 signals:
     void widgetModeChanged();
@@ -87,6 +96,8 @@ signals:
     void translatingChanged();
     void statusMessageChanged();
     void activeCategoryChanged();
+    void searchQueryChanged();
+    void themeIndexChanged();
     void selectionChanged();
 
 private:
@@ -118,6 +129,8 @@ private:
     bool m_translating = false;
     QString m_statusMessage;
     QString m_activeCategory = QStringLiteral("Tümü");
+    QString m_searchQuery;
+    int m_themeIndex = 0;
 
     QList<NewsItem> m_allItems;
     QList<int> m_visibleIndices;
