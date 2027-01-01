@@ -254,7 +254,7 @@ PlasmoidItem {
         MultiEffect {
             source: mainCard
             anchors.fill: mainCard
-            z: -1
+            opacity: Plasmoid.configuration.backgroundOpacity / 100
             shadowEnabled: true
             shadowBlur: 0.72
             shadowVerticalOffset: 4
@@ -264,11 +264,11 @@ PlasmoidItem {
 
         Rectangle {
             id: mainCard
+            visible: false
             anchors.fill: parent
             anchors.margins: 8
             radius: 16
             clip: true
-            opacity: Plasmoid.configuration.backgroundOpacity / 100
             gradient: Gradient {
                 orientation: Gradient.Vertical
                 GradientStop { position: 0.0; color: root.themeBgSurface }
