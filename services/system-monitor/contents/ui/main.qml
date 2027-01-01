@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.zethropol.monitoring 1.0
@@ -10,6 +12,8 @@ PlasmoidItem {
     objectName: "zethropolSystemMonitorRoot"
     Plasmoid.title: "Zethropol System Monitor"
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
+    Kirigami.Theme.colorSet: Kirigami.Theme.Window
+    Kirigami.Theme.inherit: false
 
     readonly property real refWidth: 948
     readonly property real refTopologyHeight: 96
@@ -54,7 +58,14 @@ PlasmoidItem {
         return Number.isFinite(num) ? Math.round(Math.max(0, Math.min(100, num))) : 60
     }
     readonly property real cardOpacity: root.configuredBackgroundOpacity / 100
-    readonly property color cardBackgroundColor: Qt.rgba(10 / 255, 16 / 255, 48 / 255, root.cardOpacity)
+    readonly property color themeBg: Kirigami.Theme.backgroundColor
+    readonly property color themeAltBg: Kirigami.Theme.alternateBackgroundColor
+    readonly property color themeText: Kirigami.Theme.textColor
+    readonly property color themeSubtext: Kirigami.Theme.disabledTextColor
+    readonly property color themeAccent: Kirigami.Theme.highlightColor
+    readonly property color themeAccentSoft: Qt.darker(Kirigami.Theme.highlightColor, 1.25)
+    readonly property color cardBackgroundColor: Qt.rgba(root.themeBg.r, root.themeBg.g, root.themeBg.b, root.cardOpacity)
+    readonly property color cardShadowColor: Qt.rgba(root.themeAccent.r, root.themeAccent.g, root.themeAccent.b, 0.28)
 
     MonitoringBridge {
         id: monitoringBridge
@@ -114,22 +125,28 @@ PlasmoidItem {
         return "#" + hr + hg + hb
     }
 
-    // Dynamic load color ramp matching HardwareTopologyPanel:
-    // Cyan (#00E5FF) -> Neon Blue (#2979FF) -> Cyber Violet (#7C4DFF) -> Amber (#FFB300) -> Crimson (#FF1744)
+    // Dynamic load color ramp:
+    // Active Theme Accent -> Semantic Amber (#FFB300) -> Semantic Crimson (#FF1744)
     function loadColorHex(percent) {
         var p = Math.max(0, Math.min(100, Number(percent))) / 100
+        var ar = Math.round(root.themeAccent.r * 255)
+        var ag = Math.round(root.themeAccent.g * 255)
+        var ab = Math.round(root.themeAccent.b * 255)
+        var sr = Math.round(root.themeAccentSoft.r * 255)
+        var sg = Math.round(root.themeAccentSoft.g * 255)
+        var sb = Math.round(root.themeAccentSoft.b * 255)
         if (p < 0.35)
-            return root.blendRgbHex(0, 229, 255, 41, 121, 255, (p / 0.35) * 0.45)
+            return root.blendRgbHex(ar, ag, ab, sr, sg, sb, (p / 0.35) * 0.45)
         if (p < 0.62)
-            return root.blendRgbHex(41, 121, 255, 124, 77, 255, (p - 0.35) / 0.27)
+            return root.blendRgbHex(sr, sg, sb, ar, ag, ab, (p - 0.35) / 0.27)
         if (p < 0.82)
-            return root.blendRgbHex(124, 77, 255, 255, 179, 0, (p - 0.62) / 0.20)
+            return root.blendRgbHex(ar, ag, ab, 255, 179, 0, (p - 0.62) / 0.20)
         return root.blendRgbHex(255, 179, 0, 255, 23, 68, (p - 0.82) / 0.18)
     }
 
     function podBorderColor(hasValue, percent) {
         if (!root.telemetryAvailable || !hasValue || percent === null || percent === undefined)
-            return "#2979FF"
+            return root.themeAccentSoft
         return root.loadColorHex(percent)
     }
 
@@ -147,13 +164,13 @@ PlasmoidItem {
 
         ctx.lineWidth = Math.max(1, 7 * s)
         ctx.lineCap = "round"
-        ctx.strokeStyle = "#1B2766"
+        ctx.strokeStyle = root.themeAltBg.toString()
         ctx.beginPath()
         ctx.arc(cx, cy, radius, start, start + sweep)
         ctx.stroke()
 
         ctx.lineWidth = Math.max(1, 2 * s)
-        ctx.strokeStyle = "#2979FF"
+        ctx.strokeStyle = root.themeAccentSoft.toString()
         for (var i = 0; i <= 20; i++) {
             var a = start + sweep * (i / 20)
             var r1 = radius - 6 * s
@@ -174,7 +191,7 @@ PlasmoidItem {
             ctx.stroke()
 
             ctx.lineWidth = Math.max(1, 2 * s)
-            ctx.strokeStyle = clamped >= 62 ? dynamicColor : "#7C4DFF"
+            ctx.strokeStyle = clamped >= 62 ? dynamicColor : root.themeAccent.toString()
             ctx.beginPath()
             ctx.arc(cx, cy, radius + 6 * s, start, start + sweep * (clamped / 100))
             ctx.stroke()
@@ -245,7 +262,7 @@ PlasmoidItem {
                 source: "none",
                 badge: "BEKLENİYOR",
                 summary: "ResourcePulse: Canlı telemetri verisi bekleniyor...",
-                accentColor: "#64748B"
+                accentColor: root.themeSubtext
             }
         }
         const cpu = root.hasCpuUsage ? Number(root.cpuUsage) : 0
@@ -306,7 +323,7 @@ PlasmoidItem {
                 source: "network",
                 badge: "AĞ YOĞUNLUĞU",
                 summary: "Ağ trafiği yüksek — bant genişliği yoğun kullanılıyor.",
-                accentColor: "#38BDF8"
+                accentColor: root.themeAccent
             }
         }
         return {
@@ -360,6 +377,24 @@ PlasmoidItem {
             border.width: root.cardBorderWidth
             border.color: root.resourcePulseDiagnosis.accentColor
 
+            Rectangle {
+                id: pulseShadowSrc
+                anchors.fill: parent
+                radius: parent.radius
+                color: root.cardBackgroundColor
+                visible: false
+            }
+            MultiEffect {
+                anchors.fill: parent
+                source: pulseShadowSrc
+                z: -1
+                visible: root.cardOpacity > 0.05
+                shadowEnabled: true
+                shadowBlur: 0.65
+                shadowVerticalOffset: 3
+                shadowColor: root.cardShadowColor
+            }
+
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.left: parent.left
@@ -380,7 +415,7 @@ PlasmoidItem {
                         id: pulseBadgeLabel
                         anchors.centerIn: parent
                         text: root.resourcePulseDiagnosis.badge
-                        color: "#0B1020"
+                        color: root.themeBg
                         font.pixelSize: Math.max(9, Math.round(10 * root.uiScale))
                         font.bold: true
                     }
@@ -390,7 +425,7 @@ PlasmoidItem {
                     objectName: "resourcePulseSummary"
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.resourcePulseDiagnosis.summary
-                    color: "#E2E8F0"
+                    color: root.themeText
                     font.pixelSize: Math.max(10, Math.round(11 * root.uiScale))
                     elide: Text.ElideRight
                     width: parent.width - pulseBadgeLabel.implicitWidth - Math.round(30 * root.uiScale)
@@ -411,6 +446,9 @@ PlasmoidItem {
             color: root.cardBackgroundColor
             border.width: root.cardBorderWidth
             border.color: root.podBorderColor(root.hasCpuUsage, root.cpuUsage)
+
+            Rectangle { id: cpuShadowSrc; anchors.fill: parent; radius: parent.radius; color: root.cardBackgroundColor; visible: false }
+            MultiEffect { anchors.fill: parent; source: cpuShadowSrc; z: -1; visible: root.cardOpacity > 0.05; shadowEnabled: true; shadowBlur: 0.7; shadowVerticalOffset: 4; shadowColor: root.cardShadowColor }
 
             Canvas {
                 id: gauge
@@ -450,7 +488,7 @@ PlasmoidItem {
                 width: root.cardSize * 0.56
                 horizontalAlignment: Text.AlignHCenter
                 text: "CPU LOAD"
-                color: "#B8D8FF"
+                color: root.themeSubtext
                 font.pixelSize: root.scaledPx(10, 6)
                 font.letterSpacing: 1.5 * root.uiScale
                 fontSizeMode: Text.HorizontalFit
@@ -469,7 +507,7 @@ PlasmoidItem {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: root.hasCpuUsage ? Number(root.cpuUsage).toFixed(1) : "—"
-                    color: "#FFFFFF"
+                    color: root.themeText
                     font.pixelSize: root.scaledPx(34, 16)
                     font.bold: true
                     fontSizeMode: Text.HorizontalFit
@@ -480,7 +518,7 @@ PlasmoidItem {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: "%"
-                    color: "#00E5FF"
+                    color: root.themeAccent
                     font.pixelSize: root.scaledPx(13, 8)
                     font.bold: true
                 }
@@ -490,7 +528,7 @@ PlasmoidItem {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: root.cpuTemperature !== null ? Number(root.cpuTemperature).toFixed(0) + " °C" : "— °C"
-                    color: "#00E5FF"
+                    color: root.themeAccent
                     font.pixelSize: root.scaledPx(12, 7)
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: 6
@@ -502,7 +540,7 @@ PlasmoidItem {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: root.cpuFrequencyMHz !== null ? Number(root.cpuFrequencyMHz).toFixed(0) + " MHz" : "— MHz"
-                    color: "#00E5FF"
+                    color: root.themeAccent
                     font.pixelSize: root.scaledPx(12, 7)
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: 6
@@ -518,7 +556,7 @@ PlasmoidItem {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: root.accentBottomMargin
-                color: "#00E5FF"
+                color: root.themeAccent
             }
         }
 
@@ -531,6 +569,9 @@ PlasmoidItem {
             color: root.cardBackgroundColor
             border.width: root.cardBorderWidth
             border.color: root.podBorderColor(root.hasRamUsage, root.ramUsage)
+
+            Rectangle { id: ramShadowSrc; anchors.fill: parent; radius: parent.radius; color: root.cardBackgroundColor; visible: false }
+            MultiEffect { anchors.fill: parent; source: ramShadowSrc; z: -1; visible: root.cardOpacity > 0.05; shadowEnabled: true; shadowBlur: 0.7; shadowVerticalOffset: 4; shadowColor: root.cardShadowColor }
 
             Canvas {
                 id: ramGauge
@@ -570,7 +611,7 @@ PlasmoidItem {
                 width: root.cardSize * 0.56
                 horizontalAlignment: Text.AlignHCenter
                 text: "RAM USAGE"
-                color: "#B8D8FF"
+                color: root.themeSubtext
                 font.pixelSize: root.scaledPx(10, 6)
                 font.letterSpacing: 1.5 * root.uiScale
                 fontSizeMode: Text.HorizontalFit
@@ -589,7 +630,7 @@ PlasmoidItem {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: root.hasRamUsage ? Number(root.ramUsage).toFixed(1) : "—"
-                    color: "#FFFFFF"
+                    color: root.themeText
                     font.pixelSize: root.scaledPx(34, 16)
                     font.bold: true
                     fontSizeMode: Text.HorizontalFit
@@ -600,7 +641,7 @@ PlasmoidItem {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: "%"
-                    color: "#00E5FF"
+                    color: root.themeAccent
                     font.pixelSize: root.scaledPx(13, 8)
                     font.bold: true
                 }
@@ -610,7 +651,7 @@ PlasmoidItem {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: root.ramCapacityValid ? Number(root.ramTotalGiB).toFixed(1) + " GiB RAM" : "— GiB RAM"
-                    color: "#00E5FF"
+                    color: root.themeAccent
                     font.pixelSize: root.scaledPx(12, 7)
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: 6
@@ -626,7 +667,7 @@ PlasmoidItem {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: root.accentBottomMargin
-                color: "#00E5FF"
+                color: root.themeAccent
             }
         }
 
@@ -639,6 +680,9 @@ PlasmoidItem {
             color: root.cardBackgroundColor
             border.width: root.cardBorderWidth
             border.color: root.podBorderColor(root.hasGpuUsage, root.gpuUsage)
+
+            Rectangle { id: gpuShadowSrc; anchors.fill: parent; radius: parent.radius; color: root.cardBackgroundColor; visible: false }
+            MultiEffect { anchors.fill: parent; source: gpuShadowSrc; z: -1; visible: root.cardOpacity > 0.05; shadowEnabled: true; shadowBlur: 0.7; shadowVerticalOffset: 4; shadowColor: root.cardShadowColor }
 
             Canvas {
                 id: gpuGauge
@@ -678,7 +722,7 @@ PlasmoidItem {
                 width: root.cardSize * 0.56
                 horizontalAlignment: Text.AlignHCenter
                 text: "GPU LOAD"
-                color: "#B8D8FF"
+                color: root.themeSubtext
                 font.pixelSize: root.scaledPx(10, 6)
                 font.letterSpacing: 1.5 * root.uiScale
                 fontSizeMode: Text.HorizontalFit
@@ -697,7 +741,7 @@ PlasmoidItem {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: root.hasGpuUsage ? Number(root.gpuUsage).toFixed(1) : "—"
-                    color: "#FFFFFF"
+                    color: root.themeText
                     font.pixelSize: root.scaledPx(34, 16)
                     font.bold: true
                     fontSizeMode: Text.HorizontalFit
@@ -708,7 +752,7 @@ PlasmoidItem {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: "%"
-                    color: "#00E5FF"
+                    color: root.themeAccent
                     font.pixelSize: root.scaledPx(13, 8)
                     font.bold: true
                 }
@@ -722,7 +766,7 @@ PlasmoidItem {
                           + (root.gpuVramValid
                              ? Number(root.gpuVramUsedGiB).toFixed(1) + "/" + Number(root.gpuVramTotalGiB).toFixed(1) + " GiB"
                              : "—/— GiB")
-                    color: "#00E5FF"
+                    color: root.themeAccent
                     font.pixelSize: root.scaledPx(10, 6)
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: 6
@@ -734,7 +778,7 @@ PlasmoidItem {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: root.gpuCoreClockMHz !== null ? Number(root.gpuCoreClockMHz).toFixed(0) + " MHz" : "— MHz"
-                    color: "#00E5FF"
+                    color: root.themeAccent
                     font.pixelSize: root.scaledPx(11, 6)
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: 6
@@ -750,7 +794,7 @@ PlasmoidItem {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: root.accentBottomMargin
-                color: "#00E5FF"
+                color: root.themeAccent
             }
         }
 
@@ -763,6 +807,9 @@ PlasmoidItem {
             color: root.cardBackgroundColor
             border.color: root.podBorderColor(root.hasStorageUsage, root.storageUsage)
             border.width: root.cardBorderWidth
+
+            Rectangle { id: storageShadowSrc; anchors.fill: parent; radius: parent.radius; color: root.cardBackgroundColor; visible: false }
+            MultiEffect { anchors.fill: parent; source: storageShadowSrc; z: -1; visible: root.cardOpacity > 0.05; shadowEnabled: true; shadowBlur: 0.7; shadowVerticalOffset: 4; shadowColor: root.cardShadowColor }
 
             Canvas {
                 id: storageGauge
@@ -802,7 +849,7 @@ PlasmoidItem {
                 width: root.cardSize * 0.56
                 horizontalAlignment: Text.AlignHCenter
                 text: "STORAGE"
-                color: "#B8D8FF"
+                color: root.themeSubtext
                 font.pixelSize: root.scaledPx(10, 6)
                 font.letterSpacing: 1.5 * root.uiScale
                 fontSizeMode: Text.HorizontalFit
@@ -821,7 +868,7 @@ PlasmoidItem {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: root.hasStorageUsage ? Number(root.storageUsage).toFixed(1) : "—"
-                    color: "#FFFFFF"
+                    color: root.themeText
                     font.pixelSize: root.scaledPx(34, 16)
                     font.bold: true
                     fontSizeMode: Text.HorizontalFit
@@ -832,7 +879,7 @@ PlasmoidItem {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: "%"
-                    color: "#00E5FF"
+                    color: root.themeAccent
                     font.pixelSize: root.scaledPx(13, 8)
                     font.bold: true
                 }
@@ -844,7 +891,7 @@ PlasmoidItem {
                     text: root.storageFilesystemCapacityValid
                         ? Number(root.storageFilesystemUsedGB).toFixed(1) + " / " + Number(root.storageFilesystemTotalGB).toFixed(1) + " GB"
                         : "— / — GB"
-                    color: "#00E5FF"
+                    color: root.themeAccent
                     font.pixelSize: root.scaledPx(10, 6)
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: 6
@@ -858,7 +905,7 @@ PlasmoidItem {
                     text: root.storageTemperature !== null
                         ? Number(root.storageTemperature).toFixed(0) + " °C"
                         : "— °C"
-                    color: "#00E5FF"
+                    color: root.themeAccent
                     font.pixelSize: root.scaledPx(11, 6)
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: 6
@@ -872,7 +919,7 @@ PlasmoidItem {
                     text: (root.storageReadMbps !== null || root.storageWriteMbps !== null)
                         ? ("R " + Number(root.storageReadMbps || 0).toFixed(1) + " / W " + Number(root.storageWriteMbps || 0).toFixed(1) + " MB/s")
                         : "R — / W — MB/s"
-                    color: "#B8D8FF"
+                    color: root.themeSubtext
                     font.pixelSize: root.scaledPx(9, 6)
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: 6
@@ -888,7 +935,7 @@ PlasmoidItem {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: root.accentBottomMargin
-                color: "#00E5FF"
+                color: root.themeAccent
             }
         }
 
@@ -902,6 +949,9 @@ PlasmoidItem {
             border.color: root.podBorderColor(root.networkActivityPercent > 0, root.networkActivityPercent)
             border.width: root.cardBorderWidth
 
+            Rectangle { id: networkShadowSrc; anchors.fill: parent; radius: parent.radius; color: root.cardBackgroundColor; visible: false }
+            MultiEffect { anchors.fill: parent; source: networkShadowSrc; z: -1; visible: root.cardOpacity > 0.05; shadowEnabled: true; shadowBlur: 0.7; shadowVerticalOffset: 4; shadowColor: root.cardShadowColor }
+
             Label {
                 id: networkTitle
                 objectName: "networkTitleLabel"
@@ -911,7 +961,7 @@ PlasmoidItem {
                 width: root.cardSize * 0.72
                 horizontalAlignment: Text.AlignHCenter
                 text: "NETWORK"
-                color: "#B8D8FF"
+                color: root.themeSubtext
                 font.pixelSize: root.scaledPx(10, 6)
                 font.letterSpacing: 1.5 * root.uiScale
                 fontSizeMode: Text.HorizontalFit
@@ -938,7 +988,7 @@ PlasmoidItem {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         text: "↓  DOWNLOAD"
-                        color: "#00E5FF"
+                        color: root.themeAccent
                         font.pixelSize: root.scaledPx(9, 6)
                         fontSizeMode: Text.HorizontalFit
                         minimumPixelSize: 6
@@ -951,7 +1001,7 @@ PlasmoidItem {
                         text: root.networkDownloadMbps !== null
                             ? Number(root.networkDownloadMbps).toFixed(2) + " Mbps"
                             : "— Mbps"
-                        color: "#FFFFFF"
+                        color: root.themeText
                         font.pixelSize: root.scaledPx(18, 10)
                         font.bold: true
                         fontSizeMode: Text.HorizontalFit
@@ -964,7 +1014,7 @@ PlasmoidItem {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         text: "↑  UPLOAD"
-                        color: "#00E5FF"
+                        color: root.themeAccent
                         font.pixelSize: root.scaledPx(9, 6)
                         fontSizeMode: Text.HorizontalFit
                         minimumPixelSize: 6
@@ -977,7 +1027,7 @@ PlasmoidItem {
                         text: root.networkUploadMbps !== null
                             ? Number(root.networkUploadMbps).toFixed(2) + " Mbps"
                             : "— Mbps"
-                        color: "#FFFFFF"
+                        color: root.themeText
                         font.pixelSize: root.scaledPx(18, 10)
                         font.bold: true
                         fontSizeMode: Text.HorizontalFit
@@ -992,7 +1042,7 @@ PlasmoidItem {
                         text: root.networkPingMs !== null
                             ? Number(root.networkPingMs).toFixed(1) + " ms  •  PING"
                             : "— ms  •  PING"
-                        color: "#00E5FF"
+                        color: root.themeAccent
                         font.pixelSize: root.scaledPx(10, 6)
                         fontSizeMode: Text.HorizontalFit
                         minimumPixelSize: 6
@@ -1010,7 +1060,7 @@ PlasmoidItem {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: root.accentBottomMargin
-                color: "#00E5FF"
+                color: root.themeAccent
             }
         }
         }

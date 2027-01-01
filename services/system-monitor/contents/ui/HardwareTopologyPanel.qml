@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
+import org.kde.kirigami as Kirigami
 
 Rectangle {
     id: panel
@@ -10,7 +12,7 @@ Rectangle {
     property real cardSpacing: 12
     property real cardRadius: 24
     property real cardBorderWidth: 1
-    property color cardBackgroundColor: Qt.rgba(10 / 255, 16 / 255, 48 / 255, 0.6)
+    property color cardBackgroundColor: Qt.rgba(Kirigami.Theme.backgroundColor.r, Kirigami.Theme.backgroundColor.g, Kirigami.Theme.backgroundColor.b, 0.6)
 
     property bool telemetryAvailable: false
     property var topology: ({})
@@ -36,15 +38,15 @@ Rectangle {
     property string hoveredNode: ""
     readonly property string activeDetailNode: panel.hoveredNode !== "" ? panel.hoveredNode : panel.selectedNode
 
-    // Orbit Chrome - Neon Navy palette tokens
-    readonly property color colorCyan: "#00E5FF"
-    readonly property color colorNeonBlue: "#2979FF"
-    readonly property color colorCyberViolet: "#7C4DFF"
-    readonly property color colorChrome: "#B8D8FF"
-    readonly property color colorChromeBright: "#E6F4FF"
+    // Active Plasma 6 system theme palette tokens (semantic amber/crimson preserved)
+    readonly property color colorCyan: Kirigami.Theme.highlightColor
+    readonly property color colorNeonBlue: Qt.darker(Kirigami.Theme.highlightColor, 1.2)
+    readonly property color colorCyberViolet: Qt.tint(Kirigami.Theme.highlightColor, Qt.rgba(0.48, 0.30, 1.0, 0.35))
+    readonly property color colorChrome: Kirigami.Theme.disabledTextColor
+    readonly property color colorChromeBright: Kirigami.Theme.textColor
     readonly property color colorAmber: "#FFB300"
     readonly property color colorCrimson: "#FF1744"
-    readonly property color colorNavyDim: "#1B2766"
+    readonly property color colorNavyDim: Kirigami.Theme.alternateBackgroundColor
 
     readonly property string activeDetailText: {
         var n = panel.activeDetailNode
@@ -190,8 +192,8 @@ Rectangle {
             var s = panel.uiScale
             var step = Math.max(10, Math.round(16 * s))
 
-            // Fine neon navy grid
-            ctx.strokeStyle = "rgba(41, 121, 255, 0.11)"
+            // Fine theme-aware grid
+            ctx.strokeStyle = Qt.rgba(panel.colorNeonBlue.r, panel.colorNeonBlue.g, panel.colorNeonBlue.b, 0.14).toString()
             ctx.lineWidth = Math.max(1, Math.round(1 * s))
             ctx.beginPath()
             for (var gx = step; gx < width; gx += step) {
@@ -205,7 +207,7 @@ Rectangle {
             ctx.stroke()
 
             // Subtle 45-degree PCB traces in background
-            ctx.strokeStyle = "rgba(0, 229, 255, 0.14)"
+            ctx.strokeStyle = Qt.rgba(panel.colorCyan.r, panel.colorCyan.g, panel.colorCyan.b, 0.16).toString()
             ctx.lineWidth = Math.max(1, 1.1 * s)
             ctx.beginPath()
             // Left circuit trace
@@ -226,7 +228,7 @@ Rectangle {
             ctx.stroke()
 
             // PCB via pads
-            ctx.fillStyle = "rgba(184, 216, 255, 0.35)"
+            ctx.fillStyle = Qt.rgba(panel.colorChrome.r, panel.colorChrome.g, panel.colorChrome.b, 0.35).toString()
             var vias = [
                 [118 * s, height - 22 * s],
                 [width - 118 * s, height - 22 * s],
@@ -242,7 +244,9 @@ Rectangle {
             // Orbit Chrome corner HUD brackets
             var pad = Math.round(7 * s)
             var arm = Math.round(12 * s)
-            ctx.strokeStyle = panel.telemetryAvailable ? "rgba(0, 229, 255, 0.75)" : "rgba(41, 121, 255, 0.35)"
+            ctx.strokeStyle = panel.telemetryAvailable
+                ? Qt.rgba(panel.colorCyan.r, panel.colorCyan.g, panel.colorCyan.b, 0.75).toString()
+                : Qt.rgba(panel.colorNeonBlue.r, panel.colorNeonBlue.g, panel.colorNeonBlue.b, 0.35).toString()
             ctx.lineWidth = Math.max(1.2, 1.5 * s)
             ctx.beginPath()
             // Top-left
@@ -353,7 +357,7 @@ Rectangle {
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideRight
         text: panel.activeDetailText
-        color: panel.activeDetailNode !== "" ? panel.colorChromeBright : (panel.telemetryAvailable ? panel.colorCyan : "#5C6BC0")
+        color: panel.activeDetailNode !== "" ? panel.colorChromeBright : (panel.telemetryAvailable ? panel.colorCyan : panel.colorNavyDim)
         font.pixelSize: panel.scaledPx(9, 6)
         font.bold: true
         font.letterSpacing: (panel.activeDetailNode !== "" ? 0.4 : 1.1) * panel.uiScale
@@ -551,7 +555,7 @@ Rectangle {
                 anchors.bottom: parent.verticalCenter
                 anchors.bottomMargin: Math.round(5 * panel.uiScale)
                 text: linkItem.linkLabel
-                color: linkItem.active ? panel.colorChrome : "#5C6BC0"
+                color: linkItem.active ? panel.colorChrome : panel.colorNavyDim
                 opacity: linkItem.active ? 0.95 : 0.45
                 font.pixelSize: panel.scaledPx(8, 6)
                 font.bold: true
@@ -681,10 +685,10 @@ Rectangle {
                     ctx.lineTo(pad, pad + cut)
                     ctx.closePath()
 
-                    // Neon Navy body fill
+                    // Theme-aware body fill
                     ctx.fillStyle = nodeRect.isHighlighted
-                        ? "rgba(18, 36, 90, 0.96)"
-                        : "rgba(7, 13, 40, 0.90)"
+                        ? Qt.rgba(panel.colorNavyDim.r, panel.colorNavyDim.g, panel.colorNavyDim.b, 0.96).toString()
+                        : Qt.rgba(Kirigami.Theme.backgroundColor.r, Kirigami.Theme.backgroundColor.g, Kirigami.Theme.backgroundColor.b, 0.90).toString()
                     ctx.fill()
 
                     // Border stroke
@@ -700,8 +704,8 @@ Rectangle {
                     ctx.lineTo(pad + w - cut - 4, pad + 1)
                     ctx.lineWidth = Math.max(1, 1.2 * panel.uiScale)
                     ctx.strokeStyle = nodeRect.isHighlighted
-                        ? "rgba(230, 244, 255, 0.9)"
-                        : "rgba(184, 216, 255, 0.4)"
+                        ? Qt.rgba(panel.colorChromeBright.r, panel.colorChromeBright.g, panel.colorChromeBright.b, 0.9).toString()
+                        : Qt.rgba(panel.colorChrome.r, panel.colorChrome.g, panel.colorChrome.b, 0.4).toString()
                     ctx.stroke()
                 }
             }
@@ -741,7 +745,7 @@ Rectangle {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: nodeRect.metricText
-                    color: "#FFFFFF"
+                    color: panel.colorChromeBright
                     font.pixelSize: panel.scaledPx(10, 6)
                     font.bold: true
                     elide: Text.ElideRight

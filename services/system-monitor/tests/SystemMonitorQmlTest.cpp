@@ -1331,7 +1331,7 @@ private slots:
             // Accent bar geometry & color parity across all 5 pods (including GPU!)
             QVERIFY(std::abs(accent->width() - (180.0 * 0.42)) < 0.5);
             QCOMPARE(accent->height(), 2.0);
-            QCOMPARE(accent->property("color").value<QColor>(), QColor(QStringLiteral("#00e5ff")));
+            QCOMPARE(accent->property("color").value<QColor>(), host->rootItem->property("themeAccent").value<QColor>());
             const qreal accentTopInPod = accent->mapToItem(pod, QPointF(0, 0)).y();
             if (refAccentY < 0.0) {
                 refAccentY = accentTopInPod;
