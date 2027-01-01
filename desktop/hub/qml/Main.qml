@@ -14,14 +14,40 @@ ApplicationWindow {
     color: OrbitTheme.bgBase
 
     property bool showLogDrawer: false
+    property string pendingRemovePkg: ""
+    property string pendingRemoveTitle: ""
 
-    // Deep midnight-blue gradient backdrop
+    // Dynamic themed gradient backdrop
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#070C18" }
-            GradientStop { position: 0.5; color: "#0B1326" }
-            GradientStop { position: 1.0; color: "#070D1B" }
+            GradientStop { position: 0.0; color: OrbitTheme.gradTop }
+            GradientStop { position: 0.5; color: OrbitTheme.gradMid }
+            GradientStop { position: 1.0; color: OrbitTheme.gradBot }
+        }
+    }
+
+    Dialog {
+        id: confirmRemoveDialog
+        modal: true
+        anchors.centerIn: parent
+        width: 400
+        title: "Paketi Kaldır"
+        standardButtons: Dialog.Yes | Dialog.No
+        Text {
+            width: parent.width
+            text: "\"" + root.pendingRemoveTitle + "\" (" + root.pendingRemovePkg + ") paketini sistemden kaldırmak istediğinize emin misiniz?"
+            color: OrbitTheme.textPrimary
+            font.pixelSize: 12
+            wrapMode: Text.WordWrap
+        }
+        onAccepted: {
+            if (root.pendingRemovePkg.length > 0) {
+                root.showLogDrawer = true
+                hubModel.removePackage(root.pendingRemovePkg)
+                root.pendingRemovePkg = ""
+                root.pendingRemoveTitle = ""
+            }
         }
     }
 
@@ -236,6 +262,16 @@ ApplicationWindow {
 
                 Item { Layout.fillWidth: true }
 
+                ComboBox {
+                    id: hubThemeCombo
+                    model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                    currentIndex: Math.max(0, model.indexOf(OrbitTheme.themeName))
+                    implicitWidth: 124
+                    implicitHeight: 34
+                    font.pixelSize: 11
+                    onActivated: OrbitTheme.themeName = currentText
+                }
+
                 ChromeButton {
                     text: hubModel.updatesCount > 0
                         ? ("Tüm Güncellemeleri Kur (" + hubModel.updatesCount + ")")
@@ -447,6 +483,40 @@ ApplicationWindow {
                                     font.family: "monospace"
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
+                                }
+
+                                ChromeButton {
+                                    visible: installedVersion.length > 0 && categoryKey === "apps"
+                                    implicitHeight: 30
+                                    implicitWidth: 62
+                                    text: "Aç"
+                                    enabledBtn: !hubModel.busy
+                                    onClicked: hubModel.launchPackage(pkgName)
+                                }
+
+                                ChromeButton {
+                                    visible: installedVersion.length > 0 && categoryKey === "themes"
+                                    implicitHeight: 30
+                                    implicitWidth: 102
+                                    text: "Temayı Uygula"
+                                    enabledBtn: !hubModel.busy
+                                    onClicked: {
+                                        root.showLogDrawer = true
+                                        hubModel.applyThemePackage(pkgName)
+                                    }
+                                }
+
+                                ChromeButton {
+                                    visible: installedVersion.length > 0 && pkgName !== "zethropol-hub"
+                                    implicitHeight: 30
+                                    implicitWidth: 68
+                                    text: "Kaldır"
+                                    enabledBtn: !hubModel.busy
+                                    onClicked: {
+                                        root.pendingRemovePkg = pkgName
+                                        root.pendingRemoveTitle = displayName
+                                        confirmRemoveDialog.open()
+                                    }
                                 }
 
                                 ChromeButton {

@@ -268,6 +268,70 @@ void HubModel::restartPlasma() {
     setStatusMessage(QStringLiteral("Plasma masaüstü yenileniyor..."));
 }
 
+void HubModel::removePackage(const QString &pkgName) {
+    if (m_busy) return;
+    if (!pkgName.startsWith(QStringLiteral("zethropol-"))) {
+        setStatusMessage(QStringLiteral("Yalnızca Zethropol paketleri kaldırılabilir."));
+        return;
+    }
+    if (m_process) {
+        m_process->deleteLater();
+        m_process = nullptr;
+    }
+    setBusy(true);
+    setStatusMessage(QStringLiteral("Kaldırılıyor: %1 (PolicyKit yetkilendirmesi bekleniyor)...").arg(pkgName));
+    appendLog(QStringLiteral("\n==> pkexec pacman -R --noconfirm %1\n").arg(pkgName));
+
+    m_process = new QProcess(this);
+    m_process->setProcessChannelMode(QProcess::MergedChannels);
+    connect(m_process, &QProcess::readyReadStandardOutput, this, [this]() {
+        if (m_process) appendLog(QString::fromUtf8(m_process->readAllStandardOutput()));
+    });
+    connect(m_process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+            this, [this, pkgName](int exitCode, QProcess::ExitStatus exitStatus) {
+        setBusy(false);
+        if (exitStatus == QProcess::NormalExit && exitCode == 0) {
+            appendLog(QStringLiteral("==> Kaldırıldı: %1\n").arg(pkgName));
+            refresh();
+            setStatusMessage(QStringLiteral("Başarıyla kaldırıldı: %1").arg(pkgName));
+        } else {
+            appendLog(QStringLiteral("==> Hata (çıkış kodu: %1)\n").arg(exitCode));
+            setStatusMessage(QStringLiteral("Kaldırma iptal edildi veya hata oluştu (kod: %1)").arg(exitCode));
+        }
+    });
+    m_process->start(QStringLiteral("pkexec"),
+                     {QStringLiteral("pacman"), QStringLiteral("-R"), QStringLiteral("--noconfirm"), pkgName});
+}
+
+void HubModel::launchPackage(const QString &pkgName) {
+    if (pkgName.trimmed().isEmpty()) return;
+    const bool ok = QProcess::startDetached(pkgName, {});
+    if (ok) {
+        setStatusMessage(QStringLiteral("Başlatıldı: %1").arg(pkgName));
+    } else {
+        setStatusMessage(QStringLiteral("Başlatılamadı: %1").arg(pkgName));
+    }
+}
+
+void HubModel::applyThemePackage(const QString &pkgName) {
+    QString lookAndFeel;
+    if (pkgName == QStringLiteral("zethropol-theme")) {
+        lookAndFeel = QStringLiteral("org.zethropol.neon.desktop");
+    } else if (pkgName == QStringLiteral("zethropol-theme-amber")) {
+        lookAndFeel = QStringLiteral("org.zethropol.amber.desktop");
+    } else if (pkgName == QStringLiteral("zethropol-theme-slate-mist")) {
+        lookAndFeel = QStringLiteral("org.zethropol.slatemist.desktop");
+    } else {
+        setStatusMessage(QStringLiteral("Bu tema paketi için otomatik uygulama kimliği tanımlı değil."));
+        return;
+    }
+    appendLog(QStringLiteral("\n==> plasma-apply-lookandfeel -a %1\n").arg(lookAndFeel));
+    const bool ok = QProcess::startDetached(QStringLiteral("plasma-apply-lookandfeel"),
+                                            {QStringLiteral("-a"), lookAndFeel});
+    setStatusMessage(ok ? QStringLiteral("Tema uygulanıyor: %1").arg(lookAndFeel)
+                        : QStringLiteral("plasma-apply-lookandfeel başlatılamadı."));
+}
+
 void HubModel::clearLog() {
     if (m_logOutput.isEmpty()) return;
     m_logOutput.clear();

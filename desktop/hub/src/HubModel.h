@@ -63,6 +63,9 @@ public:
 
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void installOrUpdatePackage(const QString &pkgName);
+    Q_INVOKABLE void removePackage(const QString &pkgName);
+    Q_INVOKABLE void launchPackage(const QString &pkgName);
+    Q_INVOKABLE void applyThemePackage(const QString &pkgName);
     Q_INVOKABLE void updateAllAvailable();
     Q_INVOKABLE void restartPlasma();
     Q_INVOKABLE void clearLog();
