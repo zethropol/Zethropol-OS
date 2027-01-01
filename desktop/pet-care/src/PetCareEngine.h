@@ -12,6 +12,7 @@ class PetCareEngine : public QObject
     Q_PROPERTY(QVariantList pets READ pets NOTIFY petsChanged)
     Q_PROPERTY(QVariantMap selectedPet READ selectedPet NOTIFY selectionChanged)
     Q_PROPERTY(int selectedIndex READ selectedIndex WRITE setSelectedIndex NOTIFY selectionChanged)
+    Q_PROPERTY(QString searchQuery READ searchQuery WRITE setSearchQuery NOTIFY petsChanged)
     Q_PROPERTY(QVariantList breedResults READ breedResults NOTIFY breedChanged)
     Q_PROPERTY(QVariantMap triageResult READ triageResult NOTIFY triageChanged)
     Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
@@ -22,11 +23,13 @@ public:
     QVariantList pets() const;
     QVariantMap selectedPet() const;
     int selectedIndex() const { return m_selectedIndex; }
+    QString searchQuery() const { return m_searchQuery; }
     QVariantList breedResults() const { return m_breedResults; }
     QVariantMap triageResult() const { return m_triageResult; }
     QString statusMessage() const { return m_statusMessage; }
 
     void setSelectedIndex(int idx);
+    void setSearchQuery(const QString &q);
 
     Q_INVOKABLE bool addPet(const QString &name,
                             const QString &speciesGroup,
@@ -37,6 +40,8 @@ public:
                             const QString &vetClinic,
                             const QString &vetPhone,
                             const QString &foodNote);
+    Q_INVOKABLE void deleteSelectedPet();
+    Q_INVOKABLE void setSelectedPetPhoto(const QString &photoPathOrUrl);
     Q_INVOKABLE void markVaccineDone(int vaccineIndex);
     Q_INVOKABLE void addAppointment(const QString &dateText, const QString &clinic, const QString &reason);
     Q_INVOKABLE void addHealthLog(double weightKg, const QString &note);
@@ -82,5 +87,6 @@ private:
     QVariantList m_breedResults;
     QVariantMap m_triageResult;
     int m_selectedIndex = 0;
+    QString m_searchQuery;
     QString m_statusMessage = QStringLiteral("Zethropol PetCare hazır.");
 };

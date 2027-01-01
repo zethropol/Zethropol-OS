@@ -187,6 +187,14 @@ QVariantList PetCareEngine::pets() const
         }
         p.insert(QStringLiteral("vaccines"), enrichedVax);
         p.insert(QStringLiteral("dueCount"), dueSoonCount);
+        p.insert(QStringLiteral("photoUrl"), p.value(QStringLiteral("photoUrl")).toString());
+        if (!m_searchQuery.trimmed().isEmpty()) {
+            const QString q = m_searchQuery.trimmed();
+            const bool hit = p.value(QStringLiteral("name")).toString().contains(q, Qt::CaseInsensitive)
+                || p.value(QStringLiteral("breed")).toString().contains(q, Qt::CaseInsensitive)
+                || p.value(QStringLiteral("speciesGroup")).toString().contains(q, Qt::CaseInsensitive);
+            if (!hit) continue;
+        }
         out.append(p);
     }
     return out;
@@ -209,6 +217,56 @@ void PetCareEngine::setSelectedIndex(int idx)
     }
     m_selectedIndex = idx;
     emit selectionChanged();
+}
+
+void PetCareEngine::setSearchQuery(const QString &q)
+{
+    if (m_searchQuery == q) return;
+    m_searchQuery = q;
+    m_selectedIndex = 0;
+    emit petsChanged();
+    emit selectionChanged();
+}
+
+void PetCareEngine::deleteSelectedPet()
+{
+    const QVariantMap sel = selectedPet();
+    if (sel.isEmpty()) return;
+    const QString id = sel.value(QStringLiteral("id")).toString();
+    for (int i = 0; i < m_allPets.size(); ++i) {
+        if (m_allPets.at(i).toMap().value(QStringLiteral("id")).toString() == id) {
+            m_allPets.removeAt(i);
+            break;
+        }
+    }
+    m_selectedIndex = 0;
+    saveToDisk();
+    emit petsChanged();
+    emit selectionChanged();
+    setStatus(QStringLiteral("Evcil hayvan kaydı silindi."));
+}
+
+void PetCareEngine::setSelectedPetPhoto(const QString &photoPathOrUrl)
+{
+    const QVariantMap sel = selectedPet();
+    if (sel.isEmpty()) return;
+    QString urlStr = photoPathOrUrl.trimmed();
+    if (!urlStr.isEmpty() && !urlStr.startsWith(QStringLiteral("file://"))) {
+        urlStr = QUrl::fromLocalFile(urlStr).toString();
+    }
+    const QString id = sel.value(QStringLiteral("id")).toString();
+    for (int i = 0; i < m_allPets.size(); ++i) {
+        QVariantMap p = m_allPets.at(i).toMap();
+        if (p.value(QStringLiteral("id")).toString() == id) {
+            p.insert(QStringLiteral("photoUrl"), urlStr);
+            m_allPets[i] = p;
+            break;
+        }
+    }
+    saveToDisk();
+    emit petsChanged();
+    emit selectionChanged();
+    setStatus(QStringLiteral("Evcil hayvan fotoğrafı güncellendi."));
 }
 
 bool PetCareEngine::addPet(const QString &name,
@@ -236,6 +294,7 @@ bool PetCareEngine::addPet(const QString &name,
     p.insert(QStringLiteral("vetClinic"), vetClinic.trimmed());
     p.insert(QStringLiteral("vetPhone"), vetPhone.trimmed());
     p.insert(QStringLiteral("foodNote"), foodNote.trimmed());
+    p.insert(QStringLiteral("photoUrl"), QString());
     p.insert(QStringLiteral("vaccines"), defaultVaccinesForSpecies(speciesGroup));
     p.insert(QStringLiteral("appointments"), QVariantList());
     p.insert(QStringLiteral("healthLogs"), QVariantList());
