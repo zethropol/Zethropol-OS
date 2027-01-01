@@ -173,14 +173,14 @@ void AdsbLolProvider::fetchPoint(double latitude, double longitude, int radiusNm
     const QString radStr = QString::number(clampedRadius);
 
     const QStringList mirrors = {
+        QStringLiteral("https://opendata.adsb.fi/api/v2/lat/%1/lon/%2/dist/%3").arg(latStr, lonStr, radStr),
         QStringLiteral("https://api.adsb.lol/v2/point/%1/%2/%3").arg(latStr, lonStr, radStr),
-        QStringLiteral("https://api.airplanes.live/v2/point/%1/%2/%3").arg(latStr, lonStr, radStr),
-        QStringLiteral("https://api.adsb.fi/v2/point/%1/%2/%3").arg(latStr, lonStr, radStr)
+        QStringLiteral("https://api.airplanes.live/v2/point/%1/%2/%3").arg(latStr, lonStr, radStr)
     };
     const QStringList labels = {
+        QStringLiteral("ADSB.fi"),
         QStringLiteral("ADSB.lol"),
-        QStringLiteral("Airplanes.live"),
-        QStringLiteral("ADSB.fi")
+        QStringLiteral("Airplanes.live")
     };
 
     auto tryMirror = std::make_shared<std::function<void(int)>>();

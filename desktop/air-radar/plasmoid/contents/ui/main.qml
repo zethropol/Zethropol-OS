@@ -95,24 +95,7 @@ PlasmoidItem {
         xhr.send()
     }
 
-    function fetchAirplanesLiveFallback() {
-        let settled = false
-        const xhr = new XMLHttpRequest()
-        xhr.open("GET", "https://api.airplanes.live/v2/point/41.0082/28.9784/108")
-        xhr.onreadystatechange = function() {
-            if (xhr.readyState !== XMLHttpRequest.DONE || settled) return
-            settled = true
-            if (xhr.status === 200) {
-                try {
-                    if (root.parseAdsbV2(xhr.responseText, "Airplanes.live")) return
-                } catch (e) {}
-            }
-            root.fetchOpenSkyFallback()
-        }
-        xhr.send()
-    }
-
-    function refreshMiniFeed() {
+    function fetchAdsbLolFallback() {
         let settled = false
         const xhr = new XMLHttpRequest()
         xhr.open("GET", "https://api.adsb.lol/v2/point/41.0082/28.9784/108")
@@ -124,7 +107,24 @@ PlasmoidItem {
                     if (root.parseAdsbV2(xhr.responseText, "ADSB.lol")) return
                 } catch (e) {}
             }
-            root.fetchAirplanesLiveFallback()
+            root.fetchOpenSkyFallback()
+        }
+        xhr.send()
+    }
+
+    function refreshMiniFeed() {
+        let settled = false
+        const xhr = new XMLHttpRequest()
+        xhr.open("GET", "https://opendata.adsb.fi/api/v2/lat/41.0082/lon/28.9784/dist/108")
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE || settled) return
+            settled = true
+            if (xhr.status === 200) {
+                try {
+                    if (root.parseAdsbV2(xhr.responseText, "ADSB.fi")) return
+                } catch (e) {}
+            }
+            root.fetchAdsbLolFallback()
         }
         xhr.send()
     }
