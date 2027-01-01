@@ -1,7 +1,7 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-doclens
-pkgver=0.1.0
-pkgrel=2
+pkgver=0.2.0
+pkgrel=1
 pkgdesc="Zethropol DocLens — Universal offline document OCR, field/table extractor, and searchable PDF converter"
 arch=('x86_64')
 url="https://github.com/Zevor/Zethropol-OS"
@@ -16,8 +16,12 @@ build() {
     cmake -S "${startdir}/../../desktop/doclens" -B "${srcdir}/build" \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX=/usr \
-        -DBUILD_TESTING=OFF
+        -DBUILD_TESTING=ON
     cmake --build "${srcdir}/build" --parallel
+}
+
+check() {
+    QT_QPA_PLATFORM=offscreen ctest --test-dir "${srcdir}/build" --output-on-failure
 }
 
 package() {

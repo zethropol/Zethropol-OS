@@ -1,20 +1,52 @@
+import QtCore
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
+import QtQuick.Effects
 import QtQuick.Layouts
 
 ApplicationWindow {
     id: root
-    width: 1060
-    height: 700
-    minimumWidth: 820
-    minimumHeight: 540
+    width: 1080
+    height: 710
+    minimumWidth: 840
+    minimumHeight: 560
     visible: true
-    title: "Zethropol DocLens — Evrensel Belge & İçerik Tanıma"
-    color: "#0B1020"
+    title: "Zethropol DocLens v0.2.0 — Evrensel Belge & İçerik Tanıma"
 
+    // 0 = Neon Navy (default), 1 = Amber Night, 2 = Slate Mist
+    property int themeMode: 0
+    readonly property bool amberMode: themeMode === 1
+    readonly property bool slateMode: themeMode === 2
+    Settings {
+        category: "Appearance"
+        property alias themeMode: root.themeMode
+    }
+
+    readonly property color bgBase: slateMode ? "#2C3440" : (amberMode ? "#070606" : "#070C18")
+    readonly property color bgGradMid: slateMode ? "#313A47" : (amberMode ? "#120D0B" : "#0B1326")
+    readonly property color bgCard: slateMode ? "#36404E" : (amberMode ? "#140F0D" : "#0E172A")
+    readonly property color bgInput: slateMode ? "#252C36" : (amberMode ? "#1B1412" : "#101D38")
+    readonly property color borderSubtle: slateMode ? "#485466" : (amberMode ? "#55D97706" : "#4438BDF8")
+    readonly property color accentPrimary: slateMode ? "#5BA8B8" : (amberMode ? "#F59E0B" : "#38BDF8")
+    readonly property color accentBtn: slateMode ? "#5BA8B8" : (amberMode ? "#D97706" : "#0284C7")
+    readonly property color neonShadow: slateMode ? "#47141A22" : (amberMode ? "#4AD97706" : "#4538BDF8")
+    readonly property color textPrimary: slateMode ? "#E2E7EE" : (amberMode ? "#E7D5C9" : "#F8FAFC")
+    readonly property color textMuted: slateMode ? "#A5B2C4" : (amberMode ? "#9C8577" : "#94A3B8")
+
+    color: bgBase
     property int activeTab: 0
     property string pendingExportFormat: "txt"
+
+    Rectangle {
+        anchors.fill: parent
+        z: -10
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: root.bgBase }
+            GradientStop { position: 0.5; color: root.bgGradMid }
+            GradientStop { position: 1.0; color: root.bgBase }
+        }
+    }
 
     FileDialog {
         id: openDialog
@@ -27,6 +59,13 @@ ApplicationWindow {
         id: saveDialog
         fileMode: FileDialog.SaveFile
         title: "Dışa Aktar"
+        nameFilters: {
+            if (root.pendingExportFormat === "searchable_pdf") return ["PDF (*.pdf)"]
+            if (root.pendingExportFormat === "md") return ["Markdown (*.md)"]
+            if (root.pendingExportFormat === "json") return ["JSON (*.json)"]
+            if (root.pendingExportFormat === "csv") return ["CSV (*.csv)"]
+            return ["Metin (*.txt)"]
+        }
         onAccepted: {
             if (root.pendingExportFormat === "searchable_pdf") {
                 DocLens.exportSearchablePdf(selectedFile)
@@ -62,14 +101,22 @@ ApplicationWindow {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 72
-            radius: 12
-            color: "#131B2E"
-            border.color: "#1E293B"
+            radius: 14
+            color: root.bgCard
+            border.color: root.borderSubtle
+            border.width: 1
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowBlur: 0.70
+                shadowVerticalOffset: 4
+                shadowColor: root.neonShadow
+            }
 
             RowLayout {
                 anchors.fill: parent
                 anchors.margins: 14
-                spacing: 12
+                spacing: 10
 
                 Image {
                     source: "qrc:/icons/zethropol-doclens.png"
@@ -83,18 +130,26 @@ ApplicationWindow {
                     spacing: 2
                     Text {
                         text: "Zethropol DocLens"
-                        color: "#F8FAFC"
+                        color: root.textPrimary
                         font.pixelSize: 20
                         font.bold: true
                     }
                     Text {
                         text: "Çevrimdışı OCR · Alan & Tablo Çıkarımı · SANE Tarayıcı · Toplu İşlem"
-                        color: "#94A3B8"
+                        color: root.textMuted
                         font.pixelSize: 11
                     }
                 }
 
                 Item { Layout.fillWidth: true }
+
+                ComboBox {
+                    id: themeSelectorCombo
+                    Layout.preferredWidth: 124
+                    model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                    currentIndex: root.themeMode
+                    onActivated: root.themeMode = currentIndex
+                }
 
                 ComboBox {
                     id: langBox
@@ -105,15 +160,15 @@ ApplicationWindow {
                 Button {
                     text: "Belge Aç"
                     onClicked: openDialog.open()
-                    background: Rectangle { radius: 8; color: "#0284C7"; border.color: "#38BDF8" }
-                    contentItem: Text { text: parent.text; color: "#F8FAFC"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                    background: Rectangle { radius: 8; color: root.accentBtn; border.color: root.accentPrimary }
+                    contentItem: Text { text: parent.text; color: "#FFFFFF"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                 }
 
                 Button {
                     text: "Tarayıcı (SANE)"
                     enabled: !DocLens.busy
                     onClicked: DocLens.scanFromScanner()
-                    background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#334155" }
+                    background: Rectangle { radius: 8; color: root.bgInput; border.color: root.borderSubtle }
                     contentItem: Text { text: parent.text; color: "#A78BFA"; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                 }
 
@@ -121,7 +176,7 @@ ApplicationWindow {
                     text: "Toplu Klasör"
                     enabled: !DocLens.busy
                     onClicked: batchFolderDialog.open()
-                    background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#334155" }
+                    background: Rectangle { radius: 8; color: root.bgInput; border.color: root.borderSubtle }
                     contentItem: Text { text: parent.text; color: "#34D399"; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                 }
 
@@ -129,8 +184,8 @@ ApplicationWindow {
                     text: "Yeniden Tara"
                     enabled: DocLens.sourcePath.length > 0 && !DocLens.busy
                     onClicked: DocLens.runOcr()
-                    background: Rectangle { radius: 8; color: "#1E293B"; border.color: "#334155" }
-                    contentItem: Text { text: parent.text; color: "#38BDF8"; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                    background: Rectangle { radius: 8; color: root.bgInput; border.color: root.borderSubtle }
+                    contentItem: Text { text: parent.text; color: root.accentPrimary; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                 }
             }
         }
@@ -145,9 +200,17 @@ ApplicationWindow {
             Rectangle {
                 Layout.preferredWidth: 310
                 Layout.fillHeight: true
-                radius: 12
-                color: "#131B2E"
-                border.color: "#1E293B"
+                radius: 14
+                color: root.bgCard
+                border.color: root.borderSubtle
+                border.width: 1
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    shadowEnabled: true
+                    shadowBlur: 0.65
+                    shadowVerticalOffset: 3
+                    shadowColor: root.neonShadow
+                }
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -249,9 +312,17 @@ ApplicationWindow {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 12
-                color: "#131B2E"
-                border.color: "#1E293B"
+                radius: 14
+                color: root.bgCard
+                border.color: root.borderSubtle
+                border.width: 1
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    shadowEnabled: true
+                    shadowBlur: 0.65
+                    shadowVerticalOffset: 3
+                    shadowColor: root.neonShadow
+                }
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -377,7 +448,7 @@ ApplicationWindow {
         // Status Bar
         Text {
             text: DocLens.statusMessage
-            color: "#38BDF8"
+            color: root.accentPrimary
             font.pixelSize: 12
         }
     }
