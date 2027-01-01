@@ -91,117 +91,132 @@ ApplicationWindow {
         // Header
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: headerRow.implicitHeight + 22
+            implicitHeight: headerCol.implicitHeight + 22
             radius: 14
-            color: root.bgCard
+            color: root.bgHeader
             border.width: 1
             border.color: root.borderSubtle
             layer.enabled: true
             layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
 
-            RowLayout {
-                id: headerRow
+            ColumnLayout {
+                id: headerCol
                 anchors.fill: parent
                 anchors.margins: 12
-                spacing: 12
+                spacing: 8
 
-                Rectangle {
-                    width: 46
-                    height: 46
-                    radius: 12
-                    color: root.bgCanvas
-                    border.width: 1
-                    border.color: root.accent
-                    clip: true
-
-                    Image {
-                        anchors.fill: parent
-                        anchors.margins: 3
-                        source: "qrc:/icons/zethropol-phone-bridge-256.png"
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
-                        mipmap: true
-                    }
-                }
-
-                ColumnLayout {
+                RowLayout {
+                    id: headerRow
                     Layout.fillWidth: true
-                    spacing: 3
+                    spacing: 12
 
-                    RowLayout {
-                        spacing: 8
-                        Text {
-                            text: "Zethropol Phone Bridge"
-                            textFormat: Text.PlainText
-                            color: root.textPrimary
-                            font.pixelSize: 19
-                            font.bold: true
-                        }
-                        Rectangle {
-                            radius: 6
-                            color: root.bgCardAlt
-                            border.width: 1
-                            border.color: root.borderSubtle
-                            implicitWidth: pbVerLbl.implicitWidth + 12
-                            implicitHeight: 20
-                            Text { id: pbVerLbl; anchors.centerIn: parent; text: "v0.2.0"; color: root.accent; font.pixelSize: 10; font.bold: true }
-                        }
-                        Rectangle {
-                            radius: 6
-                            color: PhoneBridge.paired ? root.bgCardAlt : root.bgCardAlt
-                            border.width: 1
-                            border.color: PhoneBridge.paired ? root.accent : root.accent
-                            implicitWidth: badgeText.implicitWidth + 14
-                            implicitHeight: badgeText.implicitHeight + 6
+                    Rectangle {
+                        width: 44
+                        height: 44
+                        radius: 12
+                        color: root.bgCanvas
+                        border.width: 1
+                        border.color: root.accent
+                        clip: true
 
+                        Image {
+                            anchors.fill: parent
+                            anchors.margins: 3
+                            source: "qrc:/icons/zethropol-phone-bridge-256.png"
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            mipmap: true
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        spacing: 3
+
+                        RowLayout {
+                            spacing: 8
                             Text {
-                                id: badgeText
-                                objectName: "phoneBridgePairBadge"
-                                anchors.centerIn: parent
-                                text: PhoneBridge.paired ? "EŞLEŞTİRİLDİ" : "EŞLEŞTİRME BEKLENİYOR"
+                                text: "Zethropol Phone Bridge"
                                 textFormat: Text.PlainText
-                                color: PhoneBridge.paired ? root.accent : root.textSecondary
-                                font.pixelSize: 11
+                                color: root.textPrimary
+                                font.pixelSize: 18
                                 font.bold: true
                             }
+                            Rectangle {
+                                radius: 6
+                                color: root.bgCardAlt
+                                border.width: 1
+                                border.color: root.borderSubtle
+                                implicitWidth: pbVerLbl.implicitWidth + 12
+                                implicitHeight: 20
+                                Text { id: pbVerLbl; anchors.centerIn: parent; text: "v0.2.0"; color: root.accent; font.pixelSize: 10; font.bold: true }
+                            }
+                            Rectangle {
+                                radius: 6
+                                color: root.bgCardAlt
+                                border.width: 1
+                                border.color: root.accent
+                                implicitWidth: badgeText.implicitWidth + 14
+                                implicitHeight: badgeText.implicitHeight + 6
+
+                                Text {
+                                    id: badgeText
+                                    objectName: "phoneBridgePairBadge"
+                                    anchors.centerIn: parent
+                                    text: PhoneBridge.paired ? "EŞLEŞTİRİLDİ" : "EŞLEŞTİRME BEKLENİYOR"
+                                    textFormat: Text.PlainText
+                                    color: PhoneBridge.paired ? root.accent : root.textSecondary
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                }
+                            }
+                        }
+
+                        Text {
+                            objectName: "phoneBridgeSubtitle"
+                            text: PhoneBridge.sourceHost + "  ↔  " + PhoneBridge.deviceName
+                                  + "  •  Cihaz: " + PhoneBridge.deviceCount
+                                  + "  •  Kuyruk: " + PhoneBridge.queuedCount
+                                  + "  •  İletilen: " + PhoneBridge.deliveredCount
+                                  + "  •  Dedup: " + PhoneBridge.dedupCacheSize
+                                  + "  •  OTP Maske: " + (PhoneBridge.maskSensitiveContent ? "Açık" : "Kapalı")
+                            textFormat: Text.PlainText
+                            color: root.textSecondary
+                            font.pixelSize: 11
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
                         }
                     }
 
-                    Text {
-                        objectName: "phoneBridgeSubtitle"
-                        text: PhoneBridge.sourceHost + "  ↔  " + PhoneBridge.deviceName
-                              + "  •  Cihaz: " + PhoneBridge.deviceCount
-                              + "  •  Kuyruk: " + PhoneBridge.queuedCount
-                              + "  •  İletilen: " + PhoneBridge.deliveredCount
-                              + "  •  Dedup: " + PhoneBridge.dedupCacheSize
-                              + "  •  OTP Maske: " + (PhoneBridge.maskSensitiveContent ? "Açık" : "Kapalı")
-                        textFormat: Text.PlainText
-                        color: root.textSecondary
-                        font.pixelSize: 12
+                    ComboBox {
+                        id: themeCombo
+                        model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                        currentIndex: Math.max(0, model.indexOf(uiSettings.themeName))
+                        implicitWidth: 124
+                        font.pixelSize: 11
+                        onActivated: uiSettings.themeName = currentText
                     }
                 }
 
-                ComboBox {
-                    id: themeCombo
-                    model: ["Neon Navy", "Amber Night", "Slate Mist"]
-                    currentIndex: Math.max(0, model.indexOf(uiSettings.themeName))
-                    implicitWidth: 124
-                    font.pixelSize: 11
-                    onActivated: uiSettings.themeName = currentText
-                }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 8
 
-                ZethropolButton {
-                    objectName: "phoneBridgeTestRelayButton"
-                    text: "Röle Testi"
-                    onClicked: PhoneBridge.runRelayTest()
-                }
+                    ZethropolButton {
+                        objectName: "phoneBridgeTestRelayButton"
+                        text: "Röle Testi"
+                        onClicked: PhoneBridge.runRelayTest()
+                    }
 
-                ZethropolButton {
-                    objectName: "phoneBridgeFlushQueueButton"
-                    text: "Kuyruğu İlet (" + PhoneBridge.queuedCount + ")"
-                    tone: "primary"
-                    enabled: PhoneBridge.queuedCount > 0 && PhoneBridge.paired
-                    onClicked: PhoneBridge.flushQueue()
+                    ZethropolButton {
+                        objectName: "phoneBridgeFlushQueueButton"
+                        text: "Kuyruğu İlet (" + PhoneBridge.queuedCount + ")"
+                        tone: "primary"
+                        enabled: PhoneBridge.queuedCount > 0 && PhoneBridge.paired
+                        onClicked: PhoneBridge.flushQueue()
+                    }
                 }
             }
         }

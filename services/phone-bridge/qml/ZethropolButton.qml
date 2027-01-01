@@ -9,14 +9,22 @@ Button {
     readonly property bool isPrimary: tone === "primary"
         || (tone === "" && (control.highlighted || control.checked))
     readonly property bool isDanger: tone === "danger"
+    readonly property var w: control.Window.window
+    readonly property color cAccent: w && w.accent !== undefined ? w.accent : "#38BDF8"
+    readonly property color cAccentText: w && w.accentText !== undefined ? w.accentText : "#06101D"
+    readonly property color cCardAlt: w && w.bgCardAlt !== undefined ? w.bgCardAlt : "#101D38"
+    readonly property color cCard: w && w.bgCard !== undefined ? w.bgCard : "#0E172A"
+    readonly property color cBorder: w && w.borderSubtle !== undefined ? w.borderSubtle : "#1F3256"
+    readonly property color cText: w && w.textPrimary !== undefined ? w.textPrimary : "#F1F5F9"
+    readonly property color cMuted: w && w.textSecondary !== undefined ? w.textSecondary : "#94A3B8"
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
-    implicitHeight: Math.max(34, implicitContentHeight + topPadding + bottomPadding)
-    leftPadding: 13
-    rightPadding: 13
-    topPadding: 7
-    bottomPadding: 7
+    implicitHeight: Math.max(32, implicitContentHeight + topPadding + bottomPadding)
+    leftPadding: 12
+    rightPadding: 12
+    topPadding: 6
+    bottomPadding: 6
     hoverEnabled: true
 
     MouseArea {
@@ -30,9 +38,8 @@ Button {
         textFormat: Text.PlainText
         font.pixelSize: control.font.pixelSize > 0 ? control.font.pixelSize : 12
         font.bold: control.isPrimary || control.font.bold || control.hovered
-        color: control.enabled
-            ? (control.isPrimary || control.isDanger || control.hovered ? "#FFFFFF" : "#E6F1FF")
-            : "#B8D8FF"
+        color: !control.enabled ? control.cMuted
+            : (control.isPrimary ? control.cAccentText : (control.isDanger ? "#FFFFFF" : control.cText))
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
@@ -42,61 +49,18 @@ Button {
     background: Rectangle {
         id: btnBg
         y: control.down ? 1 : 0
-        implicitWidth: 80
-        implicitHeight: 34
-        radius: 9
+        implicitWidth: 72
+        implicitHeight: 32
+        radius: 8
         opacity: control.enabled ? 1.0 : 0.48
+        color: {
+            if (control.isDanger) return control.down ? "#991B1B" : (control.hovered ? "#EF4444" : "#DC2626")
+            if (control.isPrimary) return control.down ? Qt.darker(control.cAccent, 1.15) : (control.hovered ? Qt.lighter(control.cAccent, 1.12) : control.cAccent)
+            return control.down ? control.cCard : (control.hovered ? Qt.lighter(control.cCardAlt, 1.18) : control.cCardAlt)
+        }
         border.width: 1
-        border.color: (control.hovered || control.visualFocus || control.activeFocus)
-            ? Qt.rgba(1, 1, 1, 0.85)
-            : Qt.rgba(1, 1, 1, 0.50)
-
-        gradient: Gradient {
-            orientation: Gradient.Vertical
-            GradientStop {
-                position: 0.0
-                color: {
-                    if (control.isDanger) {
-                        return control.down ? "#9f1239" : (control.hovered ? "#e11d48" : "#be123c")
-                    }
-                    if (control.isPrimary) {
-                        if (control.checked && control.tone === "") {
-                            return control.down ? "#1E5FCC" : (control.hovered ? "#4C91FF" : "#2979FF")
-                        }
-                        return control.down ? "#00B8D4" : (control.hovered ? "#33ECFF" : "#00E5FF")
-                    }
-                    return control.down ? "#0D1438" : (control.hovered ? "#1D2B6E" : "#131C4A")
-                }
-            }
-            GradientStop {
-                position: 1.0
-                color: {
-                    if (control.isDanger) {
-                        return control.down ? "#6b0f2a" : (control.hovered ? "#9f1239" : "#881337")
-                    }
-                    if (control.isPrimary) {
-                        if (control.checked && control.tone === "") {
-                            return control.down ? "#5B32CC" : (control.hovered ? "#936BFF" : "#7C4DFF")
-                        }
-                        return control.down ? "#1E5FCC" : (control.hovered ? "#4C91FF" : "#2979FF")
-                    }
-                    return control.down ? "#060A20" : (control.hovered ? "#111B4D" : "#0A1030")
-                }
-            }
-        }
-
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.topMargin: 1
-            anchors.leftMargin: 6
-            anchors.rightMargin: 6
-            height: 1
-            radius: 0.5
-            color: control.isPrimary
-                ? Qt.rgba(1, 1, 1, 0.34)
-                : Qt.rgba(1, 1, 1, 0.16)
-        }
+        border.color: (control.hovered || control.visualFocus || control.activeFocus || control.isPrimary)
+            ? (control.isDanger ? "#FCA5A5" : control.cAccent)
+            : control.cBorder
     }
 }
