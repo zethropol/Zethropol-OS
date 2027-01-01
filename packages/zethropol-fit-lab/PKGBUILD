@@ -1,7 +1,7 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-fit-lab
 pkgver=0.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Zethropol FitLab — Aerobic & anaerobic exercise library, adaptive training plans, evidence-graded supplement guide and performance studio"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"

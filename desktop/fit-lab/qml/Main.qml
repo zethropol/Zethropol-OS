@@ -26,19 +26,19 @@ ApplicationWindow {
             gradTop: "#070C18", gradMid: "#0B1326", gradBot: "#070D1B",
             bgHeader: "#0D162B", bgCard: "#0E172A", bgCardAlt: "#101D38",
             borderSubtle: "#1F3256", textPrimary: "#F1F5F9", textSecondary: "#94A3B8",
-            accentCyan: "#38BDF8", accentText: "#06101D", shadowColor: "#4538BDF8"
+            accentCyan: "#38BDF8", accentText: "#06101D", shadowColor: "#5938BDF8"
         },
         "Amber Night": {
             gradTop: "#140E08", gradMid: "#1C140C", gradBot: "#120C07",
             bgHeader: "#20170E", bgCard: "#231910", bgCardAlt: "#2B1F14",
             borderSubtle: "#4A3522", textPrimary: "#FEF3C7", textSecondary: "#D6B892",
-            accentCyan: "#F59E0B", accentText: "#1A1106", shadowColor: "#45F59E0B"
+            accentCyan: "#F59E0B", accentText: "#1A1106", shadowColor: "#59F59E0B"
         },
         "Slate Mist": {
             gradTop: "#28303B", gradMid: "#2C3440", gradBot: "#252C36",
             bgHeader: "#323C4A", bgCard: "#36404E", bgCardAlt: "#252C36",
             borderSubtle: "#485466", textPrimary: "#E2E7EE", textSecondary: "#A5B2C4",
-            accentCyan: "#5BA8B8", accentText: "#142029", shadowColor: "#47141A22"
+            accentCyan: "#5BA8B8", accentText: "#142029", shadowColor: "#595BA8B8"
         }
     })
     readonly property var activeTheme: themes[uiSettings.themeName] || themes["Neon Navy"]
@@ -214,6 +214,13 @@ ApplicationWindow {
                             color: selected ? root.accentCyan : root.bgCardAlt
                             border.width: 1
                             border.color: selected ? root.accentCyan : root.borderSubtle
+                            layer.enabled: selected
+                            layer.effect: MultiEffect {
+                                shadowEnabled: true
+                                shadowBlur: 0.72
+                                shadowVerticalOffset: 3
+                                shadowColor: root.shadowColor
+                            }
 
                             Text {
                                 anchors.centerIn: parent
@@ -261,6 +268,13 @@ ApplicationWindow {
                         color: root.bgCard
                         border.width: 1
                         border.color: root.accentViolet
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowBlur: 0.72
+                            shadowVerticalOffset: 4
+                            shadowColor: root.shadowColor
+                        }
 
                         ColumnLayout {
                             id: profCol
@@ -319,6 +333,13 @@ ApplicationWindow {
                         color: root.bgCard
                         border.width: 1
                         border.color: FitLab.timerRunning ? root.accentCyan : root.borderSubtle
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowBlur: 0.72
+                            shadowVerticalOffset: 4
+                            shadowColor: root.shadowColor
+                        }
 
                         ColumnLayout {
                             id: timerCol
@@ -380,6 +401,13 @@ ApplicationWindow {
                         color: root.bgCard
                         border.width: 1
                         border.color: root.borderSubtle
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowBlur: 0.72
+                            shadowVerticalOffset: 4
+                            shadowColor: root.shadowColor
+                        }
 
                         ColumnLayout {
                             id: apCol
@@ -461,6 +489,13 @@ ApplicationWindow {
                         color: root.bgCard
                         border.width: 1
                         border.color: root.borderSubtle
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowBlur: 0.72
+                            shadowVerticalOffset: 4
+                            shadowColor: root.shadowColor
+                        }
 
                         ColumnLayout {
                             id: efCol
@@ -527,6 +562,13 @@ ApplicationWindow {
                             color: root.bgCard
                             border.width: 1
                             border.color: root.borderSubtle
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                shadowEnabled: true
+                                shadowBlur: 0.72
+                                shadowVerticalOffset: 4
+                                shadowColor: root.shadowColor
+                            }
 
                             RowLayout {
                                 id: exCardRow
@@ -624,6 +666,13 @@ ApplicationWindow {
                             color: root.bgCard
                             border.width: 1
                             border.color: modelData.active ? root.accentEmerald : root.borderSubtle
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                shadowEnabled: true
+                                shadowBlur: 0.72
+                                shadowVerticalOffset: 4
+                                shadowColor: root.shadowColor
+                            }
 
                             ColumnLayout {
                                 id: pCol
@@ -740,6 +789,13 @@ ApplicationWindow {
                             color: root.bgCard
                             border.width: 1
                             border.color: root.gradeColor(modelData.evidenceGrade)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                shadowEnabled: true
+                                shadowBlur: 0.72
+                                shadowVerticalOffset: 4
+                                shadowColor: root.shadowColor
+                            }
 
                             ColumnLayout {
                                 id: supCol
@@ -842,6 +898,13 @@ ApplicationWindow {
                                 color: root.bgCard
                                 border.width: 1
                                 border.color: root.borderSubtle
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    shadowEnabled: true
+                                    shadowBlur: 0.72
+                                    shadowVerticalOffset: 4
+                                    shadowColor: root.shadowColor
+                                }
                                 ColumnLayout {
                                     anchors.centerIn: parent
                                     Text { Layout.alignment: Qt.AlignHCenter; text: modelData.val; color: root.accentCyan; font.pixelSize: 17; font.bold: true }
@@ -858,6 +921,13 @@ ApplicationWindow {
                         color: root.bgCard
                         border.width: 1
                         border.color: FitLab.stats.recoveryAlert ? root.accentAmber : root.accentEmerald
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowBlur: 0.72
+                            shadowVerticalOffset: 4
+                            shadowColor: root.shadowColor
+                        }
                         Text {
                             id: recNotice
                             anchors.fill: parent
@@ -878,6 +948,13 @@ ApplicationWindow {
                         color: root.bgCard
                         border.width: 1
                         border.color: root.accentViolet
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowBlur: 0.72
+                            shadowVerticalOffset: 4
+                            shadowColor: root.shadowColor
+                        }
 
                         ColumnLayout {
                             id: prCol
@@ -908,6 +985,13 @@ ApplicationWindow {
                             color: root.bgCard
                             border.width: 1
                             border.color: root.borderSubtle
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                shadowEnabled: true
+                                shadowBlur: 0.72
+                                shadowVerticalOffset: 4
+                                shadowColor: root.shadowColor
+                            }
 
                             RowLayout {
                                 id: wlRow
@@ -971,6 +1055,13 @@ ApplicationWindow {
                             color: root.bgCard
                             border.width: 1
                             border.color: root.borderSubtle
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                shadowEnabled: true
+                                shadowBlur: 0.72
+                                shadowVerticalOffset: 4
+                                shadowColor: root.shadowColor
+                            }
 
                             ColumnLayout {
                                 id: saCol
