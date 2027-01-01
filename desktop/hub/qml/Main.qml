@@ -58,8 +58,8 @@ ApplicationWindow {
         property bool enabledBtn: true
         signal clicked()
 
-        implicitHeight: 36
-        implicitWidth: Math.max(108, btnLabel.implicitWidth + 28)
+        implicitHeight: 34
+        implicitWidth: Math.max(78, btnLabel.implicitWidth + 22)
         opacity: enabledBtn ? 1.0 : 0.45
 
         Rectangle {
@@ -196,7 +196,7 @@ ApplicationWindow {
         // Top Header Bar with Neon Drop-Shadow
         Item {
             Layout.fillWidth: true
-            implicitHeight: 74
+            implicitHeight: headerCol.implicitHeight + 24
 
             Rectangle {
                 id: headerBg
@@ -218,79 +218,90 @@ ApplicationWindow {
                 shadowHorizontalOffset: 0
             }
 
-            RowLayout {
+            ColumnLayout {
+                id: headerCol
                 anchors.fill: parent
-                anchors.leftMargin: 20
-                anchors.rightMargin: 20
-                spacing: 14
+                anchors.margins: 12
+                spacing: 8
 
-                ColumnLayout {
-                    spacing: 2
-                    RowLayout {
-                        spacing: 8
-                        Text {
-                            text: "ZETHROPOL HUB"
-                            color: OrbitTheme.accentPrimary
-                            font.pixelSize: 19
-                            font.weight: Font.Bold
-                            font.letterSpacing: 1.4
-                        }
-                        Rectangle {
-                            radius: 10
-                            color: OrbitTheme.cyanGlowSubtle
-                            border.color: OrbitTheme.accentPrimary
-                            implicitHeight: 20
-                            implicitWidth: hubVerLbl.implicitWidth + 14
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        spacing: 2
+                        RowLayout {
+                            spacing: 8
                             Text {
-                                id: hubVerLbl
-                                anchors.centerIn: parent
-                                text: "v0.2.0"
-                                color: OrbitTheme.accentPrimaryHover
-                                font.pixelSize: 10
-                                font.bold: true
+                                text: "ZETHROPOL HUB"
+                                color: OrbitTheme.accentPrimary
+                                font.pixelSize: 18
+                                font.weight: Font.Bold
+                                font.letterSpacing: 1.3
+                            }
+                            Rectangle {
+                                radius: 10
+                                color: OrbitTheme.cyanGlowSubtle
+                                border.color: OrbitTheme.accentPrimary
+                                implicitHeight: 20
+                                implicitWidth: hubVerLbl.implicitWidth + 14
+                                Text {
+                                    id: hubVerLbl
+                                    anchors.centerIn: parent
+                                    text: "v0.2.0"
+                                    color: OrbitTheme.accentPrimaryHover
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                }
                             }
                         }
+                        Text {
+                            text: "Uygulama, Widget ve Tema Merkezi  •  Depo: " + hubModel.repoDirectory
+                            color: OrbitTheme.textSecondary
+                            font.pixelSize: 11
+                            elide: Text.ElideMiddle
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                        }
                     }
-                    Text {
-                        text: "Uygulama, Widget ve Tema Merkezi  •  Depo: " + hubModel.repoDirectory
-                        color: OrbitTheme.textSecondary
+
+                    ComboBox {
+                        id: hubThemeCombo
+                        model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                        currentIndex: Math.max(0, model.indexOf(OrbitTheme.themeName))
+                        implicitWidth: 124
+                        implicitHeight: 32
                         font.pixelSize: 11
-                        elide: Text.ElideMiddle
-                        Layout.maximumWidth: 480
+                        onActivated: OrbitTheme.themeName = currentText
                     }
                 }
 
-                Item { Layout.fillWidth: true }
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 8
 
-                ComboBox {
-                    id: hubThemeCombo
-                    model: ["Neon Navy", "Amber Night", "Slate Mist"]
-                    currentIndex: Math.max(0, model.indexOf(OrbitTheme.themeName))
-                    implicitWidth: 124
-                    implicitHeight: 34
-                    font.pixelSize: 11
-                    onActivated: OrbitTheme.themeName = currentText
-                }
+                    ChromeButton {
+                        text: hubModel.updatesCount > 0
+                            ? ("Tüm Güncellemeleri Kur (" + hubModel.updatesCount + ")")
+                            : "Tüm Paketler Güncel"
+                        primary: hubModel.updatesCount > 0
+                        enabledBtn: !hubModel.busy && hubModel.updatesCount > 0
+                        onClicked: hubModel.updateAllAvailable()
+                    }
 
-                ChromeButton {
-                    text: hubModel.updatesCount > 0
-                        ? ("Tüm Güncellemeleri Kur (" + hubModel.updatesCount + ")")
-                        : "Tüm Paketler Güncel"
-                    primary: hubModel.updatesCount > 0
-                    enabledBtn: !hubModel.busy && hubModel.updatesCount > 0
-                    onClicked: hubModel.updateAllAvailable()
-                }
+                    ChromeButton {
+                        text: "Plasma'yı Yenile"
+                        enabledBtn: !hubModel.busy
+                        onClicked: hubModel.restartPlasma()
+                    }
 
-                ChromeButton {
-                    text: "Plasma'yı Yenile"
-                    enabledBtn: !hubModel.busy
-                    onClicked: hubModel.restartPlasma()
-                }
-
-                ChromeButton {
-                    text: "Yenile"
-                    enabledBtn: !hubModel.busy
-                    onClicked: hubModel.refresh()
+                    ChromeButton {
+                        text: "Yenile"
+                        enabledBtn: !hubModel.busy
+                        onClicked: hubModel.refresh()
+                    }
                 }
             }
         }
