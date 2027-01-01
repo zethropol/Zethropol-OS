@@ -1,6 +1,6 @@
 pkgname=zethropol-device-center
-pkgver=0.1.0
-pkgrel=7
+pkgver=0.2.0
+pkgrel=1
 pkgdesc="Zethropol OS standalone Qt6/QML multi-transport device center (KDE Connect, Tailscale, ADB)"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -24,7 +24,7 @@ optdepends=(
     "android-tools: optional USB/Wi-Fi ADB device discovery"
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("8d437aa2f27252ed6b02fc83f5d4d6a8e3e36c771f25770c9aea66823b4a9b1a")
+sha256sums=('05bf6aab34ca74493c4a3b139ce2fbdab828cf57f50dace3d61522605b9d66e0')
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"

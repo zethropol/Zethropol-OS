@@ -1,17 +1,49 @@
+import QtCore
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
 
 ApplicationWindow {
     id: root
     objectName: "deviceCenterMainWindow"
-    title: "Zethropol Device Center"
+    title: "Zethropol Device Center v0.2.0"
     width: 960
     height: 620
     minimumWidth: 680
     minimumHeight: 460
     visible: true
-    color: "#050818"
+
+    // 0 = Neon Navy (default), 1 = Amber Night, 2 = Slate Mist
+    property int themeMode: 0
+    readonly property bool amberMode: themeMode === 1
+    readonly property bool slateMode: themeMode === 2
+    Settings {
+        category: "Appearance"
+        property alias themeMode: root.themeMode
+    }
+
+    readonly property color themeBgBase: slateMode ? "#2C3440" : (amberMode ? "#070606" : "#070C18")
+    readonly property color themeBgMid: slateMode ? "#313A47" : (amberMode ? "#120D0B" : "#0B1326")
+    readonly property color themeSurfaceTop: slateMode ? "#36404E" : (amberMode ? "#16100E" : "#0E173D")
+    readonly property color themeSurfaceBot: slateMode ? "#2E3744" : (amberMode ? "#0E0A09" : "#080E29")
+    readonly property color themeBorder: slateMode ? "#485466" : (amberMode ? "#55D97706" : "#4438BDF8")
+    readonly property color themeAccent: slateMode ? "#5BA8B8" : (amberMode ? "#F59E0B" : "#38BDF8")
+    readonly property color themeShadow: slateMode ? "#47141A22" : (amberMode ? "#4A D97706".replace(" ", "") : "#4538BDF8")
+    readonly property color themeTextMain: slateMode ? "#E2E7EE" : (amberMode ? "#E7D5C9" : "#EAF2FF")
+    readonly property color themeTextMuted: slateMode ? "#A5B2C4" : (amberMode ? "#9C8577" : "#C6D8F0")
+
+    color: themeBgBase
+
+    Rectangle {
+        anchors.fill: parent
+        z: -10
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: root.themeBgBase }
+            GradientStop { position: 0.5; color: root.themeBgMid }
+            GradientStop { position: 1.0; color: root.themeBgBase }
+        }
+    }
 
     property var controller: typeof deviceController !== "undefined" ? deviceController : null
     property var tray: typeof trayController !== "undefined" ? trayController : null
@@ -50,17 +82,24 @@ ApplicationWindow {
         anchors.margins: 16
         spacing: 12
 
-        // Top horizontal navigation bar (Orbit Chrome – Neon Navy, responsive wrap on narrow widths)
+        // Top horizontal navigation bar (v0.2.0 responsive wrap on narrow widths)
         Rectangle {
             objectName: "topNavBar"
             Layout.fillWidth: true
             implicitHeight: topNavFlow.implicitHeight + 16
-            radius: 12
+            radius: 14
             border.width: 1
-            border.color: "#2A448A"
+            border.color: root.themeBorder
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#0E173D" }
-                GradientStop { position: 1.0; color: "#080E29" }
+                GradientStop { position: 0.0; color: root.themeSurfaceTop }
+                GradientStop { position: 1.0; color: root.themeSurfaceBot }
+            }
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowBlur: 0.70
+                shadowVerticalOffset: 4
+                shadowColor: root.themeShadow
             }
 
             Flow {
@@ -83,9 +122,20 @@ ApplicationWindow {
                         verticalAlignment: Text.AlignVCenter
                         text: "Zethropol Device Center"
                         textFormat: Text.PlainText
-                        color: "#EAF2FF"
+                        color: root.themeTextMain
                         font.pixelSize: 15
                         font.bold: true
+                    }
+
+                    ComboBox {
+                        id: deviceCenterThemeCombo
+                        objectName: "deviceCenterThemeCombo"
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 122
+                        height: 28
+                        model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                        currentIndex: root.themeMode
+                        onActivated: root.themeMode = currentIndex
                     }
 
                     Rectangle {

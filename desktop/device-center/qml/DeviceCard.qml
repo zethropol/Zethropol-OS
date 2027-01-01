@@ -1,4 +1,6 @@
 import QtQuick
+import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
 
 Rectangle {
@@ -15,14 +17,28 @@ Rectangle {
 
     signal clicked()
 
-    radius: 12
-    color: "#0E173D"
+    readonly property bool amberMode: ApplicationWindow.window && ApplicationWindow.window.amberMode === true
+    readonly property bool slateMode: ApplicationWindow.window && ApplicationWindow.window.slateMode === true
+    readonly property color accentColor: slateMode ? "#5BA8B8" : (amberMode ? "#F59E0B" : "#38BDF8")
+    readonly property color borderNormal: slateMode ? "#485466" : (amberMode ? "#55D97706" : "#4438BDF8")
+    readonly property color shadowColor: slateMode ? "#47141A22" : (amberMode ? "#4AD97706" : "#4538BDF8")
+
+    radius: 14
+    color: slateMode ? "#36404E" : (amberMode ? "#140F0D" : "#0E173D")
     border.width: isSelected ? 2 : 1
-    border.color: isSelected ? "#00E5FF" : (cardMouse.containsMouse ? "#2979FF" : "#2A448A")
+    border.color: isSelected ? accentColor : (cardMouse.containsMouse ? accentColor : borderNormal)
 
     gradient: Gradient {
-        GradientStop { position: 0.0; color: isSelected ? "#16265C" : "#0E173D" }
-        GradientStop { position: 1.0; color: "#080E29" }
+        GradientStop { position: 0.0; color: isSelected ? (slateMode ? "#3E4A5A" : (amberMode ? "#221814" : "#16265C")) : (slateMode ? "#36404E" : (amberMode ? "#140F0D" : "#0E173D")) }
+        GradientStop { position: 1.0; color: slateMode ? "#2E3744" : (amberMode ? "#0D0908" : "#080E29") }
+    }
+
+    layer.enabled: true
+    layer.effect: MultiEffect {
+        shadowEnabled: true
+        shadowBlur: 0.68
+        shadowVerticalOffset: 4
+        shadowColor: card.shadowColor
     }
 
     ColumnLayout {
@@ -39,9 +55,9 @@ Rectangle {
                 Layout.preferredWidth: 34
                 Layout.preferredHeight: 34
                 radius: 8
-                color: "#050818"
+                color: card.slateMode ? "#252C36" : (card.amberMode ? "#0A0706" : "#050818")
                 border.width: 1
-                border.color: card.isOnline ? "#00E5FF" : "#2A448A"
+                border.color: card.isOnline ? card.accentColor : card.borderNormal
 
                 Text {
                     anchors.centerIn: parent
