@@ -33,16 +33,28 @@ private:
     void updateAlternativesUi();
     void copyActiveAndClose();
     void cycleSelection(int delta);
+    void applyTheme(const QString &themeName);
+    void cycleTheme();
+    void navigateHistory(int delta);
 
     ConversionEngine *m_engine = nullptr;
     QLabel *m_badgeLabel = nullptr;
     QLineEdit *m_inputEdit = nullptr;
     QLabel *m_resultLabel = nullptr;
     QPushButton *m_copyBtn = nullptr;
+    QPushButton *m_themeBtn = nullptr;
 
     QWidget *m_footerWidget = nullptr;
     QHBoxLayout *m_altLayout = nullptr;
     QLabel *m_sourceLabel = nullptr;
+
+    QString m_themeName = QStringLiteral("Neon Navy");
+    QColor m_bgColor = QColor(14, 23, 42, 234);
+    QColor m_borderColor = QColor(56, 189, 248, 95);
+    QString m_accentHex = QStringLiteral("#38bdf8");
+    QString m_textHex = QStringLiteral("#f8fafc");
+    QStringList m_history;
+    int m_historyIndex = -1;
 
     ConversionResult m_lastResult;
     int m_activeIndex = 0;

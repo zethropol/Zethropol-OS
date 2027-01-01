@@ -8,6 +8,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QScreen>
+#include <QSettings>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -47,7 +48,7 @@ ConverterStrip::ConverterStrip(ConversionEngine *engine, QWidget *parent)
     m_inputEdit = new QLineEdit(this);
     m_inputEdit->setPlaceholderText(QStringLiteral("15 usd · 2.5 gb · 1800 utc · 14.5 inch · 2400 + 18%"));
     m_inputEdit->setFrame(false);
-    m_inputEdit->setClearButtonEnabled(false);
+    m_inputEdit->setClearButtonEnabled(true);
     m_inputEdit->installEventFilter(this);
     m_inputEdit->setStyleSheet(
         QStringLiteral("QLineEdit {"
@@ -89,10 +90,21 @@ ConverterStrip::ConverterStrip(ConversionEngine *engine, QWidget *parent)
                        "}"));
     m_copyBtn->hide();
 
+    m_themeBtn = new QPushButton(QStringLiteral("◐"), this);
+    m_themeBtn->setToolTip(QStringLiteral("Tema Değiştir (Neon Navy / Amber Night / Slate Mist)"));
+    m_themeBtn->setCursor(Qt::PointingHandCursor);
+    m_themeBtn->setFixedSize(30, 30);
+    connect(m_themeBtn, &QPushButton::clicked, this, &ConverterStrip::cycleTheme);
+
     topRow->addWidget(m_badgeLabel);
     topRow->addWidget(m_inputEdit, 1);
     topRow->addWidget(m_resultLabel);
     topRow->addWidget(m_copyBtn);
+    topRow->addWidget(m_themeBtn);
+
+    QSettings settings(QStringLiteral("Zethropol"), QStringLiteral("ZethropolQuickConverter"));
+    m_history = settings.value(QStringLiteral("history")).toStringList();
+    applyTheme(settings.value(QStringLiteral("themeName"), QStringLiteral("Neon Navy")).toString());
     rootLayout->addLayout(topRow);
 
     // Compact footer for alternatives & provenance (hidden until needed)
@@ -163,10 +175,10 @@ void ConverterStrip::paintEvent(QPaintEvent *event) {
     QPainterPath path;
     path.addRoundedRect(r, 14.0, 14.0);
 
-    // Translucent dark glass background
-    p.fillPath(path, QColor(15, 23, 42, 224));
+    // Translucent themed glass background
+    p.fillPath(path, m_bgColor);
 
-    QPen borderPen(QColor(148, 163, 184, 72), 1.2);
+    QPen borderPen(m_borderColor, 1.3);
     p.setPen(borderPen);
     p.drawPath(path);
 }
@@ -206,6 +218,14 @@ bool ConverterStrip::eventFilter(QObject *watched, QEvent *event) {
         }
         if (ke->key() == Qt::Key_Return || ke->key() == Qt::Key_Enter) {
             copyActiveAndClose();
+            return true;
+        }
+        if (ke->key() == Qt::Key_Up) {
+            navigateHistory(1);
+            return true;
+        }
+        if (ke->key() == Qt::Key_Down) {
+            navigateHistory(-1);
             return true;
         }
         if (ke->key() == Qt::Key_Escape) {
@@ -306,12 +326,79 @@ void ConverterStrip::copyActiveAndClose() {
     }
     const int idx = qBound(0, m_activeIndex, items.size() - 1);
     const QString toCopy = items.at(idx).copyValue;
+    const QString q = m_inputEdit->text().trimmed();
+    if (!q.isEmpty()) {
+        m_history.removeAll(q);
+        m_history.prepend(q);
+        while (m_history.size() > 15) m_history.removeLast();
+        QSettings settings(QStringLiteral("Zethropol"), QStringLiteral("ZethropolQuickConverter"));
+        settings.setValue(QStringLiteral("history"), m_history);
+    }
     if (QClipboard *cb = QApplication::clipboard()) {
         cb->setText(toCopy);
     }
     m_closing = true;
     m_resultLabel->setText(QStringLiteral("Kopyalandı ✓"));
     QTimer::singleShot(160, this, &QWidget::close);
+}
+
+void ConverterStrip::applyTheme(const QString &themeName) {
+    m_themeName = themeName;
+    if (themeName == QLatin1String("Amber Night")) {
+        m_bgColor = QColor(32, 23, 14, 238);
+        m_borderColor = QColor(245, 158, 11, 115);
+        m_accentHex = QStringLiteral("#f59e0b");
+        m_textHex = QStringLiteral("#fef3c7");
+    } else if (themeName == QLatin1String("Slate Mist")) {
+        m_bgColor = QColor(54, 64, 78, 238);
+        m_borderColor = QColor(91, 168, 184, 130);
+        m_accentHex = QStringLiteral("#5ba8b8");
+        m_textHex = QStringLiteral("#e2e7ee");
+    } else {
+        m_themeName = QStringLiteral("Neon Navy");
+        m_bgColor = QColor(14, 23, 42, 236);
+        m_borderColor = QColor(56, 189, 248, 105);
+        m_accentHex = QStringLiteral("#38bdf8");
+        m_textHex = QStringLiteral("#f8fafc");
+    }
+
+    m_badgeLabel->setStyleSheet(QStringLiteral(
+        "QLabel { background: rgba(255,255,255,0.08); color: %1; border: 1px solid %1; "
+        "border-radius: 7px; padding: 4px 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.6px; }").arg(m_accentHex));
+    m_inputEdit->setStyleSheet(QStringLiteral(
+        "QLineEdit { background: transparent; color: %1; font-size: 17px; font-weight: 500; padding: 4px 2px; }").arg(m_textHex));
+    m_resultLabel->setStyleSheet(QStringLiteral(
+        "QLabel { color: %1; font-size: 18px; font-weight: 700; padding-left: 8px; }").arg(m_accentHex));
+    const QString btnStyle = QStringLiteral(
+        "QPushButton { background: rgba(255,255,255,0.08); color: %1; border: 1px solid %2; border-radius: 8px; font-size: 14px; font-weight: 700; }"
+        "QPushButton:hover { background: rgba(255,255,255,0.16); }").arg(m_textHex, m_accentHex);
+    m_copyBtn->setStyleSheet(btnStyle);
+    m_themeBtn->setStyleSheet(btnStyle);
+    m_themeBtn->setToolTip(QStringLiteral("Tema: %1 (değiştirmek için tıkla)").arg(m_themeName));
+    update();
+}
+
+void ConverterStrip::cycleTheme() {
+    static const QStringList kThemes = {
+        QStringLiteral("Neon Navy"),
+        QStringLiteral("Amber Night"),
+        QStringLiteral("Slate Mist")
+    };
+    const int idx = (kThemes.indexOf(m_themeName) + 1) % kThemes.size();
+    applyTheme(kThemes.at(idx));
+    QSettings settings(QStringLiteral("Zethropol"), QStringLiteral("ZethropolQuickConverter"));
+    settings.setValue(QStringLiteral("themeName"), m_themeName);
+}
+
+void ConverterStrip::navigateHistory(int delta) {
+    if (m_history.isEmpty()) return;
+    m_historyIndex = qBound(-1, m_historyIndex + delta, m_history.size() - 1);
+    if (m_historyIndex < 0) {
+        m_inputEdit->clear();
+    } else {
+        m_inputEdit->setText(m_history.at(m_historyIndex));
+        m_inputEdit->selectAll();
+    }
 }
 
 } // namespace zethropol::converter

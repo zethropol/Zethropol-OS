@@ -1,7 +1,7 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-quick-converter
-pkgver=0.1.0
-pkgrel=2
+pkgver=0.2.0
+pkgrel=1
 pkgdesc="Zethropol OS Universal Quick Converter Strip (Hızlı Hesap / Birim Şeridi) — Currency, Units, Data Size, Timezones & Math"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"
@@ -31,4 +31,6 @@ check() {
 
 package() {
     DESTDIR="${pkgdir}" cmake --install "${srcdir}/build"
+    install -Dm644 "${startdir}/../../LICENSE" \
+        "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }
