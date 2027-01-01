@@ -152,12 +152,74 @@ QVariantList GardenEngine::plants() const
         p.insert(QStringLiteral("wateringBadge"), badge);
         p.insert(QStringLiteral("due"), daysLeft <= 0);
 
+        const int fertDays = qBound(7, p.value(QStringLiteral("fertilizeDays"), 30).toInt(), 180);
+        const QString lastFert = p.value(QStringLiteral("lastFertilized")).toString();
+        const int fertLeft = lastFert.isEmpty() ? 0 : computeDaysUntilWatering(lastFert, fertDays);
+        QString fertBadge;
+        if (lastFert.isEmpty()) {
+            fertBadge = QStringLiteral("Gübre kaydı yok");
+        } else if (fertLeft < 0) {
+            fertBadge = QStringLiteral("Gübre %1g gecikti").arg(-fertLeft);
+        } else if (fertLeft == 0) {
+            fertBadge = QStringLiteral("Bugün gübrelenmeli");
+        } else {
+            fertBadge = QStringLiteral("Gübre: %1g").arg(fertLeft);
+        }
+        p.insert(QStringLiteral("fertilizeDays"), fertDays);
+        p.insert(QStringLiteral("fertilizeBadge"), fertBadge);
+        p.insert(QStringLiteral("fertilizeDue"), !lastFert.isEmpty() && fertLeft <= 0);
+        p.insert(QStringLiteral("photoUrl"), p.value(QStringLiteral("photoUrl")).toString());
+
         if (m_onlyDueWatering && daysLeft > 0) {
             continue;
+        }
+        if (!m_searchQuery.trimmed().isEmpty()) {
+            const QString q = m_searchQuery.trimmed();
+            const bool hit = p.value(QStringLiteral("name")).toString().contains(q, Qt::CaseInsensitive)
+                || p.value(QStringLiteral("species")).toString().contains(q, Qt::CaseInsensitive)
+                || p.value(QStringLiteral("location")).toString().contains(q, Qt::CaseInsensitive);
+            if (!hit) continue;
         }
         out.append(p);
     }
     return out;
+}
+
+int GardenEngine::dueCount() const
+{
+    int count = 0;
+    for (const QVariant &v : m_allPlants) {
+        const QVariantMap p = v.toMap();
+        const int daysLeft = computeDaysUntilWatering(
+            p.value(QStringLiteral("lastWatered")).toString(),
+            p.value(QStringLiteral("wateringDays"), 5).toInt());
+        if (daysLeft <= 0) ++count;
+    }
+    return count;
+}
+
+QString GardenEngine::seasonalTip() const
+{
+    const int m = QDate::currentDate().month();
+    if (m >= 3 && m <= 5) {
+        return QStringLiteral("İlkbahar İpucu: Büyüme dönemi başladı — sulamayı kademeli artırın ve ayda 1 dengeli sıvı gübre verin.");
+    }
+    if (m >= 6 && m <= 8) {
+        return QStringLiteral("Yaz İpucu: Sıcak günlerde toprağı sık kontrol edin; öğle güneşinden koruyup yaprakları akşam nemlendirin.");
+    }
+    if (m >= 9 && m <= 11) {
+        return QStringLiteral("Sonbahar İpucu: Günler kısalıyor — sulama aralığını uzatmaya ve gübrelemeyi azaltmaya başlayın.");
+    }
+    return QStringLiteral("Kış İpucu: Bitkiler dinlenme döneminde — toprağın üstü iyice kurumadan sulamayın, kaloriferden uzak tutun.");
+}
+
+void GardenEngine::setSearchQuery(const QString &q)
+{
+    if (m_searchQuery == q) return;
+    m_searchQuery = q;
+    m_selectedIndex = 0;
+    emit plantsChanged();
+    emit selectionChanged();
 }
 
 QVariantMap GardenEngine::selectedPlant() const
@@ -195,7 +257,8 @@ bool GardenEngine::addPlant(const QString &name,
                             const QString &location,
                             const QString &lightNeed,
                             int wateringDays,
-                            const QString &careTip)
+                            const QString &careTip,
+                            int fertilizeDays)
 {
     if (name.trimmed().isEmpty()) {
         setStatus(QStringLiteral("Bitki adı boş olamaz."));
@@ -208,8 +271,11 @@ bool GardenEngine::addPlant(const QString &name,
     p.insert(QStringLiteral("location"), location.trimmed().isEmpty() ? QStringLiteral("Salon") : location.trimmed());
     p.insert(QStringLiteral("lightNeed"), lightNeed.trimmed().isEmpty() ? QStringLiteral("Yarı Gölge") : lightNeed.trimmed());
     p.insert(QStringLiteral("wateringDays"), qBound(1, wateringDays, 60));
+    p.insert(QStringLiteral("fertilizeDays"), qBound(7, fertilizeDays, 180));
     p.insert(QStringLiteral("careTip"), careTip.trimmed());
     p.insert(QStringLiteral("lastWatered"), QDate::currentDate().toString(Qt::ISODate));
+    p.insert(QStringLiteral("lastFertilized"), QString());
+    p.insert(QStringLiteral("photoUrl"), QString());
     p.insert(QStringLiteral("logs"), QVariantList());
 
     m_allPlants.prepend(p);
@@ -219,6 +285,120 @@ bool GardenEngine::addPlant(const QString &name,
     emit selectionChanged();
     setStatus(QStringLiteral("Bahçeye eklendi: %1").arg(name.trimmed()));
     return true;
+}
+
+bool GardenEngine::updateSelectedPlant(const QString &name,
+                                       const QString &species,
+                                       const QString &location,
+                                       const QString &lightNeed,
+                                       int wateringDays,
+                                       int fertilizeDays,
+                                       const QString &careTip)
+{
+    const QVariantMap sel = selectedPlant();
+    if (sel.isEmpty() || name.trimmed().isEmpty()) {
+        return false;
+    }
+    const QString id = sel.value(QStringLiteral("id")).toString();
+    for (int i = 0; i < m_allPlants.size(); ++i) {
+        QVariantMap p = m_allPlants.at(i).toMap();
+        if (p.value(QStringLiteral("id")).toString() == id) {
+            p.insert(QStringLiteral("name"), name.trimmed());
+            p.insert(QStringLiteral("species"), species.trimmed().isEmpty() ? name.trimmed() : species.trimmed());
+            p.insert(QStringLiteral("location"), location.trimmed().isEmpty() ? QStringLiteral("Salon") : location.trimmed());
+            p.insert(QStringLiteral("lightNeed"), lightNeed.trimmed().isEmpty() ? QStringLiteral("Yarı Gölge") : lightNeed.trimmed());
+            p.insert(QStringLiteral("wateringDays"), qBound(1, wateringDays, 60));
+            p.insert(QStringLiteral("fertilizeDays"), qBound(7, fertilizeDays, 180));
+            p.insert(QStringLiteral("careTip"), careTip.trimmed());
+            m_allPlants[i] = p;
+            saveToDisk();
+            emit plantsChanged();
+            emit selectionChanged();
+            setStatus(QStringLiteral("Bitki güncellendi: %1").arg(name.trimmed()));
+            return true;
+        }
+    }
+    return false;
+}
+
+void GardenEngine::waterAllDuePlants()
+{
+    int watered = 0;
+    const QString today = QDate::currentDate().toString(Qt::ISODate);
+    for (int i = 0; i < m_allPlants.size(); ++i) {
+        QVariantMap p = m_allPlants.at(i).toMap();
+        const int daysLeft = computeDaysUntilWatering(
+            p.value(QStringLiteral("lastWatered")).toString(),
+            p.value(QStringLiteral("wateringDays"), 5).toInt());
+        if (daysLeft <= 0) {
+            p.insert(QStringLiteral("lastWatered"), today);
+            QVariantList logs = p.value(QStringLiteral("logs")).toList();
+            logs.prepend(QVariantMap{
+                {QStringLiteral("date"), today},
+                {QStringLiteral("note"), QStringLiteral("Toplu sulama yapıldı.")},
+                {QStringLiteral("heightCm"), 0},
+            });
+            p.insert(QStringLiteral("logs"), logs);
+            m_allPlants[i] = p;
+            ++watered;
+        }
+    }
+    if (watered > 0) {
+        saveToDisk();
+        emit plantsChanged();
+        emit selectionChanged();
+        setStatus(QStringLiteral("%1 bitki sulandı.").arg(watered));
+    }
+}
+
+void GardenEngine::fertilizeSelectedPlant()
+{
+    const QVariantMap sel = selectedPlant();
+    if (sel.isEmpty()) return;
+    const QString id = sel.value(QStringLiteral("id")).toString();
+    const QString today = QDate::currentDate().toString(Qt::ISODate);
+    for (int i = 0; i < m_allPlants.size(); ++i) {
+        QVariantMap p = m_allPlants.at(i).toMap();
+        if (p.value(QStringLiteral("id")).toString() == id) {
+            p.insert(QStringLiteral("lastFertilized"), today);
+            QVariantList logs = p.value(QStringLiteral("logs")).toList();
+            logs.prepend(QVariantMap{
+                {QStringLiteral("date"), today},
+                {QStringLiteral("note"), QStringLiteral("Gübreleme yapıldı.")},
+                {QStringLiteral("heightCm"), 0},
+            });
+            p.insert(QStringLiteral("logs"), logs);
+            m_allPlants[i] = p;
+            break;
+        }
+    }
+    saveToDisk();
+    emit plantsChanged();
+    emit selectionChanged();
+    setStatus(QStringLiteral("Gübreleme kaydedildi: %1").arg(sel.value(QStringLiteral("name")).toString()));
+}
+
+void GardenEngine::setSelectedPlantPhoto(const QString &photoPathOrUrl)
+{
+    const QVariantMap sel = selectedPlant();
+    if (sel.isEmpty()) return;
+    QString urlStr = photoPathOrUrl.trimmed();
+    if (!urlStr.isEmpty() && !urlStr.startsWith(QStringLiteral("file://"))) {
+        urlStr = QUrl::fromLocalFile(urlStr).toString();
+    }
+    const QString id = sel.value(QStringLiteral("id")).toString();
+    for (int i = 0; i < m_allPlants.size(); ++i) {
+        QVariantMap p = m_allPlants.at(i).toMap();
+        if (p.value(QStringLiteral("id")).toString() == id) {
+            p.insert(QStringLiteral("photoUrl"), urlStr);
+            m_allPlants[i] = p;
+            break;
+        }
+    }
+    saveToDisk();
+    emit plantsChanged();
+    emit selectionChanged();
+    setStatus(QStringLiteral("Bitki fotoğrafı güncellendi."));
 }
 
 void GardenEngine::waterSelectedPlant()
