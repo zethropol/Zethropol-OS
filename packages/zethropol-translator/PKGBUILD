@@ -1,12 +1,12 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-translator
-pkgver=0.1.0
-pkgrel=4
+pkgver=0.2.0
+pkgrel=1
 pkgdesc="Zethropol OS Plasma 6 Mini Desktop Translator widget (Hybrid Local + Online with TTS)"
 arch=('any')
 url="https://github.com/zethropol/Zethropol-OS"
 license=('GPL-3.0-or-later')
-depends=('libplasma' 'python')
+depends=('libplasma' 'kirigami' 'qt6-declarative' 'plasma5support' 'python')
 optdepends=(
     'mpv: Sesli okuma (TTS) oynatıcı'
     'ffmpeg: Yedek sesli okuma (ffplay) oynatıcı'

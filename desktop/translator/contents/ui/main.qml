@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Effects
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.plasma.plasma5support as Plasma5Support
@@ -11,6 +13,16 @@ PlasmoidItem {
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: fullRepresentation
+    Kirigami.Theme.colorSet: Kirigami.Theme.Window
+    Kirigami.Theme.inherit: false
+
+    readonly property color themeBg: Kirigami.Theme.backgroundColor
+    readonly property color themeAltBg: Kirigami.Theme.alternateBackgroundColor
+    readonly property color themeText: Kirigami.Theme.textColor
+    readonly property color themeSubtext: Kirigami.Theme.disabledTextColor
+    readonly property color themeAccent: Kirigami.Theme.highlightColor
+    readonly property color themeBorder: Qt.rgba(themeAccent.r, themeAccent.g, themeAccent.b, 0.35)
+    readonly property color themeShadow: Qt.rgba(themeAccent.r, themeAccent.g, themeAccent.b, 0.28)
 
     readonly property int cardOpacity: Plasmoid.configuration.cardOpacity !== undefined
         ? Plasmoid.configuration.cardOpacity : 92
@@ -151,8 +163,8 @@ PlasmoidItem {
 
     function engineBadgeColor() {
         if (root.activeEngine === "local") return "#2EE59D"
-        if (root.activeEngine === "online-google" || root.activeEngine === "online-mymemory") return "#00E5FF"
-        return "#AEB8C5"
+        if (root.activeEngine === "online-google" || root.activeEngine === "online-mymemory") return root.themeAccent
+        return root.themeSubtext
     }
 
     Component.onCompleted: initTts()
@@ -178,14 +190,14 @@ PlasmoidItem {
             anchors.fill: parent
             anchors.margins: 2
             radius: 8
-            color: Qt.rgba(11 / 255, 19 / 255, 43 / 255, 0.9)
+            color: Qt.rgba(root.themeBg.r, root.themeBg.g, root.themeBg.b, 0.9)
             border.width: 1
-            border.color: "#00E5FF"
+            border.color: root.themeAccent
 
             Controls.Label {
                 anchors.centerIn: parent
                 text: "TR"
-                color: "#00E5FF"
+                color: root.themeAccent
                 font.pixelSize: 11
                 font.bold: true
             }
@@ -199,10 +211,27 @@ PlasmoidItem {
         Layout.minimumWidth: 300
         Layout.minimumHeight: 250
         radius: 14
-        color: Qt.rgba(11 / 255, 19 / 255, 43 / 255, root.effectiveOpacity)
+        color: Qt.rgba(root.themeBg.r, root.themeBg.g, root.themeBg.b, root.effectiveOpacity)
         border.width: 1
-        border.color: Qt.rgba(37 / 255, 54 / 255, 83 / 255, Math.max(0.45, root.effectiveOpacity))
-        clip: true
+        border.color: Qt.rgba(root.themeBorder.r, root.themeBorder.g, root.themeBorder.b, Math.max(0.45, root.effectiveOpacity))
+
+        Rectangle {
+            id: cardShadowSrc
+            anchors.fill: parent
+            radius: parent.radius
+            color: card.color
+            visible: false
+        }
+        MultiEffect {
+            anchors.fill: parent
+            source: cardShadowSrc
+            z: -1
+            visible: root.effectiveOpacity > 0.2
+            shadowEnabled: true
+            shadowBlur: 0.7
+            shadowVerticalOffset: 4
+            shadowColor: root.themeShadow
+        }
 
         function doTranslate() {
             var text = inputArea.text.trim()
@@ -251,7 +280,7 @@ PlasmoidItem {
 
                 Controls.Label {
                     text: "ZETHROPOL TERCÜMAN"
-                    color: "#00E5FF"
+                    color: root.themeAccent
                     font.pixelSize: 11
                     font.bold: true
                     font.letterSpacing: 1.1
@@ -261,9 +290,9 @@ PlasmoidItem {
                 Rectangle {
                     visible: root.sourceLang === "auto" && root.detectedLang.length > 0
                     radius: 6
-                    color: Qt.rgba(0, 229 / 255, 255 / 255, 0.14)
+                    color: Qt.rgba(root.themeAccent.r, root.themeAccent.g, root.themeAccent.b, 0.14)
                     border.width: 1
-                    border.color: Qt.rgba(0, 229 / 255, 255 / 255, 0.35)
+                    border.color: Qt.rgba(root.themeAccent.r, root.themeAccent.g, root.themeAccent.b, 0.35)
                     implicitWidth: detectedLbl.implicitWidth + 10
                     implicitHeight: 18
 
@@ -271,7 +300,7 @@ PlasmoidItem {
                         id: detectedLbl
                         anchors.centerIn: parent
                         text: Engine.languageLabel(root.detectedLang)
-                        color: "#B8F4FF"
+                        color: root.themeText
                         font.pixelSize: 9
                         font.bold: true
                     }
@@ -279,7 +308,7 @@ PlasmoidItem {
 
                 Rectangle {
                     radius: 6
-                    color: Qt.rgba(255, 255, 255, 0.06)
+                    color: Qt.rgba(root.themeText.r, root.themeText.g, root.themeText.b, 0.06)
                     border.width: 1
                     border.color: root.engineBadgeColor()
                     implicitWidth: engineLbl.implicitWidth + 10
@@ -346,9 +375,9 @@ PlasmoidItem {
                 Layout.fillHeight: true
                 Layout.minimumHeight: 68
                 radius: 8
-                color: Qt.rgba(18 / 255, 28 / 255, 58 / 255, 0.85)
+                color: Qt.rgba(root.themeAltBg.r, root.themeAltBg.g, root.themeAltBg.b, 0.85)
                 border.width: 1
-                border.color: inputArea.activeFocus ? "#00E5FF" : Qt.rgba(60 / 255, 84 / 255, 126 / 255, 0.6)
+                border.color: inputArea.activeFocus ? root.themeAccent : root.themeBorder
 
                 Controls.ScrollView {
                     anchors.fill: parent
@@ -358,8 +387,8 @@ PlasmoidItem {
                         id: inputArea
                         placeholderText: "Metni yazın veya yapıştırın... (Ctrl+Enter)"
                         wrapMode: TextEdit.Wrap
-                        color: "#EAF2FF"
-                        placeholderTextColor: "#7E8FA9"
+                        color: root.themeText
+                        placeholderTextColor: root.themeSubtext
                         font.pixelSize: 12
                         background: null
 
@@ -416,6 +445,13 @@ PlasmoidItem {
 
                 Item { Layout.fillWidth: true }
 
+                Controls.Label {
+                    visible: inputArea.text.length > 0
+                    text: inputArea.text.length + " krk"
+                    color: root.themeSubtext
+                    font.pixelSize: 10
+                }
+
                 Controls.Button {
                     text: root.isTranslating ? "Çevriliyor..." : "Çevir"
                     enabled: !root.isTranslating && inputArea.text.trim().length > 0
@@ -429,9 +465,9 @@ PlasmoidItem {
                 Layout.fillHeight: true
                 Layout.minimumHeight: 68
                 radius: 8
-                color: Qt.rgba(14 / 255, 24 / 255, 48 / 255, 0.92)
+                color: Qt.rgba(root.themeAltBg.r, root.themeAltBg.g, root.themeAltBg.b, 0.92)
                 border.width: 1
-                border.color: Qt.rgba(0, 229 / 255, 255 / 255, 0.28)
+                border.color: root.themeBorder
 
                 Controls.ScrollView {
                     anchors.fill: parent
@@ -442,8 +478,8 @@ PlasmoidItem {
                         readOnly: true
                         placeholderText: "Çeviri burada görünür..."
                         wrapMode: TextEdit.Wrap
-                        color: "#FFFFFF"
-                        placeholderTextColor: "#6A7B95"
+                        color: root.themeText
+                        placeholderTextColor: root.themeSubtext
                         font.pixelSize: 12
                         background: null
                     }
@@ -457,7 +493,7 @@ PlasmoidItem {
 
                 Controls.Label {
                     text: root.statusText
-                    color: "#AEB8C5"
+                    color: root.themeSubtext
                     font.pixelSize: 10
                     elide: Text.ElideRight
                     Layout.fillWidth: true
