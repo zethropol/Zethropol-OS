@@ -1,9 +1,24 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 
 Item {
     id: fullRoot
+    Kirigami.Theme.colorSet: Kirigami.Theme.Window
+    Kirigami.Theme.inherit: false
+
+    readonly property color themeBg: Kirigami.Theme.backgroundColor
+    readonly property color themeAltBg: Kirigami.Theme.alternateBackgroundColor
+    readonly property color themeText: Kirigami.Theme.textColor
+    readonly property color themeSubtext: Kirigami.Theme.disabledTextColor
+    readonly property color themeAccent: Kirigami.Theme.highlightColor
+    readonly property color themeAccentSoft: Qt.darker(Kirigami.Theme.highlightColor, 1.2)
+    readonly property color themeBorder: Qt.rgba(themeAccent.r, themeAccent.g, themeAccent.b, 0.35)
+    readonly property color themeSurface: Qt.tint(themeAltBg, Qt.rgba(themeBg.r, themeBg.g, themeBg.b, 0.35))
+    readonly property color themeSurfaceHover: Qt.tint(themeAltBg, Qt.rgba(themeAccent.r, themeAccent.g, themeAccent.b, 0.14))
+    readonly property color themeShadow: Qt.rgba(themeAccent.r, themeAccent.g, themeAccent.b, 0.28)
 
     required property var taskModel
     property bool isDesktopCard: true
@@ -79,12 +94,31 @@ Item {
     }
 
     Rectangle {
+        id: mainCard
         anchors.fill: parent
         radius: scaling.px(16, 3)
         clip: true
-        color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, fullRoot.clampedOpacity)
+        color: Qt.rgba(fullRoot.themeBg.r, fullRoot.themeBg.g, fullRoot.themeBg.b, fullRoot.clampedOpacity)
         border.width: 1
-        border.color: "#2A448A"
+        border.color: fullRoot.themeBorder
+
+        Rectangle {
+            id: mainCardShadowSrc
+            anchors.fill: parent
+            radius: parent.radius
+            color: mainCard.color
+            visible: false
+        }
+        MultiEffect {
+            anchors.fill: parent
+            source: mainCardShadowSrc
+            z: -1
+            visible: fullRoot.clampedOpacity > 0.2
+            shadowEnabled: true
+            shadowBlur: 0.7
+            shadowVerticalOffset: 4
+            shadowColor: fullRoot.themeShadow
+        }
 
 
         ColumnLayout {
@@ -98,11 +132,11 @@ Item {
                 implicitHeight: headerRow.implicitHeight + scaling.px(16, 4)
                 radius: scaling.px(12, 3)
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#0E173D" }
-                    GradientStop { position: 1.0; color: "#080E29" }
+                    GradientStop { position: 0.0; color: fullRoot.themeSurface }
+                    GradientStop { position: 1.0; color: fullRoot.themeBg }
                 }
                 border.width: 1
-                border.color: "#29458C"
+                border.color: fullRoot.themeBorder
 
                 RowLayout {
                     id: headerRow
@@ -117,13 +151,13 @@ Item {
                         border.width: 1
                         border.color: Qt.rgba(1, 1, 1, 0.45)
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: "#00E5FF" }
+                            GradientStop { position: 0.0; color: fullRoot.themeAccent }
                             GradientStop { position: 1.0; color: "#8055D9" }
                         }
                         Text {
                             anchors.centerIn: parent
                             text: "✓"
-                            color: "#FFFFFF"
+                            color: fullRoot.themeText
                             font.pixelSize: scaling.sp(18, 7)
                             font.bold: true
                         }
@@ -135,7 +169,7 @@ Item {
                         Text {
                             text: "Zethropol Yapılacaklar"
                             textFormat: Text.PlainText
-                            color: "#FFFFFF"
+                            color: fullRoot.themeText
                             font.pixelSize: scaling.sp(16, 7)
                             font.bold: true
                         }
@@ -145,7 +179,7 @@ Item {
                                   + "  •  Tamamlanan: " + (fullRoot.taskModel ? fullRoot.taskModel.completedCount : 0)
                                   + "  •  Yüksek: " + (fullRoot.taskModel ? fullRoot.taskModel.highPriorityCount : 0)
                             textFormat: Text.PlainText
-                            color: "#B8D8FF"
+                            color: fullRoot.themeSubtext
                             font.pixelSize: scaling.sp(11, 7)
                         }
                     }
@@ -189,8 +223,8 @@ Item {
                     objectName: "quickAddInput"
                     Layout.fillWidth: true
                     placeholderText: "Hızlı görev ekle ve Enter'a bas..."
-                    placeholderTextColor: "#6B86BA"
-                    color: "#FFFFFF"
+                    placeholderTextColor: fullRoot.themeSubtext
+                    color: fullRoot.themeText
                     font.pixelSize: scaling.sp(13, 7)
                     padding: scaling.px(8, 2)
                     onAccepted: {
@@ -202,9 +236,9 @@ Item {
                     }
                     background: Rectangle {
                         radius: scaling.px(8, 3)
-                        color: "#0A1030"
+                        color: fullRoot.themeBg
                         border.width: 1
-                        border.color: quickAddInput.activeFocus ? "#00E5FF" : "#1F3370"
+                        border.color: quickAddInput.activeFocus ? fullRoot.themeAccent : fullRoot.themeBorder
                     }
                 }
 
@@ -277,17 +311,17 @@ Item {
                     objectName: "searchInput"
                     Layout.preferredWidth: scaling.px(165, 14)
                     placeholderText: "Görev veya etiket ara..."
-                    placeholderTextColor: "#6B86BA"
-                    color: "#FFFFFF"
+                    placeholderTextColor: fullRoot.themeSubtext
+                    color: fullRoot.themeText
                     font.pixelSize: scaling.sp(12, 7)
                     padding: scaling.px(7, 2)
                     text: fullRoot.taskModel ? fullRoot.taskModel.searchQuery : ""
                     onTextChanged: if (fullRoot.taskModel) fullRoot.taskModel.searchQuery = text
                     background: Rectangle {
                         radius: scaling.px(8, 3)
-                        color: "#0A1030"
+                        color: fullRoot.themeBg
                         border.width: 1
-                        border.color: searchInput.activeFocus ? "#00E5FF" : "#1F3370"
+                        border.color: searchInput.activeFocus ? fullRoot.themeAccent : fullRoot.themeBorder
                     }
                 }
             }
@@ -307,7 +341,7 @@ Item {
                     anchors.margins: scaling.px(5, 2)
                     text: fullRoot.taskModel ? fullRoot.taskModel.lastError : ""
                     textFormat: Text.PlainText
-                    color: "#FFFFFF"
+                    color: fullRoot.themeText
                     font.pixelSize: scaling.sp(11, 7)
                     wrapMode: Text.WordWrap
                 }
@@ -318,9 +352,9 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: scaling.px(12, 3)
-                color: "#0A1030"
+                color: fullRoot.themeBg
                 border.width: 1
-                border.color: "#1F3370"
+                border.color: fullRoot.themeBorder
                 clip: true
 
                 ListView {
@@ -350,16 +384,16 @@ Item {
 
                         readonly property color priorityAccent: {
                             if (priority === "high") return "#FF4D8D"
-                            if (priority === "low") return "#00E5FF"
-                            return "#2979FF"
+                            if (priority === "low") return fullRoot.themeAccent
+                            return fullRoot.themeAccentSoft
                         }
 
                         width: taskListView.width
                         implicitHeight: rowLay.implicitHeight + scaling.px(16, 4)
                         radius: scaling.px(10, 3)
-                        color: completed ? "#060B22" : (cardHover.hovered ? "#121E52" : "#070C24")
+                        color: completed ? fullRoot.themeBg : (cardHover.hovered ? fullRoot.themeSurfaceHover : fullRoot.themeBg)
                         border.width: 1
-                        border.color: cardHover.hovered ? "#2979FF" : "#1F3370"
+                        border.color: cardHover.hovered ? fullRoot.themeAccentSoft : fullRoot.themeBorder
 
                         HoverHandler {
                             id: cardHover
@@ -375,7 +409,7 @@ Item {
                             anchors.bottomMargin: scaling.px(6, 2)
                             width: 3
                             radius: 2
-                            color: taskCard.completed ? "#334785" : taskCard.priorityAccent
+                            color: taskCard.completed ? fullRoot.themeBorder : taskCard.priorityAccent
                         }
 
                         RowLayout {
@@ -396,16 +430,16 @@ Item {
                                 height: scaling.px(22, 14)
                                 radius: scaling.px(6, 3)
                                 border.width: 1.5
-                                border.color: taskCard.completed ? "#00E5FF" : (cbMouse.containsMouse ? "#00E5FF" : "#4E6AB8")
+                                border.color: taskCard.completed ? fullRoot.themeAccent : (cbMouse.containsMouse ? fullRoot.themeAccent : fullRoot.themeBorder)
                                 gradient: Gradient {
-                                    GradientStop { position: 0.0; color: taskCard.completed ? "#00E5FF" : "#101945" }
-                                    GradientStop { position: 1.0; color: taskCard.completed ? "#2979FF" : "#070C24" }
+                                    GradientStop { position: 0.0; color: taskCard.completed ? fullRoot.themeAccent : fullRoot.themeAltBg }
+                                    GradientStop { position: 1.0; color: taskCard.completed ? fullRoot.themeAccentSoft : fullRoot.themeBg }
                                 }
                                 Text {
                                     anchors.centerIn: parent
                                     text: "✓"
                                     visible: taskCard.completed
-                                    color: "#FFFFFF"
+                                    color: fullRoot.themeText
                                     font.pixelSize: scaling.sp(13, 7)
                                     font.bold: true
                                 }
@@ -432,7 +466,7 @@ Item {
                                         Layout.fillWidth: true
                                         text: taskCard.title
                                         textFormat: Text.PlainText
-                                        color: taskCard.completed ? "#84A3D9" : "#FFFFFF"
+                                        color: taskCard.completed ? fullRoot.themeSubtext : fullRoot.themeText
                                         font.pixelSize: scaling.sp(13, 7)
                                         font.bold: !taskCard.completed
                                         font.strikeout: taskCard.completed
@@ -443,7 +477,7 @@ Item {
                                         radius: scaling.px(5, 3)
                                         color: taskCard.priority === "high"
                                             ? "#361233"
-                                            : (taskCard.priority === "low" ? "#0B2942" : "#112457")
+                                            : (taskCard.priority === "low" ? fullRoot.themeSurfaceHover : fullRoot.themeSurfaceHover)
                                         border.width: 1
                                         border.color: taskCard.priorityAccent
                                         implicitWidth: prioLbl.implicitWidth + scaling.px(10, 4)
@@ -453,7 +487,7 @@ Item {
                                             anchors.centerIn: parent
                                             text: taskCard.priorityLabel
                                             textFormat: Text.PlainText
-                                            color: "#FFFFFF"
+                                            color: fullRoot.themeText
                                             font.pixelSize: scaling.sp(10, 7)
                                             font.bold: true
                                         }
@@ -465,7 +499,7 @@ Item {
                                     Layout.fillWidth: true
                                     text: taskCard.notes
                                     textFormat: Text.PlainText
-                                    color: taskCard.completed ? "#6F88B8" : "#B8D8FF"
+                                    color: taskCard.completed ? fullRoot.themeSubtext : fullRoot.themeSubtext
                                     font.pixelSize: scaling.sp(11, 7)
                                     elide: Text.ElideRight
                                     maximumLineCount: 2
@@ -479,9 +513,9 @@ Item {
                                     Rectangle {
                                         visible: taskCard.dueDate.length > 0
                                         radius: scaling.px(5, 3)
-                                        color: "#0F1A47"
+                                        color: fullRoot.themeAltBg
                                         border.width: 1
-                                        border.color: "#284494"
+                                        border.color: fullRoot.themeBorder
                                         implicitWidth: dueTxt.implicitWidth + scaling.px(10, 4)
                                         implicitHeight: scaling.px(18, 4)
                                         Text {
@@ -489,7 +523,7 @@ Item {
                                             anchors.centerIn: parent
                                             text: taskCard.dueDate
                                             textFormat: Text.PlainText
-                                            color: "#B8D8FF"
+                                            color: fullRoot.themeSubtext
                                             font.pixelSize: scaling.sp(10, 7)
                                         }
                                     }
@@ -566,7 +600,7 @@ Item {
                             ? "Bu filtre veya arama ile eşleşen görev yok"
                             : "Henüz görev eklenmedi"
                         textFormat: Text.PlainText
-                        color: "#FFFFFF"
+                        color: fullRoot.themeText
                         font.pixelSize: scaling.sp(14, 7)
                         font.bold: true
                     }
@@ -577,7 +611,7 @@ Item {
                             ? "Filtreyi 'Tümü' yapın veya arama metnini temizleyin."
                             : "Yukarıdaki hızlı ekleme çubuğunu veya '+ Yeni Görev' butonunu kullanın."
                         textFormat: Text.PlainText
-                        color: "#B8D8FF"
+                        color: fullRoot.themeSubtext
                         font.pixelSize: scaling.sp(12, 7)
                     }
                 }
@@ -596,9 +630,9 @@ Item {
 
         background: Rectangle {
             radius: scaling.px(14, 3)
-            color: "#0A1030"
+            color: fullRoot.themeBg
             border.width: 1
-            border.color: "#2979FF"
+            border.color: fullRoot.themeAccentSoft
         }
 
         header: Item {
@@ -609,7 +643,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: fullRoot.editMode ? "Görevi Düzenle" : "Yeni Görev Ekle"
                 textFormat: Text.PlainText
-                color: "#FFFFFF"
+                color: fullRoot.themeText
                 font.pixelSize: scaling.sp(15, 7)
                 font.bold: true
             }
@@ -618,7 +652,7 @@ Item {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 height: 1
-                color: "#1F3370"
+                color: fullRoot.themeBorder
             }
         }
 
@@ -627,7 +661,7 @@ Item {
 
             Label {
                 text: "Görev Başlığı *"
-                color: "#B8D8FF"
+                color: fullRoot.themeSubtext
                 font.pixelSize: scaling.sp(12, 7)
                 font.bold: true
             }
@@ -637,21 +671,21 @@ Item {
                 objectName: "editorTitleInput"
                 Layout.fillWidth: true
                 placeholderText: "Görev başlığı..."
-                placeholderTextColor: "#6B86BA"
-                color: "#FFFFFF"
+                placeholderTextColor: fullRoot.themeSubtext
+                color: fullRoot.themeText
                 font.pixelSize: scaling.sp(13, 7)
                 padding: scaling.px(8, 2)
                 background: Rectangle {
                     radius: scaling.px(8, 3)
-                    color: "#050818"
+                    color: fullRoot.themeBg
                     border.width: 1
-                    border.color: editorTitleInput.activeFocus ? "#00E5FF" : "#1F3370"
+                    border.color: editorTitleInput.activeFocus ? fullRoot.themeAccent : fullRoot.themeBorder
                 }
             }
 
             Label {
                 text: "Açıklama / Not"
-                color: "#B8D8FF"
+                color: fullRoot.themeSubtext
                 font.pixelSize: scaling.sp(12, 7)
                 font.bold: true
             }
@@ -662,16 +696,16 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: scaling.px(68, 14)
                 placeholderText: "Kısa notlar..."
-                placeholderTextColor: "#6B86BA"
-                color: "#FFFFFF"
+                placeholderTextColor: fullRoot.themeSubtext
+                color: fullRoot.themeText
                 font.pixelSize: scaling.sp(12, 7)
                 wrapMode: TextArea.Wrap
                 padding: scaling.px(8, 2)
                 background: Rectangle {
                     radius: scaling.px(8, 3)
-                    color: "#050818"
+                    color: fullRoot.themeBg
                     border.width: 1
-                    border.color: editorNotesInput.activeFocus ? "#00E5FF" : "#1F3370"
+                    border.color: editorNotesInput.activeFocus ? fullRoot.themeAccent : fullRoot.themeBorder
                 }
             }
 
@@ -718,15 +752,15 @@ Item {
                     objectName: "editorDueDateInput"
                     Layout.fillWidth: true
                     placeholderText: "Son tarih (YYYY-AA-GG)"
-                    placeholderTextColor: "#6B86BA"
-                    color: "#FFFFFF"
+                    placeholderTextColor: fullRoot.themeSubtext
+                    color: fullRoot.themeText
                     font.pixelSize: scaling.sp(12, 7)
                     padding: scaling.px(8, 2)
                     background: Rectangle {
                         radius: scaling.px(8, 3)
-                        color: "#050818"
+                        color: fullRoot.themeBg
                         border.width: 1
-                        border.color: editorDueDateInput.activeFocus ? "#00E5FF" : "#1F3370"
+                        border.color: editorDueDateInput.activeFocus ? fullRoot.themeAccent : fullRoot.themeBorder
                     }
                 }
                 TextField {
@@ -734,15 +768,15 @@ Item {
                     objectName: "editorTagInput"
                     Layout.fillWidth: true
                     placeholderText: "Etiket (örn. İş)"
-                    placeholderTextColor: "#6B86BA"
-                    color: "#FFFFFF"
+                    placeholderTextColor: fullRoot.themeSubtext
+                    color: fullRoot.themeText
                     font.pixelSize: scaling.sp(12, 7)
                     padding: scaling.px(8, 2)
                     background: Rectangle {
                         radius: scaling.px(8, 3)
-                        color: "#050818"
+                        color: fullRoot.themeBg
                         border.width: 1
-                        border.color: editorTagInput.activeFocus ? "#00E5FF" : "#1F3370"
+                        border.color: editorTagInput.activeFocus ? fullRoot.themeAccent : fullRoot.themeBorder
                     }
                 }
             }
@@ -822,7 +856,7 @@ Item {
 
         background: Rectangle {
             radius: scaling.px(14, 3)
-            color: "#0A1030"
+            color: fullRoot.themeBg
             border.width: 1
             border.color: "#8055D9"
         }
@@ -835,7 +869,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: fullRoot.confirmTitle
                 textFormat: Text.PlainText
-                color: "#FFFFFF"
+                color: fullRoot.themeText
                 font.pixelSize: scaling.sp(15, 7)
                 font.bold: true
             }
@@ -844,7 +878,7 @@ Item {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 height: 1
-                color: "#1F3370"
+                color: fullRoot.themeBorder
             }
         }
 
@@ -856,7 +890,7 @@ Item {
                 Layout.fillWidth: true
                 text: fullRoot.confirmMessage
                 textFormat: Text.PlainText
-                color: "#B8D8FF"
+                color: fullRoot.themeSubtext
                 font.pixelSize: scaling.sp(13, 7)
                 wrapMode: Text.WordWrap
             }
