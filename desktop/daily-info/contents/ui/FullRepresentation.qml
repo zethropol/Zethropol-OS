@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Effects
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 
 Item {
     id: fullRoot
@@ -11,6 +13,13 @@ Item {
     readonly property real effectiveOpacity: Math.max(0.15, Math.min(1.0, cardOpacity / 100.0))
 
     readonly property bool showCard: Boolean(controller && controller.cardVisible)
+
+    // Theme-aware Plasma 6 palette (adapts automatically to Neon Navy, Amber Night, Slate Mist)
+    readonly property color bgBase: Kirigami.Theme.backgroundColor
+    readonly property color bgSurface: Kirigami.Theme.alternateBackgroundColor
+    readonly property color accentColor: Kirigami.Theme.highlightColor
+    readonly property color textMain: Kirigami.Theme.textColor
+    readonly property color textMuted: Kirigami.Theme.disabledTextColor
 
     // Collapses cleanly when read so it occupies zero desktop space and intercepts no clicks
     visible: showCard
@@ -23,26 +32,32 @@ Item {
     Layout.minimumHeight: showCard ? (cardCol.implicitHeight + 28) : 0
     Layout.preferredHeight: showCard ? (cardCol.implicitHeight + 28) : 0
 
-    // Fixed Orbit Chrome – Neon Navy Surface (independent of KDE system theme)
     Rectangle {
         id: chromeCard
         objectName: "dailyInfoCard"
         anchors.fill: parent
         radius: 16
-        color: Qt.rgba(5 / 255, 10 / 255, 24 / 255, fullRoot.effectiveOpacity)
+        color: Qt.rgba(fullRoot.bgBase.r, fullRoot.bgBase.g, fullRoot.bgBase.b, fullRoot.effectiveOpacity)
         border.width: 1
-        border.color: Qt.rgba(142 / 255, 159 / 255, 184 / 255, Math.max(0.35, fullRoot.effectiveOpacity))
+        border.color: Qt.rgba(fullRoot.accentColor.r, fullRoot.accentColor.g, fullRoot.accentColor.b, Math.max(0.32, fullRoot.effectiveOpacity * 0.45))
         clip: true
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowBlur: 0.70
+            shadowVerticalOffset: 4
+            shadowColor: Qt.rgba(fullRoot.accentColor.r, fullRoot.accentColor.g, fullRoot.accentColor.b, 0.28)
+        }
 
-        // Subtle Neon Navy atmospheric depth
+        // Theme-driven atmospheric depth
         Rectangle {
             anchors.fill: parent
             radius: chromeCard.radius
             opacity: fullRoot.effectiveOpacity
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#111D3E" }
-                GradientStop { position: 0.55; color: "#0B132B" }
-                GradientStop { position: 1.0; color: "#050A18" }
+                GradientStop { position: 0.0; color: fullRoot.bgSurface }
+                GradientStop { position: 0.6; color: fullRoot.bgBase }
+                GradientStop { position: 1.0; color: Qt.darker(fullRoot.bgBase, 1.12) }
             }
         }
 
@@ -63,7 +78,7 @@ Item {
 
                 Controls.Label {
                     text: "ZETHROPOL GÜNLÜK BİLGİ"
-                    color: "#C4D4EC"
+                    color: fullRoot.textMuted
                     font.pixelSize: 10
                     font.bold: true
                     font.letterSpacing: 1.0
@@ -77,14 +92,14 @@ Item {
                         var cid = fullRoot.controller ? fullRoot.controller.categoryId : ""
                         if (cid === "astronomy") return Qt.rgba(128 / 255, 85 / 255, 217 / 255, 0.28)
                         if (cid === "history") return Qt.rgba(41 / 255, 121 / 255, 255 / 255, 0.28)
-                        return Qt.rgba(0 / 255, 229 / 255, 255 / 255, 0.20)
+                        return Qt.rgba(fullRoot.accentColor.r, fullRoot.accentColor.g, fullRoot.accentColor.b, 0.22)
                     }
                     border.width: 1
                     border.color: {
                         var cid = fullRoot.controller ? fullRoot.controller.categoryId : ""
                         if (cid === "astronomy") return "#8055D9"
                         if (cid === "history") return "#2979FF"
-                        return "#00E5FF"
+                        return fullRoot.accentColor
                     }
                     implicitWidth: catLabel.implicitWidth + 12
                     implicitHeight: 20
@@ -94,7 +109,7 @@ Item {
                         objectName: "categoryLabel"
                         anchors.centerIn: parent
                         text: fullRoot.controller ? fullRoot.controller.categoryLabel : ""
-                        color: "#FFFFFF"
+                        color: fullRoot.textMain
                         font.pixelSize: 10
                         font.bold: true
                     }
@@ -106,7 +121,7 @@ Item {
                 objectName: "factTitleLabel"
                 Layout.fillWidth: true
                 text: fullRoot.controller ? fullRoot.controller.title : ""
-                color: "#FFFFFF"
+                color: fullRoot.textMain
                 font.pixelSize: 15
                 font.bold: true
                 wrapMode: Text.WordWrap
@@ -117,7 +132,7 @@ Item {
                 objectName: "factBodyLabel"
                 Layout.fillWidth: true
                 text: fullRoot.controller ? fullRoot.controller.body : ""
-                color: "#D4E4FA"
+                color: Qt.rgba(fullRoot.textMain.r, fullRoot.textMain.g, fullRoot.textMain.b, 0.88)
                 font.pixelSize: 12
                 lineHeight: 1.3
                 wrapMode: Text.WordWrap
@@ -139,7 +154,7 @@ Item {
                     text: (fullRoot.controller && fullRoot.controller.source)
                         ? ("Kaynak: " + fullRoot.controller.source)
                         : ""
-                    color: hasUrl ? "#8CB8E8" : "#8E9FB8"
+                    color: hasUrl ? fullRoot.accentColor : fullRoot.textMuted
                     font.pixelSize: 10
                     font.underline: hasUrl && sourceMouse.containsMouse
                     elide: Text.ElideRight
@@ -168,7 +183,7 @@ Item {
                     }
                     contentItem: Controls.Label {
                         text: readBtn.text
-                        color: "#050A18"
+                        color: Kirigami.Theme.highlightedTextColor
                         font.pixelSize: 11
                         font.bold: true
                         horizontalAlignment: Text.AlignHCenter
@@ -176,9 +191,9 @@ Item {
                     }
                     background: Rectangle {
                         radius: 8
-                        color: readBtn.hovered ? "#40EEFF" : "#00E5FF"
+                        color: readBtn.hovered ? Qt.lighter(fullRoot.accentColor, 1.15) : fullRoot.accentColor
                         border.width: 1
-                        border.color: "#C4D4EC"
+                        border.color: Qt.rgba(fullRoot.textMain.r, fullRoot.textMain.g, fullRoot.textMain.b, 0.35)
                     }
                 }
             }

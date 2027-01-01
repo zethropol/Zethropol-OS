@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 
 Item {
     id: compactRoot
@@ -17,14 +18,18 @@ Item {
         anchors.fill: parent
         anchors.margins: 2
         radius: 8
-        color: "#0B132B"
+        color: Kirigami.Theme.backgroundColor
         border.width: 1
-        border.color: (compactRoot.controller && compactRoot.controller.cardVisible) ? "#00E5FF" : "#5C6B8A"
+        border.color: (compactRoot.controller && compactRoot.controller.cardVisible)
+            ? Kirigami.Theme.highlightColor
+            : Kirigami.Theme.disabledTextColor
 
         Controls.Label {
             anchors.centerIn: parent
             text: "i"
-            color: (compactRoot.controller && compactRoot.controller.cardVisible) ? "#00E5FF" : "#C0CADB"
+            color: (compactRoot.controller && compactRoot.controller.cardVisible)
+                ? Kirigami.Theme.highlightColor
+                : Kirigami.Theme.textColor
             font.pixelSize: 13
             font.bold: true
         }
@@ -34,7 +39,7 @@ Item {
             width: 6
             height: 6
             radius: 3
-            color: "#00E5FF"
+            color: Kirigami.Theme.highlightColor
             anchors.top: parent.top
             anchors.right: parent.right
             anchors.margins: 3
