@@ -42,6 +42,9 @@ class WindowGlowQmlSmokeTest : public QObject {
 private slots:
     void initTestCase()
     {
+        QCoreApplication::setOrganizationName(QStringLiteral("Zethropol OS"));
+        QCoreApplication::setOrganizationDomain(QStringLiteral("zethropol.org"));
+        QCoreApplication::setApplicationName(QStringLiteral("Zethropol Window Multi Effect"));
         QQuickStyle::setStyle(QStringLiteral("Basic"));
     }
 

@@ -1,5 +1,7 @@
+import QtCore
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
 
 ApplicationWindow {
@@ -7,12 +9,42 @@ ApplicationWindow {
     objectName: "windowGlowMainWindow"
 
     visible: true
-    width: 820
-    height: 580
-    minimumWidth: 520
-    minimumHeight: 420
-    title: "Zethropol Pencere Çevresi Işıklandırma Efekti"
-    color: "#050818"
+    width: 860
+    height: 600
+    minimumWidth: 540
+    minimumHeight: 440
+    title: "Zethropol Window Multi Effect v0.2.0"
+
+    // 0 = Neon Navy (default), 1 = Amber Night, 2 = Slate Mist
+    property int themeMode: 0
+    readonly property bool amberMode: themeMode === 1
+    readonly property bool slateMode: themeMode === 2
+    Settings {
+        category: "Appearance"
+        property alias themeMode: root.themeMode
+    }
+
+    readonly property color bgBase: slateMode ? "#2C3440" : (amberMode ? "#070606" : "#070C18")
+    readonly property color bgGradMid: slateMode ? "#313A47" : (amberMode ? "#120D0B" : "#0B1326")
+    readonly property color bgCard: slateMode ? "#36404E" : (amberMode ? "#140F0D" : "#0E172A")
+    readonly property color bgInput: slateMode ? "#252C36" : (amberMode ? "#1B1412" : "#101D38")
+    readonly property color borderSubtle: slateMode ? "#485466" : (amberMode ? "#55D97706" : "#4438BDF8")
+    readonly property color accentPrimary: slateMode ? "#5BA8B8" : (amberMode ? "#F59E0B" : "#38BDF8")
+    readonly property color neonShadow: slateMode ? "#47141A22" : (amberMode ? "#4AD97706" : "#4538BDF8")
+    readonly property color textPrimary: slateMode ? "#E2E7EE" : (amberMode ? "#E7D5C9" : "#FFFFFF")
+    readonly property color textMuted: slateMode ? "#A5B2C4" : (amberMode ? "#9C8577" : "#B8D8FF")
+
+    color: bgBase
+
+    Rectangle {
+        anchors.fill: parent
+        z: -10
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: root.bgBase }
+            GradientStop { position: 0.5; color: root.bgGradMid }
+            GradientStop { position: 1.0; color: root.bgBase }
+        }
+    }
 
     property real previewPhase: 0.0
 
@@ -43,23 +75,30 @@ ApplicationWindow {
             Layout.fillWidth: true
             implicitHeight: headerRow.implicitHeight + 18
             radius: 14
-            color: "#0A1030"
+            color: root.bgCard
             border.width: 1
-            border.color: "#1F3370"
+            border.color: root.borderSubtle
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowBlur: 0.70
+                shadowVerticalOffset: 4
+                shadowColor: root.neonShadow
+            }
 
             RowLayout {
                 id: headerRow
                 anchors.fill: parent
                 anchors.margins: 10
-                spacing: 12
+                spacing: 10
 
                 Rectangle {
                     width: 40
                     height: 40
                     radius: 10
-                    color: "#050818"
+                    color: root.bgInput
                     border.width: 1
-                    border.color: "#00E5FF"
+                    border.color: root.accentPrimary
                     clip: true
 
                     Image {
@@ -74,12 +113,13 @@ ApplicationWindow {
 
                 ColumnLayout {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     spacing: 2
 
                     Text {
-                        text: "Zethropol Pencere Çevresi Işıklandırma (KWin / Plasma 6)"
+                        text: "Zethropol Window Multi Effect (KWin / Plasma 6)"
                         textFormat: Text.PlainText
-                        color: "#FFFFFF"
+                        color: root.textPrimary
                         font.pixelSize: 16
                         font.bold: true
                         elide: Text.ElideRight
@@ -90,11 +130,19 @@ ApplicationWindow {
                         objectName: "glowStatusBanner"
                         text: GlowBridge.statusBanner
                         textFormat: Text.PlainText
-                        color: "#B8D8FF"
+                        color: root.textMuted
                         font.pixelSize: 12
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
+                }
+
+                ComboBox {
+                    id: themeSelectorCombo
+                    Layout.preferredWidth: 124
+                    model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                    currentIndex: root.themeMode
+                    onActivated: root.themeMode = currentIndex
                 }
 
                 ZethropolButton {
