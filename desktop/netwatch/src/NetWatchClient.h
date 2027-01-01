@@ -58,6 +58,7 @@ public:
     Q_INVOKABLE void setAppNetworkRule(const QString &processName,
                                        const QString &action,
                                        const QString &cgroupPath);
+    Q_INVOKABLE bool exportConnectionsCsv(const QString &filePathOrUrl);
 
     bool applySnapshotJson(const QString &jsonText);
     static QString formatBytes(quint64 bytes);

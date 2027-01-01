@@ -1,3 +1,5 @@
+#include <QUrl>
+#include <QFile>
 #include "NetWatchClient.h"
 
 #include <QDBusConnection>
@@ -264,4 +266,36 @@ QString NetWatchClient::formatBytes(quint64 bytes)
         return QStringLiteral("%1 KiB").arg(bytes / kKiB, 0, 'f', 1);
     }
     return QStringLiteral("%1 B").arg(bytes);
+}
+
+bool NetWatchClient::exportConnectionsCsv(const QString &filePathOrUrl)
+{
+    QString path = filePathOrUrl.trimmed();
+    if (path.startsWith(QStringLiteral("file://"))) {
+        path = QUrl(path).toLocalFile();
+    }
+    if (path.isEmpty()) return false;
+
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+        m_statusMessage = QStringLiteral("CSV dışa aktarılamadı: %1").arg(path);
+        emit statusMessageChanged();
+        return false;
+    }
+    QString csv = QStringLiteral("process,pid,protocol,state,remote,unknown\n");
+    for (const QVariant &v : connections()) {
+        const QVariantMap m = v.toMap();
+        csv += QStringLiteral("\"%1\",%2,%3,%4,\"%5\",%6\n")
+                   .arg(m.value(QStringLiteral("processName")).toString().replace(QLatin1Char('"'), QStringLiteral("\"\"")))
+                   .arg(m.value(QStringLiteral("pid")).toInt())
+                   .arg(m.value(QStringLiteral("protocol")).toString())
+                   .arg(m.value(QStringLiteral("state")).toString())
+                   .arg(m.value(QStringLiteral("remoteAddr")).toString())
+                   .arg(m.value(QStringLiteral("isUnknown")).toBool() ? QStringLiteral("true") : QStringLiteral("false"));
+    }
+    f.write(csv.toUtf8());
+    f.close();
+    m_statusMessage = QStringLiteral("Bağlantı raporu dışa aktarıldı: %1").arg(path);
+    emit statusMessageChanged();
+    return true;
 }
