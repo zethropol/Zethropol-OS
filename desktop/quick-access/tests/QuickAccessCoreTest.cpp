@@ -37,15 +37,15 @@ private slots:
         QString fileId;
         {
             QuickAccessModel model(jsonPath, fakeHome, true);
-            // 8 default user directories (Ev Dizini, Zethropol-OS, Masaüstü, Belgeler, İndirilenler, Resimler, Müzik, Videolar)
-            QCOMPARE(model.totalCount(), 8);
-            QCOMPARE(model.pinnedCount(), 2);
+            // 7 default user directories (Ev Dizini, Masaüstü, Belgeler, İndirilenler, Resimler, Müzik, Videolar)
+            QCOMPARE(model.totalCount(), 7);
+            QCOMPARE(model.pinnedCount(), 1);
 
             // Missing paths can be hidden cleanly
             model.setHideMissing(true);
-            QCOMPARE(model.filteredCount(), 4); // home, Zethropol-OS, Documents, Downloads exist
+            QCOMPARE(model.filteredCount(), 3); // home, Documents, Downloads exist
             model.setHideMissing(false);
-            QCOMPARE(model.filteredCount(), 8);
+            QCOMPARE(model.filteredCount(), 7);
 
             // Add custom web link (pinned) and custom file
             linkId = model.addCustomItem(QStringLiteral("Zethropol Portal"),
@@ -60,8 +60,8 @@ private slots:
                                          false);
             QVERIFY(!fileId.isEmpty());
 
-            QCOMPARE(model.totalCount(), 10);
-            QCOMPARE(model.pinnedCount(), 3);
+            QCOMPARE(model.totalCount(), 9);
+            QCOMPARE(model.pinnedCount(), 2);
 
             // Filter by kind: link
             model.setFilterMode(QStringLiteral("link"));
@@ -105,12 +105,12 @@ private slots:
 
         // Reload in fresh model instance
         QuickAccessModel reloaded(jsonPath, fakeHome, true);
-        QCOMPARE(reloaded.totalCount(), 10);
-        QCOMPARE(reloaded.pinnedCount(), 3);
+        QCOMPARE(reloaded.totalCount(), 9);
+        QCOMPARE(reloaded.pinnedCount(), 2);
 
         // Remove item and verify count
         QVERIFY(reloaded.removeItem(fileId));
-        QCOMPARE(reloaded.totalCount(), 9);
+        QCOMPARE(reloaded.totalCount(), 8);
     }
 
     void handlesCorruptJsonGracefully()

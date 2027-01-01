@@ -227,7 +227,7 @@ private slots:
         modelObj->setProperty("homeOverride", fakeHome);
         modelObj->setProperty("storagePath", jsonPath);
         modelObj->setProperty("dryRunOpen", true);
-        QCOMPARE(modelObj->property("totalCount").toInt(), 8);
+        QCOMPARE(modelObj->property("totalCount").toInt(), 7);
 
         QQmlComponent *fullComp = plasmoidItem->fullRepresentation();
         QVERIFY(fullComp != nullptr);
@@ -266,7 +266,7 @@ private slots:
         QCoreApplication::processEvents();
         clickItem(&win, saveBtn);
         QTRY_COMPARE_WITH_TIMEOUT(addDialog->property("opened").toBool(), false, 2000);
-        QCOMPARE(modelObj->property("totalCount").toInt(), 9);
+        QCOMPARE(modelObj->property("totalCount").toInt(), 8);
 
         // 2. Filter links and open item
         QQuickItem *linkFilterBtn = findVisualItemByObjectName(fullItem, QStringLiteral("filterLinkAccessButton"));
@@ -290,19 +290,19 @@ private slots:
         QObject *confirmDialog = fullItem->findChild<QObject *>(QStringLiteral("confirmRemoveAccessDialog"));
         QVERIFY(confirmDialog != nullptr);
         QTRY_COMPARE_WITH_TIMEOUT(confirmDialog->property("opened").toBool(), true, 2000);
-        QCOMPARE(modelObj->property("totalCount").toInt(), 9);
+        QCOMPARE(modelObj->property("totalCount").toInt(), 8);
 
         QQuickItem *cancelBtn = findVisualItemByObjectName(win.contentItem(), QStringLiteral("confirmRemoveAccessCancelButton"));
         clickItem(&win, cancelBtn);
         QTRY_COMPARE_WITH_TIMEOUT(confirmDialog->property("opened").toBool(), false, 2000);
-        QCOMPARE(modelObj->property("totalCount").toInt(), 9);
+        QCOMPARE(modelObj->property("totalCount").toInt(), 8);
 
         clickItem(&win, removeBtn0);
         QTRY_COMPARE_WITH_TIMEOUT(confirmDialog->property("opened").toBool(), true, 2000);
         QQuickItem *acceptBtn = findVisualItemByObjectName(win.contentItem(), QStringLiteral("confirmRemoveAccessAcceptButton"));
         clickItem(&win, acceptBtn);
         QTRY_COMPARE_WITH_TIMEOUT(confirmDialog->property("opened").toBool(), false, 2000);
-        QCOMPARE(modelObj->property("totalCount").toInt(), 8);
+        QCOMPARE(modelObj->property("totalCount").toInt(), 7);
     }
 };
 

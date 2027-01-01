@@ -144,8 +144,8 @@ Item {
                 }
             }
 
-            // Filter Buttons & Search Box
-            RowLayout {
+            // Filter Buttons & Search Box (wrapping Flow prevents horizontal overflow on narrow widths)
+            Flow {
                 Layout.fillWidth: true
                 spacing: scaling.px(6, 2)
 
@@ -199,14 +199,10 @@ Item {
                     onClicked: if (fullRoot.accessModel) fullRoot.accessModel.filterMode = "pinned"
                 }
 
-                Item { Layout.fillWidth: true }
-
                 TextField {
                     id: searchAccessInput
                     objectName: "searchAccessInput"
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 60
-                    Layout.maximumWidth: scaling.px(200, 80)
+                    width: Math.min(parent.width, scaling.px(190, 120))
                     placeholderText: "Yol veya ad ara..."
                     placeholderTextColor: fullRoot.themeTextMuted
                     color: fullRoot.themeTextMain
@@ -322,6 +318,7 @@ Item {
 
                             ColumnLayout {
                                 Layout.fillWidth: true
+                                Layout.minimumWidth: 0
                                 spacing: scaling.px(2, 2)
 
                                 RowLayout {

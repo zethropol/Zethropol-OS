@@ -155,7 +155,6 @@ QVector<QuickAccessItem> QuickAccessStore::defaultItems(const QString &homeOverr
     };
 
     pushDir(QStringLiteral("default-home"), QStringLiteral("Ev Dizini"), home, true);
-    pushDir(QStringLiteral("default-zethropol"), QStringLiteral("Zethropol-OS"), homeDir.filePath(QStringLiteral("Zethropol-OS")), true);
     pushDir(QStringLiteral("default-desktop"), QStringLiteral("Masaüstü"), standardOrSubdir(QStandardPaths::DesktopLocation, QStringLiteral("Desktop")), false);
     pushDir(QStringLiteral("default-documents"), QStringLiteral("Belgeler"), standardOrSubdir(QStandardPaths::DocumentsLocation, QStringLiteral("Documents")), false);
     pushDir(QStringLiteral("default-downloads"), QStringLiteral("İndirilenler"), standardOrSubdir(QStandardPaths::DownloadLocation, QStringLiteral("Downloads")), false);

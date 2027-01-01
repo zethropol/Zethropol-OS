@@ -1,6 +1,6 @@
 pkgname=zethropol-quick-access-widget
 pkgver=0.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Zethropol OS Plasma 6 theme-aware quick access widget for folders, files, and URLs with pinning and atomic JSON persistence"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -19,7 +19,7 @@ makedepends=(
     "ninja"
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=('aa4b947a849b011ca6e68c9fd6907592dd9cdc8ed10c6c59ae575fc76b6ce887')
+sha256sums=('38f4a7da46bc54a65820a6354a62f91a5fb84f1d8fafc042749cd89e7b337421')
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"
