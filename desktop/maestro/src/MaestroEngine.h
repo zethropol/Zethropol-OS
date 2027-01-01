@@ -83,6 +83,7 @@ public:
     // Ecosystem App Launcher & Notifications
     Q_INVOKABLE bool launchEcosystemApp(const QString &binaryName);
     Q_INVOKABLE void sendTestNotification();
+    Q_INVOKABLE bool exportWeeklySummaryMarkdown(const QString &filePathOrUrl);
 
 signals:
     void dataChanged();

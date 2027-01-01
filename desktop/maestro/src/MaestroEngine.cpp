@@ -4,6 +4,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QUrl>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -831,4 +832,50 @@ void MaestroEngine::sendTestNotification()
     dispatchNotification(QStringLiteral("Zethropol Maestro"),
                          QStringLiteral("Yaşam koçu masaüstü bildirimleri aktif! Odak oturumu ve günlük hatırlatmalar buradan bildirilecek."));
     setStatus(QStringLiteral("Test bildirimi gönderildi."));
+}
+
+bool MaestroEngine::exportWeeklySummaryMarkdown(const QString &filePathOrUrl)
+{
+    QString path = filePathOrUrl.trimmed();
+    if (path.startsWith(QStringLiteral("file://"))) {
+        path = QUrl(path).toLocalFile();
+    }
+    if (path.isEmpty()) return false;
+
+    QString md;
+    md += QStringLiteral("# Zethropol Maestro — Haftalık Yaşam Özeti\n\n");
+    md += QStringLiteral("- **Tarih:** %1\n").arg(QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd")));
+    const QVariantMap sum = coachSummary();
+    md += QStringLiteral("- **Yaşam Dengesi Skoru:** %1 / 100\n").arg(sum.value(QStringLiteral("balanceScore")).toInt());
+    md += QStringLiteral("- **Bugünkü Odak:** %1 dk\n").arg(todayFocusMinutes());
+    const QVariantMap chk = todayCheckIn();
+    md += QStringLiteral("- **Su Tüketimi:** %1 / %2 ml\n\n")
+              .arg(chk.value(QStringLiteral("waterMl")).toInt())
+              .arg(chk.value(QStringLiteral("waterGoalMl")).toInt());
+
+    md += QStringLiteral("## Yaşam Çarkı Alanları\n\n");
+    for (const QVariant &v : wheelOfLife()) {
+        const QVariantMap d = v.toMap();
+        md += QStringLiteral("- **%1:** %2/10\n")
+                  .arg(d.value(QStringLiteral("name")).toString())
+                  .arg(d.value(QStringLiteral("score")).toInt());
+    }
+
+    md += QStringLiteral("\n## Alışkanlıklar\n\n");
+    for (const QVariant &v : habits()) {
+        const QVariantMap h = v.toMap();
+        md += QStringLiteral("- %1 (Seri: %2 gün)\n")
+                  .arg(h.value(QStringLiteral("title")).toString())
+                  .arg(h.value(QStringLiteral("streak")).toInt());
+    }
+
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+        setStatus(QStringLiteral("Markdown dışa aktarılamadı: %1").arg(path));
+        return false;
+    }
+    f.write(md.toUtf8());
+    f.close();
+    setStatus(QStringLiteral("Haftalık özet dışa aktarıldı: %1").arg(path));
+    return true;
 }

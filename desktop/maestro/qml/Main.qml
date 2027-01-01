@@ -1,6 +1,9 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
+import QtQuick.Effects
 import QtQuick.Layouts
+import QtCore
 
 ApplicationWindow {
     id: root
@@ -11,21 +14,99 @@ ApplicationWindow {
     minimumWidth: 900
     minimumHeight: 620
     title: "Zethropol Maestro — Kişisel Yaşam Koçu & Ekosistem Orkestratörü"
-    color: "#080D1B"
+    color: root.bgCanvas
 
-    readonly property color bgCanvas: "#080D1B"
-    readonly property color bgCard: "#11182D"
-    readonly property color bgCardAlt: "#17223E"
-    readonly property color borderSubtle: "#253459"
-    readonly property color textPrimary: "#F1F5F9"
-    readonly property color textSecondary: "#94A3B8"
-    readonly property color accentCyan: "#38BDF8"
+    Settings {
+        id: uiSettings
+        category: "Appearance"
+        property string themeName: "Neon Navy"
+    }
+
+    readonly property var themes: ({
+        "Neon Navy": {
+            gradTop: "#070C18", gradMid: "#0B1326", gradBot: "#070D1B",
+            bgHeader: "#0D162B", bgCard: "#0E172A", bgCardAlt: "#101D38",
+            borderSubtle: "#1F3256", textPrimary: "#F1F5F9", textSecondary: "#94A3B8",
+            accentCyan: "#38BDF8", accentText: "#06101D", shadowColor: "#5938BDF8"
+        },
+        "Amber Night": {
+            gradTop: "#140E08", gradMid: "#1C140C", gradBot: "#120C07",
+            bgHeader: "#20170E", bgCard: "#231910", bgCardAlt: "#2B1F14",
+            borderSubtle: "#4A3522", textPrimary: "#FEF3C7", textSecondary: "#D6B892",
+            accentCyan: "#F59E0B", accentText: "#1A1106", shadowColor: "#59F59E0B"
+        },
+        "Slate Mist": {
+            gradTop: "#28303B", gradMid: "#2C3440", gradBot: "#252C36",
+            bgHeader: "#323C4A", bgCard: "#36404E", bgCardAlt: "#252C36",
+            borderSubtle: "#485466", textPrimary: "#E2E7EE", textSecondary: "#A5B2C4",
+            accentCyan: "#5BA8B8", accentText: "#142029", shadowColor: "#595BA8B8"
+        }
+    })
+    readonly property var activeTheme: themes[uiSettings.themeName] || themes["Neon Navy"]
+
+    readonly property color bgCanvas: activeTheme.gradMid
+    readonly property color bgHeader: activeTheme.bgHeader
+    readonly property color bgCard: activeTheme.bgCard
+    readonly property color bgCardAlt: activeTheme.bgCardAlt
+    readonly property color borderSubtle: activeTheme.borderSubtle
+    readonly property color textPrimary: activeTheme.textPrimary
+    readonly property color textSecondary: activeTheme.textSecondary
+    readonly property color accentCyan: activeTheme.accentCyan
+    readonly property color accentText: activeTheme.accentText
+    readonly property color shadowColor: activeTheme.shadowColor
     readonly property color accentViolet: "#A855F7"
     readonly property color accentGold: "#F5A623"
     readonly property color accentEmerald: "#22C55E"
     readonly property color accentDanger: "#EF4444"
 
     property int activeTab: 0
+    property string pendingDeleteKind: ""
+    property string pendingDeleteId: ""
+    property string pendingDeleteTitle: ""
+
+    Rectangle {
+        anchors.fill: parent
+        z: -10
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: root.activeTheme.gradTop }
+            GradientStop { position: 0.5; color: root.activeTheme.gradMid }
+            GradientStop { position: 1.0; color: root.activeTheme.gradBot }
+        }
+    }
+
+    Shortcut {
+        sequences: [StandardKey.Refresh, "F5"]
+        onActivated: Maestro.refreshEcosystemPulse()
+    }
+
+    FileDialog {
+        id: exportMdDialog
+        title: "Haftalık Özeti Markdown Olarak Kaydet"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["Markdown (*.md)"]
+        onAccepted: Maestro.exportWeeklySummaryMarkdown(selectedFile)
+    }
+
+    Dialog {
+        id: confirmDeleteDialog
+        modal: true
+        anchors.centerIn: parent
+        width: 400
+        title: "Silme Onayı"
+        standardButtons: Dialog.Yes | Dialog.No
+        Text {
+            width: parent.width
+            text: "\"" + root.pendingDeleteTitle + "\" kaydını silmek istediğinize emin misiniz?"
+            color: root.textPrimary
+            font.pixelSize: 12
+            wrapMode: Text.WordWrap
+        }
+        onAccepted: {
+            if (root.pendingDeleteKind === "task") Maestro.deleteTask(root.pendingDeleteId)
+            else if (root.pendingDeleteKind === "habit") Maestro.deleteHabit(root.pendingDeleteId)
+            root.pendingDeleteKind = ""; root.pendingDeleteId = ""; root.pendingDeleteTitle = ""
+        }
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -35,9 +116,16 @@ ApplicationWindow {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: topCol.implicitHeight + 20
-            color: "#0D1428"
+            color: root.bgHeader
             border.width: 1
             border.color: root.borderSubtle
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowBlur: 0.72
+                shadowVerticalOffset: 4
+                shadowColor: root.shadowColor
+            }
 
             ColumnLayout {
                 id: topCol
@@ -61,11 +149,23 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         spacing: 1
 
-                        Text {
-                            text: "Zethropol Maestro"
-                            color: root.textPrimary
-                            font.pixelSize: 18
-                            font.bold: true
+                        RowLayout {
+                            spacing: 8
+                            Text {
+                                text: "Zethropol Maestro"
+                                color: root.textPrimary
+                                font.pixelSize: 18
+                                font.bold: true
+                            }
+                            Rectangle {
+                                radius: 6
+                                color: root.bgCardAlt
+                                border.width: 1
+                                border.color: root.borderSubtle
+                                implicitWidth: mVerLbl.implicitWidth + 12
+                                implicitHeight: 20
+                                Text { id: mVerLbl; anchors.centerIn: parent; text: "v0.2.0"; color: root.accentCyan; font.pixelSize: 10; font.bold: true }
+                            }
                         }
                         Text {
                             text: "Yaşam Dengesi: " + Maestro.coachSummary.balanceScore + "/100"
@@ -77,6 +177,21 @@ ApplicationWindow {
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
+                    }
+
+                    ComboBox {
+                        id: maestroThemeCombo
+                        model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                        currentIndex: Math.max(0, model.indexOf(uiSettings.themeName))
+                        implicitWidth: 122
+                        font.pixelSize: 11
+                        onActivated: uiSettings.themeName = currentText
+                    }
+
+                    Button {
+                        text: "+250 ml Su"
+                        font.pixelSize: 11
+                        onClicked: Maestro.addWaterMl(250)
                     }
 
                     Button {
@@ -203,6 +318,13 @@ ApplicationWindow {
                         color: root.bgCard
                         border.width: 1
                         border.color: root.accentViolet
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowBlur: 0.72
+                            shadowVerticalOffset: 4
+                            shadowColor: root.shadowColor
+                        }
 
                         ColumnLayout {
                             id: ciCol
@@ -283,7 +405,12 @@ ApplicationWindow {
                                 }
                                 Button {
                                     text: "Sil"
-                                    onClicked: Maestro.deleteTask(modelData.id)
+                                    onClicked: {
+                                        root.pendingDeleteKind = "task"
+                                        root.pendingDeleteId = modelData.id
+                                        root.pendingDeleteTitle = modelData.title
+                                        confirmDeleteDialog.open()
+                                    }
                                 }
                             }
                         }
@@ -317,6 +444,13 @@ ApplicationWindow {
                             color: root.bgCard
                             border.width: 1
                             border.color: root.borderSubtle
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                shadowEnabled: true
+                                shadowBlur: 0.72
+                                shadowVerticalOffset: 4
+                                shadowColor: root.shadowColor
+                            }
 
                             ColumnLayout {
                                 id: wCol
@@ -392,6 +526,13 @@ ApplicationWindow {
                         color: root.bgCard
                         border.width: 1
                         border.color: root.accentCyan
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowBlur: 0.72
+                            shadowVerticalOffset: 4
+                            shadowColor: root.shadowColor
+                        }
 
                         ColumnLayout {
                             id: wtCol
@@ -425,6 +566,13 @@ ApplicationWindow {
                         color: root.bgCard
                         border.width: 1
                         border.color: root.borderSubtle
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowBlur: 0.72
+                            shadowVerticalOffset: 4
+                            shadowColor: root.shadowColor
+                        }
 
                         ColumnLayout {
                             id: nbCol
@@ -448,6 +596,13 @@ ApplicationWindow {
                         color: root.bgCard
                         border.width: 1
                         border.color: Maestro.todayCheckIn.pastCaffeineCutoff ? root.accentGold : root.borderSubtle
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowBlur: 0.72
+                            shadowVerticalOffset: 4
+                            shadowColor: root.shadowColor
+                        }
 
                         ColumnLayout {
                             id: cafCol
@@ -498,6 +653,13 @@ ApplicationWindow {
                         color: root.bgCard
                         border.width: 1
                         border.color: Maestro.focusRunning ? root.accentViolet : root.borderSubtle
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowBlur: 0.72
+                            shadowVerticalOffset: 4
+                            shadowColor: root.shadowColor
+                        }
 
                         ColumnLayout {
                             id: dwCol
@@ -540,6 +702,13 @@ ApplicationWindow {
                             color: root.bgCard
                             border.width: 1
                             border.color: modelData.doneToday ? root.accentEmerald : root.borderSubtle
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                shadowEnabled: true
+                                shadowBlur: 0.72
+                                shadowVerticalOffset: 4
+                                shadowColor: root.shadowColor
+                            }
 
                             RowLayout {
                                 id: hRow
@@ -553,7 +722,15 @@ ApplicationWindow {
                                 Text { text: modelData.title; color: root.textPrimary; font.pixelSize: 13; Layout.fillWidth: true }
                                 Text { text: modelData.axis; color: root.accentViolet; font.pixelSize: 11 }
                                 Text { text: "Seri: " + modelData.streak + " gün"; color: root.accentGold; font.pixelSize: 12; font.bold: true }
-                                Button { text: "Sil"; onClicked: Maestro.deleteHabit(modelData.id) }
+                                Button {
+                                    text: "Sil"
+                                    onClicked: {
+                                        root.pendingDeleteKind = "habit"
+                                        root.pendingDeleteId = modelData.id
+                                        root.pendingDeleteTitle = modelData.title
+                                        confirmDeleteDialog.open()
+                                    }
+                                }
                             }
                         }
                     }
@@ -599,13 +776,24 @@ ApplicationWindow {
                         color: root.bgCard
                         border.width: 1
                         border.color: root.accentCyan
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowBlur: 0.72
+                            shadowVerticalOffset: 4
+                            shadowColor: root.shadowColor
+                        }
 
                         ColumnLayout {
                             id: newRefCol
                             anchors.fill: parent
                             anchors.margins: 11
                             spacing: 8
-                            Text { text: "Haftalık Yansıtma Ekle"; color: root.accentCyan; font.pixelSize: 14; font.bold: true }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text { text: "Haftalık Yansıtma Ekle"; color: root.accentCyan; font.pixelSize: 14; font.bold: true; Layout.fillWidth: true }
+                                Button { text: "Özeti Dışa Aktar (.md)"; onClicked: exportMdDialog.open() }
+                            }
                             TextField { id: refGood; Layout.fillWidth: true; placeholderText: "Bu hafta ne iyi gitti?" }
                             TextField { id: refBlock; Layout.fillWidth: true; placeholderText: "Nerede tıkandım veya zorlandım?" }
                             TextField { id: refNext; Layout.fillWidth: true; placeholderText: "Gelecek haftanın tek büyük odağı nedir?" }
@@ -631,6 +819,13 @@ ApplicationWindow {
                             color: root.bgCard
                             border.width: 1
                             border.color: root.borderSubtle
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                shadowEnabled: true
+                                shadowBlur: 0.72
+                                shadowVerticalOffset: 4
+                                shadowColor: root.shadowColor
+                            }
 
                             ColumnLayout {
                                 id: rItemCol

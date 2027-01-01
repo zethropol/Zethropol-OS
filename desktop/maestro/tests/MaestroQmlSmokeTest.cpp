@@ -13,6 +13,10 @@ class MaestroQmlSmokeTest : public QObject
 private slots:
     void testMainQmlLoadsCleanlyWithValidWidth()
     {
+        QCoreApplication::setOrganizationName(QStringLiteral("Zethropol"));
+        QCoreApplication::setOrganizationDomain(QStringLiteral("zethropol.org"));
+        QCoreApplication::setApplicationName(QStringLiteral("ZethropolMaestro"));
+
         QTemporaryDir dir;
         QTemporaryDir eco;
         QVERIFY(dir.isValid() && eco.isValid());
