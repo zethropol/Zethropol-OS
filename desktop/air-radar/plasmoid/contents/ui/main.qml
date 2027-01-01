@@ -279,10 +279,26 @@ PlasmoidItem {
 
                 Item { Layout.fillHeight: true }
 
-                Controls.Button {
-                    text: "Tam Radarı Aç"
+                RowLayout {
                     Layout.fillWidth: true
-                    onClicked: launcher.connectSource("zethropol-air-radar")
+                    spacing: 6
+
+                    Controls.Button {
+                        text: "Tam Radarı Aç"
+                        Layout.fillWidth: true
+                        onClicked: launcher.connectSource("zethropol-air-radar")
+                    }
+
+                    Controls.Button {
+                        text: "↻"
+                        Layout.preferredWidth: 34
+                        Controls.ToolTip.visible: hovered
+                        Controls.ToolTip.text: "Yeniden Bağlan / Yenile"
+                        onClicked: {
+                            root.feedStatus = "Bağlanıyor..."
+                            root.refreshMiniFeed()
+                        }
+                    }
                 }
             }
         }
