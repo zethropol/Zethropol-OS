@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 
 Item {
     id: fullRoot
@@ -8,6 +10,12 @@ Item {
     required property var quakeModel
     property real surfaceOpacity: 0.92
     readonly property real clampedOpacity: Math.max(0.45, Math.min(1.0, surfaceOpacity))
+
+    readonly property color themeBgBase: Kirigami.Theme.backgroundColor
+    readonly property color themeBgSurface: Kirigami.Theme.alternateBackgroundColor
+    readonly property color themeAccent: Kirigami.Theme.highlightColor
+    readonly property color themeTextMain: Kirigami.Theme.textColor
+    readonly property color themeTextMuted: Kirigami.Theme.disabledTextColor
 
     signal detailRequested(int rowIndex)
     signal allDetailsRequested()
@@ -23,7 +31,7 @@ Item {
     function magnitudeColor(mag) {
         if (mag >= 5.0) return "#EF4444"
         if (mag >= 4.0) return "#F59E0B"
-        if (mag >= 3.0) return "#00E5FF"
+        if (mag >= 3.0) return fullRoot.themeAccent
         return "#93C5FD"
     }
 
@@ -33,9 +41,16 @@ Item {
         anchors.fill: parent
         radius: 16
         clip: true
-        color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, fullRoot.clampedOpacity)
+        color: Qt.rgba(fullRoot.themeBgBase.r, fullRoot.themeBgBase.g, fullRoot.themeBgBase.b, fullRoot.clampedOpacity)
         border.width: 1
-        border.color: "#2A448A"
+        border.color: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.45)
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowBlur: 0.68
+            shadowVerticalOffset: 4
+            shadowColor: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.28)
+        }
 
 
         ColumnLayout {
@@ -49,11 +64,11 @@ Item {
                 implicitHeight: 46
                 radius: 11
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#0E173D" }
-                    GradientStop { position: 1.0; color: "#080E29" }
+                    GradientStop { position: 0.0; color: fullRoot.themeBgSurface }
+                    GradientStop { position: 1.0; color: fullRoot.themeBgBase }
                 }
                 border.width: 1
-                border.color: "#29458C"
+                border.color: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.40)
 
                 RowLayout {
                     anchors.fill: parent
@@ -68,7 +83,7 @@ Item {
                             objectName: "earthquakeTitleLabel"
                             text: "Türkiye Deprem Takip"
                             textFormat: Text.PlainText
-                            color: "#FFFFFF"
+                            color: fullRoot.themeTextMain
                             font.pixelSize: 14
                             font.bold: true
                         }
@@ -79,7 +94,7 @@ Item {
                                      ? fullRoot.quakeModel.lastUpdatedTurkeyText
                                      : "Bekleniyor...")
                             textFormat: Text.PlainText
-                            color: "#B8D8FF"
+                            color: fullRoot.themeTextMuted
                             font.pixelSize: 10
                             elide: Text.ElideRight
                             Layout.fillWidth: true
