@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
+import QtCore
 
 ApplicationWindow {
     id: root
@@ -12,19 +14,82 @@ ApplicationWindow {
     visible: true
     title: "Zethropol SelfCare — Cilt, Saç ve Vücut Bakım Stüdyosu"
 
-    readonly property color bgBase: "#060B18"
-    readonly property color bgCard: "#0D1730"
-    readonly property color bgInput: "#111F40"
-    readonly property color borderSubtle: "#1D325E"
-    readonly property color accentPrimary: "#10B981"
-    readonly property color accentSecondary: "#00E5FF"
-    readonly property color textPrimary: "#F0F4FF"
-    readonly property color textMuted: "#8DA2C8"
+    Settings {
+        id: uiSettings
+        category: "Appearance"
+        property string themeName: "Neon Navy"
+    }
+
+    readonly property var themes: ({
+        "Neon Navy": {
+            gradTop: "#070C18", gradMid: "#0B1326", gradBot: "#070D1B",
+            bgBase: "#070C18", bgCard: "#0E172A", bgInput: "#101D38",
+            borderSubtle: "#1F3256", accentPrimary: "#38BDF8", accentSecondary: "#7DD3FC",
+            textPrimary: "#F0F4FF", textMuted: "#94A3B8", shadowColor: "#5938BDF8"
+        },
+        "Amber Night": {
+            gradTop: "#140E08", gradMid: "#1C140C", gradBot: "#120C07",
+            bgBase: "#140E08", bgCard: "#231910", bgInput: "#2B1F14",
+            borderSubtle: "#4A3522", accentPrimary: "#F59E0B", accentSecondary: "#FBBF24",
+            textPrimary: "#FEF3C7", textMuted: "#D6B892", shadowColor: "#59F59E0B"
+        },
+        "Slate Mist": {
+            gradTop: "#28303B", gradMid: "#2C3440", gradBot: "#252C36",
+            bgBase: "#2C3440", bgCard: "#36404E", bgInput: "#252C36",
+            borderSubtle: "#485466", accentPrimary: "#5BA8B8", accentSecondary: "#6FB8C7",
+            textPrimary: "#E2E7EE", textMuted: "#A5B2C4", shadowColor: "#595BA8B8"
+        }
+    })
+    readonly property var activeTheme: themes[uiSettings.themeName] || themes["Neon Navy"]
+
+    readonly property color bgBase: activeTheme.bgBase
+    readonly property color bgCard: activeTheme.bgCard
+    readonly property color bgInput: activeTheme.bgInput
+    readonly property color borderSubtle: activeTheme.borderSubtle
+    readonly property color accentPrimary: activeTheme.accentPrimary
+    readonly property color accentSecondary: activeTheme.accentSecondary
+    readonly property color textPrimary: activeTheme.textPrimary
+    readonly property color textMuted: activeTheme.textMuted
+    readonly property color shadowColor: activeTheme.shadowColor
     readonly property color warningColor: "#F59E0B"
     readonly property color dangerColor: "#EF4444"
 
     color: bgBase
     property int currentTab: 0
+    property string pendingDeleteKind: ""
+    property string pendingDeleteId: ""
+    property string pendingDeleteTitle: ""
+
+    Rectangle {
+        anchors.fill: parent
+        z: -10
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: root.activeTheme.gradTop }
+            GradientStop { position: 0.5; color: root.activeTheme.gradMid }
+            GradientStop { position: 1.0; color: root.activeTheme.gradBot }
+        }
+    }
+
+    Dialog {
+        id: confirmDeleteDialog
+        modal: true
+        anchors.centerIn: parent
+        width: 400
+        title: "Silme Onayı"
+        standardButtons: Dialog.Yes | Dialog.No
+        Text {
+            width: parent.width
+            text: "\"" + root.pendingDeleteTitle + "\" kaydını silmek istediğinize emin misiniz?"
+            color: root.textPrimary
+            font.pixelSize: 12
+            wrapMode: Text.WordWrap
+        }
+        onAccepted: {
+            if (root.pendingDeleteKind === "step") SelfCare.deleteRoutineStep(root.pendingDeleteId)
+            else if (root.pendingDeleteKind === "product") SelfCare.deleteProduct(root.pendingDeleteId)
+            root.pendingDeleteKind = ""; root.pendingDeleteId = ""; root.pendingDeleteTitle = ""
+        }
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -39,6 +104,8 @@ ApplicationWindow {
             color: root.bgCard
             border.color: root.borderSubtle
             border.width: 1
+            layer.enabled: true
+            layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
 
             RowLayout {
                 anchors.fill: parent
@@ -58,13 +125,25 @@ ApplicationWindow {
                 ColumnLayout {
                     spacing: 2
                     Layout.fillWidth: true
-                    Text {
-                        text: "Zethropol SelfCare — Cilt · Saç · Vücut Bakımı"
-                        color: root.textPrimary
-                        font.pixelSize: 17
-                        font.bold: true
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
+                    RowLayout {
+                        spacing: 8
+                        Text {
+                            text: "Zethropol SelfCare — Cilt · Saç · Vücut Bakımı"
+                            color: root.textPrimary
+                            font.pixelSize: 17
+                            font.bold: true
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                        Rectangle {
+                            radius: 6
+                            color: root.bgInput
+                            border.width: 1
+                            border.color: root.borderSubtle
+                            implicitWidth: scVerLbl.implicitWidth + 12
+                            implicitHeight: 20
+                            Text { id: scVerLbl; anchors.centerIn: parent; text: "v0.2.0"; color: root.accentPrimary; font.pixelSize: 10; font.bold: true }
+                        }
                     }
                     Text {
                         text: "Cilt: " + SelfCare.skinType + "  •  Saç: " + SelfCare.hairType + "  •  Vücut: " + SelfCare.bodyType
@@ -73,6 +152,15 @@ ApplicationWindow {
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
+                }
+
+                ComboBox {
+                    id: themeCombo
+                    model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                    currentIndex: Math.max(0, model.indexOf(uiSettings.themeName))
+                    implicitWidth: 124
+                    font.pixelSize: 11
+                    onActivated: uiSettings.themeName = currentText
                 }
 
                 Text {
@@ -140,6 +228,8 @@ ApplicationWindow {
                             color: root.bgCard
                             border.color: root.borderSubtle
                             border.width: 1
+                            layer.enabled: true
+                            layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
                             ColumnLayout {
                                 anchors.fill: parent
                                 anchors.margins: 10
@@ -160,6 +250,8 @@ ApplicationWindow {
                     color: root.bgCard
                     border.color: root.borderSubtle
                     border.width: 1
+                    layer.enabled: true
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
                     RowLayout {
                         anchors.fill: parent
                         anchors.margins: 8
@@ -201,6 +293,8 @@ ApplicationWindow {
                             color: root.bgCard
                             border.color: root.borderSubtle
                             border.width: 1
+                            layer.enabled: true
+                            layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
 
                             ColumnLayout {
                                 anchors.fill: parent
@@ -247,7 +341,16 @@ ApplicationWindow {
                                                     Layout.fillWidth: true
                                                 }
                                             }
-                                            Button { text: "×"; Layout.preferredWidth: 28; onClicked: SelfCare.deleteRoutineStep(modelData.id) }
+                                            Button {
+                                                text: "×"
+                                                Layout.preferredWidth: 28
+                                                onClicked: {
+                                                    root.pendingDeleteKind = "step"
+                                                    root.pendingDeleteId = modelData.id
+                                                    root.pendingDeleteTitle = modelData.title || "Rutin Adımı"
+                                                    confirmDeleteDialog.open()
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -269,6 +372,8 @@ ApplicationWindow {
                     color: root.bgCard
                     border.color: root.borderSubtle
                     border.width: 1
+                    layer.enabled: true
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -313,6 +418,8 @@ ApplicationWindow {
                     color: root.bgCard
                     border.color: root.borderSubtle
                     border.width: 1
+                    layer.enabled: true
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -359,7 +466,15 @@ ApplicationWindow {
                                             font.bold: true
                                         }
                                     }
-                                    Button { text: "Sil"; onClicked: SelfCare.deleteProduct(modelData.id) }
+                                    Button {
+                                        text: "Sil"
+                                        onClicked: {
+                                            root.pendingDeleteKind = "product"
+                                            root.pendingDeleteId = modelData.id
+                                            root.pendingDeleteTitle = modelData.name || "Ürün"
+                                            confirmDeleteDialog.open()
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -402,6 +517,8 @@ ApplicationWindow {
                         color: root.bgCard
                         border.color: root.borderSubtle
                         border.width: 1
+                        layer.enabled: true
+                        layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
                         ColumnLayout {
                             anchors.fill: parent
                             anchors.margins: 12
@@ -468,6 +585,8 @@ ApplicationWindow {
                         color: root.bgCard
                         border.color: root.borderSubtle
                         border.width: 1
+                        layer.enabled: true
+                        layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
                         ColumnLayout {
                             anchors.fill: parent
                             anchors.margins: 12
@@ -515,6 +634,8 @@ ApplicationWindow {
                     color: root.bgCard
                     border.color: root.borderSubtle
                     border.width: 1
+                    layer.enabled: true
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -577,6 +698,8 @@ ApplicationWindow {
                     color: root.bgCard
                     border.color: root.borderSubtle
                     border.width: 1
+                    layer.enabled: true
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -644,6 +767,8 @@ ApplicationWindow {
                     color: root.bgCard
                     border.color: root.borderSubtle
                     border.width: 1
+                    layer.enabled: true
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 12
@@ -689,6 +814,8 @@ ApplicationWindow {
                     color: root.bgCard
                     border.color: root.borderSubtle
                     border.width: 1
+                    layer.enabled: true
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 12
@@ -742,6 +869,8 @@ ApplicationWindow {
                     color: root.bgCard
                     border.color: root.borderSubtle
                     border.width: 1
+                    layer.enabled: true
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 14
@@ -773,6 +902,8 @@ ApplicationWindow {
                     color: root.bgCard
                     border.color: root.borderSubtle
                     border.width: 1
+                    layer.enabled: true
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 14
@@ -811,7 +942,7 @@ ApplicationWindow {
         id: splashOverlay
         anchors.fill: parent
         z: 9999
-        color: "#060B18"
+        color: root.bgBase
         visible: opacity > 0.01
         opacity: 1.0
 
@@ -835,7 +966,7 @@ ApplicationWindow {
             Text {
                 id: splashTitle
                 text: "Zethropol SelfCare"
-                color: "#F0F4FF"
+                color: root.textPrimary
                 font.pixelSize: 26
                 font.bold: true
                 Layout.alignment: Qt.AlignHCenter
@@ -845,7 +976,7 @@ ApplicationWindow {
             Text {
                 id: splashSubtitle
                 text: "Cilt · Saç · Vücut Bakım Rutinleri & İçerik Uyumluluğu"
-                color: "#8DA2C8"
+                color: root.textMuted
                 font.pixelSize: 13
                 Layout.alignment: Qt.AlignHCenter
                 opacity: 0.0

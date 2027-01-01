@@ -1,7 +1,7 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-self-care
-pkgver=0.1.0
-pkgrel=2
+pkgver=0.2.0
+pkgrel=1
 pkgdesc="Zethropol SelfCare — Skin, hair & body care routines, PAO/EXP shelf tracker, ingredient compatibility & wellness guides"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"
