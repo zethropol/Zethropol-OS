@@ -156,32 +156,61 @@ PlasmoidItem {
             finish()
         }, function() { ethError = true; finish() })
 
-        // Solana (SOL): Binance public ticker + Coinbase fallback
-        function applySolUsd(val) {
-            const p = Number(val)
-            setRate("solUsd", p)
-            if (typeof rates.usd === "number" && isFinite(rates.usd) && rates.usd > 0) {
-                setRate("solTry", p * rates.usd)
-            }
-            solError = false
-            anySuccess = true
+        // Solana (SOL): multi-source fallback (CoinGecko -> Kraken -> Binance -> Coinbase)
+        fetchSolana()
+    }
+
+    function applySolUsd(val) {
+        const p = Number(val)
+        setRate("solUsd", p)
+        if (typeof rates.usd === "number" && isFinite(rates.usd) && rates.usd > 0) {
+            setRate("solTry", p * rates.usd)
         }
-        getJson("https://api.binance.com/api/v3/ticker/price?symbol=SOLUSDT", function(sData) {
+        solError = false
+        anySuccess = true
+    }
+
+    function fetchSolana() {
+        getJson("https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd", function(cg) {
             try {
-                applySolUsd(sData.price)
-                finish()
-            } catch (e) {
-                getJson("https://api.coinbase.com/v2/prices/SOL-USD/spot", function(cbData) {
-                    try { applySolUsd(cbData.data.amount) } catch (e2) { solError = true }
+                if (cg && cg.solana && cg.solana.usd) {
+                    applySolUsd(cg.solana.usd)
                     finish()
-                }, function() { solError = true; finish() })
-            }
-        }, function() {
-            getJson("https://api.coinbase.com/v2/prices/SOL-USD/spot", function(cbData) {
-                try { applySolUsd(cbData.data.amount) } catch (e2) { solError = true }
-                finish()
-            }, function() { solError = true; finish() })
-        })
+                    return
+                }
+            } catch (e) { }
+            fetchSolanaKraken()
+        }, function() { fetchSolanaKraken() })
+    }
+
+    function fetchSolanaKraken() {
+        getJson("https://api.kraken.com/0/public/Ticker?pair=SOLUSD", function(kr) {
+            try {
+                if (kr && kr.result) {
+                    const keys = Object.keys(kr.result)
+                    if (keys.length > 0 && kr.result[keys[0]].c && kr.result[keys[0]].c.length > 0) {
+                        applySolUsd(kr.result[keys[0]].c[0])
+                        finish()
+                        return
+                    }
+                }
+            } catch (e) { }
+            fetchSolanaCoinbase()
+        }, function() { fetchSolanaCoinbase() })
+    }
+
+    function fetchSolanaCoinbase() {
+        getJson("https://api.coinbase.com/v2/prices/SOL-USD/spot", function(cb) {
+            try {
+                if (cb && cb.data && cb.data.amount) {
+                    applySolUsd(cb.data.amount)
+                    finish()
+                    return
+                }
+            } catch (e) { }
+            solError = true
+            finish()
+        }, function() { solError = true; finish() })
     }
 
     function cryptoMain(k) {
