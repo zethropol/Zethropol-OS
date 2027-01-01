@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 
 Item {
     id: compactRoot
@@ -17,12 +18,12 @@ Item {
         implicitHeight: 30
         radius: 9
         border.width: 1
-        border.color: compactMouse.containsMouse ? "#00E5FF" : "#7EA8DC"
+        border.color: compactMouse.containsMouse ? Kirigami.Theme.highlightColor : Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.55)
 
         gradient: Gradient {
             orientation: Gradient.Vertical
-            GradientStop { position: 0.0; color: compactMouse.containsMouse ? "#1B2D6B" : "#101B46" }
-            GradientStop { position: 1.0; color: compactMouse.containsMouse ? "#0E1944" : "#080E29" }
+            GradientStop { position: 0.0; color: compactMouse.containsMouse ? Qt.lighter(Kirigami.Theme.alternateBackgroundColor, 1.15) : Kirigami.Theme.alternateBackgroundColor }
+            GradientStop { position: 1.0; color: Kirigami.Theme.backgroundColor }
         }
 
         Rectangle {
@@ -32,7 +33,7 @@ Item {
             anchors.leftMargin: 8
             anchors.rightMargin: 8
             height: 1
-            color: "#38D8ECFF"
+            color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.16)
         }
 
         RowLayout {
@@ -44,14 +45,14 @@ Item {
                 width: 8
                 height: 8
                 radius: 4
-                color: "#00E5FF"
+                color: Kirigami.Theme.highlightColor
             }
 
             Text {
                 objectName: "compactQuickLaunchLabel"
                 text: "Hızlı Başlat (" + (compactRoot.launcherModel ? compactRoot.launcherModel.favoritesCount : 0) + ")"
                 textFormat: Text.PlainText
-                color: "#FFFFFF"
+                color: Kirigami.Theme.textColor
                 font.pixelSize: 12
                 font.bold: true
             }

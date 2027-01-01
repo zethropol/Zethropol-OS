@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 
 Item {
     id: fullRoot
@@ -9,6 +11,11 @@ Item {
     property bool isDesktopCard: true
     property real surfaceOpacity: 0.92
     readonly property real clampedOpacity: Math.max(0.45, Math.min(1.0, surfaceOpacity))
+    readonly property color themeBgBase: Kirigami.Theme.backgroundColor
+    readonly property color themeBgSurface: Kirigami.Theme.alternateBackgroundColor
+    readonly property color themeAccent: Kirigami.Theme.highlightColor
+    readonly property color themeTextMain: Kirigami.Theme.textColor
+    readonly property color themeTextMuted: Kirigami.Theme.disabledTextColor
     property bool autoFitScale: true
     property real scaleFactor: 1.0
     property real textScale: 1.0
@@ -43,9 +50,16 @@ Item {
         anchors.fill: parent
         radius: scaling.px(16, 3)
         clip: true
-        color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, fullRoot.clampedOpacity)
+        color: Qt.rgba(fullRoot.themeBgBase.r, fullRoot.themeBgBase.g, fullRoot.themeBgBase.b, fullRoot.clampedOpacity)
         border.width: 1
-        border.color: "#2A448A"
+        border.color: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.45)
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowBlur: 0.68
+            shadowVerticalOffset: 4
+            shadowColor: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.28)
+        }
 
 
         ColumnLayout {
@@ -59,11 +73,11 @@ Item {
                 implicitHeight: headerRow.implicitHeight + scaling.px(16, 4)
                 radius: scaling.px(12, 3)
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#0E173D" }
-                    GradientStop { position: 1.0; color: "#080E29" }
+                    GradientStop { position: 0.0; color: fullRoot.themeBgSurface }
+                    GradientStop { position: 1.0; color: fullRoot.themeBgBase }
                 }
                 border.width: 1
-                border.color: "#29458C"
+                border.color: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.40)
 
                 RowLayout {
                     id: headerRow
@@ -76,15 +90,15 @@ Item {
                         height: scaling.px(34, 14)
                         radius: scaling.px(9, 3)
                         border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.45)
+                        border.color: Qt.rgba(1, 1, 1, 0.35)
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: "#00E5FF" }
-                            GradientStop { position: 1.0; color: "#8055D9" }
+                            GradientStop { position: 0.0; color: fullRoot.themeAccent }
+                            GradientStop { position: 1.0; color: Qt.darker(fullRoot.themeAccent, 1.3) }
                         }
                         Text {
                             anchors.centerIn: parent
                             text: "⚡"
-                            color: "#FFFFFF"
+                            color: Kirigami.Theme.highlightedTextColor
                             font.pixelSize: scaling.sp(16, 7)
                             font.bold: true
                         }
@@ -92,21 +106,26 @@ Item {
 
                     ColumnLayout {
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                         spacing: 1
                         Text {
                             text: "Zethropol Hızlı Başlat"
                             textFormat: Text.PlainText
-                            color: "#FFFFFF"
+                            color: fullRoot.themeTextMain
                             font.pixelSize: scaling.sp(16, 7)
                             font.bold: true
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
                         }
                         Text {
                             objectName: "quickLaunchStatsLabel"
                             text: "Favori: " + (fullRoot.launcherModel ? fullRoot.launcherModel.favoritesCount : 0)
                                   + "  •  Yüklü: " + (fullRoot.launcherModel ? fullRoot.launcherModel.installedCount : 0)
                             textFormat: Text.PlainText
-                            color: "#B8D8FF"
+                            color: fullRoot.themeTextMuted
                             font.pixelSize: scaling.sp(11, 7)
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
                         }
                     }
 
@@ -138,8 +157,8 @@ Item {
                 }
             }
 
-            // Mode Tabs & Instant Search
-            RowLayout {
+            // Mode Tabs & Instant Search (wrapping Flow prevents overflow)
+            Flow {
                 Layout.fillWidth: true
                 spacing: scaling.px(8, 2)
 
@@ -163,24 +182,22 @@ Item {
                     onClicked: if (fullRoot.launcherModel) fullRoot.launcherModel.viewMode = "all"
                 }
 
-                Item { Layout.fillWidth: true }
-
                 TextField {
                     id: searchLauncherInput
                     objectName: "searchLauncherInput"
-                    Layout.preferredWidth: scaling.px(210, 14)
+                    width: Math.min(parent.width, scaling.px(210, 120))
                     placeholderText: "Uygulama veya komut ara..."
-                    placeholderTextColor: "#6B86BA"
-                    color: "#FFFFFF"
+                    placeholderTextColor: fullRoot.themeTextMuted
+                    color: fullRoot.themeTextMain
                     font.pixelSize: scaling.sp(12, 7)
                     padding: scaling.px(7, 2)
                     text: fullRoot.launcherModel ? fullRoot.launcherModel.searchQuery : ""
                     onTextChanged: if (fullRoot.launcherModel) fullRoot.launcherModel.searchQuery = text
                     background: Rectangle {
                         radius: scaling.px(8, 3)
-                        color: "#0A1030"
+                        color: fullRoot.themeBgBase
                         border.width: 1
-                        border.color: searchLauncherInput.activeFocus ? "#00E5FF" : "#1F3370"
+                        border.color: searchLauncherInput.activeFocus ? fullRoot.themeAccent : Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.35)
                     }
                 }
             }
