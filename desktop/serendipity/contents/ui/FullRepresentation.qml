@@ -1,4 +1,6 @@
 import QtQuick
+import QtQuick.Effects
+import org.kde.kirigami as Kirigami
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 
@@ -34,10 +36,17 @@ Item {
         id: surface
         anchors.fill: parent
         radius: 14
-        color: Qt.rgba(5 / 255, 10 / 255, 24 / 255, fullRoot.effectiveOpacity)
+        color: Qt.rgba(Kirigami.Theme.backgroundColor.r, Kirigami.Theme.backgroundColor.g, Kirigami.Theme.backgroundColor.b, fullRoot.effectiveOpacity)
         border.width: 1
-        border.color: Qt.rgba(42 / 255, 68 / 255, 138 / 255, Math.max(0.35, fullRoot.effectiveOpacity))
+        border.color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, Math.max(0.35, fullRoot.effectiveOpacity * 0.7))
         clip: true
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowBlur: 0.68
+            shadowVerticalOffset: 4
+            shadowColor: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.28)
+        }
 
         ColumnLayout {
             anchors { fill: parent; margins: fullRoot.isCompactWidth ? 10 : 12 }
@@ -50,7 +59,7 @@ Item {
 
                 Controls.Label {
                     text: "KÖR UÇUŞ"
-                    color: "#00E5FF"
+                    color: Kirigami.Theme.highlightColor
                     font.pixelSize: 10
                     font.bold: true
                     font.letterSpacing: 1.2
@@ -59,9 +68,9 @@ Item {
                 Rectangle {
                     visible: fullRoot.locCategory.length > 0
                     radius: 6
-                    color: "#111D3E"
+                    color: Kirigami.Theme.alternateBackgroundColor
                     border.width: 1
-                    border.color: "#2A448A"
+                    border.color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.45)
                     implicitWidth: catLabel.implicitWidth + 12
                     implicitHeight: catLabel.implicitHeight + 4
 
@@ -69,7 +78,7 @@ Item {
                         id: catLabel
                         anchors.centerIn: parent
                         text: fullRoot.locCategory
-                        color: "#C4D4EC"
+                        color: Kirigami.Theme.disabledTextColor
                         font.pixelSize: 10
                     }
                 }
@@ -79,7 +88,7 @@ Item {
                 Controls.Label {
                     visible: fullRoot.model !== null && fullRoot.model.catalogSize > 0
                     text: fullRoot.model ? (fullRoot.model.shownCount + "/" + fullRoot.model.catalogSize) : ""
-                    color: "#8E9FB8"
+                    color: Kirigami.Theme.disabledTextColor
                     font.pixelSize: 10
                 }
             }
@@ -91,9 +100,9 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.max(130, Math.min(230, fullRoot.height * 0.44))
                 radius: 10
-                color: "#0B132B"
+                color: Kirigami.Theme.backgroundColor
                 border.width: 1
-                border.color: "#1E3469"
+                border.color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.35)
                 clip: true
 
                 Image {
@@ -119,7 +128,7 @@ Item {
                     Controls.Label {
                         Layout.alignment: Qt.AlignHCenter
                         text: fullRoot.locLat.toFixed(3) + "°, " + fullRoot.locLon.toFixed(3) + "°"
-                        color: "#00E5FF"
+                        color: Kirigami.Theme.highlightColor
                         font.pixelSize: 13
                         font.bold: true
                     }
@@ -131,7 +140,7 @@ Item {
                         text: (fullRoot.model && fullRoot.model.imageStatusText.length > 0)
                             ? fullRoot.model.imageStatusText
                             : "Uydu görüntüsü kullanılamıyor"
-                        color: "#8E9FB8"
+                        color: Kirigami.Theme.disabledTextColor
                         font.pixelSize: 11
                     }
                 }
@@ -150,7 +159,7 @@ Item {
                         Controls.Label {
                             visible: fullRoot.showCoordinates
                             text: fullRoot.locLat.toFixed(3) + "°, " + fullRoot.locLon.toFixed(3) + "°"
-                            color: "#C4D4EC"
+                            color: Kirigami.Theme.disabledTextColor
                             font.pixelSize: 10
                         }
 
@@ -159,7 +168,7 @@ Item {
                         Controls.Label {
                             visible: fullRoot.showAttribution
                             text: fullRoot.locAttribution
-                            color: "#8E9FB8"
+                            color: Kirigami.Theme.disabledTextColor
                             font.pixelSize: 9
                             elide: Text.ElideRight
                         }
@@ -176,7 +185,7 @@ Item {
                     objectName: "locationNameLabel"
                     Layout.fillWidth: true
                     text: fullRoot.locName
-                    color: "#FFFFFF"
+                    color: Kirigami.Theme.textColor
                     font.pixelSize: fullRoot.isCompactWidth ? 13 : 15
                     font.bold: true
                     elide: Text.ElideRight
@@ -186,7 +195,7 @@ Item {
                     objectName: "locationCountryLabel"
                     visible: fullRoot.locCountry.length > 0
                     text: fullRoot.locCountry
-                    color: "#00E5FF"
+                    color: Kirigami.Theme.highlightColor
                     font.pixelSize: 11
                     font.bold: true
                 }
@@ -198,7 +207,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 text: fullRoot.model ? fullRoot.model.currentSummary : ""
-                color: "#D8E4F8"
+                color: Kirigami.Theme.textColor
                 font.pixelSize: fullRoot.isCompactWidth ? 11 : 12
                 lineHeight: 1.3
                 wrapMode: Text.WordWrap
@@ -223,7 +232,7 @@ Item {
                     }
                     contentItem: Controls.Label {
                         text: parent.text
-                        color: "#050A18"
+                        color: Kirigami.Theme.backgroundColor
                         font.pixelSize: 12
                         font.bold: true
                         horizontalAlignment: Text.AlignHCenter
@@ -231,9 +240,9 @@ Item {
                     }
                     background: Rectangle {
                         radius: 8
-                        color: parent.down ? "#2979FF" : "#00E5FF"
+                        color: parent.down ? Qt.darker(Kirigami.Theme.highlightColor, 1.15) : Kirigami.Theme.highlightColor
                         border.width: 1
-                        border.color: "#C4D4EC"
+                        border.color: Kirigami.Theme.disabledTextColor
                     }
                 }
 
@@ -248,16 +257,16 @@ Item {
                     }
                     contentItem: Controls.Label {
                         text: parent.text
-                        color: "#E8F0FF"
+                        color: Kirigami.Theme.textColor
                         font.pixelSize: 11
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
                     background: Rectangle {
                         radius: 8
-                        color: "#111D3E"
+                        color: Kirigami.Theme.alternateBackgroundColor
                         border.width: 1
-                        border.color: "#2A448A"
+                        border.color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.45)
                     }
                 }
 
@@ -269,16 +278,16 @@ Item {
                     onClicked: Qt.openUrlExternally(fullRoot.locInfoUrl)
                     contentItem: Controls.Label {
                         text: parent.text
-                        color: "#C4D4EC"
+                        color: Kirigami.Theme.disabledTextColor
                         font.pixelSize: 11
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
                     background: Rectangle {
                         radius: 8
-                        color: "#0B132B"
+                        color: Kirigami.Theme.backgroundColor
                         border.width: 1
-                        border.color: "#2A448A"
+                        border.color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.45)
                     }
                 }
             }

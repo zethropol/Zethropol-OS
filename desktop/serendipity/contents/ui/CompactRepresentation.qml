@@ -1,4 +1,5 @@
 import QtQuick
+import org.kde.kirigami as Kirigami
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 
@@ -14,9 +15,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 9
-        color: "#0B132B"
+        color: Kirigami.Theme.backgroundColor
         border.width: 1
-        border.color: "#2A448A"
+        border.color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.55)
 
         RowLayout {
             id: row
@@ -27,7 +28,7 @@ Item {
                 width: 8
                 height: 8
                 radius: 4
-                color: "#00E5FF"
+                color: Kirigami.Theme.highlightColor
             }
 
             Controls.Label {
@@ -35,7 +36,7 @@ Item {
                 text: (compactRoot.model && compactRoot.model.currentLocation && compactRoot.model.currentLocation.name)
                     ? compactRoot.model.currentLocation.name
                     : "Kör Uçuş"
-                color: "#E8F0FF"
+                color: Kirigami.Theme.textColor
                 font.pixelSize: 11
                 font.bold: true
                 elide: Text.ElideRight
