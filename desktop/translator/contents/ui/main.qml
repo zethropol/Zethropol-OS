@@ -11,6 +11,15 @@ import "TranslatorEngine.js" as Engine
 PlasmoidItem {
     id: root
 
+    implicitWidth: 380
+    implicitHeight: 340
+    Layout.preferredWidth: 380
+    Layout.preferredHeight: 340
+    Layout.minimumWidth: 320
+    Layout.minimumHeight: 290
+    switchWidth: 260
+    switchHeight: 240
+
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: fullRepresentation
     Kirigami.Theme.colorSet: Kirigami.Theme.Window
@@ -206,10 +215,12 @@ PlasmoidItem {
 
     fullRepresentation: Rectangle {
         id: card
-        implicitWidth: 360
-        implicitHeight: 310
-        Layout.minimumWidth: 300
-        Layout.minimumHeight: 250
+        implicitWidth: 380
+        implicitHeight: 340
+        Layout.preferredWidth: 380
+        Layout.preferredHeight: 340
+        Layout.minimumWidth: 320
+        Layout.minimumHeight: 290
         radius: 14
         color: Qt.rgba(root.themeBg.r, root.themeBg.g, root.themeBg.b, root.effectiveOpacity)
         border.width: 1
