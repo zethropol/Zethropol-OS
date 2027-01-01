@@ -1,11 +1,25 @@
 pkgname=zethropol-market-widget
 pkgver=0.2.0
-pkgrel=3
-pkgdesc="Zethropol OS Plasma 6 market rates plasmoid (USD, EUR, GBP, gold, silver, BTC, ETH)"
+pkgrel=4
+pkgdesc="Zethropol OS Plasma 6 market rates plasmoid (USD, EUR, GBP, gold, silver, BTC, ETH, SOL)"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("any")
 license=("MIT")
 depends=("plasma-workspace" "qt6-declarative" "libplasma" "kirigami")
+
+check() {
+    python3 -c '
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+meta = json.loads((root / "metadata.json").read_text(encoding="utf-8"))
+assert meta["KPlugin"]["Id"] == "org.zethropol.market"
+main_qml = (root / "contents/ui/main.qml").read_text(encoding="utf-8")
+assert "Kirigami.Theme" in main_qml and "MultiEffect" in main_qml and "Solana" in main_qml
+row_qml = (root / "contents/ui/MarketRow.qml").read_text(encoding="utf-8")
+assert "Kirigami.Theme" in row_qml
+print("PASS: zethropol-market-widget metadata, Kirigami.Theme, and Solana row verified.")
+' "$startdir/org.zethropol.market"
+}
 
 package() {
     local dest="$pkgdir/usr/share/plasma/plasmoids/org.zethropol.market"

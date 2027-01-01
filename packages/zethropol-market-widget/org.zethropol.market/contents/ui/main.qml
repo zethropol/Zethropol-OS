@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasmoid
@@ -20,8 +21,9 @@ PlasmoidItem {
     property bool silverError: false
     property bool btcError: false
     property bool ethError: false
+    property bool solError: false
     readonly property bool metalError: goldError || silverError
-    readonly property bool cryptoError: btcError || ethError
+    readonly property bool cryptoError: btcError || ethError || solError
     property bool loading: false
     property string lastUpdate: ""
     property real lastRefreshMs: 0
@@ -74,6 +76,9 @@ PlasmoidItem {
         if (typeof rates.ethUsd === "number" && isFinite(rates.ethUsd) && rates.ethUsd > 0) {
             setRate("ethTry", rates.ethUsd * usdTry)
         }
+        if (typeof rates.solUsd === "number" && isFinite(rates.solUsd) && rates.solUsd > 0) {
+            setRate("solTry", rates.solUsd * usdTry)
+        }
     }
 
     function finish() {
@@ -90,7 +95,7 @@ PlasmoidItem {
         if (loading) return
         loading = true
         anySuccess = false
-        pending = 3   // döviz + BTC + ETH; döviz başarılıysa +2 metal
+        pending = 4   // döviz + BTC + ETH + SOL; döviz başarılıysa +2 metal
 
         // Döviz: open.er-api.com (anahtarsız)
         getJson("https://open.er-api.com/v6/latest/USD", function(j) {
@@ -150,14 +155,43 @@ PlasmoidItem {
             } catch (e) { ethError = true }
             finish()
         }, function() { ethError = true; finish() })
+
+        // Solana (SOL): Binance public ticker + Coinbase fallback
+        function applySolUsd(val) {
+            const p = Number(val)
+            setRate("solUsd", p)
+            if (typeof rates.usd === "number" && isFinite(rates.usd) && rates.usd > 0) {
+                setRate("solTry", p * rates.usd)
+            }
+            solError = false
+            anySuccess = true
+        }
+        getJson("https://api.binance.com/api/v3/ticker/price?symbol=SOLUSDT", function(sData) {
+            try {
+                applySolUsd(sData.price)
+                finish()
+            } catch (e) {
+                getJson("https://api.coinbase.com/v2/prices/SOL-USD/spot", function(cbData) {
+                    try { applySolUsd(cbData.data.amount) } catch (e2) { solError = true }
+                    finish()
+                }, function() { solError = true; finish() })
+            }
+        }, function() {
+            getJson("https://api.coinbase.com/v2/prices/SOL-USD/spot", function(cbData) {
+                try { applySolUsd(cbData.data.amount) } catch (e2) { solError = true }
+                finish()
+            }, function() { solError = true; finish() })
+        })
     }
 
     function cryptoMain(k) {
+        const dec = (k === "sol") ? 2 : 0
         return Plasmoid.configuration.cryptoCurrency === 1
-            ? fmt(rates[k + "Try"], 0) + " ₺" : "$" + fmt(rates[k + "Usd"], 0)
+            ? fmt(rates[k + "Try"], dec) + " ₺" : "$" + fmt(rates[k + "Usd"], dec)
     }
     function cryptoSub(k) {
-        return Plasmoid.configuration.cryptoCurrency === 2 ? fmt(rates[k + "Try"], 0) + " ₺" : ""
+        const dec = (k === "sol") ? 2 : 0
+        return Plasmoid.configuration.cryptoCurrency === 2 ? fmt(rates[k + "Try"], dec) + " ₺" : ""
     }
 
     function refreshIfStale() {
@@ -195,7 +229,7 @@ PlasmoidItem {
         }
 
         // Widget boyutuna duyarlı birim * kullanıcı çarpanı
-        readonly property real unit: Math.max(7, Math.min(width / 18, height / 17)) * root.scaleFactor
+        readonly property real unit: Math.max(7, Math.min(width / 18, height / 19)) * root.scaleFactor
 
         Rectangle {
             anchors.fill: parent
@@ -204,25 +238,31 @@ PlasmoidItem {
             opacity: Plasmoid.configuration.backgroundOpacity / 100
             gradient: Gradient {
                 orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: "#0E173D" }
-                GradientStop { position: 0.55; color: "#080E29" }
-                GradientStop { position: 1.0; color: "#050818" }
+                GradientStop { position: 0.0; color: Kirigami.Theme.alternateBackgroundColor }
+                GradientStop { position: 0.55; color: Kirigami.Theme.backgroundColor }
+                GradientStop { position: 1.0; color: Qt.darker(Kirigami.Theme.backgroundColor, 1.12) }
             }
             border.width: 1
-            border.color: "#2A448A"
-
+            border.color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.45)
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowBlur: 0.68
+                shadowVerticalOffset: 4
+                shadowColor: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.28)
+            }
         }
 
         ColumnLayout {
             anchors { fill: parent; margins: view.unit * 0.7 }
-            spacing: view.unit * 0.4
+            spacing: view.unit * 0.36
 
             RowLayout {
                 Layout.fillWidth: true
                 spacing: view.unit * 0.45
                 Text {
                     text: "ZETHROPOL PİYASA"
-                    color: "#00E5FF"; font.bold: true; font.pixelSize: view.unit * 1.05
+                    color: Kirigami.Theme.highlightColor; font.bold: true; font.pixelSize: view.unit * 1.05
                     font.letterSpacing: 1.5
                 }
                 Item { Layout.fillWidth: true }
@@ -231,9 +271,9 @@ PlasmoidItem {
                     Layout.preferredWidth: view.unit * 1.45
                     Layout.preferredHeight: view.unit * 1.45
                     radius: Layout.preferredWidth / 2
-                    color: refreshMouse.pressed ? "#1B336B" : (refreshMouse.containsMouse && !root.loading ? "#152857" : "#0D1A3D")
+                    color: refreshMouse.pressed ? Kirigami.Theme.backgroundColor : (refreshMouse.containsMouse && !root.loading ? Qt.lighter(Kirigami.Theme.alternateBackgroundColor, 1.18) : Kirigami.Theme.alternateBackgroundColor)
                     border.width: 1
-                    border.color: root.loading ? "#FFD54F" : (refreshMouse.containsMouse ? "#00E5FF" : "#29458C")
+                    border.color: root.loading ? "#FFD54F" : (refreshMouse.containsMouse ? Kirigami.Theme.highlightColor : Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.45))
                     opacity: root.loading ? 0.85 : 1.0
 
                     Kirigami.Icon {
@@ -243,7 +283,7 @@ PlasmoidItem {
                         height: width
                         source: "view-refresh"
                         isMask: true
-                        color: root.loading ? "#FFD54F" : "#00E5FF"
+                        color: root.loading ? "#FFD54F" : Kirigami.Theme.highlightColor
 
                         RotationAnimator on rotation {
                             from: 0
@@ -293,11 +333,13 @@ PlasmoidItem {
                 value: root.cryptoMain("btc"); subValue: root.cryptoSub("btc"); stale: root.btcError }
             MarketRow { symbol: "ETH"; title: "Ethereum"; unit: view.unit; accent: "#B388FF"
                 value: root.cryptoMain("eth"); subValue: root.cryptoSub("eth"); stale: root.ethError }
+            MarketRow { symbol: "SOL"; title: "Solana"; unit: view.unit; accent: "#14F195"
+                value: root.cryptoMain("sol"); subValue: root.cryptoSub("sol"); stale: root.solError }
 
             Text {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignRight
-                color: root.anyError ? "#FF8A80" : "#8C9EFF"
+                color: root.anyError ? "#FF8A80" : Kirigami.Theme.disabledTextColor
                 font.pixelSize: view.unit * 0.7
                 elide: Text.ElideRight
                 text: root.anyError
