@@ -86,6 +86,9 @@ private slots:
 
     void qmlLoadsPairsQueuesAndFlushesViaKdeConnect()
     {
+        QCoreApplication::setOrganizationName(QStringLiteral("Zethropol"));
+        QCoreApplication::setOrganizationDomain(QStringLiteral("zethropol.org"));
+        QCoreApplication::setApplicationName(QStringLiteral("ZethropolPhoneBridge"));
         QTemporaryDir tempDir;
         QVERIFY(tempDir.isValid());
 
