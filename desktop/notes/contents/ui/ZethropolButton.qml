@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import org.kde.kirigami as Kirigami
 
 Button {
     id: control
@@ -41,8 +42,8 @@ Button {
         font.pixelSize: control.scaledFontPx
         font.bold: control.isPrimary || control.font.bold || control.hovered
         color: control.enabled
-            ? (control.isPrimary ? "#050818" : (control.isDanger || control.hovered ? "#FFFFFF" : "#EAF2FF"))
-            : "#8FA8CC"
+            ? (control.isPrimary ? Kirigami.Theme.highlightedTextColor : (control.isDanger ? "#FFFFFF" : Kirigami.Theme.textColor))
+            : Kirigami.Theme.disabledTextColor
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
@@ -57,8 +58,10 @@ Button {
         opacity: control.enabled ? 1.0 : 0.48
         border.width: 1
         border.color: control.isPrimary
-            ? "#00E5FF"
-            : ((control.hovered || control.visualFocus || control.activeFocus) ? "#00E5FF" : "#4A669C")
+            ? Kirigami.Theme.highlightColor
+            : ((control.hovered || control.visualFocus || control.activeFocus)
+                ? Kirigami.Theme.highlightColor
+                : Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.45))
 
         gradient: Gradient {
             orientation: Gradient.Vertical
@@ -69,9 +72,9 @@ Button {
                         return control.down ? "#9f1239" : (control.hovered ? "#e11d48" : "#be123c")
                     }
                     if (control.isPrimary) {
-                        return control.down ? "#D4E4F8" : (control.hovered ? "#FFFFFF" : "#EAF2FF")
+                        return control.down ? Qt.darker(Kirigami.Theme.highlightColor, 1.15) : (control.hovered ? Qt.lighter(Kirigami.Theme.highlightColor, 1.15) : Kirigami.Theme.highlightColor)
                     }
-                    return control.down ? "#0B1233" : (control.hovered ? "#1D2F70" : "#142152")
+                    return control.down ? Kirigami.Theme.backgroundColor : (control.hovered ? Qt.lighter(Kirigami.Theme.alternateBackgroundColor, 1.18) : Kirigami.Theme.alternateBackgroundColor)
                 }
             }
             GradientStop {
@@ -81,9 +84,9 @@ Button {
                         return control.down ? "#6b0f2a" : (control.hovered ? "#9f1239" : "#881337")
                     }
                     if (control.isPrimary) {
-                        return control.down ? "#AFC7E6" : (control.hovered ? "#D6ECFF" : "#C6D8F0")
+                        return Qt.darker(Kirigami.Theme.highlightColor, 1.12)
                     }
-                    return control.down ? "#060A20" : (control.hovered ? "#101B4A" : "#0A1132")
+                    return Kirigami.Theme.backgroundColor
                 }
             }
         }
