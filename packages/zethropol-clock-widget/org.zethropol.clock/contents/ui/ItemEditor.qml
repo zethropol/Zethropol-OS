@@ -81,7 +81,7 @@ Rectangle {
 
         Text {
             text: ed.isNew ? "Yeni kayıt" : "Kaydı düzenle"
-            color: "#00E5FF"; font.bold: true; font.pixelSize: ed.unit * 1.1
+            color: Kirigami.Theme.highlightColor; font.bold: true; font.pixelSize: ed.unit * 1.1
         }
         RowLayout {
             QQC2.ComboBox {
@@ -96,14 +96,14 @@ Rectangle {
         }
         RowLayout {
             QQC2.SpinBox { id: hourSpin; from: 0; to: 23; editable: true; font.pixelSize: ed.unit * 0.9 }
-            Text { text: ":"; color: "#FFFFFF"; font.bold: true; font.pixelSize: ed.unit * 1.2 }
+            Text { text: ":"; color: Kirigami.Theme.textColor; font.bold: true; font.pixelSize: ed.unit * 1.2 }
             QQC2.SpinBox { id: minSpin; from: 0; to: 59; editable: true; font.pixelSize: ed.unit * 0.9 }
         }
         QQC2.TextField {
             id: dateField; Layout.fillWidth: true
             visible: ed.isReminder
             placeholderText: "Tarih (YYYY-AA-GG)"; font.pixelSize: ed.unit * 0.9
-            color: ed.dateValid ? "#FFFFFF" : "#FF5252"
+            color: ed.dateValid ? Kirigami.Theme.textColor : "#FF5252"
             onTextEdited: ed.setDateText(text)
         }
         RowLayout {
@@ -133,7 +133,7 @@ Rectangle {
         Text {
             visible: !ed.isReminder
             text: "Gün seçilmezse alarm tek seferliktir."
-            color: "#8C9EFF"; font.pixelSize: ed.unit * 0.65
+            color: Kirigami.Theme.disabledTextColor; font.pixelSize: ed.unit * 0.65
         }
         Item { Layout.fillHeight: true }
         RowLayout {

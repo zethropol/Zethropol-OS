@@ -340,7 +340,7 @@ PlasmoidItem {
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 0.5; color: "#00E5FF" }
+                    GradientStop { position: 0.5; color: root.themeAccent }
                     GradientStop { position: 1.0; color: "transparent" }
                 }
                 NumberAnimation on x {
@@ -364,9 +364,9 @@ PlasmoidItem {
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 0.25; color: "#2979FF" }
-                    GradientStop { position: 0.5; color: "#E6F4FF" }
-                    GradientStop { position: 0.75; color: "#00E5FF" }
+                    GradientStop { position: 0.25; color: root.themeAccent }
+                    GradientStop { position: 0.5; color: root.themeTextMain }
+                    GradientStop { position: 0.75; color: root.themeAccent }
                     GradientStop { position: 1.0; color: "transparent" }
                 }
             }
@@ -385,7 +385,7 @@ PlasmoidItem {
                     width: 6
                     height: 6
                     radius: 3
-                    color: root.alerts.length > 0 ? "#FF1744" : "#00E5FF"
+                    color: root.alerts.length > 0 ? "#FF1744" : root.themeAccent
                     SequentialAnimation on opacity {
                         running: view.visible
                         loops: Animation.Infinite
@@ -395,7 +395,7 @@ PlasmoidItem {
                 }
                 Text {
                     text: "CHRONO // SYNC"
-                    color: "#B8D8FF"
+                    color: root.themeTextMuted
                     font.pixelSize: Math.max(8, view.unit * 0.62)
                     font.bold: true
                     font.letterSpacing: 1.2
@@ -403,7 +403,7 @@ PlasmoidItem {
                 Item { Layout.fillWidth: true }
                 Text {
                     text: "GÜN %" + root.dayProgressPercent()
-                    color: "#00E5FF"
+                    color: root.themeAccent
                     font.family: "monospace"
                     font.pixelSize: Math.max(8, view.unit * 0.62)
                     font.bold: true
@@ -414,7 +414,7 @@ PlasmoidItem {
             Text {
                 Layout.alignment: Qt.AlignHCenter
                 text: root.clockText()
-                color: "#00E5FF"
+                color: root.themeAccent
                 font.family: "monospace"
                 font.bold: true
                 font.pixelSize: view.unit * 3.1
@@ -439,9 +439,9 @@ PlasmoidItem {
                     radius: 1.5
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: "#2979FF" }
-                        GradientStop { position: 0.7; color: "#00E5FF" }
-                        GradientStop { position: 1.0; color: "#E6F4FF" }
+                        GradientStop { position: 0.0; color: root.themeAccent }
+                        GradientStop { position: 0.7; color: root.themeAccent }
+                        GradientStop { position: 1.0; color: root.themeTextMain }
                     }
                 }
             }
@@ -449,7 +449,7 @@ PlasmoidItem {
             Text {
                 Layout.alignment: Qt.AlignHCenter
                 text: root.now.toLocaleDateString(root.trLocale, "dddd, d MMMM yyyy")
-                color: "#B8D8FF"; font.pixelSize: view.unit * 0.92; font.letterSpacing: 0.4
+                color: root.themeTextMuted; font.pixelSize: view.unit * 0.92; font.letterSpacing: 0.4
             }
 
             // Ay gezinme
@@ -460,7 +460,7 @@ PlasmoidItem {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     text: root.trLocale.monthName(root.viewMonth, Locale.LongFormat) + " " + root.viewYear
-                    color: "#2979FF"; font.bold: true; font.pixelSize: view.unit * 1.1
+                    color: root.themeAccent; font.bold: true; font.pixelSize: view.unit * 1.1
                 }
                 QQC2.ToolButton { text: "▶"; font.pixelSize: view.unit; onClicked: root.shiftMonth(1) }
             }
@@ -512,7 +512,7 @@ PlasmoidItem {
                             radius: 6
                             color: "transparent"
                             border.width: 1.6
-                            border.color: "#00E5FF"
+                            border.color: root.themeAccent
                             SequentialAnimation {
                                 running: todayBreathHalo.visible && view.visible
                                 loops: Animation.Infinite
@@ -560,11 +560,11 @@ PlasmoidItem {
                                 ctx.closePath()
                                 if (cell.isToday) {
                                     ctx.fillStyle = "rgba(0, 229, 255, 0.22)"
-                                    ctx.strokeStyle = "#00E5FF"
+                                    ctx.strokeStyle = root.themeAccent
                                     ctx.lineWidth = 1.6
                                 } else if (cell.isSelected) {
                                     ctx.fillStyle = "rgba(27, 45, 107, 0.88)"
-                                    ctx.strokeStyle = "#E6F4FF"
+                                    ctx.strokeStyle = root.themeTextMain
                                     ctx.lineWidth = 1.4
                                 } else {
                                     ctx.fillStyle = "rgba(124, 77, 255, 0.14)"
@@ -582,12 +582,12 @@ PlasmoidItem {
                             font.family: "monospace"
                             font.pixelSize: view.unit * 0.92
                             font.bold: cell.isToday || cell.isSelected
-                            color: cell.isToday ? "#00E5FF" : (cell.isSelected ? "#E6F4FF" : (cell.inMonth ? "#FFFFFF" : "#5C6BC0"))
+                            color: cell.isToday ? root.themeAccent : (cell.isSelected ? root.themeTextMain : (cell.inMonth ? root.themeTextMain : root.themeTextMuted))
                         }
                         Rectangle {
                             visible: root.hasReminder(cell.key)
                             width: Math.max(4, view.unit * 0.45); height: 2.5; radius: 1
-                            color: cell.isToday ? "#E6F4FF" : "#FFB300"
+                            color: cell.isToday ? root.themeTextMain : "#FFB300"
                             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 2 }
                         }
                         MouseArea {
@@ -607,7 +607,7 @@ PlasmoidItem {
                 Text {
                     Layout.fillWidth: true
                     text: root.selectedDate + " — hatırlatıcılar ve alarmlar"
-                    color: "#00E5FF"; font.bold: true; font.pixelSize: view.unit * 0.95
+                    color: root.themeAccent; font.bold: true; font.pixelSize: view.unit * 0.95
                     elide: Text.ElideRight
                 }
                 QQC2.Button {
@@ -636,7 +636,7 @@ PlasmoidItem {
                     radius: view.unit * 0.35
                     color: Qt.rgba(10 / 255, 17 / 255, 44 / 255, 0.82)
                     border.width: 1
-                    border.color: modelData.enabled ? (modelData.kind === "alarm" ? "#00E5FF" : "#7C4DFF") : "#1B2766"
+                    border.color: modelData.enabled ? (modelData.kind === "alarm" ? root.themeAccent : "#7C4DFF") : Qt.rgba(root.themeAccent.r, root.themeAccent.g, root.themeAccent.b, 0.25)
                     opacity: modelData.enabled ? 1.0 : 0.55
 
                     // Left vertical neon status bar
@@ -647,14 +647,14 @@ PlasmoidItem {
                         anchors.margins: 2
                         width: 3
                         radius: 1.5
-                        color: modelData.enabled ? (modelData.kind === "alarm" ? "#00E5FF" : "#7C4DFF") : "#1B2766"
+                        color: modelData.enabled ? (modelData.kind === "alarm" ? root.themeAccent : "#7C4DFF") : Qt.rgba(root.themeAccent.r, root.themeAccent.g, root.themeAccent.b, 0.25)
                     }
 
                     RowLayout {
                         anchors { fill: parent; leftMargin: view.unit * 0.8; rightMargin: view.unit * 0.4 }
                         Text {
                             text: root.timeText(modelData.hour, modelData.minute)
-                            color: "#00E5FF"; font.bold: true; font.pixelSize: view.unit * 1.1
+                            color: root.themeAccent; font.bold: true; font.pixelSize: view.unit * 1.1
                         }
                         Text {
                             Layout.fillWidth: true
@@ -679,7 +679,7 @@ PlasmoidItem {
                 Text {
                     anchors.centerIn: parent
                     visible: parent.count === 0
-                    text: "Bu gün için kayıt yok"; color: "#8C9EFF"; font.pixelSize: view.unit * 0.9
+                    text: "Bu gün için kayıt yok"; color: root.themeTextMuted; font.pixelSize: view.unit * 0.9
                 }
             }
         }
@@ -720,7 +720,7 @@ PlasmoidItem {
                         anchors { fill: parent; margins: view.unit * 0.5 }
                         Text {
                             text: (modelData.kind === "alarm" ? "⏰ Alarm " : "📌 Hatırlatıcı ") + modelData.time
-                            color: "#00E5FF"; font.bold: true; font.pixelSize: view.unit * 1.1
+                            color: root.themeAccent; font.bold: true; font.pixelSize: view.unit * 1.1
                         }
                         Text {
                             Layout.fillWidth: true
