@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Dialogs
 import QtQuick.Effects
 import QtQuick.Layouts
+import QtCore
 
 ApplicationWindow {
     id: root
@@ -12,7 +13,55 @@ ApplicationWindow {
     minimumHeight: 560
     visible: true
     title: "Zethropol RecipeBook v0.2.0 — Tarif, Porsiyon & Alışveriş Listesi"
-    color: "#070C18"
+    color: root.bgCanvas
+
+    Settings {
+        id: uiSettings
+        category: "Appearance"
+        property string themeName: "Neon Navy"
+    }
+
+    readonly property var themes: ({
+        "Neon Navy": {
+            gradTop: "#070C18", gradMid: "#0B1326", gradBot: "#070D1B",
+            bgHeader: "#0E172A", bgCard: "#0E172A", bgCardAlt: "#101D38", bgInput: "#091020",
+            borderSubtle: "#2B38BDF8", borderStrong: "#4838BDF8",
+            textPrimary: "#F8FAFC", textSecondary: "#94A3B8", textMuted: "#64748B",
+            accent: "#38BDF8", accentHover: "#7DD3FC", accentText: "#06101D", shadowColor: "#4838BDF8"
+        },
+        "Amber Night": {
+            gradTop: "#140E08", gradMid: "#1C140C", gradBot: "#120C07",
+            bgHeader: "#20170E", bgCard: "#231910", bgCardAlt: "#2B1F14", bgInput: "#19120B",
+            borderSubtle: "#33F59E0B", borderStrong: "#55F59E0B",
+            textPrimary: "#FEF3C7", textSecondary: "#D6B892", textMuted: "#9A7E5C",
+            accent: "#F59E0B", accentHover: "#FBBF24", accentText: "#1A1106", shadowColor: "#48F59E0B"
+        },
+        "Slate Mist": {
+            gradTop: "#28303B", gradMid: "#2C3440", gradBot: "#252C36",
+            bgHeader: "#323C4A", bgCard: "#36404E", bgCardAlt: "#2E3744", bgInput: "#252C36",
+            borderSubtle: "#485466", borderStrong: "#5BA8B8",
+            textPrimary: "#E2E7EE", textSecondary: "#A5B2C4", textMuted: "#78869B",
+            accent: "#5BA8B8", accentHover: "#6FB8C7", accentText: "#142029", shadowColor: "#485BA8B8"
+        }
+    })
+    readonly property var activeTheme: themes[uiSettings.themeName] || themes["Neon Navy"]
+    readonly property color bgCanvas: activeTheme.gradMid
+    readonly property color bgHeader: activeTheme.bgHeader
+    readonly property color bgCard: activeTheme.bgCard
+    readonly property color bgCardAlt: activeTheme.bgCardAlt
+    readonly property color bgInput: activeTheme.bgInput
+    readonly property color borderSubtle: activeTheme.borderSubtle
+    readonly property color borderStrong: activeTheme.borderStrong
+    readonly property color textPrimary: activeTheme.textPrimary
+    readonly property color textSecondary: activeTheme.textSecondary
+    readonly property color textMuted: activeTheme.textMuted
+    readonly property color accent: activeTheme.accent
+    readonly property color accentHover: activeTheme.accentHover
+    readonly property color accentText: activeTheme.accentText
+    readonly property color shadowColor: activeTheme.shadowColor
+    readonly property color accentEmerald: "#10B981"
+    readonly property color accentAmber: "#F59E0B"
+    readonly property color accentDanger: "#EF4444"
 
     property int rightTab: 0
     property bool focusMode: false
@@ -50,9 +99,9 @@ ApplicationWindow {
         anchors.fill: parent
         z: -1
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#070C18" }
-            GradientStop { position: 0.5; color: "#0B1326" }
-            GradientStop { position: 1.0; color: "#070D1B" }
+            GradientStop { position: 0.0; color: root.activeTheme.gradTop }
+            GradientStop { position: 0.5; color: root.activeTheme.gradMid }
+            GradientStop { position: 1.0; color: root.activeTheme.gradBot }
         }
     }
 
@@ -93,8 +142,8 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     implicitHeight: dupCol.implicitHeight + 14
                     radius: 8
-                    color: "#172036"
-                    border.color: modelData.score >= 85 ? "#F59E0B" : "#38BDF8"
+                    color: root.bgCardAlt
+                    border.color: modelData.score >= 85 ? root.accentAmber : root.accent
 
                     ColumnLayout {
                         id: dupCol
@@ -106,19 +155,19 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             Text {
                                 text: modelData.existingTitle + " (" + modelData.existingCategory + ")"
-                                color: "#F8FAFC"
+                                color: root.textPrimary
                                 font.bold: true
                                 Layout.fillWidth: true
                             }
                             Text {
                                 text: "%" + modelData.score + " Benzer"
-                                color: modelData.score >= 85 ? "#FBBF24" : "#38BDF8"
+                                color: modelData.score >= 85 ? root.accentAmber : root.accent
                                 font.bold: true
                             }
                         }
                         Text {
                             text: "Neden: " + modelData.reason
-                            color: "#CBD5E1"
+                            color: root.textSecondary
                             font.pixelSize: 11
                             wrapMode: Text.Wrap
                             Layout.fillWidth: true
@@ -126,7 +175,7 @@ ApplicationWindow {
                         Text {
                             visible: modelData.sharedIngredients.length > 0
                             text: "Ortak ana malzemeler: " + modelData.sharedIngredients
-                            color: "#94A3B8"
+                            color: root.textSecondary
                             font.pixelSize: 11
                             wrapMode: Text.Wrap
                             Layout.fillWidth: true
@@ -134,7 +183,7 @@ ApplicationWindow {
                         Text {
                             visible: modelData.diffSummary.length > 0
                             text: "Farklar: " + modelData.diffSummary
-                            color: "#A78BFA"
+                            color: root.accent
                             font.pixelSize: 11
                             wrapMode: Text.Wrap
                             Layout.fillWidth: true
@@ -161,6 +210,14 @@ ApplicationWindow {
                     }
                 }
                 Item { Layout.fillWidth: true }
+                ComboBox {
+                    id: recipeThemeCombo
+                    model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                    currentIndex: Math.max(0, model.indexOf(uiSettings.themeName))
+                    implicitWidth: 122
+                    font.pixelSize: 11
+                    onActivated: uiSettings.themeName = currentText
+                }
                 Button {
                     text: "Yine de Ayrı Ekle"
                     onClicked: {
@@ -198,8 +255,8 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     implicitHeight: scCol.implicitHeight + 14
                     radius: 8
-                    color: "#172036"
-                    border.color: "#334155"
+                    color: root.bgCardAlt
+                    border.color: root.borderSubtle
 
                     ColumnLayout {
                         id: scCol
@@ -210,13 +267,13 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             Text {
                                 text: modelData.firstTitle + "  ↔  " + modelData.secondTitle
-                                color: "#F8FAFC"
+                                color: root.textPrimary
                                 font.bold: true
                                 Layout.fillWidth: true
                             }
                             Text {
                                 text: "%" + modelData.score
-                                color: "#FBBF24"
+                                color: root.accentAmber
                                 font.bold: true
                             }
                             Button {
@@ -229,7 +286,7 @@ ApplicationWindow {
                         }
                         Text {
                             text: modelData.reason + (modelData.diffSummary.length > 0 ? (" • " + modelData.diffSummary) : "")
-                            color: "#94A3B8"
+                            color: root.textSecondary
                             font.pixelSize: 11
                             wrapMode: Text.Wrap
                             Layout.fillWidth: true
@@ -368,8 +425,8 @@ ApplicationWindow {
                 id: headerBg
                 anchors.fill: parent
                 radius: 14
-                color: "#0F182D"
-                border.color: "#3038BDF8"
+                color: root.bgHeader
+                border.color: root.borderSubtle
                 border.width: 1
             }
 
@@ -377,7 +434,7 @@ ApplicationWindow {
                 source: headerBg
                 anchors.fill: headerBg
                 shadowEnabled: true
-                shadowColor: "#4D38BDF8"
+                shadowColor: root.shadowColor
                 shadowBlur: 0.75
                 shadowVerticalOffset: 5
                 shadowHorizontalOffset: 0
@@ -411,37 +468,37 @@ ApplicationWindow {
                             spacing: 8
                             Text {
                                 text: "Zethropol RecipeBook"
-                                color: "#F8FAFC"
+                                color: root.textPrimary
                                 font.pixelSize: 19
                                 font.bold: true
                                 elide: Text.ElideRight
                             }
                             Rectangle {
                                 radius: 10
-                                color: "#1F38BDF8"
-                                border.color: "#6638BDF8"
+                                color: root.bgCardAlt
+                                border.color: root.accent
                                 implicitHeight: 20
                                 implicitWidth: verText.implicitWidth + 14
                                 Text {
                                     id: verText
                                     anchors.centerIn: parent
                                     text: "v0.2.0"
-                                    color: "#7DD3FC"
+                                    color: root.accentHover
                                     font.pixelSize: 10
                                     font.bold: true
                                 }
                             }
                             Rectangle {
                                 radius: 10
-                                color: "#1A10B981"
-                                border.color: "#5510B981"
+                                color: root.bgCardAlt
+                                border.color: root.accentEmerald
                                 implicitHeight: 20
                                 implicitWidth: countText.implicitWidth + 14
                                 Text {
                                     id: countText
                                     anchors.centerIn: parent
                                     text: RecipeBook.totalRecipeCount + " tarif"
-                                    color: "#6EE7B7"
+                                    color: root.accentEmerald
                                     font.pixelSize: 10
                                     font.bold: true
                                 }
@@ -450,7 +507,7 @@ ApplicationWindow {
 
                         Text {
                             text: "Akıllı Tarif Defteri · Otomatik Porsiyon Ölçekleme · Alışveriş Listesi"
-                            color: "#94A3B8"
+                            color: root.textSecondary
                             font.pixelSize: 11
                             elide: Text.ElideRight
                             Layout.fillWidth: true
@@ -465,13 +522,13 @@ ApplicationWindow {
                         background: Rectangle {
                             radius: 10
                             gradient: Gradient {
-                                GradientStop { position: 0.0; color: "#065F46" }
-                                GradientStop { position: 1.0; color: "#047857" }
+                                GradientStop { position: 0.0; color: root.accentEmerald }
+                                GradientStop { position: 1.0; color: root.accentEmerald }
                             }
-                            border.color: "#34D399"
+                            border.color: root.accentEmerald
                             border.width: 1
                         }
-                        contentItem: Text { text: parent.text; color: "#ECFDF5"; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                        contentItem: Text { text: parent.text; color: root.textPrimary; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                     }
 
                     Button {
@@ -481,13 +538,13 @@ ApplicationWindow {
                         background: Rectangle {
                             radius: 10
                             gradient: Gradient {
-                                GradientStop { position: 0.0; color: "#0284C7" }
-                                GradientStop { position: 1.0; color: "#2563EB" }
+                                GradientStop { position: 0.0; color: root.accent }
+                                GradientStop { position: 1.0; color: root.accent }
                             }
-                            border.color: "#38BDF8"
+                            border.color: root.accent
                             border.width: 1
                         }
-                        contentItem: Text { text: parent.text; color: "#F8FAFC"; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                        contentItem: Text { text: parent.text; color: root.textPrimary; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                     }
                 }
 
@@ -499,8 +556,8 @@ ApplicationWindow {
                         text: "Kategorize Et"
                         leftPadding: 12; rightPadding: 12; topPadding: 6; bottomPadding: 6
                         onClicked: RecipeBook.recategorizeAllRecipes()
-                        background: Rectangle { radius: 8; color: "#1A1E293B"; border.color: "#77F59E0B"; border.width: 1 }
-                        contentItem: Text { text: parent.text; color: "#FCD34D"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                        background: Rectangle { radius: 8; color: root.bgCardAlt; border.color: root.accentAmber; border.width: 1 }
+                        contentItem: Text { text: parent.text; color: root.accentAmber; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                     }
 
                     Button {
@@ -510,24 +567,24 @@ ApplicationWindow {
                             root.scannedDuplicates = RecipeBook.scanExistingDuplicates(65)
                             duplicateScanDialog.open()
                         }
-                        background: Rectangle { radius: 8; color: "#1A1E293B"; border.color: "#4438BDF8"; border.width: 1 }
-                        contentItem: Text { text: parent.text; color: "#E2E8F0"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                        background: Rectangle { radius: 8; color: root.bgCardAlt; border.color: root.borderStrong; border.width: 1 }
+                        contentItem: Text { text: parent.text; color: root.textPrimary; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                     }
 
                     Button {
                         text: "PDF / Kitap Al"
                         leftPadding: 12; rightPadding: 12; topPadding: 6; bottomPadding: 6
                         onClicked: importBookDialog.open()
-                        background: Rectangle { radius: 8; color: "#1A1E293B"; border.color: "#66A78BFA"; border.width: 1 }
-                        contentItem: Text { text: parent.text; color: "#C4B5FD"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                        background: Rectangle { radius: 8; color: root.bgCardAlt; border.color: root.accent; border.width: 1 }
+                        contentItem: Text { text: parent.text; color: root.textPrimary; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                     }
 
                     Button {
                         text: "Toplu Yedekle"
                         leftPadding: 12; rightPadding: 12; topPadding: 6; bottomPadding: 6
                         onClicked: exportAllDialog.open()
-                        background: Rectangle { radius: 8; color: "#1A1E293B"; border.color: "#5538BDF8"; border.width: 1 }
-                        contentItem: Text { text: parent.text; color: "#7DD3FC"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                        background: Rectangle { radius: 8; color: root.bgCardAlt; border.color: root.borderStrong; border.width: 1 }
+                        contentItem: Text { text: parent.text; color: root.accentHover; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                     }
 
                     Button {
@@ -536,13 +593,13 @@ ApplicationWindow {
                         onClicked: root.focusMode = !root.focusMode
                         background: Rectangle {
                             radius: 8
-                            color: root.focusMode ? "#3338BDF8" : "#1A1E293B"
-                            border.color: root.focusMode ? "#38BDF8" : "#442DD4BF"
+                            color: root.focusMode ? root.bgCardAlt : root.bgCardAlt
+                            border.color: root.focusMode ? root.accent : root.borderSubtle
                             border.width: 1
                         }
                         contentItem: Text {
                             text: parent.text
-                            color: root.focusMode ? "#F8FAFC" : "#5EEAD4"
+                            color: root.focusMode ? root.textPrimary : root.accent
                             font.bold: root.focusMode
                             font.pixelSize: 12
                             horizontalAlignment: Text.AlignHCenter
@@ -569,8 +626,8 @@ ApplicationWindow {
                     id: leftPanelBg
                     anchors.fill: parent
                     radius: 14
-                    color: "#0E172A"
-                    border.color: "#2B38BDF8"
+                    color: root.bgCard
+                    border.color: root.borderSubtle
                     border.width: 1
                 }
 
@@ -578,7 +635,7 @@ ApplicationWindow {
                     source: leftPanelBg
                     anchors.fill: leftPanelBg
                     shadowEnabled: true
-                    shadowColor: "#4538BDF8"
+                    shadowColor: root.shadowColor
                     shadowBlur: 0.75
                     shadowVerticalOffset: 5
                     shadowHorizontalOffset: 0
@@ -596,14 +653,14 @@ ApplicationWindow {
                         placeholderText: "Tarif veya malzeme ara..."
                         text: RecipeBook.searchQuery
                         onTextChanged: RecipeBook.searchQuery = text
-                        color: "#F8FAFC"
-                        placeholderTextColor: "#64748B"
+                        color: root.textPrimary
+                        placeholderTextColor: root.textMuted
                         leftPadding: 12
                         rightPadding: 12
                         background: Rectangle {
                             radius: 10
-                            color: "#091020"
-                            border.color: searchInput.activeFocus ? "#38BDF8" : "#3038BDF8"
+                            color: root.bgInput
+                            border.color: searchInput.activeFocus ? root.accent : root.borderSubtle
                             border.width: searchInput.activeFocus ? 1.5 : 1
                         }
                     }
@@ -625,8 +682,8 @@ ApplicationWindow {
 
                         background: Rectangle {
                             radius: 10
-                            color: "#091020"
-                            border.color: categoryFilterCombo.popup.visible || categoryFilterCombo.hovered ? "#38BDF8" : "#3538BDF8"
+                            color: root.bgInput
+                            border.color: categoryFilterCombo.popup.visible || categoryFilterCombo.hovered ? root.accent : root.borderSubtle
                             border.width: categoryFilterCombo.popup.visible ? 1.5 : 1
                         }
 
@@ -642,7 +699,7 @@ ApplicationWindow {
                             }
                             Text {
                                 text: categoryFilterCombo.displayText
-                                color: "#F8FAFC"
+                                color: root.textPrimary
                                 font.pixelSize: 12
                                 font.bold: true
                                 elide: Text.ElideRight
@@ -655,7 +712,7 @@ ApplicationWindow {
                             anchors.rightMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
                             text: "▾"
-                            color: "#7DD3FC"
+                            color: root.accentHover
                             font.pixelSize: 13
                         }
 
@@ -673,21 +730,21 @@ ApplicationWindow {
                                 }
                                 Text {
                                     text: modelData
-                                    color: highlighted ? "#F8FAFC" : "#CBD5E1"
+                                    color: highlighted ? root.textPrimary : root.textSecondary
                                     font.pixelSize: 12
                                     font.bold: highlighted
                                     Layout.fillWidth: true
                                 }
                                 Text {
                                     text: "(" + (RecipeBook.categoryCounts[modelData] !== undefined ? RecipeBook.categoryCounts[modelData] : 0) + ")"
-                                    color: highlighted ? "#7DD3FC" : "#64748B"
+                                    color: highlighted ? root.accentHover : root.textMuted
                                     font.pixelSize: 11
                                 }
                             }
 
                             background: Rectangle {
                                 radius: 6
-                                color: highlighted ? "#1E3A5F" : "transparent"
+                                color: highlighted ? root.bgCardAlt : "transparent"
                             }
                         }
 
@@ -703,8 +760,8 @@ ApplicationWindow {
                             }
                             background: Rectangle {
                                 radius: 10
-                                color: "#0B1325"
-                                border.color: "#5538BDF8"
+                                color: root.bgInput
+                                border.color: root.borderStrong
                                 border.width: 1
                             }
                         }
@@ -723,8 +780,8 @@ ApplicationWindow {
                             width: ListView.view.width
                             height: 62
                             radius: 10
-                            color: isSelected ? "#172747" : "#0A1222"
-                            border.color: isSelected ? "#38BDF8" : "#2238BDF8"
+                            color: isSelected ? root.bgCardAlt : root.bgInput
+                            border.color: isSelected ? root.accent : root.borderSubtle
                             border.width: isSelected ? 1.5 : 1
 
                             Behavior on color { ColorAnimation { duration: 130 } }
@@ -758,7 +815,7 @@ ApplicationWindow {
 
                                 Text {
                                     text: modelData.title
-                                    color: "#F8FAFC"
+                                    color: root.textPrimary
                                     font.bold: true
                                     font.pixelSize: 13
                                     elide: Text.ElideRight
@@ -788,14 +845,14 @@ ApplicationWindow {
 
                                     Text {
                                         text: modelData.servings + " kişilik"
-                                        color: "#94A3B8"
+                                        color: root.textSecondary
                                         font.pixelSize: 11
                                     }
 
                                     Text {
                                         visible: Boolean(modelData.videoUrl)
                                         text: "▶ Video"
-                                        color: "#38BDF8"
+                                        color: root.accent
                                         font.pixelSize: 10
                                         font.bold: true
                                     }
@@ -817,8 +874,8 @@ ApplicationWindow {
                     id: rightPanelBg
                     anchors.fill: parent
                     radius: 14
-                    color: "#0E172A"
-                    border.color: "#2B38BDF8"
+                    color: root.bgCard
+                    border.color: root.borderSubtle
                     border.width: 1
                 }
 
@@ -826,7 +883,7 @@ ApplicationWindow {
                     source: rightPanelBg
                     anchors.fill: rightPanelBg
                     shadowEnabled: true
-                    shadowColor: "#4538BDF8"
+                    shadowColor: root.shadowColor
                     shadowBlur: 0.75
                     shadowVerticalOffset: 5
                     shadowHorizontalOffset: 0
@@ -845,8 +902,8 @@ ApplicationWindow {
                         // Segmented Control
                         Rectangle {
                             radius: 10
-                            color: "#091020"
-                            border.color: "#3038BDF8"
+                            color: root.bgInput
+                            border.color: root.borderSubtle
                             implicitHeight: 36
                             implicitWidth: segRow.implicitWidth + 8
 
@@ -861,10 +918,10 @@ ApplicationWindow {
                                     onClicked: root.rightTab = 0
                                     background: Rectangle {
                                         radius: 8
-                                        color: root.rightTab === 0 ? "#1D4ED8" : "transparent"
-                                        border.color: root.rightTab === 0 ? "#38BDF8" : "transparent"
+                                        color: root.rightTab === 0 ? root.accent : "transparent"
+                                        border.color: root.rightTab === 0 ? root.accent : "transparent"
                                     }
-                                    contentItem: Text { text: parent.text; color: root.rightTab === 0 ? "#F8FAFC" : "#94A3B8"; font.bold: root.rightTab === 0; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                    contentItem: Text { text: parent.text; color: root.rightTab === 0 ? root.textPrimary : root.textSecondary; font.bold: root.rightTab === 0; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                                 }
 
                                 Button {
@@ -873,10 +930,10 @@ ApplicationWindow {
                                     onClicked: root.rightTab = 1
                                     background: Rectangle {
                                         radius: 8
-                                        color: root.rightTab === 1 ? "#1D4ED8" : "transparent"
-                                        border.color: root.rightTab === 1 ? "#38BDF8" : "transparent"
+                                        color: root.rightTab === 1 ? root.accent : "transparent"
+                                        border.color: root.rightTab === 1 ? root.accent : "transparent"
                                     }
-                                    contentItem: Text { text: parent.text; color: root.rightTab === 1 ? "#F8FAFC" : "#94A3B8"; font.bold: root.rightTab === 1; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                    contentItem: Text { text: parent.text; color: root.rightTab === 1 ? root.textPrimary : root.textSecondary; font.bold: root.rightTab === 1; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                                 }
                             }
                         }
@@ -898,8 +955,8 @@ ApplicationWindow {
                                 editStepsArea.text = rec.steps || ""
                                 editDialog.open()
                             }
-                            background: Rectangle { radius: 8; color: "#1A1E293B"; border.color: "#6638BDF8" }
-                            contentItem: Text { text: parent.text; color: "#7DD3FC"; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                            background: Rectangle { radius: 8; color: root.bgCardAlt; border.color: root.accent }
+                            contentItem: Text { text: parent.text; color: root.accentHover; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                         }
 
                         Button {
@@ -907,8 +964,8 @@ ApplicationWindow {
                             text: "Sil"
                             leftPadding: 12; rightPadding: 12; topPadding: 6; bottomPadding: 6
                             onClicked: deleteConfirmDialog.open()
-                            background: Rectangle { radius: 8; color: "#33450A0A"; border.color: "#88EF4444" }
-                            contentItem: Text { text: parent.text; color: "#FCA5A5"; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                            background: Rectangle { radius: 8; color: root.bgCardAlt; border.color: root.accentDanger }
+                            contentItem: Text { text: parent.text; color: root.accentDanger; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                         }
 
                         Button {
@@ -916,8 +973,8 @@ ApplicationWindow {
                             text: "Alışverişe Ekle"
                             leftPadding: 12; rightPadding: 12; topPadding: 6; bottomPadding: 6
                             onClicked: RecipeBook.addSelectedToShoppingList()
-                            background: Rectangle { radius: 8; color: "#065F46"; border.color: "#34D399" }
-                            contentItem: Text { text: parent.text; color: "#ECFDF5"; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                            background: Rectangle { radius: 8; color: root.accentEmerald; border.color: root.accentEmerald }
+                            contentItem: Text { text: parent.text; color: root.textPrimary; font.bold: true; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                         }
                     }
 
@@ -937,7 +994,7 @@ ApplicationWindow {
                                 spacing: 4
                                 Text {
                                     text: RecipeBook.selectedRecipe.title || "Tarif Seçin"
-                                    color: "#F8FAFC"
+                                    color: root.textPrimary
                                     font.pixelSize: root.focusMode ? 24 : 20
                                     font.bold: true
                                     elide: Text.ElideRight
@@ -965,8 +1022,8 @@ ApplicationWindow {
                             // Capsule Portion Scaler
                             Rectangle {
                                 radius: 18
-                                color: "#091020"
-                                border.color: "#4438BDF8"
+                                color: root.bgInput
+                                border.color: root.borderStrong
                                 implicitHeight: 36
                                 implicitWidth: portionRow.implicitWidth + 12
 
@@ -979,12 +1036,12 @@ ApplicationWindow {
                                         text: "−"
                                         implicitWidth: 28; implicitHeight: 26
                                         onClicked: RecipeBook.targetServings = RecipeBook.targetServings - 1
-                                        background: Rectangle { radius: 13; color: "#1E293B"; border.color: "#4438BDF8" }
-                                        contentItem: Text { text: parent.text; color: "#7DD3FC"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                        background: Rectangle { radius: 13; color: root.borderSubtle; border.color: root.borderStrong }
+                                        contentItem: Text { text: parent.text; color: root.accentHover; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                                     }
                                     Text {
                                         text: RecipeBook.targetServings + " Kişilik"
-                                        color: "#38BDF8"
+                                        color: root.accent
                                         font.bold: true
                                         font.pixelSize: 13
                                         anchors.verticalCenter: parent.verticalCenter
@@ -993,8 +1050,8 @@ ApplicationWindow {
                                         text: "+"
                                         implicitWidth: 28; implicitHeight: 26
                                         onClicked: RecipeBook.targetServings = RecipeBook.targetServings + 1
-                                        background: Rectangle { radius: 13; color: "#1E293B"; border.color: "#4438BDF8" }
-                                        contentItem: Text { text: parent.text; color: "#7DD3FC"; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                        background: Rectangle { radius: 13; color: root.borderSubtle; border.color: root.borderStrong }
+                                        contentItem: Text { text: parent.text; color: root.accentHover; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                                     }
                                 }
                             }
@@ -1006,18 +1063,18 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             implicitHeight: 46
                             radius: 10
-                            color: "#0F1E3A"
-                            border.color: "#5538BDF8"
+                            color: root.bgCardAlt
+                            border.color: root.borderStrong
 
                             RowLayout {
                                 anchors.fill: parent
                                 anchors.margins: 10
                                 spacing: 10
 
-                                Text { text: "▶ Videolu Tarif"; color: "#38BDF8"; font.bold: true; font.pixelSize: 12 }
+                                Text { text: "▶ Videolu Tarif"; color: root.accent; font.bold: true; font.pixelSize: 12 }
                                 Text {
                                     text: RecipeBook.selectedRecipe.videoUrl || ""
-                                    color: "#94A3B8"
+                                    color: root.textSecondary
                                     font.pixelSize: 11
                                     elide: Text.ElideMiddle
                                     Layout.fillWidth: true
@@ -1026,17 +1083,17 @@ ApplicationWindow {
                                     text: "Videoyu İzle"
                                     leftPadding: 10; rightPadding: 10; topPadding: 4; bottomPadding: 4
                                     onClicked: Qt.openUrlExternally(RecipeBook.selectedRecipe.videoUrl)
-                                    background: Rectangle { radius: 6; color: "#DC2626"; border.color: "#F87171" }
-                                    contentItem: Text { text: parent.text; color: "#FFFFFF"; font.bold: true; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                    background: Rectangle { radius: 6; color: root.accentDanger; border.color: root.accentDanger }
+                                    contentItem: Text { text: parent.text; color: root.textPrimary; font.bold: true; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                                 }
                             }
                         }
 
                         RowLayout {
                             Layout.fillWidth: true
-                            Text { text: "MALZEMELER (ÖLÇEKLENMİŞ)"; color: "#7DD3FC"; font.bold: true; font.pixelSize: 11; font.letterSpacing: 0.8 }
+                            Text { text: "MALZEMELER (ÖLÇEKLENMİŞ)"; color: root.accentHover; font.bold: true; font.pixelSize: 11; font.letterSpacing: 0.8 }
                             Item { Layout.fillWidth: true }
-                            Text { text: "Hazırladıklarına tıkla"; color: "#64748B"; font.pixelSize: 10 }
+                            Text { text: "Hazırladıklarına tıkla"; color: root.textMuted; font.pixelSize: 10 }
                         }
 
                         ListView {
@@ -1050,8 +1107,8 @@ ApplicationWindow {
                                 width: ListView.view.width
                                 height: root.focusMode ? 40 : 34
                                 radius: 8
-                                color: done ? "#101E2B" : "#091121"
-                                border.color: done ? "#4410B981" : "#2238BDF8"
+                                color: done ? root.bgCardAlt : root.bgInput
+                                border.color: done ? root.accentEmerald : root.borderSubtle
 
                                 MouseArea {
                                     anchors.fill: parent
@@ -1071,13 +1128,13 @@ ApplicationWindow {
 
                                     Rectangle {
                                         width: 16; height: 16; radius: 4
-                                        color: done ? "#10B981" : "transparent"
-                                        border.color: done ? "#34D399" : "#4438BDF8"
+                                        color: done ? root.accentEmerald : "transparent"
+                                        border.color: done ? root.accentEmerald : root.borderStrong
                                         Text {
                                             anchors.centerIn: parent
                                             visible: done
                                             text: "✓"
-                                            color: "#070C18"
+                                            color: root.bgCanvas
                                             font.pixelSize: 11
                                             font.bold: true
                                         }
@@ -1085,7 +1142,7 @@ ApplicationWindow {
 
                                     Text {
                                         text: modelData.displayText
-                                        color: done ? "#64748B" : "#E2E8F0"
+                                        color: done ? root.textMuted : root.textPrimary
                                         font.strikeout: done
                                         font.pixelSize: root.focusMode ? 15 : 13
                                         elide: Text.ElideRight
@@ -1095,7 +1152,7 @@ ApplicationWindow {
                             }
                         }
 
-                        Text { text: "HAZIRLANIŞ ADIMLARI"; color: "#7DD3FC"; font.bold: true; font.pixelSize: 11; font.letterSpacing: 0.8 }
+                        Text { text: "HAZIRLANIŞ ADIMLARI"; color: root.accentHover; font.bold: true; font.pixelSize: 11; font.letterSpacing: 0.8 }
 
                         ListView {
                             Layout.fillWidth: true
@@ -1109,8 +1166,8 @@ ApplicationWindow {
                                 width: ListView.view.width
                                 implicitHeight: stepRow.implicitHeight + 18
                                 radius: 10
-                                color: "#091121"
-                                border.color: "#2438BDF8"
+                                color: root.bgInput
+                                border.color: root.borderSubtle
 
                                 RowLayout {
                                     id: stepRow
@@ -1121,12 +1178,12 @@ ApplicationWindow {
                                     Rectangle {
                                         Layout.alignment: Qt.AlignTop
                                         width: 26; height: 26; radius: 8
-                                        color: "#1F38BDF8"
-                                        border.color: "#6638BDF8"
+                                        color: root.bgCardAlt
+                                        border.color: root.accent
                                         Text {
                                             anchors.centerIn: parent
                                             text: (index + 1 < 10 ? "0" : "") + (index + 1)
-                                            color: "#7DD3FC"
+                                            color: root.accentHover
                                             font.pixelSize: 11
                                             font.bold: true
                                         }
@@ -1135,7 +1192,7 @@ ApplicationWindow {
                                     Text {
                                         Layout.fillWidth: true
                                         text: modelData
-                                        color: "#E2E8F0"
+                                        color: root.textPrimary
                                         font.pixelSize: root.focusMode ? 15 : 13
                                         lineHeight: 1.35
                                         wrapMode: Text.Wrap
@@ -1154,14 +1211,14 @@ ApplicationWindow {
 
                         RowLayout {
                             Layout.fillWidth: true
-                            Text { text: "ALIŞVERİŞ LİSTESİ"; color: "#7DD3FC"; font.bold: true; font.pixelSize: 11; font.letterSpacing: 0.8 }
+                            Text { text: "ALIŞVERİŞ LİSTESİ"; color: root.accentHover; font.bold: true; font.pixelSize: 11; font.letterSpacing: 0.8 }
                             Item { Layout.fillWidth: true }
                             Button {
                                 text: "Listeyi Temizle"
                                 leftPadding: 10; rightPadding: 10; topPadding: 5; bottomPadding: 5
                                 onClicked: RecipeBook.clearShoppingList()
-                                background: Rectangle { radius: 8; color: "#1A1E293B"; border.color: "#66EF4444" }
-                                contentItem: Text { text: parent.text; color: "#FCA5A5"; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                background: Rectangle { radius: 8; color: root.bgCardAlt; border.color: root.accentDanger }
+                                contentItem: Text { text: parent.text; color: root.accentDanger; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                             }
                         }
 
@@ -1175,8 +1232,8 @@ ApplicationWindow {
                                 width: ListView.view.width
                                 height: 42
                                 radius: 10
-                                color: "#091121"
-                                border.color: modelData.checked ? "#5510B981" : "#2438BDF8"
+                                color: root.bgInput
+                                border.color: modelData.checked ? root.accentEmerald : root.borderSubtle
                                 CheckBox {
                                     anchors.verticalCenter: parent.verticalCenter
                                     anchors.left: parent.left
@@ -1186,7 +1243,7 @@ ApplicationWindow {
                                     onToggled: RecipeBook.toggleShoppingItem(index)
                                     contentItem: Text {
                                         text: parent.text
-                                        color: modelData.checked ? "#64748B" : "#F8FAFC"
+                                        color: modelData.checked ? root.textMuted : root.textPrimary
                                         font.strikeout: modelData.checked
                                         font.pixelSize: 13
                                         leftPadding: parent.indicator.width + 8
@@ -1205,8 +1262,8 @@ ApplicationWindow {
             Layout.fillWidth: true
             implicitHeight: 30
             radius: 10
-            color: "#B30B1325"
-            border.color: "#3038BDF8"
+            color: root.bgCard
+            border.color: root.borderSubtle
 
             RowLayout {
                 anchors.fill: parent
@@ -1216,11 +1273,11 @@ ApplicationWindow {
 
                 Rectangle {
                     width: 7; height: 7; radius: 4
-                    color: RecipeBook.busy ? "#F59E0B" : "#38BDF8"
+                    color: RecipeBook.busy ? root.accentAmber : root.accent
                 }
                 Text {
                     text: RecipeBook.statusMessage
-                    color: "#7DD3FC"
+                    color: root.accentHover
                     font.pixelSize: 12
                     elide: Text.ElideRight
                     Layout.fillWidth: true
@@ -1234,7 +1291,7 @@ ApplicationWindow {
         id: splashOverlay
         anchors.fill: parent
         z: 9999
-        color: "#0B1020"
+        color: root.bgCanvas
         visible: opacity > 0.01
         opacity: 1.0
 
@@ -1258,7 +1315,7 @@ ApplicationWindow {
             Text {
                 id: splashTitle
                 text: "Zethropol Yemek Tarifleri"
-                color: "#F8FAFC"
+                color: root.textPrimary
                 font.pixelSize: 26
                 font.bold: true
                 Layout.alignment: Qt.AlignHCenter
@@ -1268,7 +1325,7 @@ ApplicationWindow {
             Text {
                 id: splashSubtitle
                 text: "Tarifler · Porsiyon Ölçekleme · Alışveriş Listesi"
-                color: "#94A3B8"
+                color: root.textSecondary
                 font.pixelSize: 13
                 Layout.alignment: Qt.AlignHCenter
                 opacity: 0.0
