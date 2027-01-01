@@ -314,22 +314,48 @@ void HubModel::launchPackage(const QString &pkgName) {
 }
 
 void HubModel::applyThemePackage(const QString &pkgName) {
-    QString lookAndFeel;
+    if (m_busy) return;
+    QString applyBin;
+    QString label;
     if (pkgName == QStringLiteral("zethropol-theme")) {
-        lookAndFeel = QStringLiteral("org.zethropol.neon.desktop");
+        applyBin = QStringLiteral("zethropol-apply-theme");
+        label = QStringLiteral("Neon Navy");
     } else if (pkgName == QStringLiteral("zethropol-theme-amber")) {
-        lookAndFeel = QStringLiteral("org.zethropol.amber.desktop");
+        applyBin = QStringLiteral("zethropol-apply-amber-theme");
+        label = QStringLiteral("Amber Night");
     } else if (pkgName == QStringLiteral("zethropol-theme-slate-mist")) {
-        lookAndFeel = QStringLiteral("org.zethropol.slatemist.desktop");
+        applyBin = QStringLiteral("zethropol-apply-slate-mist-theme");
+        label = QStringLiteral("Slate Mist");
     } else {
-        setStatusMessage(QStringLiteral("Bu tema paketi için otomatik uygulama kimliği tanımlı değil."));
+        setStatusMessage(QStringLiteral("Bu tema paketi için otomatik uygulama betiği tanımlı değil."));
         return;
     }
-    appendLog(QStringLiteral("\n==> plasma-apply-lookandfeel -a %1\n").arg(lookAndFeel));
-    const bool ok = QProcess::startDetached(QStringLiteral("plasma-apply-lookandfeel"),
-                                            {QStringLiteral("-a"), lookAndFeel});
-    setStatusMessage(ok ? QStringLiteral("Tema uygulanıyor: %1").arg(lookAndFeel)
-                        : QStringLiteral("plasma-apply-lookandfeel başlatılamadı."));
+
+    if (m_process) {
+        m_process->deleteLater();
+        m_process = nullptr;
+    }
+    setBusy(true);
+    setStatusMessage(QStringLiteral("Tema uygulanıyor: %1...").arg(label));
+    appendLog(QStringLiteral("\n==> %1\n").arg(applyBin));
+
+    m_process = new QProcess(this);
+    m_process->setProcessChannelMode(QProcess::MergedChannels);
+    connect(m_process, &QProcess::readyReadStandardOutput, this, [this]() {
+        if (m_process) appendLog(QString::fromUtf8(m_process->readAllStandardOutput()));
+    });
+    connect(m_process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+            this, [this, label](int exitCode, QProcess::ExitStatus exitStatus) {
+        setBusy(false);
+        if (exitStatus == QProcess::NormalExit && exitCode == 0) {
+            appendLog(QStringLiteral("==> Tema uygulandı: %1\n").arg(label));
+            setStatusMessage(QStringLiteral("Tema başarıyla uygulandı: %1").arg(label));
+        } else {
+            appendLog(QStringLiteral("==> Hata (çıkış kodu: %1)\n").arg(exitCode));
+            setStatusMessage(QStringLiteral("Tema uygulanırken hata oluştu (kod: %1)").arg(exitCode));
+        }
+    });
+    m_process->start(applyBin, {});
 }
 
 void HubModel::clearLog() {
