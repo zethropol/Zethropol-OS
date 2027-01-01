@@ -1,31 +1,129 @@
+import QtCore
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
+import QtQuick.Effects
 import QtQuick.Layouts
 
 ApplicationWindow {
     id: root
     objectName: "craftBookMainWindow"
-    width: 1160
-    height: 780
-    minimumWidth: 920
-    minimumHeight: 640
+    width: 1180
+    height: 790
+    minimumWidth: 940
+    minimumHeight: 650
     visible: true
-    title: "Zethropol CraftBook — El İşi ve Üretim Rehberi"
+    title: "Zethropol CraftBook v0.2.0 — El İşi ve Üretim Rehberi"
 
-    readonly property color bgBase: "#060B18"
-    readonly property color bgCard: "#0D1730"
-    readonly property color bgInput: "#111F40"
-    readonly property color borderSubtle: "#1D325E"
-    readonly property color accentPrimary: "#00E5FF"
-    readonly property color accentSecondary: "#38BDF8"
-    readonly property color textPrimary: "#F0F4FF"
-    readonly property color textMuted: "#8DA2C8"
-    readonly property color successColor: "#10B981"
-    readonly property color warningColor: "#F59E0B"
-    readonly property color dangerColor: "#EF4444"
+    // 0 = Neon Navy (default), 1 = Amber Night, 2 = Slate Mist
+    property int themeMode: 0
+    readonly property bool amberMode: themeMode === 1
+    readonly property bool slateMode: themeMode === 2
+    Settings {
+        category: "Appearance"
+        property alias themeMode: root.themeMode
+    }
+
+    readonly property color bgBase: slateMode ? "#2C3440" : (amberMode ? "#070606" : "#070C18")
+    readonly property color bgGradMid: slateMode ? "#313A47" : (amberMode ? "#120D0B" : "#0B1326")
+    readonly property color bgCard: slateMode ? "#36404E" : (amberMode ? "#140F0D" : "#0E172A")
+    readonly property color bgInput: slateMode ? "#252C36" : (amberMode ? "#1E1613" : "#101D38")
+    readonly property color borderSubtle: slateMode ? "#485466" : (amberMode ? "#55D97706" : "#4438BDF8")
+    readonly property color accentPrimary: slateMode ? "#5BA8B8" : (amberMode ? "#F59E0B" : "#38BDF8")
+    readonly property color accentSecondary: slateMode ? "#6FB8C7" : (amberMode ? "#FBBF24" : "#72F1FF")
+    readonly property color neonShadow: slateMode ? "#47141A22" : (amberMode ? "#50D97706" : "#4538BDF8")
+    readonly property color textPrimary: slateMode ? "#E2E7EE" : (amberMode ? "#E7D5C9" : "#F0F4FF")
+    readonly property color textMuted: slateMode ? "#A5B2C4" : (amberMode ? "#9C8577" : "#8DA2C8")
+    readonly property color successColor: slateMode ? "#63B08D" : "#10B981"
+    readonly property color warningColor: slateMode ? "#D6AE68" : "#F59E0B"
+    readonly property color dangerColor: slateMode ? "#CF7474" : "#EF4444"
 
     color: bgBase
     property int currentTab: 0
+    property string pendingDeleteKind: ""
+    property string pendingDeleteId: ""
+    property string pendingDeleteLabel: ""
+
+    function requestDelete(kind, id, label) {
+        pendingDeleteKind = kind
+        pendingDeleteId = id
+        pendingDeleteLabel = label
+        confirmDeleteDialog.open()
+    }
+
+    function fileUrlToLocalPath(url) {
+        var s = url.toString()
+        if (s.startsWith("file://")) return decodeURIComponent(s.slice(7))
+        return s
+    }
+
+    // Deep gradient background (v0.2.0 standard)
+    Rectangle {
+        anchors.fill: parent
+        z: -10
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: root.bgBase }
+            GradientStop { position: 0.5; color: root.bgGradMid }
+            GradientStop { position: 1.0; color: root.bgBase }
+        }
+    }
+
+    Dialog {
+        id: confirmDeleteDialog
+        title: "Silme Onayı"
+        modal: true
+        anchors.centerIn: Overlay.overlay
+        standardButtons: Dialog.Yes | Dialog.No
+        onAccepted: {
+            if (root.pendingDeleteKind === "project") CraftBook.deleteProject(root.pendingDeleteId)
+            else if (root.pendingDeleteKind === "inventory") CraftBook.deleteInventoryItem(root.pendingDeleteId)
+            else if (root.pendingDeleteKind === "shopping") CraftBook.deleteShoppingItem(root.pendingDeleteId)
+        }
+        Label {
+            text: "\"" + root.pendingDeleteLabel + "\" kaydını silmek istediğinize emin misiniz?"
+            wrapMode: Text.WordWrap
+        }
+    }
+
+    FileDialog {
+        id: photoFileDialog
+        title: "Proje Fotoğrafı Seç"
+        fileMode: FileDialog.OpenFile
+        nameFilters: ["Görseller (*.png *.jpg *.jpeg *.webp)"]
+        onAccepted: detPhotoPath.text = root.fileUrlToLocalPath(selectedFile)
+    }
+
+    FileDialog {
+        id: htmlExportDialog
+        title: "HTML Proje Kartı Kaydet"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["HTML (*.html)"]
+        onAccepted: CraftBook.exportProjectCardHtml(root.fileUrlToLocalPath(selectedFile))
+    }
+
+    FileDialog {
+        id: backupSaveDialog
+        title: "Yedek Dosyası Kaydet"
+        fileMode: FileDialog.SaveFile
+        nameFilters: ["CraftBook Yedeği (*.zcb-backup *.json)"]
+        onAccepted: {
+            var p = root.fileUrlToLocalPath(selectedFile)
+            backupField.text = p
+            CraftBook.exportBackupJson(p)
+        }
+    }
+
+    FileDialog {
+        id: backupLoadDialog
+        title: "Yedek Dosyası Seç"
+        fileMode: FileDialog.OpenFile
+        nameFilters: ["CraftBook Yedeği (*.zcb-backup *.json)"]
+        onAccepted: {
+            var p = root.fileUrlToLocalPath(selectedFile)
+            backupField.text = p
+            CraftBook.importBackupJson(p)
+        }
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -34,12 +132,20 @@ ApplicationWindow {
 
         // Header
         Rectangle {
+            id: headerCard
             Layout.fillWidth: true
-            Layout.preferredHeight: 66
-            radius: 12
+            Layout.preferredHeight: 68
+            radius: 14
             color: root.bgCard
             border.color: root.borderSubtle
             border.width: 1
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowBlur: 0.70
+                shadowVerticalOffset: 4
+                shadowColor: root.neonShadow
+            }
 
             RowLayout {
                 anchors.fill: parent
@@ -92,6 +198,18 @@ ApplicationWindow {
                         if (CraftBook.workTimerRunning) CraftBook.stopAndSaveWorkTimer()
                         else CraftBook.startWorkTimer()
                     }
+                }
+                Button {
+                    visible: CraftBook.workTimerRunning
+                    text: "İptal"
+                    onClicked: CraftBook.cancelWorkTimer()
+                }
+                ComboBox {
+                    id: themeSelectorCombo
+                    Layout.preferredWidth: 128
+                    model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                    currentIndex: root.themeMode
+                    onActivated: root.themeMode = currentIndex
                 }
             }
         }
@@ -148,10 +266,17 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
                             Layout.preferredHeight: 82
-                            radius: 10
+                            radius: 12
                             color: root.bgCard
                             border.color: root.borderSubtle
                             border.width: 1
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                shadowEnabled: true
+                                shadowBlur: 0.65
+                                shadowVerticalOffset: 3
+                                shadowColor: root.neonShadow
+                            }
                             ColumnLayout {
                                 anchors.fill: parent
                                 anchors.margins: 10
@@ -273,7 +398,7 @@ ApplicationWindow {
                             }
                             Button {
                                 text: "Sil"
-                                onClicked: CraftBook.deleteProject(modelData.id)
+                                onClicked: root.requestDelete("project", modelData.id, modelData.title)
                             }
                         }
                     }
@@ -294,51 +419,68 @@ ApplicationWindow {
                     // Project Metadata Editor
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 160
-                        radius: 10
+                        Layout.preferredHeight: detPhotoPath.text.length > 0 ? 184 : 164
+                        radius: 12
                         color: root.bgCard
                         border.color: root.borderSubtle
                         border.width: 1
 
-                        ColumnLayout {
+                        RowLayout {
                             anchors.fill: parent
                             anchors.margins: 12
-                            spacing: 8
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 8
-                                TextField { id: detTitle; text: CraftBook.activeProject.title || ""; Layout.fillWidth: true }
-                                ComboBox {
-                                    id: detStatus
-                                    model: ["Fikir", "Malzeme Bekliyor", "Devam Ediyor", "Beklemede", "Tamamlandı"]
-                                    currentIndex: Math.max(0, model.indexOf(CraftBook.activeProject.status || "Devam Ediyor"))
-                                    Layout.preferredWidth: 160
-                                }
-                                Button {
-                                    text: "Kaydet"
-                                    highlighted: true
-                                    onClicked: CraftBook.updateActiveProjectMeta(
-                                        detTitle.text,
-                                        CraftBook.activeProject.category || "Diğer",
-                                        detStatus.currentText,
-                                        CraftBook.activeProject.recipient || "",
-                                        CraftBook.activeProject.dueDate || "",
-                                        detTechNotes.text,
-                                        detPhotoPath.text,
-                                        detNextNotes.text)
-                                }
-                                Button {
-                                    text: "HTML Kart Dışa Aktar"
-                                    onClicked: CraftBook.exportProjectCardHtml(CraftBook.defaultExportDirectory() + "/craftbook-proje.html")
-                                }
+                            spacing: 12
+
+                            Image {
+                                visible: detPhotoPath.text.length > 0
+                                source: detPhotoPath.text.length > 0 ? ("file://" + detPhotoPath.text) : ""
+                                Layout.preferredWidth: 120
+                                Layout.preferredHeight: 140
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                cache: false
                             }
-                            RowLayout {
+
+                            ColumnLayout {
                                 Layout.fillWidth: true
+                                Layout.fillHeight: true
                                 spacing: 8
-                                TextField { id: detTechNotes; text: CraftBook.activeProject.techNotes || ""; placeholderText: "Teknik notlar (şiş/tığ no, iğne no, seramik sır/pişirim °C, ahşap zımpara)"; Layout.fillWidth: true }
-                                TextField { id: detPhotoPath; text: CraftBook.activeProject.photoPath || ""; placeholderText: "Fotoğraf yolu (isteğe bağlı)"; Layout.preferredWidth: 220 }
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    TextField { id: detTitle; text: CraftBook.activeProject.title || ""; Layout.fillWidth: true }
+                                    ComboBox {
+                                        id: detStatus
+                                        model: ["Fikir", "Malzeme Bekliyor", "Devam Ediyor", "Beklemede", "Tamamlandı"]
+                                        currentIndex: Math.max(0, model.indexOf(CraftBook.activeProject.status || "Devam Ediyor"))
+                                        Layout.preferredWidth: 160
+                                    }
+                                    Button {
+                                        text: "Kaydet"
+                                        highlighted: true
+                                        onClicked: CraftBook.updateActiveProjectMeta(
+                                            detTitle.text,
+                                            CraftBook.activeProject.category || "Diğer",
+                                            detStatus.currentText,
+                                            CraftBook.activeProject.recipient || "",
+                                            CraftBook.activeProject.dueDate || "",
+                                            detTechNotes.text,
+                                            detPhotoPath.text,
+                                            detNextNotes.text)
+                                    }
+                                    Button {
+                                        text: "HTML Kart Dışa Aktar"
+                                        onClicked: htmlExportDialog.open()
+                                    }
+                                }
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    TextField { id: detTechNotes; text: CraftBook.activeProject.techNotes || ""; placeholderText: "Teknik notlar (şiş/tığ no, iğne no, seramik sır/pişirim °C, ahşap zımpara)"; Layout.fillWidth: true }
+                                    TextField { id: detPhotoPath; text: CraftBook.activeProject.photoPath || ""; placeholderText: "Fotoğraf yolu (isteğe bağlı)"; Layout.preferredWidth: 200 }
+                                    Button { text: "Gözat"; onClicked: photoFileDialog.open() }
+                                }
+                                TextField { id: detNextNotes; text: CraftBook.activeProject.nextTimeNotes || ""; placeholderText: "Bir dahaki sefere notlar (ne iyi gitti, neyi değiştirirdim?)"; Layout.fillWidth: true }
                             }
-                            TextField { id: detNextNotes; text: CraftBook.activeProject.nextTimeNotes || ""; placeholderText: "Bir dahaki sefere notlar (ne iyi gitti, neyi değiştirirdim?)"; Layout.fillWidth: true }
                         }
                     }
 
@@ -352,10 +494,17 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
                             Layout.preferredHeight: 260
-                            radius: 10
+                            radius: 12
                             color: root.bgCard
                             border.color: root.borderSubtle
                             border.width: 1
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                shadowEnabled: true
+                                shadowBlur: 0.65
+                                shadowVerticalOffset: 3
+                                shadowColor: root.neonShadow
+                            }
 
                             ColumnLayout {
                                 anchors.fill: parent
@@ -400,10 +549,17 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
                             Layout.preferredHeight: 260
-                            radius: 10
+                            radius: 12
                             color: root.bgCard
                             border.color: root.borderSubtle
                             border.width: 1
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                shadowEnabled: true
+                                shadowBlur: 0.65
+                                shadowVerticalOffset: 3
+                                shadowColor: root.neonShadow
+                            }
 
                             ColumnLayout {
                                 anchors.fill: parent
@@ -464,10 +620,17 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
                             Layout.preferredHeight: 240
-                            radius: 10
+                            radius: 12
                             color: root.bgCard
                             border.color: root.borderSubtle
                             border.width: 1
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                shadowEnabled: true
+                                shadowBlur: 0.65
+                                shadowVerticalOffset: 3
+                                shadowColor: root.neonShadow
+                            }
 
                             ColumnLayout {
                                 anchors.fill: parent
@@ -518,10 +681,17 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
                             Layout.preferredHeight: 240
-                            radius: 10
+                            radius: 12
                             color: root.bgCard
                             border.color: root.borderSubtle
                             border.width: 1
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                shadowEnabled: true
+                                shadowBlur: 0.65
+                                shadowVerticalOffset: 3
+                                shadowColor: root.neonShadow
+                            }
 
                             ColumnLayout {
                                 anchors.fill: parent
@@ -801,7 +971,7 @@ ApplicationWindow {
                                     anchors.margins: 8
                                     Text { text: modelData.name + (modelData.colorLot ? (" · " + modelData.colorLot) : ""); color: root.textPrimary; font.pixelSize: 12; Layout.fillWidth: true; elide: Text.ElideRight }
                                     Text { text: modelData.quantity; color: root.accentPrimary; font.pixelSize: 12 }
-                                    Button { text: "×"; Layout.preferredWidth: 30; onClicked: CraftBook.deleteInventoryItem(modelData.id) }
+                                    Button { text: "×"; Layout.preferredWidth: 30; onClicked: root.requestDelete("inventory", modelData.id, modelData.name) }
                                 }
                             }
                         }
@@ -855,7 +1025,7 @@ ApplicationWindow {
                                     anchors.margins: 8
                                     CheckBox { checked: modelData.bought; onClicked: CraftBook.toggleShoppingItem(modelData.id) }
                                     Text { text: modelData.name + " · " + modelData.qtySpec; color: modelData.bought ? root.textMuted : root.textPrimary; font.strikeout: modelData.bought; font.pixelSize: 12; Layout.fillWidth: true; elide: Text.ElideRight }
-                                    Button { text: "×"; Layout.preferredWidth: 30; onClicked: CraftBook.deleteShoppingItem(modelData.id) }
+                                    Button { text: "×"; Layout.preferredWidth: 30; onClicked: root.requestDelete("shopping", modelData.id, modelData.name) }
                                 }
                             }
                         }
@@ -1090,8 +1260,8 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             spacing: 8
                             TextField { id: backupField; text: CraftBook.defaultExportDirectory() + "/craftbook-yedek.zcb-backup"; Layout.fillWidth: true }
-                            Button { text: "Yedek Al"; onClicked: CraftBook.exportBackupJson(backupField.text) }
-                            Button { text: "Yedekten Geri Yükle"; highlighted: true; onClicked: CraftBook.importBackupJson(backupField.text) }
+                            Button { text: "Yedek Al"; onClicked: backupSaveDialog.open() }
+                            Button { text: "Yedekten Geri Yükle"; highlighted: true; onClicked: backupLoadDialog.open() }
                         }
                     }
                 }

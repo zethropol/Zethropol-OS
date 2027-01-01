@@ -13,6 +13,10 @@ class CraftBookQmlSmokeTest : public QObject
 private slots:
     void testMainQmlLoadsCleanlyWithValidWidth()
     {
+        QCoreApplication::setOrganizationName(QStringLiteral("Zethropol OS"));
+        QCoreApplication::setOrganizationDomain(QStringLiteral("zethropol.org"));
+        QCoreApplication::setApplicationName(QStringLiteral("Zethropol CraftBook"));
+
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
 

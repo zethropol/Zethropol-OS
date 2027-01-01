@@ -1,6 +1,6 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-craft-book
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="Zethropol CraftBook — Offline handcraft project studio, 2-level learning academy, row counters, BOM & calculators"
 arch=('x86_64')
