@@ -1,7 +1,7 @@
 # Maintainer: Zethropol OS Team
 pkgname=zethropol-theme-slate-mist
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Zethropol Slate Mist — Balanced mid-tone slate & soft teal Plasma 6 Global Theme, color scheme, Kvantum, QSS and 3 sci-fi wallpapers"
 url="https://github.com/Zevor/Zethropol-OS"
 arch=("any")

@@ -34,6 +34,12 @@ install(FILES plasma/look-and-feel/org.zethropol.ambernight.desktop/metadata.jso
 install(FILES plasma/look-and-feel/org.zethropol.ambernight.desktop/contents/defaults
     DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/look-and-feel/org.zethropol.ambernight.desktop/contents"
 )
+install(FILES plasma/look-and-feel/org.zethropol.ambernight.desktop/contents/splash/Splash.qml
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/look-and-feel/org.zethropol.ambernight.desktop/contents/splash"
+)
+install(FILES assets/Zethropol-splash.png
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/look-and-feel/org.zethropol.ambernight.desktop/contents/splash/images"
+)
 
 # Plasma 6 Wallpaper Packages (Zethropol Amber Night collection — 3 wallpapers)
 install(FILES wallpapers/ZethropolAmberNight/metadata.json

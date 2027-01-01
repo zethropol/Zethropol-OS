@@ -34,6 +34,12 @@ install(FILES plasma/look-and-feel/org.zethropol.slatemist.desktop/metadata.json
 install(FILES plasma/look-and-feel/org.zethropol.slatemist.desktop/contents/defaults
     DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/look-and-feel/org.zethropol.slatemist.desktop/contents"
 )
+install(FILES plasma/look-and-feel/org.zethropol.slatemist.desktop/contents/splash/Splash.qml
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/look-and-feel/org.zethropol.slatemist.desktop/contents/splash"
+)
+install(FILES assets/Zethropol-splash.png
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/plasma/look-and-feel/org.zethropol.slatemist.desktop/contents/splash/images"
+)
 
 # Plasma 6 Wallpaper Packages (Zethropol Slate Mist collection — 3 wallpapers; Harbor is default)
 install(FILES wallpapers/ZethropolSlateHarbor/metadata.json

@@ -10,6 +10,8 @@ required_files = [
     "plasma/desktoptheme/zethropol-slate-mist/metadata.json",
     "plasma/look-and-feel/org.zethropol.slatemist.desktop/metadata.json",
     "plasma/look-and-feel/org.zethropol.slatemist.desktop/contents/defaults",
+    "plasma/look-and-feel/org.zethropol.slatemist.desktop/contents/splash/Splash.qml",
+    "assets/Zethropol-splash.png",
     "kvantum/ZethropolSlateMist/ZethropolSlateMist.kvconfig",
     "qt6/zethropol-slate-mist.qss",
     "assets/wallpapers/zethropol-slate-harbor.jpg",

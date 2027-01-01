@@ -13,6 +13,10 @@ name=zethropol-slate-mist
 [Wallpaper]
 Image=ZethropolSlateHarbor
 
+[ksplashrc][KSplash]
+Engine=KSplashQML
+Theme=org.zethropol.slatemist.desktop
+
 [kwinrc][org.kde.kdecoration2]
 library=org.kde.breeze
 theme=Breeze

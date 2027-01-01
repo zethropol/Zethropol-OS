@@ -68,5 +68,5 @@ zethropol-ferment-lab-0.2.0-1-x86_64.pkg.tar.zst packages/zethropol-ferment-lab/
 zethropol-read-space-0.2.0-2-x86_64.pkg.tar.zst packages/zethropol-read-space/zethropol-read-space-0.2.0-2-x86_64.pkg.tar.zst
 zethropol-fit-lab-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-fit-lab/zethropol-fit-lab-0.1.0-1-x86_64.pkg.tar.zst
 zethropol-maestro-0.1.0-2-x86_64.pkg.tar.zst packages/zethropol-maestro/zethropol-maestro-0.1.0-2-x86_64.pkg.tar.zst
-zethropol-theme-amber-0.1.0-4-any.pkg.tar.zst packages/zethropol-theme-amber/zethropol-theme-amber-0.1.0-4-any.pkg.tar.zst
-zethropol-theme-slate-mist-0.1.0-1-any.pkg.tar.zst packages/zethropol-theme-slate-mist/zethropol-theme-slate-mist-0.1.0-1-any.pkg.tar.zst
+zethropol-theme-amber-0.1.0-5-any.pkg.tar.zst packages/zethropol-theme-amber/zethropol-theme-amber-0.1.0-5-any.pkg.tar.zst
+zethropol-theme-slate-mist-0.1.0-2-any.pkg.tar.zst packages/zethropol-theme-slate-mist/zethropol-theme-slate-mist-0.1.0-2-any.pkg.tar.zst

@@ -10,6 +10,8 @@ required_files = [
     "plasma/desktoptheme/zethropol-amber-night/metadata.json",
     "plasma/look-and-feel/org.zethropol.ambernight.desktop/metadata.json",
     "plasma/look-and-feel/org.zethropol.ambernight.desktop/contents/defaults",
+    "plasma/look-and-feel/org.zethropol.ambernight.desktop/contents/splash/Splash.qml",
+    "assets/Zethropol-splash.png",
     "kvantum/ZethropolAmberNight/ZethropolAmberNight.kvconfig",
     "qt6/zethropol-amber-night.qss",
     "assets/wallpapers/zethropol-amber-night.jpg",

@@ -38,6 +38,8 @@ if command -v kwriteconfig6 >/dev/null 2>&1; then
     kwriteconfig6 --file kdeglobals --group General --key accentColorFromWallpaper false || true
     kwriteconfig6 --file kdeglobals --group General --key AccentColor "91,168,184" || true
     kwriteconfig6 --file kdeglobals --group Icons --key Theme "zethropol-slate-mist-icons" || true
+    kwriteconfig6 --file ksplashrc --group KSplash --key Engine "KSplashQML" || true
+    kwriteconfig6 --file ksplashrc --group KSplash --key Theme "org.zethropol.slatemist.desktop" || true
 fi
 pkill -f kioworker >/dev/null 2>&1 || true
 rm -rf "${HOME}/.cache/thumbnails/"* "${HOME}/.cache/icon-cache.kcache" || true
