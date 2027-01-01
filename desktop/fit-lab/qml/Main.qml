@@ -654,11 +654,21 @@ ApplicationWindow {
                     y: 14
                     spacing: 12
 
-                    Text {
-                        text: "Antrenman Programları (Seçili Profiline Göre Ev/Ekipman Otomatik Uyarlanır)"
-                        color: root.accentCyan
-                        font.pixelSize: 15
-                        font.bold: true
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Text {
+                            text: "Antrenman Programları (Seçili Profiline Göre Ev/Ekipman Otomatik Uyarlanır)"
+                            color: root.accentCyan
+                            font.pixelSize: 15
+                            font.bold: true
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                        }
+                        Button {
+                            text: "+ Kişisel Program Oluştur"
+                            onClicked: customProgramDialog.open()
+                        }
                     }
 
                     Repeater {
@@ -695,14 +705,19 @@ ApplicationWindow {
                                         Layout.fillWidth: true
                                     }
                                     Text {
-                                        text: modelData.goal + " • " + modelData.level
-                                        color: root.accentViolet
+                                        text: (modelData.custom ? "★ Özel • " : "") + modelData.goal + " • " + modelData.level
+                                        color: modelData.custom ? root.accentCyan : root.accentViolet
                                         font.pixelSize: 11
                                     }
                                     Button {
                                         text: modelData.active ? "Aktif Program ✓" : "Aktif Yap"
                                         enabled: !modelData.active
                                         onClicked: FitLab.selectActiveProgram(modelData.id)
+                                    }
+                                    Button {
+                                        visible: modelData.custom === true
+                                        text: "Sil"
+                                        onClicked: FitLab.deleteCustomProgram(modelData.id)
                                     }
                                 }
 
@@ -1145,7 +1160,10 @@ ApplicationWindow {
                         Button {
                             text: "+ Yeni Ölçüm / Belge Ekle"
                             onClicked: {
-                                bmDate.text = Qt.formatDate(new Date(), "yyyy-MM-dd")
+                                var now = new Date()
+                                bmDaySpin.value = now.getDate()
+                                bmMonthCombo.currentIndex = now.getMonth()
+                                bmYearSpin.value = now.getFullYear()
                                 root.selectedBodyAttachment = ""
                                 addBodyMeasurementDialog.open()
                             }
@@ -1383,7 +1401,12 @@ ApplicationWindow {
                                     Text {
                                         text: modelData.dateText + " • " + modelData.weightKg + " kg • VKİ " + modelData.bmi
                                               + " • Yağ %" + modelData.bodyFatPct + " • Kas %" + modelData.muscleMassPct
+                                              + (modelData.muscleMassKg > 0 ? (" (" + modelData.muscleMassKg + " kg)") : "")
+                                              + (modelData.bodyWaterPct > 0 ? (" • Su %" + modelData.bodyWaterPct) : "")
+                                              + (modelData.boneMassKg > 0 ? (" • Kemik " + modelData.boneMassKg + " kg") : "")
                                               + (modelData.visceralFat > 0 ? (" • İç Yağ: " + modelData.visceralFat) : "")
+                                              + (modelData.bmrKcal > 0 ? (" • BMR " + modelData.bmrKcal + " kcal") : "")
+                                              + (modelData.metabolicAge > 0 ? (" • Met. Yaş " + modelData.metabolicAge) : "")
                                         color: root.textPrimary
                                         font.pixelSize: 13
                                         font.bold: true
@@ -1595,26 +1618,57 @@ ApplicationWindow {
         id: addBodyMeasurementDialog
         modal: true
         anchors.centerIn: parent
-        width: 480
-        title: "Yeni Vücut Ölçümü / Rapor Ekle"
+        width: 540
+        title: "Yeni Vücut Ölçümü / Tanita & InBody Raporu"
         standardButtons: Dialog.Ok | Dialog.Cancel
 
         ColumnLayout {
             anchors.fill: parent
             spacing: 8
+
+            // Date Picker (No manual typing)
             RowLayout {
                 Layout.fillWidth: true
-                TextField { id: bmDate; Layout.fillWidth: true; placeholderText: "Tarih (YYYY-AA-GG)" }
+                spacing: 6
+                Text { text: "Ölçüm Tarihi:"; color: root.textSecondary; font.pixelSize: 11 }
+                SpinBox { id: bmDaySpin; from: 1; to: 31; value: 1; implicitWidth: 92 }
+                ComboBox {
+                    id: bmMonthCombo
+                    model: ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+                    implicitWidth: 115
+                }
+                SpinBox { id: bmYearSpin; from: 2020; to: 2035; value: 2027; implicitWidth: 102 }
+                Button {
+                    text: "Bugün"
+                    onClicked: {
+                        var now = new Date()
+                        bmDaySpin.value = now.getDate()
+                        bmMonthCombo.currentIndex = now.getMonth()
+                        bmYearSpin.value = now.getFullYear()
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
                 TextField { id: bmWeight; Layout.fillWidth: true; placeholderText: "Kilo (kg)" }
                 TextField { id: bmHeight; Layout.fillWidth: true; placeholderText: "Boy (cm)" }
+                TextField { id: bmFat; Layout.fillWidth: true; placeholderText: "Yağ Oranı (%)" }
             }
             RowLayout {
                 Layout.fillWidth: true
-                TextField { id: bmFat; Layout.fillWidth: true; placeholderText: "Yağ Oranı (%)" }
-                TextField { id: bmMuscle; Layout.fillWidth: true; placeholderText: "Kas Oranı (%)" }
-                TextField { id: bmVisceral; Layout.fillWidth: true; placeholderText: "İç Yağlanma" }
+                TextField { id: bmMuscleKg; Layout.fillWidth: true; placeholderText: "Kas Kütlesi (kg - Tanita)" }
+                TextField { id: bmMuscle; Layout.fillWidth: true; placeholderText: "Kas Oranı (% - opsiyonel)" }
+                TextField { id: bmWater; Layout.fillWidth: true; placeholderText: "Vücut Suyu (%)" }
             }
-            TextField { id: bmNotes; Layout.fillWidth: true; placeholderText: "Not (örn. InBody sabah aç karnına)" }
+            RowLayout {
+                Layout.fillWidth: true
+                TextField { id: bmBone; Layout.fillWidth: true; placeholderText: "Kemik Kütlesi (kg)" }
+                TextField { id: bmVisceral; Layout.fillWidth: true; placeholderText: "İç Yağlanma (1-59)" }
+                TextField { id: bmBmr; Layout.fillWidth: true; placeholderText: "BMR (kcal)" }
+                TextField { id: bmMetAge; Layout.fillWidth: true; placeholderText: "Met. Yaş" }
+            }
+            TextField { id: bmNotes; Layout.fillWidth: true; placeholderText: "Not (örn. Tanita BC-545N sabah aç karnına)" }
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
@@ -1632,17 +1686,101 @@ ApplicationWindow {
             }
         }
         onAccepted: {
+            var mm = String(bmMonthCombo.currentIndex + 1).padStart(2, "0")
+            var dd = String(bmDaySpin.value).padStart(2, "0")
+            var isoDate = bmYearSpin.value + "-" + mm + "-" + dd
             FitLab.addBodyMeasurement(
-                bmDate.text,
-                Number(bmWeight.text) || 0,
-                Number(bmHeight.text) || 0,
-                Number(bmFat.text) || 0,
-                Number(bmMuscle.text) || 0,
-                Number(bmVisceral.text) || 0,
+                isoDate,
+                Number(bmWeight.text.replace(",", ".")) || 0,
+                Number(bmHeight.text.replace(",", ".")) || 0,
+                Number(bmFat.text.replace(",", ".")) || 0,
+                Number(bmMuscle.text.replace(",", ".")) || 0,
+                Number(bmVisceral.text.replace(",", ".")) || 0,
                 bmNotes.text,
-                root.selectedBodyAttachment
+                root.selectedBodyAttachment,
+                Number(bmMuscleKg.text.replace(",", ".")) || 0,
+                Number(bmWater.text.replace(",", ".")) || 0,
+                Number(bmBone.text.replace(",", ".")) || 0,
+                Number(bmBmr.text) || 0,
+                Number(bmMetAge.text) || 0
             )
             root.selectedBodyAttachment = ""
+        }
+    }
+
+    // Dialog: Custom Program Generator (Body Measurement & Preference Based)
+    Dialog {
+        id: customProgramDialog
+        modal: true
+        anchors.centerIn: parent
+        width: 500
+        title: "Kişisel Antrenman Programı Oluştur"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 8
+
+            TextField {
+                id: cpTitle
+                Layout.fillWidth: true
+                placeholderText: "Program Adı (boş bırakırsanız otomatik adlandırılır)"
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Text { text: "Hedef:"; color: root.textSecondary; font.pixelSize: 11; Layout.preferredWidth: 72 }
+                ComboBox {
+                    id: cpGoal
+                    Layout.fillWidth: true
+                    model: ["Ölçümlerime Göre Otomatik", "Yağ Yakımı", "Kas & Hipertrofi", "Kuvvet", "Dayanıklılık", "Genel Fitness"]
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Text { text: "Ortam:"; color: root.textSecondary; font.pixelSize: 11; Layout.preferredWidth: 72 }
+                ComboBox {
+                    id: cpEnv
+                    Layout.fillWidth: true
+                    model: ["Ev", "Salon", "Açık Alan"]
+                }
+                Text { text: "Ekipman:"; color: root.textSecondary; font.pixelSize: 11 }
+                ComboBox {
+                    id: cpEquip
+                    Layout.fillWidth: true
+                    model: ["Ekipmansız", "Dambıl", "Direnç Bandı", "Bar/Makine"]
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Text { text: "Haftalık Gün:"; color: root.textSecondary; font.pixelSize: 11 }
+                SpinBox { id: cpDays; from: 2; to: 6; value: 4 }
+            }
+            CheckBox {
+                id: cpUseBody
+                checked: FitLab.bodySummary.hasData
+                enabled: FitLab.bodySummary.hasData
+                contentItem: Text {
+                    leftPadding: cpUseBody.indicator.width + 6
+                    text: FitLab.bodySummary.hasData
+                        ? ("Son Vücut Ölçümünü Kullan (VKİ " + FitLab.bodySummary.latestBmi + " • Yağ %" + FitLab.bodySummary.latestBodyFatPct + " • Kas %" + FitLab.bodySummary.latestMuscleMassPct + ")")
+                        : "Vücut ölçümü bulunamadı — tercihlerinize göre oluşturulacak"
+                    color: root.textPrimary
+                    font.pixelSize: 11
+                    wrapMode: Text.WordWrap
+                    verticalAlignment: Text.AlignVCenter
+                }
+            }
+        }
+        onAccepted: {
+            FitLab.generateCustomProgram(
+                cpTitle.text,
+                cpGoal.currentText,
+                cpEnv.currentText,
+                cpEquip.currentText,
+                cpDays.value,
+                cpUseBody.checked
+            )
+            cpTitle.text = ""
         }
     }
 

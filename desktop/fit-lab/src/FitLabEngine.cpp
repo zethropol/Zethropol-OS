@@ -742,10 +742,39 @@ void FitLabEngine::loadState()
         bm.bmi = o.value(QStringLiteral("bmi")).toDouble(0.0);
         bm.bodyFatPct = o.value(QStringLiteral("bodyFatPct")).toDouble(0.0);
         bm.muscleMassPct = o.value(QStringLiteral("muscleMassPct")).toDouble(0.0);
+        bm.muscleMassKg = o.value(QStringLiteral("muscleMassKg")).toDouble(0.0);
+        bm.bodyWaterPct = o.value(QStringLiteral("bodyWaterPct")).toDouble(0.0);
+        bm.boneMassKg = o.value(QStringLiteral("boneMassKg")).toDouble(0.0);
         bm.visceralFat = o.value(QStringLiteral("visceralFat")).toDouble(0.0);
+        bm.bmrKcal = o.value(QStringLiteral("bmrKcal")).toInt(0);
+        bm.metabolicAge = o.value(QStringLiteral("metabolicAge")).toInt(0);
         bm.notes = o.value(QStringLiteral("notes")).toString();
         bm.attachmentPath = o.value(QStringLiteral("attachmentPath")).toString();
         if (!bm.id.isEmpty()) m_bodyMeasurements.append(bm);
+    }
+
+    m_customPrograms.clear();
+    for (const QJsonValue &v : root.value(QStringLiteral("customPrograms")).toArray()) {
+        const QJsonObject o = v.toObject();
+        Program p;
+        p.id = o.value(QStringLiteral("id")).toString();
+        p.title = o.value(QStringLiteral("title")).toString();
+        p.goal = o.value(QStringLiteral("goal")).toString();
+        p.level = o.value(QStringLiteral("level")).toString();
+        p.defaultEnv = o.value(QStringLiteral("defaultEnv")).toString();
+        p.summary = o.value(QStringLiteral("summary")).toString();
+        for (const QJsonValue &dv : o.value(QStringLiteral("days")).toArray()) {
+            const QJsonObject doObj = dv.toObject();
+            ProgramDay d;
+            d.dayName = doObj.value(QStringLiteral("dayName")).toString();
+            d.focus = doObj.value(QStringLiteral("focus")).toString();
+            d.note = doObj.value(QStringLiteral("note")).toString();
+            for (const QJsonValue &ev : doObj.value(QStringLiteral("exerciseIds")).toArray()) {
+                d.exerciseIds.append(ev.toString());
+            }
+            p.days.append(d);
+        }
+        if (!p.id.isEmpty() && !p.days.isEmpty()) m_customPrograms.append(p);
     }
 }
 
@@ -794,12 +823,42 @@ void FitLabEngine::saveState() const
             {QStringLiteral("bmi"), bm.bmi},
             {QStringLiteral("bodyFatPct"), bm.bodyFatPct},
             {QStringLiteral("muscleMassPct"), bm.muscleMassPct},
+            {QStringLiteral("muscleMassKg"), bm.muscleMassKg},
+            {QStringLiteral("bodyWaterPct"), bm.bodyWaterPct},
+            {QStringLiteral("boneMassKg"), bm.boneMassKg},
             {QStringLiteral("visceralFat"), bm.visceralFat},
+            {QStringLiteral("bmrKcal"), bm.bmrKcal},
+            {QStringLiteral("metabolicAge"), bm.metabolicAge},
             {QStringLiteral("notes"), bm.notes},
             {QStringLiteral("attachmentPath"), bm.attachmentPath}
         });
     }
     root.insert(QStringLiteral("bodyMeasurements"), bodyArr);
+
+    QJsonArray customProgArr;
+    for (const Program &p : m_customPrograms) {
+        QJsonArray daysArr;
+        for (const ProgramDay &d : p.days) {
+            QJsonArray exArr;
+            for (const QString &eid : d.exerciseIds) exArr.append(eid);
+            daysArr.append(QJsonObject{
+                {QStringLiteral("dayName"), d.dayName},
+                {QStringLiteral("focus"), d.focus},
+                {QStringLiteral("note"), d.note},
+                {QStringLiteral("exerciseIds"), exArr}
+            });
+        }
+        customProgArr.append(QJsonObject{
+            {QStringLiteral("id"), p.id},
+            {QStringLiteral("title"), p.title},
+            {QStringLiteral("goal"), p.goal},
+            {QStringLiteral("level"), p.level},
+            {QStringLiteral("defaultEnv"), p.defaultEnv},
+            {QStringLiteral("summary"), p.summary},
+            {QStringLiteral("days"), daysArr}
+        });
+    }
+    root.insert(QStringLiteral("customPrograms"), customProgArr);
 
     QFile f(m_dataFilePath);
     if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
@@ -937,36 +996,41 @@ QString FitLabEngine::adaptExerciseForProfile(const QString &exerciseId) const
 QVariantList FitLabEngine::programs() const
 {
     QVariantList out;
-    for (const Program &p : m_programs) {
-        QVariantList daysList;
-        for (const ProgramDay &d : p.days) {
-            QStringList adaptedNames;
-            for (const QString &eid : d.exerciseIds) {
-                const QString adaptedId = adaptExerciseForProfile(eid);
-                const QVariantMap em = exerciseById(adaptedId);
-                const QString nm = em.value(QStringLiteral("name")).toString();
-                if (!nm.isEmpty()) {
-                    adaptedNames << (adaptedId != eid ? (nm + QStringLiteral(" (Uyarlandı)")) : nm);
+    auto appendList = [&](const QList<Program> &list, bool isCustom) {
+        for (const Program &p : list) {
+            QVariantList daysList;
+            for (const ProgramDay &d : p.days) {
+                QStringList adaptedNames;
+                for (const QString &eid : d.exerciseIds) {
+                    const QString adaptedId = adaptExerciseForProfile(eid);
+                    const QVariantMap em = exerciseById(adaptedId);
+                    const QString nm = em.value(QStringLiteral("name")).toString();
+                    if (!nm.isEmpty()) {
+                        adaptedNames << (adaptedId != eid ? (nm + QStringLiteral(" (Uyarlandı)")) : nm);
+                    }
                 }
+                daysList.append(QVariantMap{
+                    {QStringLiteral("dayName"), d.dayName},
+                    {QStringLiteral("focus"), d.focus},
+                    {QStringLiteral("exercisesText"), adaptedNames.join(QStringLiteral(" • "))},
+                    {QStringLiteral("note"), d.note}
+                });
             }
-            daysList.append(QVariantMap{
-                {QStringLiteral("dayName"), d.dayName},
-                {QStringLiteral("focus"), d.focus},
-                {QStringLiteral("exercisesText"), adaptedNames.join(QStringLiteral(" • "))},
-                {QStringLiteral("note"), d.note}
+            out.append(QVariantMap{
+                {QStringLiteral("id"), p.id},
+                {QStringLiteral("title"), p.title},
+                {QStringLiteral("goal"), p.goal},
+                {QStringLiteral("level"), p.level},
+                {QStringLiteral("defaultEnv"), p.defaultEnv},
+                {QStringLiteral("summary"), p.summary},
+                {QStringLiteral("active"), p.id == m_activeProgramId},
+                {QStringLiteral("custom"), isCustom},
+                {QStringLiteral("days"), daysList}
             });
         }
-        out.append(QVariantMap{
-            {QStringLiteral("id"), p.id},
-            {QStringLiteral("title"), p.title},
-            {QStringLiteral("goal"), p.goal},
-            {QStringLiteral("level"), p.level},
-            {QStringLiteral("defaultEnv"), p.defaultEnv},
-            {QStringLiteral("summary"), p.summary},
-            {QStringLiteral("active"), p.id == m_activeProgramId},
-            {QStringLiteral("days"), daysList}
-        });
-    }
+    };
+    appendList(m_customPrograms, true);
+    appendList(m_programs, false);
     return out;
 }
 
@@ -1065,12 +1129,140 @@ void FitLabEngine::updateProfile(const QString &goal,
 
 bool FitLabEngine::selectActiveProgram(const QString &programId)
 {
-    for (const Program &p : m_programs) {
-        if (p.id == programId) {
-            m_activeProgramId = programId;
+    auto trySelect = [&](const QList<Program> &list) -> bool {
+        for (const Program &p : list) {
+            if (p.id == programId) {
+                m_activeProgramId = programId;
+                saveState();
+                setStatus(QStringLiteral("Aktif program seçildi: %1").arg(p.title));
+                emit profileChanged();
+                return true;
+            }
+        }
+        return false;
+    };
+    return trySelect(m_customPrograms) || trySelect(m_programs);
+}
+
+QString FitLabEngine::generateCustomProgram(const QString &title,
+                                            const QString &goal,
+                                            const QString &environment,
+                                            const QString &equipment,
+                                            int weeklyDays,
+                                            bool useBodyMeasurements)
+{
+    const int daysCount = qBound(2, weeklyDays, 6);
+    QString effectiveGoal = goal.trimmed();
+    QString basisNote;
+
+    const QVariantMap sum = bodySummary();
+    if (useBodyMeasurements && sum.value(QStringLiteral("hasData")).toBool()) {
+        const double bmi = sum.value(QStringLiteral("latestBmi")).toDouble();
+        const double fat = sum.value(QStringLiteral("latestBodyFatPct")).toDouble();
+        const double muscle = sum.value(QStringLiteral("latestMuscleMassPct")).toDouble();
+        const double visc = sum.value(QStringLiteral("latestVisceralFat")).toDouble();
+
+        if (effectiveGoal.isEmpty() || effectiveGoal == QStringLiteral("Ölçümlerime Göre Otomatik")) {
+            if (fat >= 24.0 || bmi >= 27.0 || visc >= 10.0) {
+                effectiveGoal = QStringLiteral("Yağ Yakımı");
+            } else if ((bmi > 0.0 && bmi < 20.0) || (muscle > 0.0 && muscle < 36.0)) {
+                effectiveGoal = QStringLiteral("Kas & Hipertrofi");
+            } else {
+                effectiveGoal = QStringLiteral("Genel Fitness");
+            }
+        }
+        basisNote = QStringLiteral("Son ölçüm baz alındı (%1: VKİ %2, Yağ %%%3, Kas %%%4).")
+                        .arg(sum.value(QStringLiteral("latestDate")).toString())
+                        .arg(bmi, 0, 'f', 1)
+                        .arg(fat, 0, 'f', 1)
+                        .arg(muscle, 0, 'f', 1);
+    } else {
+        if (effectiveGoal.isEmpty() || effectiveGoal == QStringLiteral("Ölçümlerime Göre Otomatik")) {
+            effectiveGoal = m_goal;
+        }
+        basisNote = QStringLiteral("Kullanıcı tercihlerine göre oluşturuldu (%1 • %2).").arg(environment, equipment);
+    }
+
+    m_environment = environment.isEmpty() ? m_environment : environment;
+    m_equipment = equipment.isEmpty() ? m_equipment : equipment;
+    m_weeklyDays = daysCount;
+
+    Program p;
+    p.id = QStringLiteral("custom-") + QUuid::createUuid().toString(QUuid::WithoutBraces).left(8);
+    p.title = title.trimmed().isEmpty()
+        ? QStringLiteral("Kişisel %1 Programı (%2 Gün)").arg(effectiveGoal).arg(daysCount)
+        : title.trimmed();
+    p.goal = effectiveGoal;
+    p.level = m_level;
+    p.defaultEnv = m_environment;
+    p.summary = basisNote;
+
+    const QList<QPair<QString, QStringList>> templatesFatLoss = {
+        {QStringLiteral("Metabolik Tüm Vücut + Zone 2"), {QStringLiteral("ex-bw-squat"), QStringLiteral("ex-pushup"), QStringLiteral("ex-band-row"), QStringLiteral("ex-plank"), QStringLiteral("ex-brisk-walk")}},
+        {QStringLiteral("Aerobik Yağ Yakımı & Core"), {QStringLiteral("ex-running"), QStringLiteral("ex-mountain-climber"), QStringLiteral("ex-deadbug"), QStringLiteral("ex-mobility-flow")}},
+        {QStringLiteral("Alt Vücut & HIIT Bitiriş"), {QStringLiteral("ex-lunge"), QStringLiteral("ex-glute-bridge"), QStringLiteral("ex-kb-swing"), QStringLiteral("ex-jumping-jacks")}},
+        {QStringLiteral("Üst Vücut Direnç & Kardiyo"), {QStringLiteral("ex-db-floor-press"), QStringLiteral("ex-lat-pulldown"), QStringLiteral("ex-overhead-press"), QStringLiteral("ex-cycling")}},
+        {QStringLiteral("Aktif Dayanıklılık"), {QStringLiteral("ex-rowing"), QStringLiteral("ex-high-knees"), QStringLiteral("ex-plank"), QStringLiteral("ex-mobility-flow")}},
+        {QStringLiteral("Düşük Darbeli Toparlanma"), {QStringLiteral("ex-brisk-walk"), QStringLiteral("ex-glute-bridge"), QStringLiteral("ex-mobility-flow")}}
+    };
+
+    const QList<QPair<QString, QStringList>> templatesHypertrophy = {
+        {QStringLiteral("Üst Vücut İtiş (Göğüs/Omuz/Triceps)"), {QStringLiteral("ex-bench-press"), QStringLiteral("ex-overhead-press"), QStringLiteral("ex-pushup"), QStringLiteral("ex-triceps-ext")}},
+        {QStringLiteral("Alt Vücut (Quadriceps/Kalça)"), {QStringLiteral("ex-barbell-squat"), QStringLiteral("ex-bulgarian-split"), QStringLiteral("ex-leg-press"), QStringLiteral("ex-glute-bridge")}},
+        {QStringLiteral("Üst Vücut Çekiş (Sırt/Biceps)"), {QStringLiteral("ex-pullup"), QStringLiteral("ex-band-row"), QStringLiteral("ex-lat-pulldown"), QStringLiteral("ex-biceps-curl")}},
+        {QStringLiteral("Arka Zincir & Core"), {QStringLiteral("ex-deadlift"), QStringLiteral("ex-rdl-db"), QStringLiteral("ex-plank"), QStringLiteral("ex-deadbug")}},
+        {QStringLiteral("Tam Vücut Hacim"), {QStringLiteral("ex-goblet-squat"), QStringLiteral("ex-db-floor-press"), QStringLiteral("ex-band-row"), QStringLiteral("ex-lunge")}},
+        {QStringLiteral("Mobilite & Zone 2 Toparlanma"), {QStringLiteral("ex-cycling"), QStringLiteral("ex-mobility-flow")}}
+    };
+
+    const QList<QPair<QString, QStringList>> templatesBalanced = {
+        {QStringLiteral("Tüm Vücut Kuvvet A"), {QStringLiteral("ex-goblet-squat"), QStringLiteral("ex-pushup"), QStringLiteral("ex-band-row"), QStringLiteral("ex-plank")}},
+        {QStringLiteral("Zone 2 Aerobik Kondisyon"), {QStringLiteral("ex-running"), QStringLiteral("ex-cycling"), QStringLiteral("ex-mobility-flow")}},
+        {QStringLiteral("Tüm Vücut Kuvvet B"), {QStringLiteral("ex-rdl-db"), QStringLiteral("ex-overhead-press"), QStringLiteral("ex-lunge"), QStringLiteral("ex-deadbug")}},
+        {QStringLiteral("Karma Kondisyon & Core"), {QStringLiteral("ex-kb-swing"), QStringLiteral("ex-mountain-climber"), QStringLiteral("ex-jump-rope"), QStringLiteral("ex-plank")}},
+        {QStringLiteral("Üst Vücut & Sırt Odak"), {QStringLiteral("ex-pullup"), QStringLiteral("ex-db-floor-press"), QStringLiteral("ex-biceps-curl"), QStringLiteral("ex-triceps-ext")}},
+        {QStringLiteral("Aktif Toparlanma & Esneme"), {QStringLiteral("ex-brisk-walk"), QStringLiteral("ex-mobility-flow")}}
+    };
+
+    const auto &pool = (effectiveGoal == QStringLiteral("Yağ Yakımı") || effectiveGoal == QStringLiteral("Dayanıklılık"))
+        ? templatesFatLoss
+        : ((effectiveGoal == QStringLiteral("Kas & Hipertrofi") || effectiveGoal == QStringLiteral("Kuvvet"))
+               ? templatesHypertrophy
+               : templatesBalanced);
+
+    for (int i = 0; i < daysCount; ++i) {
+        const auto &tpl = pool[i % pool.size()];
+        ProgramDay d;
+        d.dayName = QStringLiteral("Gün %1").arg(i + 1);
+        d.focus = tpl.first;
+        d.exerciseIds = tpl.second;
+        d.note = (effectiveGoal == QStringLiteral("Yağ Yakımı"))
+            ? QStringLiteral("3–4 set • 12–15 tekrar • 45–60 sn dinlenme + Zone 2 bitiriş")
+            : ((effectiveGoal == QStringLiteral("Kas & Hipertrofi") || effectiveGoal == QStringLiteral("Kuvvet"))
+                   ? QStringLiteral("4 set • 6–10 tekrar • 90–120 sn dinlenme • RPE 7–8.5")
+                   : QStringLiteral("3 set • 10–12 tekrar • 60–90 sn dinlenme • Kontrollü tempo"));
+        p.days.append(d);
+    }
+
+    m_customPrograms.prepend(p);
+    m_activeProgramId = p.id;
+    saveState();
+    emit profileChanged();
+    setStatus(QStringLiteral("Kişisel program oluşturuldu: %1").arg(p.title));
+    return p.id;
+}
+
+bool FitLabEngine::deleteCustomProgram(const QString &programId)
+{
+    for (int i = 0; i < m_customPrograms.size(); ++i) {
+        if (m_customPrograms[i].id == programId) {
+            m_customPrograms.removeAt(i);
+            if (m_activeProgramId == programId && !m_programs.isEmpty()) {
+                m_activeProgramId = m_programs.first().id;
+            }
             saveState();
-            setStatus(QStringLiteral("Aktif program seçildi: %1").arg(p.title));
             emit profileChanged();
+            setStatus(QStringLiteral("Özel program silindi."));
             return true;
         }
     }
@@ -1351,7 +1543,12 @@ QVariantList FitLabEngine::bodyMeasurements() const
             {QStringLiteral("bmi"), bm.bmi},
             {QStringLiteral("bodyFatPct"), bm.bodyFatPct},
             {QStringLiteral("muscleMassPct"), bm.muscleMassPct},
+            {QStringLiteral("muscleMassKg"), bm.muscleMassKg},
+            {QStringLiteral("bodyWaterPct"), bm.bodyWaterPct},
+            {QStringLiteral("boneMassKg"), bm.boneMassKg},
             {QStringLiteral("visceralFat"), bm.visceralFat},
+            {QStringLiteral("bmrKcal"), bm.bmrKcal},
+            {QStringLiteral("metabolicAge"), bm.metabolicAge},
             {QStringLiteral("notes"), bm.notes},
             {QStringLiteral("attachmentPath"), bm.attachmentPath},
             {QStringLiteral("attachmentName"), bm.attachmentPath.isEmpty() ? QString() : fi.fileName()},
@@ -1400,7 +1597,12 @@ QVariantMap FitLabEngine::bodySummary() const
         {QStringLiteral("bmiCategory"), bmiCat},
         {QStringLiteral("latestBodyFatPct"), r1(latest.bodyFatPct)},
         {QStringLiteral("latestMuscleMassPct"), r1(latest.muscleMassPct)},
+        {QStringLiteral("latestMuscleMassKg"), r1(latest.muscleMassKg)},
+        {QStringLiteral("latestBodyWaterPct"), r1(latest.bodyWaterPct)},
+        {QStringLiteral("latestBoneMassKg"), r1(latest.boneMassKg)},
         {QStringLiteral("latestVisceralFat"), r1(latest.visceralFat)},
+        {QStringLiteral("latestBmrKcal"), latest.bmrKcal},
+        {QStringLiteral("latestMetabolicAge"), latest.metabolicAge},
         {QStringLiteral("hasPrev"), hasPrev},
         {QStringLiteral("weightDelta"), hasPrev ? r1(latest.weightKg - prev.weightKg) : 0.0},
         {QStringLiteral("bmiDelta"), hasPrev ? r1(latest.bmi - prev.bmi) : 0.0},
@@ -1416,9 +1618,14 @@ QString FitLabEngine::addBodyMeasurement(const QString &dateText,
                                          double muscleMassPct,
                                          double visceralFat,
                                          const QString &notes,
-                                         const QString &attachmentPath)
+                                         const QString &attachmentPath,
+                                         double muscleMassKg,
+                                         double bodyWaterPct,
+                                         double boneMassKg,
+                                         int bmrKcal,
+                                         int metabolicAge)
 {
-    if (weightKg <= 0.0 && bodyFatPct <= 0.0 && muscleMassPct <= 0.0 && attachmentPath.trimmed().isEmpty()) {
+    if (weightKg <= 0.0 && bodyFatPct <= 0.0 && muscleMassPct <= 0.0 && muscleMassKg <= 0.0 && attachmentPath.trimmed().isEmpty()) {
         return QString();
     }
 
@@ -1435,8 +1642,16 @@ QString FitLabEngine::addBodyMeasurement(const QString &dateText,
         bm.bmi = std::round((bm.weightKg / (hm * hm)) * 10.0) / 10.0;
     }
     bm.bodyFatPct = qBound(0.0, bodyFatPct, 80.0);
+    bm.muscleMassKg = qBound(0.0, muscleMassKg, 200.0);
     bm.muscleMassPct = qBound(0.0, muscleMassPct, 90.0);
-    bm.visceralFat = qBound(0.0, visceralFat, 40.0);
+    if (bm.muscleMassPct <= 0.0 && bm.muscleMassKg > 0.0 && bm.weightKg > 0.0) {
+        bm.muscleMassPct = std::round((bm.muscleMassKg / bm.weightKg) * 1000.0) / 10.0;
+    }
+    bm.bodyWaterPct = qBound(0.0, bodyWaterPct, 90.0);
+    bm.boneMassKg = qBound(0.0, boneMassKg, 15.0);
+    bm.visceralFat = qBound(0.0, visceralFat, 59.0);
+    bm.bmrKcal = qBound(0, bmrKcal, 10000);
+    bm.metabolicAge = qBound(0, metabolicAge, 120);
     bm.notes = notes.trimmed();
 
     QString ap = attachmentPath.trimmed();

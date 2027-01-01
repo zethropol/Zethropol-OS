@@ -105,6 +105,13 @@ public:
                                    int weeklyDays,
                                    int sessionMinutes);
     Q_INVOKABLE bool selectActiveProgram(const QString &programId);
+    Q_INVOKABLE QString generateCustomProgram(const QString &title,
+                                              const QString &goal,
+                                              const QString &environment,
+                                              const QString &equipment,
+                                              int weeklyDays,
+                                              bool useBodyMeasurements);
+    Q_INVOKABLE bool deleteCustomProgram(const QString &programId);
 
     // Exercise actions
     Q_INVOKABLE bool toggleFavoriteExercise(const QString &exerciseId);
@@ -127,7 +134,7 @@ public:
                                          const QString &notes = QString());
     Q_INVOKABLE bool deleteWorkoutLog(const QString &logId);
 
-    // Body Composition & Document Tracking
+    // Body Composition & Document Tracking (Tanita / InBody compatible)
     Q_INVOKABLE QString addBodyMeasurement(const QString &dateText,
                                            double weightKg,
                                            double heightCm,
@@ -135,7 +142,12 @@ public:
                                            double muscleMassPct,
                                            double visceralFat,
                                            const QString &notes = QString(),
-                                           const QString &attachmentPath = QString());
+                                           const QString &attachmentPath = QString(),
+                                           double muscleMassKg = 0.0,
+                                           double bodyWaterPct = 0.0,
+                                           double boneMassKg = 0.0,
+                                           int bmrKcal = 0,
+                                           int metabolicAge = 0);
     Q_INVOKABLE bool deleteBodyMeasurement(const QString &measurementId);
     Q_INVOKABLE bool openAttachment(const QString &path) const;
 
@@ -230,7 +242,12 @@ private:
         double bmi = 0.0;
         double bodyFatPct = 0.0;
         double muscleMassPct = 0.0;
+        double muscleMassKg = 0.0;
+        double bodyWaterPct = 0.0;
+        double boneMassKg = 0.0;
         double visceralFat = 0.0;
+        int bmrKcal = 0;
+        int metabolicAge = 0;
         QString notes;
         QString attachmentPath;
     };
@@ -250,6 +267,7 @@ private:
     QString m_dataFilePath;
     QList<Exercise> m_exercises;
     QList<Program> m_programs;
+    QList<Program> m_customPrograms;
     QList<Supplement> m_supplements;
     QVariantList m_scienceArticles;
     QVariantList m_glossaryTerms;
