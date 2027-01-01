@@ -1,0 +1,8 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Zethropol OS Team" }],
+        "Id": "ZethropolSlateFjord",
+        "License": "MIT",
+        "Name": "Zethropol Slate Fjord"
+    }
+}

@@ -1,0 +1,20 @@
+[Icon Theme]
+Name=Zethropol Slate Mist Icons
+Comment=Breeze Dark icon theme with soft teal folders for Zethropol Slate Mist
+Inherits=breeze-dark,breeze,hicolor
+Example=folder
+Directories=places/32,places/64
+
+[places/32]
+Size=32
+Context=Places
+Type=Scalable
+MinSize=16
+MaxSize=48
+
+[places/64]
+Size=64
+Context=Places
+Type=Scalable
+MinSize=48
+MaxSize=256

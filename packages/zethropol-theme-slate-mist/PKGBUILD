@@ -1,0 +1,38 @@
+# Maintainer: Zethropol OS Team
+pkgname=zethropol-theme-slate-mist
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Zethropol Slate Mist — Balanced mid-tone slate & soft teal Plasma 6 Global Theme, color scheme, Kvantum, QSS and 3 sci-fi wallpapers"
+url="https://github.com/Zevor/Zethropol-OS"
+arch=("any")
+license=("MIT")
+depends=(
+    "plasma-workspace"
+    "breeze"
+)
+optdepends=(
+    "kvantum: Kvantum theme engine support for ZethropolSlateMist"
+)
+makedepends=(
+    "cmake"
+    "ninja"
+    "python"
+)
+
+build() {
+    cmake -S "${startdir}/../../desktop/theme-slate-mist" \
+          -B "${srcdir}/build" \
+          -G Ninja \
+          -DCMAKE_INSTALL_PREFIX=/usr \
+          -DBUILD_TESTING=ON
+}
+
+check() {
+    ctest --test-dir "${srcdir}/build" --output-on-failure
+}
+
+package() {
+    DESTDIR="${pkgdir}" cmake --install "${srcdir}/build"
+    install -Dm644 "${startdir}/../../LICENSE" \
+        "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

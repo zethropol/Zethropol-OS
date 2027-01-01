@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DRY_RUN=0
+WALLPAPER_ID="ZethropolSlateHarbor"
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --dry-run)
+            DRY_RUN=1
+            shift
+            ;;
+        --wallpaper)
+            WALLPAPER_ID="$2"
+            shift 2
+            ;;
+        *)
+            echo "Unknown option: $1" >&2
+            exit 2
+            ;;
+    esac
+done
+
+echo "[zethropol-apply-slate-mist-theme] Target: ZethropolSlateMist (wallpaper=${WALLPAPER_ID}, dry_run=${DRY_RUN})"
+
+if [[ "$DRY_RUN" -eq 1 ]]; then
+    echo "DRY-RUN: lookandfeeltool -a org.zethropol.slatemist.desktop"
+    echo "DRY-RUN: plasma-apply-colorscheme ZethropolSlateMist"
+    echo "DRY-RUN: plasma-apply-desktoptheme zethropol-slate-mist"
+    echo "DRY-RUN: plasma-apply-wallpaperimage /usr/share/wallpapers/${WALLPAPER_ID}/contents/images/1920x1080.jpg"
+    exit 0
+fi
+
+command -v lookandfeeltool >/dev/null 2>&1 && lookandfeeltool -a org.zethropol.slatemist.desktop || true
+command -v plasma-apply-colorscheme >/dev/null 2>&1 && plasma-apply-colorscheme ZethropolSlateMist || true
+command -v plasma-apply-desktoptheme >/dev/null 2>&1 && plasma-apply-desktoptheme zethropol-slate-mist || true
+if command -v kwriteconfig6 >/dev/null 2>&1; then
+    kwriteconfig6 --file kdeglobals --group General --key accentColorFromWallpaper false || true
+    kwriteconfig6 --file kdeglobals --group General --key AccentColor "91,168,184" || true
+    kwriteconfig6 --file kdeglobals --group Icons --key Theme "zethropol-slate-mist-icons" || true
+fi
+pkill -f kioworker >/dev/null 2>&1 || true
+rm -rf "${HOME}/.cache/thumbnails/"* "${HOME}/.cache/icon-cache.kcache" || true
+WP_PATH="/usr/share/wallpapers/${WALLPAPER_ID}/contents/images/1920x1080.jpg"
+if [[ -f "$WP_PATH" ]] && command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
+    plasma-apply-wallpaperimage "$WP_PATH" || true
+fi
+echo "[zethropol-apply-slate-mist-theme] Zethropol Slate Mist applied."

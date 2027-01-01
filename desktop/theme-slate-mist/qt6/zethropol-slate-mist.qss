@@ -1,0 +1,44 @@
+/* Zethropol Slate Mist — Qt6 Global Stylesheet */
+QWidget {
+    background-color: #2C3440;
+    color: #E2E7EE;
+    selection-background-color: #5BA8B8;
+    selection-color: #FFFFFF;
+}
+
+QFrame, QGroupBox {
+    background-color: #36404E;
+    border: 1px solid #485466;
+    border-radius: 10px;
+}
+
+QPushButton {
+    background-color: #36404E;
+    color: #E2E7EE;
+    border: 1px solid #485466;
+    border-radius: 8px;
+    padding: 6px 14px;
+}
+
+QPushButton:hover {
+    background-color: #3E4A5A;
+    border-color: #6FB8C7;
+}
+
+QPushButton:pressed, QPushButton:default {
+    background-color: #5BA8B8;
+    color: #FFFFFF;
+    border-color: #6FB8C7;
+}
+
+QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QSpinBox {
+    background-color: #252C36;
+    color: #E2E7EE;
+    border: 1px solid #485466;
+    border-radius: 8px;
+    padding: 5px 8px;
+}
+
+QLineEdit:focus, QTextEdit:focus, QComboBox:focus {
+    border-color: #5BA8B8;
+}

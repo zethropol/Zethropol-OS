@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/Theme",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zethropol OS Team"
+            }
+        ],
+        "Category": "Plasma Theme",
+        "Description": "Zethropol Slate Mist — Frosted mid-tone slate & soft teal Plasma 6 desktop theme",
+        "EnabledByDefault": true,
+        "Id": "zethropol-slate-mist",
+        "License": "MIT",
+        "Name": "Zethropol Slate Mist",
+        "Version": "0.1.0",
+        "Website": "https://github.com/Zevor/Zethropol-OS"
+    },
+    "X-Plasma-API": "5.0"
+}

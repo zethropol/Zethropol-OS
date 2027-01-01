@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Zethropol OS Team"
+            }
+        ],
+        "Category": "Global Themes (Plasma 6)",
+        "Description": "Zethropol Slate Mist — Balanced mid-tone slate & soft teal Plasma 6 theme with 3 sci-fi wallpapers",
+        "Id": "org.zethropol.slatemist.desktop",
+        "License": "MIT",
+        "Name": "Zethropol Slate Mist",
+        "Version": "0.1.0",
+        "Website": "https://github.com/Zevor/Zethropol-OS"
+    }
+}
