@@ -1,7 +1,7 @@
 pkgname=zethropol-birthday
 pkgver=0.2.0
-pkgrel=2
-pkgdesc="Zethropol OS Plasma 6 monthly birthday calendar widget (Orbit Chrome - Neon Navy)"
+pkgrel=3
+pkgdesc="Zethropol OS Plasma 6 theme-aware monthly birthday calendar widget"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
 license=("MIT")
@@ -11,13 +11,14 @@ depends=(
     "qt6-base"
     "qt6-declarative"
     "libplasma"
+    "kirigami"
 )
 makedepends=(
     "cmake"
     "ninja"
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("783b28e31e0a93b4603d26620e39b5ef1a5b4b278de06f55713c7a1860a8cb63")
+sha256sums=('1c17b3dd9ffffd1c129fd203a2aaeb6050ee77e4f8ed6b3d19055c58f36b1aa1')
 
 build() {
     cmake -S "$srcdir/${pkgname}-${pkgver}/desktop/birthday" \

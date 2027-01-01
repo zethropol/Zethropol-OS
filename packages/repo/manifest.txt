@@ -53,7 +53,7 @@ zethropol-garden-0.1.0-3-x86_64.pkg.tar.zst packages/zethropol-garden/zethropol-
 zethropol-pet-care-0.1.0-3-x86_64.pkg.tar.zst packages/zethropol-pet-care/zethropol-pet-care-0.1.0-3-x86_64.pkg.tar.zst
 zethropol-live-market-0.1.0-1-x86_64.pkg.tar.zst packages/zethropol-live-market/zethropol-live-market-0.1.0-1-x86_64.pkg.tar.zst
 zethropol-speedtest-0.1.0-5-x86_64.pkg.tar.zst packages/zethropol-speedtest/zethropol-speedtest-0.1.0-5-x86_64.pkg.tar.zst
-zethropol-birthday-0.2.0-2-x86_64.pkg.tar.zst packages/zethropol-birthday/zethropol-birthday-0.2.0-2-x86_64.pkg.tar.zst
+zethropol-birthday-0.2.0-3-x86_64.pkg.tar.zst packages/zethropol-birthday/zethropol-birthday-0.2.0-3-x86_64.pkg.tar.zst
 zethropol-experience-0.1.0-2-any.pkg.tar.zst packages/zethropol-experience/zethropol-experience-0.1.0-2-any.pkg.tar.zst
 zethropol-briefing-0.2.0-1-any.pkg.tar.zst packages/zethropol-briefing/zethropol-briefing-0.2.0-1-any.pkg.tar.zst
 zethropol-daily-info-0.2.1-4-x86_64.pkg.tar.zst packages/zethropol-daily-info/zethropol-daily-info-0.2.1-4-x86_64.pkg.tar.zst

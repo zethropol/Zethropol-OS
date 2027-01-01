@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Effects
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.zethropol.birthday 1.0
@@ -103,6 +104,13 @@ Item {
         border.width: 1
         border.color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, Math.max(0.42, fullRoot.effectiveOpacity * 0.72))
         clip: true
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowBlur: 0.68
+            shadowVerticalOffset: 4
+            shadowColor: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.28)
+        }
 
         Rectangle {
             anchors.fill: parent
@@ -302,7 +310,7 @@ Item {
                                 text: "Düzenle"
                                 implicitHeight: 20
                                 onClicked: fullRoot.openEditForm(modelData)
-                                contentItem: Controls.Label { text: parent.text; color: "#B8D8FF"; font.pixelSize: 9; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                contentItem: Controls.Label { text: parent.text; color: Kirigami.Theme.disabledTextColor; font.pixelSize: 9; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                                 background: Rectangle { radius: 5; color: Qt.rgba(41 / 255, 121 / 255, 255 / 255, 0.25) }
                             }
 
@@ -332,7 +340,7 @@ Item {
                                 text: "İptal"
                                 implicitHeight: 20
                                 onClicked: fullRoot.pendingDeleteId = ""
-                                contentItem: Controls.Label { text: parent.text; color: "#B8D8FF"; font.pixelSize: 9; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                contentItem: Controls.Label { text: parent.text; color: Kirigami.Theme.disabledTextColor; font.pixelSize: 9; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                                 background: Rectangle { radius: 5; color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.45) }
                             }
                         }
@@ -378,9 +386,9 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 6
-                    Controls.Label { text: "Gün:"; color: "#B8D8FF"; font.pixelSize: 11 }
+                    Controls.Label { text: "Gün:"; color: Kirigami.Theme.disabledTextColor; font.pixelSize: 11 }
                     Controls.SpinBox { id: formDay; from: 1; to: 31; value: 1; Layout.fillWidth: true }
-                    Controls.Label { text: "Ay:"; color: "#B8D8FF"; font.pixelSize: 11 }
+                    Controls.Label { text: "Ay:"; color: Kirigami.Theme.disabledTextColor; font.pixelSize: 11 }
                     Controls.SpinBox { id: formMonth; from: 1; to: 12; value: 1; Layout.fillWidth: true }
                 }
 
