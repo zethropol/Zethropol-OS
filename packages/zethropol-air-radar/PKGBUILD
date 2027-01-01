@@ -1,6 +1,6 @@
 pkgname=zethropol-air-radar
 pkgver=0.2.0
-pkgrel=16
+pkgrel=17
 pkgdesc="Zethropol Air Radar — Canlı hava trafik haritası ve retro radar masaüstü uygulaması"
 arch=('x86_64')
 url="https://github.com/zethropol/Zethropol-OS"
@@ -15,12 +15,16 @@ depends=(
     'sqlite'
     'hicolor-icon-theme'
 )
+optdepends=(
+    'kirigami: Plasma 6 Air Radar widget theme integration'
+    'plasma-workspace: Plasma 6 Air Radar desktop widget support'
+)
 makedepends=(
     'cmake'
     'ninja'
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=('5dfbb38f06ffca9e30af35fdcdf2b2ebb4a7ea7eaeb95b793d97d7ebfb0021d6')
+sha256sums=('758cdec68997022488bafee809f01e9d1bf163b753a67cd483ab44871adb3ca2')
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"
