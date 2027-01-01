@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Effects
 import QtQuick.Layouts
 import QtCore
@@ -62,6 +63,9 @@ ApplicationWindow {
     property var selectedExercise: null
     property string pendingDeleteLogId: ""
     property string pendingDeleteLogTitle: ""
+    property string pendingDeleteBodyId: ""
+    property string pendingDeleteBodyDate: ""
+    property string selectedBodyAttachment: ""
 
     Rectangle {
         anchors.fill: parent
@@ -203,7 +207,8 @@ ApplicationWindow {
                             { title: "Programlar", idx: 2 },
                             { title: "Takviye Rehberi", idx: 3 },
                             { title: "İlerleme & PR", idx: 4 },
-                            { title: "Spor & Bilim", idx: 5 }
+                            { title: "Spor & Bilim", idx: 5 },
+                            { title: "Vücut Analizi", idx: 6 }
                         ]
                         delegate: Rectangle {
                             required property var modelData
@@ -1114,6 +1119,307 @@ ApplicationWindow {
                     Item { height: 16 }
                 }
             }
+
+            // TAB 6: Body Composition & Document Tracking
+            ScrollView {
+                id: bodyScroll
+                clip: true
+                contentWidth: availableWidth
+
+                ColumnLayout {
+                    width: bodyScroll.availableWidth - 28
+                    x: 14
+                    y: 14
+                    spacing: 12
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Text {
+                            text: "Vücut Analizi & Tarih Bazlı Değişim Takibi"
+                            color: root.accentCyan
+                            font.pixelSize: 15
+                            font.bold: true
+                            Layout.fillWidth: true
+                        }
+                        Button {
+                            text: "+ Yeni Ölçüm / Belge Ekle"
+                            onClicked: {
+                                bmDate.text = Qt.formatDate(new Date(), "yyyy-MM-dd")
+                                root.selectedBodyAttachment = ""
+                                addBodyMeasurementDialog.open()
+                            }
+                        }
+                    }
+
+                    // Summary & Delta Card
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: bodySumCol.implicitHeight + 24
+                        radius: 10
+                        color: root.bgCard
+                        border.width: 1
+                        border.color: root.borderSubtle
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowBlur: 0.72
+                            shadowVerticalOffset: 4
+                            shadowColor: root.shadowColor
+                        }
+
+                        ColumnLayout {
+                            id: bodySumCol
+                            anchors.fill: parent
+                            anchors.margins: 12
+                            spacing: 8
+
+                            Text {
+                                text: FitLab.bodySummary.hasData
+                                    ? ("Son Ölçüm: " + FitLab.bodySummary.latestDate + " (" + FitLab.bodySummary.count + " kayıt)")
+                                    : "Henüz vücut ölçümü yok — elle girebilir veya InBody / Tanita fotoğrafı ya da PDF raporu aktarabilirsiniz."
+                                color: root.textSecondary
+                                font.pixelSize: 12
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+
+                            GridLayout {
+                                visible: FitLab.bodySummary.hasData
+                                Layout.fillWidth: true
+                                columns: 5
+                                columnSpacing: 10
+                                rowSpacing: 6
+
+                                Repeater {
+                                    model: FitLab.bodySummary.hasData ? [
+                                        {
+                                            label: "Kilo",
+                                            val: FitLab.bodySummary.latestWeightKg + " kg",
+                                            delta: FitLab.bodySummary.hasPrev ? ((FitLab.bodySummary.weightDelta >= 0 ? "+" : "") + FitLab.bodySummary.weightDelta + " kg") : "İlk kayıt",
+                                            col: root.accentCyan
+                                        },
+                                        {
+                                            label: "VKİ (BMI)",
+                                            val: FitLab.bodySummary.latestBmi + " (" + FitLab.bodySummary.bmiCategory + ")",
+                                            delta: FitLab.bodySummary.hasPrev ? ((FitLab.bodySummary.bmiDelta >= 0 ? "+" : "") + FitLab.bodySummary.bmiDelta) : "Otomatik",
+                                            col: root.accentViolet
+                                        },
+                                        {
+                                            label: "Yağ Oranı",
+                                            val: "%" + FitLab.bodySummary.latestBodyFatPct,
+                                            delta: FitLab.bodySummary.hasPrev ? ((FitLab.bodySummary.bodyFatDelta >= 0 ? "+" : "") + FitLab.bodySummary.bodyFatDelta + "%") : "—",
+                                            col: root.accentAmber
+                                        },
+                                        {
+                                            label: "Kas Oranı",
+                                            val: "%" + FitLab.bodySummary.latestMuscleMassPct,
+                                            delta: FitLab.bodySummary.hasPrev ? ((FitLab.bodySummary.muscleDelta >= 0 ? "+" : "") + FitLab.bodySummary.muscleDelta + "%") : "—",
+                                            col: root.accentEmerald
+                                        },
+                                        {
+                                            label: "İç Yağlanma",
+                                            val: "" + FitLab.bodySummary.latestVisceralFat,
+                                            delta: "Seviye",
+                                            col: root.textPrimary
+                                        }
+                                    ] : []
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        Layout.fillWidth: true
+                                        implicitHeight: 62
+                                        radius: 8
+                                        color: root.bgCardAlt
+                                        border.width: 1
+                                        border.color: root.borderSubtle
+                                        ColumnLayout {
+                                            anchors.fill: parent
+                                            anchors.margins: 8
+                                            spacing: 2
+                                            Text { text: modelData.label; color: root.textSecondary; font.pixelSize: 10 }
+                                            Text { text: modelData.val; color: modelData.col; font.pixelSize: 14; font.bold: true; elide: Text.ElideRight; Layout.fillWidth: true }
+                                            Text { text: modelData.delta; color: root.textSecondary; font.pixelSize: 10 }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Date-Based Trend Chart
+                    Rectangle {
+                        visible: FitLab.bodyMeasurements.length >= 2
+                        Layout.fillWidth: true
+                        implicitHeight: 196
+                        radius: 10
+                        color: root.bgCard
+                        border.width: 1
+                        border.color: root.borderSubtle
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowBlur: 0.72
+                            shadowVerticalOffset: 4
+                            shadowColor: root.shadowColor
+                        }
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 12
+                            spacing: 6
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 14
+                                Text { text: "Tarih Bazlı Değişim Grafiği"; color: root.textPrimary; font.pixelSize: 13; font.bold: true; Layout.fillWidth: true }
+                                Text { text: "● Kilo (kg)"; color: root.accentCyan; font.pixelSize: 11 }
+                                Text { text: "● Yağ (%)"; color: root.accentAmber; font.pixelSize: 11 }
+                                Text { text: "● Kas (%)"; color: root.accentEmerald; font.pixelSize: 11 }
+                            }
+
+                            Canvas {
+                                id: bodyTrendCanvas
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                antialiasing: true
+                                property var points: FitLab.bodyMeasurements
+                                onPointsChanged: requestPaint()
+                                onWidthChanged: requestPaint()
+                                onHeightChanged: requestPaint()
+
+                                onPaint: {
+                                    var ctx = getContext("2d")
+                                    ctx.reset()
+                                    var list = points ? points.slice().reverse() : []
+                                    if (list.length < 2 || width <= 20 || height <= 20) return
+
+                                    var padL = 28, padR = 14, padT = 12, padB = 22
+                                    var gw = width - padL - padR
+                                    var gh = height - padT - padB
+
+                                    ctx.strokeStyle = root.borderSubtle.toString()
+                                    ctx.lineWidth = 1
+                                    for (var g = 0; g <= 3; g++) {
+                                        var gy = padT + (gh * g / 3)
+                                        ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(width - padR, gy); ctx.stroke()
+                                    }
+
+                                    function drawSeries(key, col) {
+                                        var vals = []
+                                        for (var i = 0; i < list.length; i++) vals.push(Number(list[i][key]) || 0)
+                                        var mn = Math.min.apply(null, vals)
+                                        var mx = Math.max.apply(null, vals)
+                                        if (mx - mn < 0.5) { mn -= 1; mx += 1 }
+
+                                        ctx.strokeStyle = col
+                                        ctx.lineWidth = 2.4
+                                        ctx.beginPath()
+                                        for (var j = 0; j < vals.length; j++) {
+                                            var x = padL + (gw * j / (vals.length - 1))
+                                            var y = padT + gh - ((vals[j] - mn) / (mx - mn)) * gh
+                                            if (j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y)
+                                        }
+                                        ctx.stroke()
+
+                                        ctx.fillStyle = col
+                                        for (var k = 0; k < vals.length; k++) {
+                                            var px = padL + (gw * k / (vals.length - 1))
+                                            var py = padT + gh - ((vals[k] - mn) / (mx - mn)) * gh
+                                            ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI * 2); ctx.fill()
+                                        }
+                                    }
+
+                                    drawSeries("weightKg", root.accentCyan.toString())
+                                    drawSeries("bodyFatPct", root.accentAmber.toString())
+                                    drawSeries("muscleMassPct", root.accentEmerald.toString())
+
+                                    ctx.fillStyle = root.textSecondary.toString()
+                                    ctx.font = "10px sans-serif"
+                                    ctx.fillText(list[0].dateText, padL, height - 4)
+                                    ctx.fillText(list[list.length - 1].dateText, Math.max(padL, width - padR - 64), height - 4)
+                                }
+                            }
+                        }
+                    }
+
+                    // Measurement History List
+                    Repeater {
+                        model: FitLab.bodyMeasurements
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: bmRow.implicitHeight + 20
+                            radius: 10
+                            color: root.bgCard
+                            border.width: 1
+                            border.color: root.borderSubtle
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                shadowEnabled: true
+                                shadowBlur: 0.72
+                                shadowVerticalOffset: 4
+                                shadowColor: root.shadowColor
+                            }
+
+                            RowLayout {
+                                id: bmRow
+                                anchors.fill: parent
+                                anchors.margins: 10
+                                spacing: 12
+
+                                Image {
+                                    visible: modelData.attachmentIsImage
+                                    source: modelData.attachmentIsImage ? ("file://" + modelData.attachmentPath) : ""
+                                    Layout.preferredWidth: 56
+                                    Layout.preferredHeight: 56
+                                    fillMode: Image.PreserveAspectCrop
+                                    clip: true
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    spacing: 3
+                                    Text {
+                                        text: modelData.dateText + " • " + modelData.weightKg + " kg • VKİ " + modelData.bmi
+                                              + " • Yağ %" + modelData.bodyFatPct + " • Kas %" + modelData.muscleMassPct
+                                              + (modelData.visceralFat > 0 ? (" • İç Yağ: " + modelData.visceralFat) : "")
+                                        color: root.textPrimary
+                                        font.pixelSize: 13
+                                        font.bold: true
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                    Text {
+                                        visible: modelData.notes.length > 0 || modelData.attachmentName.length > 0
+                                        text: (modelData.attachmentName.length > 0 ? ("Belge: " + modelData.attachmentName + (modelData.notes.length > 0 ? " • " : "")) : "") + modelData.notes
+                                        color: root.textSecondary
+                                        font.pixelSize: 11
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+                                }
+
+                                Button {
+                                    visible: modelData.attachmentPath.length > 0
+                                    text: modelData.attachmentIsPdf ? "PDF Aç" : "Belgeyi Aç"
+                                    onClicked: FitLab.openAttachment(modelData.attachmentPath)
+                                }
+                                Button {
+                                    text: "Sil"
+                                    onClicked: {
+                                        root.pendingDeleteBodyId = modelData.id
+                                        root.pendingDeleteBodyDate = modelData.dateText
+                                        confirmDeleteBodyDialog.open()
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Item { height: 16 }
+                }
+            }
         }
     }
 
@@ -1273,6 +1579,94 @@ ApplicationWindow {
                 FitLab.deleteWorkoutLog(root.pendingDeleteLogId)
                 root.pendingDeleteLogId = ""
                 root.pendingDeleteLogTitle = ""
+            }
+        }
+    }
+
+    // Dialog: Add Body Measurement + Photo/PDF Attachment
+    FileDialog {
+        id: bodyAttachmentDialog
+        title: "Ölçüm Raporu (Fotoğraf veya PDF) Seç"
+        nameFilters: ["Rapor ve Görseller (*.pdf *.png *.jpg *.jpeg *.webp)", "PDF Belgeleri (*.pdf)", "Görseller (*.png *.jpg *.jpeg *.webp)"]
+        onAccepted: root.selectedBodyAttachment = selectedFile.toString()
+    }
+
+    Dialog {
+        id: addBodyMeasurementDialog
+        modal: true
+        anchors.centerIn: parent
+        width: 480
+        title: "Yeni Vücut Ölçümü / Rapor Ekle"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 8
+            RowLayout {
+                Layout.fillWidth: true
+                TextField { id: bmDate; Layout.fillWidth: true; placeholderText: "Tarih (YYYY-AA-GG)" }
+                TextField { id: bmWeight; Layout.fillWidth: true; placeholderText: "Kilo (kg)" }
+                TextField { id: bmHeight; Layout.fillWidth: true; placeholderText: "Boy (cm)" }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                TextField { id: bmFat; Layout.fillWidth: true; placeholderText: "Yağ Oranı (%)" }
+                TextField { id: bmMuscle; Layout.fillWidth: true; placeholderText: "Kas Oranı (%)" }
+                TextField { id: bmVisceral; Layout.fillWidth: true; placeholderText: "İç Yağlanma" }
+            }
+            TextField { id: bmNotes; Layout.fillWidth: true; placeholderText: "Not (örn. InBody sabah aç karnına)" }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                Button {
+                    text: "Fotoğraf / PDF Aktar"
+                    onClicked: bodyAttachmentDialog.open()
+                }
+                Text {
+                    text: root.selectedBodyAttachment.length > 0 ? root.selectedBodyAttachment : "Belge seçilmedi (opsiyonel)"
+                    color: root.textSecondary
+                    font.pixelSize: 11
+                    elide: Text.ElideMiddle
+                    Layout.fillWidth: true
+                }
+            }
+        }
+        onAccepted: {
+            FitLab.addBodyMeasurement(
+                bmDate.text,
+                Number(bmWeight.text) || 0,
+                Number(bmHeight.text) || 0,
+                Number(bmFat.text) || 0,
+                Number(bmMuscle.text) || 0,
+                Number(bmVisceral.text) || 0,
+                bmNotes.text,
+                root.selectedBodyAttachment
+            )
+            root.selectedBodyAttachment = ""
+        }
+    }
+
+    Dialog {
+        id: confirmDeleteBodyDialog
+        modal: true
+        anchors.centerIn: parent
+        width: 400
+        title: "Vücut Ölçümünü Sil"
+        standardButtons: Dialog.Yes | Dialog.No
+
+        Text {
+            width: parent.width
+            text: root.pendingDeleteBodyDate + " tarihli vücut ölçümünü silmek istediğinize emin misiniz?"
+            color: root.textPrimary
+            font.pixelSize: 12
+            wrapMode: Text.WordWrap
+        }
+
+        onAccepted: {
+            if (root.pendingDeleteBodyId.length > 0) {
+                FitLab.deleteBodyMeasurement(root.pendingDeleteBodyId)
+                root.pendingDeleteBodyId = ""
+                root.pendingDeleteBodyDate = ""
             }
         }
     }

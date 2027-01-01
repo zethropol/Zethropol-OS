@@ -4,12 +4,14 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMap>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QUrl>
 #include <QUuid>
 
 #include <algorithm>
@@ -728,6 +730,23 @@ void FitLabEngine::loadState()
         l.notes = o.value(QStringLiteral("notes")).toString();
         if (!l.id.isEmpty()) m_logs.append(l);
     }
+
+    m_bodyMeasurements.clear();
+    for (const QJsonValue &v : root.value(QStringLiteral("bodyMeasurements")).toArray()) {
+        const QJsonObject o = v.toObject();
+        BodyMeasurement bm;
+        bm.id = o.value(QStringLiteral("id")).toString();
+        bm.dateText = o.value(QStringLiteral("dateText")).toString();
+        bm.weightKg = o.value(QStringLiteral("weightKg")).toDouble(0.0);
+        bm.heightCm = o.value(QStringLiteral("heightCm")).toDouble(0.0);
+        bm.bmi = o.value(QStringLiteral("bmi")).toDouble(0.0);
+        bm.bodyFatPct = o.value(QStringLiteral("bodyFatPct")).toDouble(0.0);
+        bm.muscleMassPct = o.value(QStringLiteral("muscleMassPct")).toDouble(0.0);
+        bm.visceralFat = o.value(QStringLiteral("visceralFat")).toDouble(0.0);
+        bm.notes = o.value(QStringLiteral("notes")).toString();
+        bm.attachmentPath = o.value(QStringLiteral("attachmentPath")).toString();
+        if (!bm.id.isEmpty()) m_bodyMeasurements.append(bm);
+    }
 }
 
 void FitLabEngine::saveState() const
@@ -764,6 +783,23 @@ void FitLabEngine::saveState() const
         });
     }
     root.insert(QStringLiteral("logs"), logsArr);
+
+    QJsonArray bodyArr;
+    for (const BodyMeasurement &bm : m_bodyMeasurements) {
+        bodyArr.append(QJsonObject{
+            {QStringLiteral("id"), bm.id},
+            {QStringLiteral("dateText"), bm.dateText},
+            {QStringLiteral("weightKg"), bm.weightKg},
+            {QStringLiteral("heightCm"), bm.heightCm},
+            {QStringLiteral("bmi"), bm.bmi},
+            {QStringLiteral("bodyFatPct"), bm.bodyFatPct},
+            {QStringLiteral("muscleMassPct"), bm.muscleMassPct},
+            {QStringLiteral("visceralFat"), bm.visceralFat},
+            {QStringLiteral("notes"), bm.notes},
+            {QStringLiteral("attachmentPath"), bm.attachmentPath}
+        });
+    }
+    root.insert(QStringLiteral("bodyMeasurements"), bodyArr);
 
     QFile f(m_dataFilePath);
     if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
@@ -1291,4 +1327,153 @@ void FitLabEngine::sendTestNotification()
     dispatchNotification(QStringLiteral("Zethropol FitLab"),
                          QStringLiteral("Masaüstü bildirimleri aktif! Set dinlenme ve HIIT tur uyarıları buradan bildirilecek."));
     setStatus(QStringLiteral("Test bildirimi gönderildi."));
+}
+
+QVariantList FitLabEngine::bodyMeasurements() const
+{
+    QList<BodyMeasurement> sorted = m_bodyMeasurements;
+    std::sort(sorted.begin(), sorted.end(), [](const BodyMeasurement &a, const BodyMeasurement &b) {
+        return a.dateText > b.dateText;
+    });
+
+    QVariantList out;
+    for (const BodyMeasurement &bm : sorted) {
+        const QFileInfo fi(bm.attachmentPath);
+        const QString ext = fi.suffix().toLower();
+        const bool isImg = (ext == QStringLiteral("png") || ext == QStringLiteral("jpg")
+                            || ext == QStringLiteral("jpeg") || ext == QStringLiteral("webp"));
+        const bool isPdf = (ext == QStringLiteral("pdf"));
+        out.append(QVariantMap{
+            {QStringLiteral("id"), bm.id},
+            {QStringLiteral("dateText"), bm.dateText},
+            {QStringLiteral("weightKg"), bm.weightKg},
+            {QStringLiteral("heightCm"), bm.heightCm},
+            {QStringLiteral("bmi"), bm.bmi},
+            {QStringLiteral("bodyFatPct"), bm.bodyFatPct},
+            {QStringLiteral("muscleMassPct"), bm.muscleMassPct},
+            {QStringLiteral("visceralFat"), bm.visceralFat},
+            {QStringLiteral("notes"), bm.notes},
+            {QStringLiteral("attachmentPath"), bm.attachmentPath},
+            {QStringLiteral("attachmentName"), bm.attachmentPath.isEmpty() ? QString() : fi.fileName()},
+            {QStringLiteral("attachmentIsImage"), isImg && fi.exists()},
+            {QStringLiteral("attachmentIsPdf"), isPdf && fi.exists()}
+        });
+    }
+    return out;
+}
+
+QVariantMap FitLabEngine::bodySummary() const
+{
+    QList<BodyMeasurement> sorted = m_bodyMeasurements;
+    std::sort(sorted.begin(), sorted.end(), [](const BodyMeasurement &a, const BodyMeasurement &b) {
+        return a.dateText < b.dateText; // chronological for trend & latest
+    });
+
+    if (sorted.isEmpty()) {
+        return QVariantMap{
+            {QStringLiteral("hasData"), false},
+            {QStringLiteral("count"), 0},
+            {QStringLiteral("bmiCategory"), QStringLiteral("Ölçüm yok")}
+        };
+    }
+
+    const BodyMeasurement &latest = sorted.last();
+    const bool hasPrev = sorted.size() >= 2;
+    const BodyMeasurement &prev = hasPrev ? sorted[sorted.size() - 2] : latest;
+
+    QString bmiCat = QStringLiteral("—");
+    if (latest.bmi > 0.0) {
+        if (latest.bmi < 18.5) bmiCat = QStringLiteral("Zayıf");
+        else if (latest.bmi < 25.0) bmiCat = QStringLiteral("Normal");
+        else if (latest.bmi < 30.0) bmiCat = QStringLiteral("Fazla Kilolu");
+        else bmiCat = QStringLiteral("Obez");
+    }
+
+    auto r1 = [](double v) { return std::round(v * 10.0) / 10.0; };
+    return QVariantMap{
+        {QStringLiteral("hasData"), true},
+        {QStringLiteral("count"), static_cast<int>(sorted.size())},
+        {QStringLiteral("latestDate"), latest.dateText},
+        {QStringLiteral("latestWeightKg"), r1(latest.weightKg)},
+        {QStringLiteral("latestHeightCm"), r1(latest.heightCm)},
+        {QStringLiteral("latestBmi"), r1(latest.bmi)},
+        {QStringLiteral("bmiCategory"), bmiCat},
+        {QStringLiteral("latestBodyFatPct"), r1(latest.bodyFatPct)},
+        {QStringLiteral("latestMuscleMassPct"), r1(latest.muscleMassPct)},
+        {QStringLiteral("latestVisceralFat"), r1(latest.visceralFat)},
+        {QStringLiteral("hasPrev"), hasPrev},
+        {QStringLiteral("weightDelta"), hasPrev ? r1(latest.weightKg - prev.weightKg) : 0.0},
+        {QStringLiteral("bmiDelta"), hasPrev ? r1(latest.bmi - prev.bmi) : 0.0},
+        {QStringLiteral("bodyFatDelta"), hasPrev ? r1(latest.bodyFatPct - prev.bodyFatPct) : 0.0},
+        {QStringLiteral("muscleDelta"), hasPrev ? r1(latest.muscleMassPct - prev.muscleMassPct) : 0.0}
+    };
+}
+
+QString FitLabEngine::addBodyMeasurement(const QString &dateText,
+                                         double weightKg,
+                                         double heightCm,
+                                         double bodyFatPct,
+                                         double muscleMassPct,
+                                         double visceralFat,
+                                         const QString &notes,
+                                         const QString &attachmentPath)
+{
+    if (weightKg <= 0.0 && bodyFatPct <= 0.0 && muscleMassPct <= 0.0 && attachmentPath.trimmed().isEmpty()) {
+        return QString();
+    }
+
+    BodyMeasurement bm;
+    bm.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    const QString cleanedDate = dateText.trimmed();
+    bm.dateText = cleanedDate.isEmpty()
+        ? QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd"))
+        : cleanedDate;
+    bm.weightKg = qBound(0.0, weightKg, 400.0);
+    bm.heightCm = qBound(0.0, heightCm, 260.0);
+    if (bm.weightKg > 0.0 && bm.heightCm > 50.0) {
+        const double hm = bm.heightCm / 100.0;
+        bm.bmi = std::round((bm.weightKg / (hm * hm)) * 10.0) / 10.0;
+    }
+    bm.bodyFatPct = qBound(0.0, bodyFatPct, 80.0);
+    bm.muscleMassPct = qBound(0.0, muscleMassPct, 90.0);
+    bm.visceralFat = qBound(0.0, visceralFat, 40.0);
+    bm.notes = notes.trimmed();
+
+    QString ap = attachmentPath.trimmed();
+    if (ap.startsWith(QStringLiteral("file://"))) {
+        ap = QUrl(ap).toLocalFile();
+    }
+    bm.attachmentPath = ap;
+
+    m_bodyMeasurements.append(bm);
+    saveState();
+    emit dataChanged();
+    setStatus(QStringLiteral("Vücut ölçümü kaydedildi: %1").arg(bm.dateText));
+    return bm.id;
+}
+
+bool FitLabEngine::deleteBodyMeasurement(const QString &measurementId)
+{
+    for (int i = 0; i < m_bodyMeasurements.size(); ++i) {
+        if (m_bodyMeasurements[i].id == measurementId) {
+            m_bodyMeasurements.removeAt(i);
+            saveState();
+            emit dataChanged();
+            setStatus(QStringLiteral("Vücut ölçümü silindi."));
+            return true;
+        }
+    }
+    return false;
+}
+
+bool FitLabEngine::openAttachment(const QString &path) const
+{
+    QString localPath = path.trimmed();
+    if (localPath.startsWith(QStringLiteral("file://"))) {
+        localPath = QUrl(localPath).toLocalFile();
+    }
+    if (localPath.isEmpty() || !QFileInfo::exists(localPath)) {
+        return false;
+    }
+    return QProcess::startDetached(QStringLiteral("xdg-open"), {localPath});
 }

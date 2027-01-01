@@ -63,6 +63,40 @@ private slots:
         engine.stopTimer();
         QVERIFY(!engine.timerRunning());
     }
+
+    void testBodyMeasurementsBmiDeltaAndPersistence()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+
+        {
+            FitLabEngine engine(dir.path());
+            engine.setDesktopNotificationsEnabled(false);
+
+            const QString id1 = engine.addBodyMeasurement(
+                QStringLiteral("2027-01-01"), 82.0, 180.0, 20.5, 41.0, 7.0, QStringLiteral("Başlangıç"));
+            const QString id2 = engine.addBodyMeasurement(
+                QStringLiteral("2027-02-01"), 79.5, 180.0, 18.2, 42.5, 6.0, QStringLiteral("1. ay"), QStringLiteral("/tmp/inbody.pdf"));
+            QVERIFY(!id1.isEmpty() && !id2.isEmpty());
+            QCOMPARE(engine.bodyMeasurements().size(), 2);
+
+            const QVariantMap sum = engine.bodySummary();
+            QVERIFY(sum.value(QStringLiteral("hasData")).toBool());
+            QCOMPARE(sum.value(QStringLiteral("latestWeightKg")).toDouble(), 79.5);
+            QCOMPARE(sum.value(QStringLiteral("latestBmi")).toDouble(), 24.5);
+            QCOMPARE(sum.value(QStringLiteral("bmiCategory")).toString(), QStringLiteral("Normal"));
+            QCOMPARE(sum.value(QStringLiteral("weightDelta")).toDouble(), -2.5);
+            QCOMPARE(sum.value(QStringLiteral("bodyFatDelta")).toDouble(), -2.3);
+            QCOMPARE(sum.value(QStringLiteral("muscleDelta")).toDouble(), 1.5);
+        }
+
+        // Verify persistence across reload
+        FitLabEngine reloaded(dir.path());
+        QCOMPARE(reloaded.bodyMeasurements().size(), 2);
+        const QString firstId = reloaded.bodyMeasurements().first().toMap().value(QStringLiteral("id")).toString();
+        QVERIFY(reloaded.deleteBodyMeasurement(firstId));
+        QCOMPARE(reloaded.bodyMeasurements().size(), 1);
+    }
 };
 
 QTEST_MAIN(FitLabCoreTest)

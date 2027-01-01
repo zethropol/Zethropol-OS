@@ -17,6 +17,8 @@ class FitLabEngine : public QObject
     Q_PROPERTY(QVariantList supplements READ supplements NOTIFY supplementFilterChanged)
     Q_PROPERTY(QVariantList workoutLogs READ workoutLogs NOTIFY dataChanged)
     Q_PROPERTY(QVariantList personalRecords READ personalRecords NOTIFY dataChanged)
+    Q_PROPERTY(QVariantList bodyMeasurements READ bodyMeasurements NOTIFY dataChanged)
+    Q_PROPERTY(QVariantMap bodySummary READ bodySummary NOTIFY dataChanged)
     Q_PROPERTY(QVariantList scienceArticles READ scienceArticles CONSTANT)
     Q_PROPERTY(QVariantList glossaryTerms READ glossaryTerms NOTIFY glossaryFilterChanged)
     Q_PROPERTY(QVariantMap profile READ profile NOTIFY profileChanged)
@@ -55,6 +57,8 @@ public:
     QVariantList supplements() const;
     QVariantList workoutLogs() const;
     QVariantList personalRecords() const;
+    QVariantList bodyMeasurements() const;
+    QVariantMap bodySummary() const;
     QVariantList scienceArticles() const;
     QVariantList glossaryTerms() const;
     QVariantMap profile() const;
@@ -122,6 +126,18 @@ public:
                                          int recoveryScore,
                                          const QString &notes = QString());
     Q_INVOKABLE bool deleteWorkoutLog(const QString &logId);
+
+    // Body Composition & Document Tracking
+    Q_INVOKABLE QString addBodyMeasurement(const QString &dateText,
+                                           double weightKg,
+                                           double heightCm,
+                                           double bodyFatPct,
+                                           double muscleMassPct,
+                                           double visceralFat,
+                                           const QString &notes = QString(),
+                                           const QString &attachmentPath = QString());
+    Q_INVOKABLE bool deleteBodyMeasurement(const QString &measurementId);
+    Q_INVOKABLE bool openAttachment(const QString &path) const;
 
     // Live Timer & Notifications
     Q_INVOKABLE void startRestTimer(int seconds);
@@ -206,6 +222,19 @@ private:
         QString notes;
     };
 
+    struct BodyMeasurement {
+        QString id;
+        QString dateText; // YYYY-MM-DD
+        double weightKg = 0.0;
+        double heightCm = 0.0;
+        double bmi = 0.0;
+        double bodyFatPct = 0.0;
+        double muscleMassPct = 0.0;
+        double visceralFat = 0.0;
+        QString notes;
+        QString attachmentPath;
+    };
+
     void seedExercises();
     void seedPrograms();
     void seedSupplements();
@@ -225,6 +254,7 @@ private:
     QVariantList m_scienceArticles;
     QVariantList m_glossaryTerms;
     QList<WorkoutLog> m_logs;
+    QList<BodyMeasurement> m_bodyMeasurements;
     QSet<QString> m_favoriteIds;
 
     // Profile
