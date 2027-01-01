@@ -7,9 +7,9 @@ Rectangle {
     property var uploadSamples: []
 
     radius: 10
-    color: "#0B132B"
+    color: (Window.window ? Window.window.bgCard : "#0E172A")
     border.width: 1
-    border.color: "#1E3469"
+    border.color: (Window.window ? Window.window.borderSubtle : "#1F3256")
     clip: true
 
     onDownloadSamplesChanged: graphCanvas.requestPaint()
@@ -62,7 +62,7 @@ Rectangle {
                 ctx.stroke()
             }
 
-            drawSeries(dl, "#00E5FF")
+            drawSeries(dl, (Window.window ? Window.window.accent : "#38BDF8"))
             drawSeries(ul, "#8055D9")
         }
     }

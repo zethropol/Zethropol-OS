@@ -7,7 +7,7 @@ Item {
     property double valueMbps: 0.0
     property string unitLabel: "Mbps"
     property string phaseLabel: "Hazır"
-    property color accentColor: "#00E5FF"
+    property color accentColor: (Window.window ? Window.window.accent : "#38BDF8")
     property double progress: 0.0
 
     // Dynamic auto-scaling ceiling (never caps measurement; scales visual dial smoothly)
@@ -46,7 +46,7 @@ Item {
             ctx.arc(cx, cy, r, startAngle, endAngle, false)
             ctx.lineWidth = 10
             ctx.lineCap = "round"
-            ctx.strokeStyle = "#111D3E"
+            ctx.strokeStyle = (Window.window ? Window.window.bgCardAlt : "#101D38")
             ctx.stroke()
 
             // Active value arc
@@ -70,7 +70,7 @@ Item {
             text: gaugeRoot.valueMbps >= 1000
                   ? (gaugeRoot.valueMbps / 1000.0).toFixed(2)
                   : gaugeRoot.valueMbps.toFixed(1)
-            color: "#FFFFFF"
+            color: (Window.window ? Window.window.textPrimary : "#F1F5F9")
             font.pixelSize: Math.max(26, Math.min(44, gaugeRoot.height * 0.22))
             font.bold: true
         }
@@ -86,7 +86,7 @@ Item {
         Controls.Label {
             anchors.horizontalCenter: parent.horizontalCenter
             text: gaugeRoot.phaseLabel
-            color: "#8E9FB8"
+            color: (Window.window ? Window.window.textSecondary : "#94A3B8")
             font.pixelSize: 11
         }
     }

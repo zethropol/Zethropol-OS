@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Effects
 import QtQuick.Layouts
+import QtCore
 
 Controls.ApplicationWindow {
     id: win
@@ -9,13 +11,63 @@ Controls.ApplicationWindow {
     property bool showServerList: false
     property bool showHistoryView: false
 
-    width: 720
-    height: 620
-    minimumWidth: 480
-    minimumHeight: 520
+    Settings {
+        id: uiSettings
+        category: "Appearance"
+        property string themeName: "Neon Navy"
+    }
+
+    readonly property var themes: ({
+        "Neon Navy": {
+            gradTop: "#070C18", gradMid: "#0B1326", gradBot: "#070D1B",
+            bgCard: "#0E172A", bgCardAlt: "#101D38", borderSubtle: "#1F3256",
+            textPrimary: "#F1F5F9", textSecondary: "#94A3B8",
+            accent: "#38BDF8", accentText: "#06101D", shadowColor: "#5938BDF8"
+        },
+        "Amber Night": {
+            gradTop: "#140E08", gradMid: "#1C140C", gradBot: "#120C07",
+            bgCard: "#231910", bgCardAlt: "#2B1F14", borderSubtle: "#4A3522",
+            textPrimary: "#FEF3C7", textSecondary: "#D6B892",
+            accent: "#F59E0B", accentText: "#1A1106", shadowColor: "#59F59E0B"
+        },
+        "Slate Mist": {
+            gradTop: "#28303B", gradMid: "#2C3440", gradBot: "#252C36",
+            bgCard: "#36404E", bgCardAlt: "#252C36", borderSubtle: "#485466",
+            textPrimary: "#E2E7EE", textSecondary: "#A5B2C4",
+            accent: "#5BA8B8", accentText: "#142029", shadowColor: "#595BA8B8"
+        }
+    })
+    readonly property var activeTheme: themes[uiSettings.themeName] || themes["Neon Navy"]
+    readonly property color bgCanvas: activeTheme.gradMid
+    readonly property color bgCard: activeTheme.bgCard
+    readonly property color bgCardAlt: activeTheme.bgCardAlt
+    readonly property color borderSubtle: activeTheme.borderSubtle
+    readonly property color textPrimary: activeTheme.textPrimary
+    readonly property color textSecondary: activeTheme.textSecondary
+    readonly property color accent: activeTheme.accent
+    readonly property color accentText: activeTheme.accentText
+    readonly property color shadowColor: activeTheme.shadowColor
+    readonly property color accentEmerald: "#10B981"
+    readonly property color accentAmber: "#F59E0B"
+    readonly property color accentDanger: "#EF4444"
+
+    width: 740
+    height: 640
+    minimumWidth: 500
+    minimumHeight: 540
     visible: true
     title: "Zethropol Hız Testi"
-    color: "#050A18"
+    color: win.bgCanvas
+
+    Rectangle {
+        anchors.fill: parent
+        z: -10
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: win.activeTheme.gradTop }
+            GradientStop { position: 0.5; color: win.activeTheme.gradMid }
+            GradientStop { position: 1.0; color: win.activeTheme.gradBot }
+        }
+    }
 
     ColumnLayout {
         anchors { fill: parent; margins: 18 }
@@ -28,13 +80,32 @@ Controls.ApplicationWindow {
 
             Controls.Label {
                 text: "ZETHROPOL HIZ TESTİ"
-                color: "#00E5FF"
+                color: win.accent
                 font.pixelSize: 15
                 font.bold: true
                 font.letterSpacing: 1.4
             }
 
+            Rectangle {
+                radius: 6
+                color: win.bgCardAlt
+                border.width: 1
+                border.color: win.borderSubtle
+                implicitWidth: stVerLbl.implicitWidth + 12
+                implicitHeight: 20
+                Text { id: stVerLbl; anchors.centerIn: parent; text: "v0.2.0"; color: win.accent; font.pixelSize: 10; font.bold: true }
+            }
+
             Item { Layout.fillWidth: true }
+
+            Controls.ComboBox {
+                id: themeCombo
+                model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                currentIndex: Math.max(0, model.indexOf(uiSettings.themeName))
+                implicitWidth: 118
+                font.pixelSize: 11
+                onActivated: uiSettings.themeName = currentText
+            }
 
             Controls.Button {
                 objectName: "openHistoryButton"
@@ -45,16 +116,18 @@ Controls.ApplicationWindow {
                 }
                 contentItem: Controls.Label {
                     text: parent.text
-                    color: "#00E5FF"
+                    color: win.accent
                     font.pixelSize: 11
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                 }
                 background: Rectangle {
                     radius: 8
-                    color: "#0B132B"
+                    color: win.bgCard
                     border.width: 1
-                    border.color: "#2A448A"
+                    border.color: win.borderSubtle
+                    layer.enabled: true
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.68; shadowVerticalOffset: 3; shadowColor: win.shadowColor }
                 }
             }
 
@@ -64,16 +137,18 @@ Controls.ApplicationWindow {
                 onClicked: win.showServerList = true
                 contentItem: Controls.Label {
                     text: parent.text
-                    color: "#C4D4EC"
+                    color: win.textSecondary
                     font.pixelSize: 11
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                 }
                 background: Rectangle {
                     radius: 8
-                    color: "#0B132B"
+                    color: win.bgCard
                     border.width: 1
-                    border.color: "#2A448A"
+                    border.color: win.borderSubtle
+                    layer.enabled: true
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.68; shadowVerticalOffset: 3; shadowColor: win.shadowColor }
                 }
             }
         }
@@ -83,9 +158,11 @@ Controls.ApplicationWindow {
             Layout.fillWidth: true
             implicitHeight: 30
             radius: 8
-            color: "#0B132B"
+            color: win.bgCard
             border.width: 1
-            border.color: "#1E3469"
+            border.color: win.borderSubtle
+            layer.enabled: true
+            layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.68; shadowVerticalOffset: 3; shadowColor: win.shadowColor }
 
             RowLayout {
                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
@@ -102,7 +179,7 @@ Controls.ApplicationWindow {
                              + (win.controller.interfaceName.length > 0 ? (" (" + win.controller.interfaceName + ")") : "")
                              + (win.controller.vpnDetected ? " • VPN Aktif" : ""))
                           : "Ağ algılanıyor..."
-                    color: "#E8F0FF"
+                    color: win.textPrimary
                     font.pixelSize: 11
                 }
 
@@ -110,7 +187,7 @@ Controls.ApplicationWindow {
 
                 Controls.Label {
                     text: win.controller ? ("Protokol: " + win.controller.ipProtocolSummary) : ""
-                    color: "#8E9FB8"
+                    color: win.textSecondary
                     font.pixelSize: 11
                 }
             }
@@ -129,7 +206,7 @@ Controls.ApplicationWindow {
                 Layout.alignment: Qt.AlignVCenter
                 valueMbps: win.controller ? win.controller.currentMbps : 0.0
                 phaseLabel: win.controller ? win.controller.phaseLabel : "Hazır"
-                accentColor: (win.controller && win.controller.phaseId === "upload") ? "#8055D9" : "#00E5FF"
+                accentColor: (win.controller && win.controller.phaseId === "upload") ? "#8055D9" : win.accent
                 progress: win.controller ? win.controller.progress : 0.0
             }
 
@@ -141,7 +218,7 @@ Controls.ApplicationWindow {
                 Controls.Label {
                     Layout.fillWidth: true
                     text: win.controller ? win.controller.phaseLabel : "Hazır"
-                    color: "#FFFFFF"
+                    color: win.textPrimary
                     font.pixelSize: 16
                     font.bold: true
                     elide: Text.ElideRight
@@ -161,7 +238,7 @@ Controls.ApplicationWindow {
                     text: win.controller && win.controller.running
                           ? ("Aktif paralel akış: " + win.controller.activeStreams)
                           : "Sınırsız adaptif paralel akış motoru"
-                    color: "#8E9FB8"
+                    color: win.textSecondary
                     font.pixelSize: 11
                 }
 
@@ -177,7 +254,7 @@ Controls.ApplicationWindow {
                     }
                     contentItem: Controls.Label {
                         text: parent.text
-                        color: (win.controller && win.controller.running) ? "#FFFFFF" : "#050A18"
+                        color: (win.controller && win.controller.running) ? win.textPrimary : win.bgCanvas
                         font.pixelSize: 13
                         font.bold: true
                         horizontalAlignment: Text.AlignHCenter
@@ -185,9 +262,9 @@ Controls.ApplicationWindow {
                     }
                     background: Rectangle {
                         radius: 10
-                        color: (win.controller && win.controller.running) ? "#D63031" : "#00E5FF"
+                        color: (win.controller && win.controller.running) ? "#D63031" : win.accent
                         border.width: 1
-                        border.color: "#C4D4EC"
+                        border.color: win.textSecondary
                     }
                 }
             }
@@ -202,11 +279,11 @@ Controls.ApplicationWindow {
 
             Repeater {
                 model: [
-                    { title: "İNDİRME", value: win.controller ? (win.controller.downloadMbps.toFixed(1) + " Mbps") : "0.0 Mbps", accent: "#00E5FF" },
+                    { title: "İNDİRME", value: win.controller ? (win.controller.downloadMbps.toFixed(1) + " Mbps") : "0.0 Mbps", accent: win.accent },
                     { title: "YÜKLEME", value: win.controller ? (win.controller.uploadMbps.toFixed(1) + " Mbps") : "0.0 Mbps", accent: "#8055D9" },
-                    { title: "HTTP/TCP PİNG", value: win.controller ? (win.controller.pingMs.toFixed(1) + " ms") : "0.0 ms", accent: "#2979FF" },
-                    { title: "JİTTER", value: win.controller ? (win.controller.jitterMs.toFixed(2) + " ms") : "0.00 ms", accent: "#C4D4EC" },
-                    { title: "YÜK ALTINDA (DL)", value: win.controller ? (win.controller.loadedPingDlMs.toFixed(1) + " ms") : "0.0 ms", accent: "#00E5FF" },
+                    { title: "HTTP/TCP PİNG", value: win.controller ? (win.controller.pingMs.toFixed(1) + " ms") : "0.0 ms", accent: Qt.darker(win.accent, 1.15) },
+                    { title: "JİTTER", value: win.controller ? (win.controller.jitterMs.toFixed(2) + " ms") : "0.00 ms", accent: win.textSecondary },
+                    { title: "YÜK ALTINDA (DL)", value: win.controller ? (win.controller.loadedPingDlMs.toFixed(1) + " ms") : "0.0 ms", accent: win.accent },
                     { title: "YÜK ALTINDA (UL)", value: win.controller ? (win.controller.loadedPingUlMs.toFixed(1) + " ms") : "0.0 ms", accent: "#8055D9" }
                 ]
 
@@ -215,9 +292,11 @@ Controls.ApplicationWindow {
                     Layout.fillWidth: true
                     implicitHeight: 62
                     radius: 10
-                    color: "#0B132B"
+                    color: win.bgCard
                     border.width: 1
-                    border.color: "#1E3469"
+                    border.color: win.borderSubtle
+                    layer.enabled: true
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.68; shadowVerticalOffset: 3; shadowColor: win.shadowColor }
 
                     Column {
                         anchors { fill: parent; margins: 10 }
@@ -225,7 +304,7 @@ Controls.ApplicationWindow {
 
                         Controls.Label {
                             text: modelData.title
-                            color: "#8E9FB8"
+                            color: win.textSecondary
                             font.pixelSize: 10
                             font.bold: true
                         }
