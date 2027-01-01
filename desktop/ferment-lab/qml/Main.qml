@@ -1,3 +1,4 @@
+import QtCore
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
@@ -13,32 +14,44 @@ ApplicationWindow {
     minimumWidth: 860
     minimumHeight: 600
     title: "Zethropol FermentLab v0.2.0 — Fermantasyon & Gıda Güvenliği Stüdyosu"
-    color: "#070C18"
 
-    readonly property color bgCanvas: "#070C18"
-    readonly property color bgCard: "#0E172A"
-    readonly property color bgCardAlt: "#101D38"
-    readonly property color borderSubtle: "#2E38BDF8"
-    readonly property color textPrimary: "#F8FAFC"
-    readonly property color textSecondary: "#94A3B8"
-    readonly property color accentAmber: "#F5A623"
-    readonly property color accentViolet: "#8B5CF6"
-    readonly property color accentCyan: "#38BDF8"
-    readonly property color accentEmerald: "#10B981"
-    readonly property color accentDanger: "#EF4444"
+    // 0 = Neon Navy (default), 1 = Amber Night, 2 = Slate Mist
+    property int themeMode: 0
+    readonly property bool amberMode: themeMode === 1
+    readonly property bool slateMode: themeMode === 2
+    Settings {
+        category: "Appearance"
+        property alias themeMode: root.themeMode
+    }
+
+    readonly property color bgCanvas: slateMode ? "#2C3440" : (amberMode ? "#070606" : "#070C18")
+    readonly property color bgGradMid: slateMode ? "#313A47" : (amberMode ? "#120D0B" : "#0B1326")
+    readonly property color bgCard: slateMode ? "#36404E" : (amberMode ? "#140F0D" : "#0E172A")
+    readonly property color bgCardAlt: slateMode ? "#252C36" : (amberMode ? "#1B1412" : "#101D38")
+    readonly property color borderSubtle: slateMode ? "#485466" : (amberMode ? "#55D97706" : "#2E38BDF8")
+    readonly property color themeShadow: slateMode ? "#47141A22" : (amberMode ? "#4AD97706" : "#4238BDF8")
+    readonly property color textPrimary: slateMode ? "#E2E7EE" : (amberMode ? "#E7D5C9" : "#F8FAFC")
+    readonly property color textSecondary: slateMode ? "#A5B2C4" : (amberMode ? "#9C8577" : "#94A3B8")
+    readonly property color accentAmber: slateMode ? "#D6AE68" : "#F5A623"
+    readonly property color accentViolet: slateMode ? "#8A80B8" : "#8B5CF6"
+    readonly property color accentCyan: slateMode ? "#5BA8B8" : (amberMode ? "#F59E0B" : "#38BDF8")
+    readonly property color accentEmerald: slateMode ? "#63B08D" : "#10B981"
+    readonly property color accentDanger: slateMode ? "#CF7474" : "#EF4444"
+
+    color: bgCanvas
 
     background: Rectangle {
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#070C18" }
-            GradientStop { position: 0.5; color: "#0B1326" }
-            GradientStop { position: 1.0; color: "#070D1B" }
+            GradientStop { position: 0.0; color: root.bgCanvas }
+            GradientStop { position: 0.5; color: root.bgGradMid }
+            GradientStop { position: 1.0; color: root.bgCanvas }
         }
     }
 
     component NeonCard: Rectangle {
         id: ncard
-        property color cardBorderColor: "#2E38BDF8"
-        property color cardShadowColor: "#4238BDF8"
+        property color cardBorderColor: root.borderSubtle
+        property color cardShadowColor: root.themeShadow
         radius: 12
         color: "transparent"
         border.width: 0
@@ -51,8 +64,8 @@ ApplicationWindow {
             border.width: 1
             border.color: ncard.cardBorderColor
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#101D38" }
-                GradientStop { position: 1.0; color: "#0B152A" }
+                GradientStop { position: 0.0; color: root.bgCard }
+                GradientStop { position: 1.0; color: root.bgCardAlt }
             }
         }
 
@@ -167,6 +180,14 @@ ApplicationWindow {
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
+                    }
+
+                    ComboBox {
+                        id: themeSelectorCombo
+                        Layout.preferredWidth: 124
+                        model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                        currentIndex: root.themeMode
+                        onActivated: root.themeMode = currentIndex
                     }
 
                     Button {
