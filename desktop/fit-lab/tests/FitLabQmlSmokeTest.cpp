@@ -13,6 +13,10 @@ class FitLabQmlSmokeTest : public QObject
 private slots:
     void testMainQmlLoadsCleanlyWithValidWidth()
     {
+        QCoreApplication::setOrganizationName(QStringLiteral("Zethropol"));
+        QCoreApplication::setOrganizationDomain(QStringLiteral("zethropol.org"));
+        QCoreApplication::setApplicationName(QStringLiteral("ZethropolFitLab"));
+
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
 

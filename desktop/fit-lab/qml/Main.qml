@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
+import QtCore
 
 ApplicationWindow {
     id: root
@@ -11,15 +13,46 @@ ApplicationWindow {
     minimumWidth: 900
     minimumHeight: 620
     title: "Zethropol FitLab — Spor, Egzersiz ve Bilimsel Takviye Merkezi"
-    color: "#080D1B"
+    color: root.bgCanvas
 
-    readonly property color bgCanvas: "#080D1B"
-    readonly property color bgCard: "#11182D"
-    readonly property color bgCardAlt: "#17223E"
-    readonly property color borderSubtle: "#253459"
-    readonly property color textPrimary: "#F1F5F9"
-    readonly property color textSecondary: "#94A3B8"
-    readonly property color accentCyan: "#38BDF8"
+    Settings {
+        id: uiSettings
+        category: "Appearance"
+        property string themeName: "Neon Navy"
+    }
+
+    readonly property var themes: ({
+        "Neon Navy": {
+            gradTop: "#070C18", gradMid: "#0B1326", gradBot: "#070D1B",
+            bgHeader: "#0D162B", bgCard: "#0E172A", bgCardAlt: "#101D38",
+            borderSubtle: "#1F3256", textPrimary: "#F1F5F9", textSecondary: "#94A3B8",
+            accentCyan: "#38BDF8", accentText: "#06101D", shadowColor: "#4538BDF8"
+        },
+        "Amber Night": {
+            gradTop: "#140E08", gradMid: "#1C140C", gradBot: "#120C07",
+            bgHeader: "#20170E", bgCard: "#231910", bgCardAlt: "#2B1F14",
+            borderSubtle: "#4A3522", textPrimary: "#FEF3C7", textSecondary: "#D6B892",
+            accentCyan: "#F59E0B", accentText: "#1A1106", shadowColor: "#45F59E0B"
+        },
+        "Slate Mist": {
+            gradTop: "#28303B", gradMid: "#2C3440", gradBot: "#252C36",
+            bgHeader: "#323C4A", bgCard: "#36404E", bgCardAlt: "#252C36",
+            borderSubtle: "#485466", textPrimary: "#E2E7EE", textSecondary: "#A5B2C4",
+            accentCyan: "#5BA8B8", accentText: "#142029", shadowColor: "#47141A22"
+        }
+    })
+    readonly property var activeTheme: themes[uiSettings.themeName] || themes["Neon Navy"]
+
+    readonly property color bgCanvas: activeTheme.gradMid
+    readonly property color bgHeader: activeTheme.bgHeader
+    readonly property color bgCard: activeTheme.bgCard
+    readonly property color bgCardAlt: activeTheme.bgCardAlt
+    readonly property color borderSubtle: activeTheme.borderSubtle
+    readonly property color textPrimary: activeTheme.textPrimary
+    readonly property color textSecondary: activeTheme.textSecondary
+    readonly property color accentCyan: activeTheme.accentCyan
+    readonly property color accentText: activeTheme.accentText
+    readonly property color shadowColor: activeTheme.shadowColor
     readonly property color accentViolet: "#A855F7"
     readonly property color accentEmerald: "#22C55E"
     readonly property color accentAmber: "#F59E0B"
@@ -27,6 +60,18 @@ ApplicationWindow {
 
     property int activeTab: 0
     property var selectedExercise: null
+    property string pendingDeleteLogId: ""
+    property string pendingDeleteLogTitle: ""
+
+    Rectangle {
+        anchors.fill: parent
+        z: -10
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: root.activeTheme.gradTop }
+            GradientStop { position: 0.5; color: root.activeTheme.gradMid }
+            GradientStop { position: 1.0; color: root.activeTheme.gradBot }
+        }
+    }
 
     function openExerciseDetail(ex) {
         selectedExercise = ex
@@ -46,11 +91,19 @@ ApplicationWindow {
 
         // Top Header & 6-Tab Navigation
         Rectangle {
+            id: headerBar
             Layout.fillWidth: true
             implicitHeight: topCol.implicitHeight + 20
-            color: "#0D1428"
+            color: root.bgHeader
             border.width: 1
             border.color: root.borderSubtle
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowBlur: 0.7
+                shadowVerticalOffset: 4
+                shadowColor: root.shadowColor
+            }
 
             ColumnLayout {
                 id: topCol
@@ -74,11 +127,30 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         spacing: 1
 
-                        Text {
-                            text: "Zethropol FitLab"
-                            color: root.textPrimary
-                            font.pixelSize: 18
-                            font.bold: true
+                        RowLayout {
+                            spacing: 8
+                            Text {
+                                text: "Zethropol FitLab"
+                                color: root.textPrimary
+                                font.pixelSize: 18
+                                font.bold: true
+                            }
+                            Rectangle {
+                                radius: 6
+                                color: root.bgCardAlt
+                                border.width: 1
+                                border.color: root.borderSubtle
+                                implicitWidth: verTxt.implicitWidth + 12
+                                implicitHeight: 20
+                                Text {
+                                    id: verTxt
+                                    anchors.centerIn: parent
+                                    text: "v0.2.0"
+                                    color: root.accentCyan
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                }
+                            }
                         }
                         Text {
                             text: FitLab.profile.goal + " • " + FitLab.profile.environment + " (" + FitLab.profile.equipment + ")"
@@ -89,6 +161,15 @@ ApplicationWindow {
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
+                    }
+
+                    ComboBox {
+                        id: themeCombo
+                        model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                        currentIndex: Math.max(0, model.indexOf(uiSettings.themeName))
+                        implicitWidth: 126
+                        font.pixelSize: 11
+                        onActivated: uiSettings.themeName = currentText
                     }
 
                     CheckBox {
@@ -137,7 +218,7 @@ ApplicationWindow {
                             Text {
                                 anchors.centerIn: parent
                                 text: modelData.title
-                                color: selected ? "#080D1B" : root.textPrimary
+                                color: selected ? root.accentText : root.textPrimary
                                 font.pixelSize: 11
                                 font.bold: selected
                             }
@@ -441,50 +522,70 @@ ApplicationWindow {
                         delegate: Rectangle {
                             required property var modelData
                             Layout.fillWidth: true
-                            implicitHeight: exCardCol.implicitHeight + 20
+                            implicitHeight: Math.max(exCardRow.implicitHeight, 68) + 20
                             radius: 10
                             color: root.bgCard
                             border.width: 1
                             border.color: root.borderSubtle
 
-                            ColumnLayout {
-                                id: exCardCol
+                            RowLayout {
+                                id: exCardRow
                                 anchors.fill: parent
                                 anchors.margins: 10
-                                spacing: 5
+                                spacing: 12
 
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 8
-                                    Text {
-                                        text: (modelData.favorite ? "★ " : "") + modelData.name
-                                        color: root.textPrimary
-                                        font.pixelSize: 14
-                                        font.bold: true
-                                        Layout.fillWidth: true
-                                    }
-                                    Text {
-                                        text: modelData.energySystem + " • " + modelData.environment + " • " + modelData.equipment + " • " + modelData.difficulty
-                                        color: root.accentCyan
-                                        font.pixelSize: 11
-                                    }
-                                    Button {
-                                        text: modelData.favorite ? "Favori ✓" : "Favori"
-                                        onClicked: FitLab.toggleFavoriteExercise(modelData.id)
-                                    }
-                                    Button {
-                                        text: "Form & Detay"
-                                        onClicked: root.openExerciseDetail(modelData)
-                                    }
+                                ExerciseIllustration {
+                                    exerciseId: modelData.id
+                                    accentColor: root.accentCyan
+                                    figureColor: root.textPrimary
+                                    mutedColor: root.textSecondary
+                                    surfaceColor: root.bgCardAlt
+                                    borderColor: root.borderSubtle
+                                    Layout.preferredWidth: 88
+                                    Layout.preferredHeight: 68
+                                    Layout.alignment: Qt.AlignVCenter
                                 }
 
-                                Text {
-                                    text: "Hedef Kaslar: " + modelData.primaryMuscles
-                                          + (modelData.alternativeLabel.length > 0 ? (" • Alternatif: " + modelData.alternativeLabel) : "")
-                                    color: root.textSecondary
-                                    font.pixelSize: 11
-                                    wrapMode: Text.WordWrap
+                                ColumnLayout {
                                     Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    spacing: 5
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+                                        Text {
+                                            text: (modelData.favorite ? "★ " : "") + modelData.name
+                                            color: root.textPrimary
+                                            font.pixelSize: 14
+                                            font.bold: true
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                            Layout.minimumWidth: 0
+                                        }
+                                        Text {
+                                            text: modelData.energySystem + " • " + modelData.environment + " • " + modelData.equipment + " • " + modelData.difficulty
+                                            color: root.accentCyan
+                                            font.pixelSize: 11
+                                        }
+                                        Button {
+                                            text: modelData.favorite ? "Favori ✓" : "Favori"
+                                            onClicked: FitLab.toggleFavoriteExercise(modelData.id)
+                                        }
+                                        Button {
+                                            text: "Form & Detay"
+                                            onClicked: root.openExerciseDetail(modelData)
+                                        }
+                                    }
+
+                                    Text {
+                                        text: "Hedef Kaslar: " + modelData.primaryMuscles
+                                              + (modelData.alternativeLabel.length > 0 ? (" • Alternatif: " + modelData.alternativeLabel) : "")
+                                        color: root.textSecondary
+                                        font.pixelSize: 11
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
                                 }
                             }
                         }
@@ -830,7 +931,14 @@ ApplicationWindow {
                                         font.pixelSize: 11
                                     }
                                 }
-                                Button { text: "Sil"; onClicked: FitLab.deleteWorkoutLog(modelData.id) }
+                                Button {
+                                    text: "Sil"
+                                    onClicked: {
+                                        root.pendingDeleteLogId = modelData.id
+                                        root.pendingDeleteLogTitle = modelData.title
+                                        confirmDeleteLogDialog.open()
+                                    }
+                                }
                             }
                         }
                     }
@@ -930,6 +1038,18 @@ ApplicationWindow {
         ColumnLayout {
             anchors.fill: parent
             spacing: 8
+
+            ExerciseIllustration {
+                exerciseId: root.selectedExercise ? root.selectedExercise.id : ""
+                accentColor: root.accentCyan
+                figureColor: root.textPrimary
+                mutedColor: root.textSecondary
+                surfaceColor: root.bgCardAlt
+                borderColor: root.borderSubtle
+                Layout.preferredWidth: 164
+                Layout.preferredHeight: 116
+                Layout.alignment: Qt.AlignHCenter
+            }
 
             Text {
                 Layout.fillWidth: true
@@ -1038,6 +1158,32 @@ ApplicationWindow {
             TextField { id: lcNote; Layout.fillWidth: true; placeholderText: "Not (opsiyonel)" }
         }
         onAccepted: FitLab.logCardioWorkout(lcName.text, Number(lcDur.text) || 30, Number(lcDist.text) || 0, Number(lcRpe.text) || 7, Number(lcRec.text) || 4, lcNote.text)
+    }
+
+    // Dialog: Confirm Workout Log Delete
+    Dialog {
+        id: confirmDeleteLogDialog
+        modal: true
+        anchors.centerIn: parent
+        width: 400
+        title: "Antrenman Kaydını Sil"
+        standardButtons: Dialog.Yes | Dialog.No
+
+        Text {
+            width: parent.width
+            text: "\"" + root.pendingDeleteLogTitle + "\" kaydını silmek istediğinize emin misiniz?"
+            color: root.textPrimary
+            font.pixelSize: 12
+            wrapMode: Text.WordWrap
+        }
+
+        onAccepted: {
+            if (root.pendingDeleteLogId.length > 0) {
+                FitLab.deleteWorkoutLog(root.pendingDeleteLogId)
+                root.pendingDeleteLogId = ""
+                root.pendingDeleteLogTitle = ""
+            }
+        }
     }
 
     // Animated Startup Logo Splash Overlay
