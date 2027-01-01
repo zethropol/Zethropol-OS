@@ -251,9 +251,21 @@ PlasmoidItem {
 
         readonly property real unit: Math.max(7, Math.min(width / 22, height / 32)) * root.scaleFactor
 
+        MultiEffect {
+            source: mainCard
+            anchors.fill: mainCard
+            z: -1
+            shadowEnabled: true
+            shadowBlur: 0.72
+            shadowVerticalOffset: 4
+            shadowHorizontalOffset: 0
+            shadowColor: Qt.rgba(root.themeAccent.r, root.themeAccent.g, root.themeAccent.b, 0.38)
+        }
+
         Rectangle {
             id: mainCard
             anchors.fill: parent
+            anchors.margins: 8
             radius: view.unit
             clip: true
             opacity: Plasmoid.configuration.backgroundOpacity / 100
@@ -265,12 +277,16 @@ PlasmoidItem {
             }
             border.width: 1
             border.color: root.alerts.length > 0 ? "#FF1744" : Qt.rgba(root.themeAccent.r, root.themeAccent.g, root.themeAccent.b, 0.55)
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowBlur: 0.68
-                shadowVerticalOffset: 4
-                shadowColor: Qt.rgba(root.themeAccent.r, root.themeAccent.g, root.themeAccent.b, 0.28)
+
+            // Soft inner border glow / vignette
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: Math.max(0, mainCard.radius - 1)
+                color: "transparent"
+                border.width: 2
+                border.color: Qt.rgba(root.themeAccent.r, root.themeAccent.g, root.themeAccent.b, 0.16)
+                z: 10
             }
 
             // Cyberpunk PCB Grid + Circuit Traces + Orbit Chrome Corner Brackets
