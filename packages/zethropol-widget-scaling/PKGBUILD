@@ -1,6 +1,6 @@
 pkgname=zethropol-widget-scaling
-pkgver=0.1.0
-pkgrel=6
+pkgver=0.2.0
+pkgrel=1
 pkgdesc="Zethropol OS resolution-independent dynamic container widget scaling manager (CLI + Qt6/QML UI)"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -19,7 +19,7 @@ optdepends=(
     "plasma-integration: KDE Plasma platform theme integration"
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("3f2065be29e7e44f5afa9b3387ec5562b48e404ef5e61a65341f4b6270bef273")
+sha256sums=('1432d1db0817548ce9874c3752fa73eda73567a003b4c38d6578a952f31c69f8')
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"

@@ -30,7 +30,7 @@ zethropol-zepica-0.1.0-36-x86_64.pkg.tar.zst packages/zethropol-zepica/zethropol
 zethropol-zetone-0.1.0-6-x86_64.pkg.tar.zst packages/zethropol-zetone/zethropol-zetone-0.1.0-6-x86_64.pkg.tar.zst
 zethropol-ancha-0.1.0-8-x86_64.pkg.tar.zst packages/zethropol-ancha/zethropol-ancha-0.1.0-8-x86_64.pkg.tar.zst
 zethropol-phone-bridge-0.1.0-11-x86_64.pkg.tar.zst packages/zethropol-phone-bridge/zethropol-phone-bridge-0.1.0-11-x86_64.pkg.tar.zst
-zethropol-widget-scaling-0.1.0-6-x86_64.pkg.tar.zst packages/zethropol-widget-scaling/zethropol-widget-scaling-0.1.0-6-x86_64.pkg.tar.zst
+zethropol-widget-scaling-0.2.0-1-x86_64.pkg.tar.zst packages/zethropol-widget-scaling/zethropol-widget-scaling-0.2.0-1-x86_64.pkg.tar.zst
 zethropol-window-glow-0.1.0-7-x86_64.pkg.tar.zst packages/zethropol-window-glow/zethropol-window-glow-0.1.0-7-x86_64.pkg.tar.zst
 zethropol-air-radar-0.2.0-17-x86_64.pkg.tar.zst packages/zethropol-air-radar/zethropol-air-radar-0.2.0-17-x86_64.pkg.tar.zst
 zethropol-base-0.1.0-3-any.pkg.tar.zst packages/zethropol-base/zethropol-base-0.1.0-3-any.pkg.tar.zst

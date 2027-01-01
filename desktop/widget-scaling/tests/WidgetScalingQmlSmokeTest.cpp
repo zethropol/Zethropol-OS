@@ -41,6 +41,9 @@ class WidgetScalingQmlSmokeTest : public QObject {
 private slots:
     void initTestCase()
     {
+        QCoreApplication::setOrganizationName(QStringLiteral("Zethropol OS"));
+        QCoreApplication::setOrganizationDomain(QStringLiteral("zethropol.org"));
+        QCoreApplication::setApplicationName(QStringLiteral("Zethropol Widget Scaling"));
         QQuickStyle::setStyle(QStringLiteral("Basic"));
     }
 
