@@ -13,6 +13,10 @@ class ScentLabQmlSmokeTest : public QObject
 private slots:
     void testMainQmlLoadsCleanlyWithValidWidth()
     {
+        QCoreApplication::setOrganizationName(QStringLiteral("Zethropol"));
+        QCoreApplication::setOrganizationDomain(QStringLiteral("zethropol.org"));
+        QCoreApplication::setApplicationName(QStringLiteral("ZethropolScentLab"));
+
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
 

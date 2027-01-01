@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
+import QtCore
 
 ApplicationWindow {
     id: root
@@ -12,18 +14,81 @@ ApplicationWindow {
     visible: true
     title: "Zethropol ScentLab — Parfüm Keşif, Koku DNA ve Davet Stilisti"
 
-    readonly property color bgBase: "#060B18"
-    readonly property color bgCard: "#0D1730"
-    readonly property color bgInput: "#111F40"
-    readonly property color borderSubtle: "#1D325E"
-    readonly property color accentPrimary: "#F59E0B"
-    readonly property color accentSecondary: "#00E5FF"
-    readonly property color textPrimary: "#F0F4FF"
-    readonly property color textMuted: "#8DA2C8"
+    Settings {
+        id: uiSettings
+        category: "Appearance"
+        property string themeName: "Neon Navy"
+    }
+
+    readonly property var themes: ({
+        "Neon Navy": {
+            gradTop: "#070C18", gradMid: "#0B1326", gradBot: "#070D1B",
+            bgBase: "#070C18", bgCard: "#0E172A", bgInput: "#101D38",
+            borderSubtle: "#1F3256", accentPrimary: "#38BDF8", accentSecondary: "#7DD3FC",
+            textPrimary: "#F0F4FF", textMuted: "#94A3B8", shadowColor: "#5938BDF8"
+        },
+        "Amber Night": {
+            gradTop: "#140E08", gradMid: "#1C140C", gradBot: "#120C07",
+            bgBase: "#140E08", bgCard: "#231910", bgInput: "#2B1F14",
+            borderSubtle: "#4A3522", accentPrimary: "#F59E0B", accentSecondary: "#FBBF24",
+            textPrimary: "#FEF3C7", textMuted: "#D6B892", shadowColor: "#59F59E0B"
+        },
+        "Slate Mist": {
+            gradTop: "#28303B", gradMid: "#2C3440", gradBot: "#252C36",
+            bgBase: "#2C3440", bgCard: "#36404E", bgInput: "#252C36",
+            borderSubtle: "#485466", accentPrimary: "#5BA8B8", accentSecondary: "#6FB8C7",
+            textPrimary: "#E2E7EE", textMuted: "#A5B2C4", shadowColor: "#595BA8B8"
+        }
+    })
+    readonly property var activeTheme: themes[uiSettings.themeName] || themes["Neon Navy"]
+
+    readonly property color bgBase: activeTheme.bgBase
+    readonly property color bgCard: activeTheme.bgCard
+    readonly property color bgInput: activeTheme.bgInput
+    readonly property color borderSubtle: activeTheme.borderSubtle
+    readonly property color accentPrimary: activeTheme.accentPrimary
+    readonly property color accentSecondary: activeTheme.accentSecondary
+    readonly property color textPrimary: activeTheme.textPrimary
+    readonly property color textMuted: activeTheme.textMuted
+    readonly property color shadowColor: activeTheme.shadowColor
     readonly property color successColor: "#10B981"
 
     color: bgBase
     property int currentTab: 0
+    property string pendingDeleteKind: ""
+    property string pendingDeleteId: ""
+    property string pendingDeleteTitle: ""
+
+    Rectangle {
+        anchors.fill: parent
+        z: -10
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: root.activeTheme.gradTop }
+            GradientStop { position: 0.5; color: root.activeTheme.gradMid }
+            GradientStop { position: 1.0; color: root.activeTheme.gradBot }
+        }
+    }
+
+    Dialog {
+        id: confirmDeleteDialog
+        modal: true
+        anchors.centerIn: parent
+        width: 400
+        title: "Silme Onayı"
+        standardButtons: Dialog.Yes | Dialog.No
+        Text {
+            width: parent.width
+            text: "\"" + root.pendingDeleteTitle + "\" kaydını silmek istediğinize emin misiniz?"
+            color: root.textPrimary
+            font.pixelSize: 12
+            wrapMode: Text.WordWrap
+        }
+        onAccepted: {
+            if (root.pendingDeleteKind === "perfume") ScentLab.deletePerfume(root.pendingDeleteId)
+            else if (root.pendingDeleteKind === "test") ScentLab.deleteTestItem(root.pendingDeleteId)
+            root.pendingDeleteKind = ""; root.pendingDeleteId = ""; root.pendingDeleteTitle = ""
+        }
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -38,6 +103,8 @@ ApplicationWindow {
             color: root.bgCard
             border.color: root.borderSubtle
             border.width: 1
+            layer.enabled: true
+            layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
 
             RowLayout {
                 anchors.fill: parent
@@ -57,13 +124,25 @@ ApplicationWindow {
                 ColumnLayout {
                     spacing: 2
                     Layout.fillWidth: true
-                    Text {
-                        text: "Zethropol ScentLab — Koku DNA & Davet Stilisti"
-                        color: root.textPrimary
-                        font.pixelSize: 17
-                        font.bold: true
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
+                    RowLayout {
+                        spacing: 8
+                        Text {
+                            text: "Zethropol ScentLab — Koku DNA & Davet Stilisti"
+                            color: root.textPrimary
+                            font.pixelSize: 17
+                            font.bold: true
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                        Rectangle {
+                            radius: 6
+                            color: root.bgInput
+                            border.width: 1
+                            border.color: root.borderSubtle
+                            implicitWidth: slVerLbl.implicitWidth + 12
+                            implicitHeight: 20
+                            Text { id: slVerLbl; anchors.centerIn: parent; text: "v0.2.0"; color: root.accentPrimary; font.pixelSize: 10; font.bold: true }
+                        }
                     }
                     Text {
                         text: "Favori Aileler: " + (ScentLab.scentDna.topFamilies || "—")
@@ -74,6 +153,15 @@ ApplicationWindow {
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
+                }
+
+                ComboBox {
+                    id: themeCombo
+                    model: ["Neon Navy", "Amber Night", "Slate Mist"]
+                    currentIndex: Math.max(0, model.indexOf(uiSettings.themeName))
+                    implicitWidth: 124
+                    font.pixelSize: 11
+                    onActivated: uiSettings.themeName = currentText
                 }
 
                 Text {
@@ -128,6 +216,8 @@ ApplicationWindow {
                     color: root.bgCard
                     border.color: root.borderSubtle
                     border.width: 1
+                    layer.enabled: true
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -162,6 +252,8 @@ ApplicationWindow {
                         color: root.bgCard
                         border.color: root.successColor
                         border.width: 1
+                        layer.enabled: true
+                        layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -224,6 +316,8 @@ ApplicationWindow {
                         color: root.bgCard
                         border.color: root.accentPrimary
                         border.width: 1
+                        layer.enabled: true
+                        layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -312,6 +406,8 @@ ApplicationWindow {
                     color: root.bgCard
                     border.color: root.borderSubtle
                     border.width: 1
+                    layer.enabled: true
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
 
                     ScrollView {
                         id: addPfScroll
@@ -374,6 +470,8 @@ ApplicationWindow {
                     color: root.bgCard
                     border.color: root.borderSubtle
                     border.width: 1
+                    layer.enabled: true
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -406,7 +504,15 @@ ApplicationWindow {
                                         Text { text: "Üst: " + modelData.topNotes + " | Dip: " + modelData.baseNotes + " · Kullanım: " + modelData.wearCount + " kez"; color: root.textMuted; font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
                                     }
                                     Button { text: "✦ Bugün Sıktım"; highlighted: true; onClicked: ScentLab.wearToday(modelData.id) }
-                                    Button { text: "Sil"; onClicked: ScentLab.deletePerfume(modelData.id) }
+                                    Button {
+                                        text: "Sil"
+                                        onClicked: {
+                                            root.pendingDeleteKind = "perfume"
+                                            root.pendingDeleteId = modelData.id
+                                            root.pendingDeleteTitle = modelData.name || "Parfüm"
+                                            confirmDeleteDialog.open()
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -420,6 +526,8 @@ ApplicationWindow {
                 color: root.bgCard
                 border.color: root.borderSubtle
                 border.width: 1
+                layer.enabled: true
+                layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -483,6 +591,8 @@ ApplicationWindow {
                     color: root.bgCard
                     border.color: root.accentPrimary
                     border.width: 1
+                    layer.enabled: true
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 14
@@ -501,6 +611,8 @@ ApplicationWindow {
                     color: root.bgCard
                     border.color: root.borderSubtle
                     border.width: 1
+                    layer.enabled: true
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 14
@@ -541,6 +653,8 @@ ApplicationWindow {
                 color: root.bgCard
                 border.color: root.borderSubtle
                 border.width: 1
+                layer.enabled: true
+                layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
                 ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 14
@@ -576,7 +690,16 @@ ApplicationWindow {
                                 CheckBox { checked: modelData.tested; onClicked: ScentLab.toggleTestItem(modelData.id) }
                                 Text { text: modelData.name + " (" + modelData.brand + ")"; color: modelData.tested ? root.textMuted : root.accentPrimary; font.strikeout: modelData.tested; font.pixelSize: 13; font.bold: true; Layout.preferredWidth: 240; elide: Text.ElideRight }
                                 Text { text: modelData.reason; color: root.textPrimary; font.pixelSize: 12; Layout.fillWidth: true; elide: Text.ElideRight }
-                                Button { text: "×"; Layout.preferredWidth: 30; onClicked: ScentLab.deleteTestItem(modelData.id) }
+                                Button {
+                                    text: "×"
+                                    Layout.preferredWidth: 30
+                                    onClicked: {
+                                        root.pendingDeleteKind = "test"
+                                        root.pendingDeleteId = modelData.id
+                                        root.pendingDeleteTitle = modelData.name || "Test Öğesi"
+                                        confirmDeleteDialog.open()
+                                    }
+                                }
                             }
                         }
                     }
@@ -601,6 +724,8 @@ ApplicationWindow {
                         color: root.bgCard
                         border.color: root.borderSubtle
                         border.width: 1
+                        layer.enabled: true
+                        layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
                         ColumnLayout {
                             id: sgCol
                             anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
@@ -622,6 +747,8 @@ ApplicationWindow {
                     color: root.bgCard
                     border.color: root.borderSubtle
                     border.width: 1
+                    layer.enabled: true
+                    layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.72; shadowVerticalOffset: 4; shadowColor: root.shadowColor }
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: 12
@@ -657,7 +784,7 @@ ApplicationWindow {
         id: splashOverlay
         anchors.fill: parent
         z: 9999
-        color: "#060B18"
+        color: root.bgBase
         visible: opacity > 0.01
         opacity: 1.0
 
