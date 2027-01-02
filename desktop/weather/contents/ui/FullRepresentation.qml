@@ -399,7 +399,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 176
                     radius: 14
-                    color: "#060B1A"
+                    color: fullRoot.themeBgBase
                     border.width: 1
                     border.color: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.35)
                     clip: true
@@ -423,13 +423,13 @@ Item {
                         }
                     }
 
-                    // Subtle atmospheric readability scrim for daytime/night contrast
+                    // Subtle theme-tinted readability scrim for daytime/night contrast
                     Rectangle {
                         anchors.fill: parent
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, 0.42) }
-                            GradientStop { position: 0.5; color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, 0.14) }
-                            GradientStop { position: 1.0; color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, 0.62) }
+                            GradientStop { position: 0.0; color: Qt.rgba(fullRoot.themeBgBase.r, fullRoot.themeBgBase.g, fullRoot.themeBgBase.b, 0.50) }
+                            GradientStop { position: 0.5; color: Qt.rgba(fullRoot.themeBgBase.r, fullRoot.themeBgBase.g, fullRoot.themeBgBase.b, 0.22) }
+                            GradientStop { position: 1.0; color: Qt.rgba(fullRoot.themeBgBase.r, fullRoot.themeBgBase.g, fullRoot.themeBgBase.b, 0.72) }
                         }
                     }
 
@@ -444,11 +444,11 @@ Item {
 
                             Controls.Label {
                                 text: skyHeroCanvas.skyPhaseLabel + " • " + skyHeroCanvas.currentTimeLabel
-                                color: "#E8F4FF"
+                                color: fullRoot.themeTextMain
                                 font.pixelSize: 11
                                 font.bold: true
                                 style: Text.Outline
-                                styleColor: Qt.rgba(5 / 255, 8 / 255, 24 / 255, 0.78)
+                                styleColor: Qt.rgba(fullRoot.themeBgBase.r, fullRoot.themeBgBase.g, fullRoot.themeBgBase.b, 0.80)
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                             }
@@ -456,10 +456,12 @@ Item {
                             Rectangle {
                                 radius: 6
                                 color: skyHeroCanvas.hasMeteorologicalData
-                                    ? Qt.rgba(5 / 255, 8 / 255, 24 / 255, 0.55)
+                                    ? Qt.rgba(fullRoot.themeBgBase.r, fullRoot.themeBgBase.g, fullRoot.themeBgBase.b, 0.62)
                                     : Qt.rgba(255 / 255, 179 / 255, 0, 0.25)
                                 border.width: 1
-                                border.color: skyHeroCanvas.hasMeteorologicalData ? "#2A448A" : "#FFB300"
+                                border.color: skyHeroCanvas.hasMeteorologicalData
+                                    ? Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.40)
+                                    : "#FFB300"
                                 implicitWidth: heroProvLabel.implicitWidth + 10
                                 implicitHeight: 18
 
@@ -468,7 +470,7 @@ Item {
                                     objectName: "skyProvenancePill"
                                     anchors.centerIn: parent
                                     text: skyHeroCanvas.weatherProvenanceLabel
-                                    color: skyHeroCanvas.hasMeteorologicalData ? "#B8D8FF" : "#FFD54F"
+                                    color: skyHeroCanvas.hasMeteorologicalData ? fullRoot.themeTextMuted : "#FFD54F"
                                     font.pixelSize: 9
                                     font.bold: true
                                 }
@@ -489,9 +491,11 @@ Item {
                                 }
                                 background: Rectangle {
                                     radius: 6
-                                    color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, 0.58)
+                                    color: Qt.rgba(fullRoot.themeBgBase.r, fullRoot.themeBgBase.g, fullRoot.themeBgBase.b, 0.62)
                                     border.width: 1
-                                    border.color: parent.hovered ? "#00E5FF" : "#2A448A"
+                                    border.color: parent.hovered
+                                        ? fullRoot.themeAccent
+                                        : Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.40)
                                 }
                             }
                         }
@@ -515,7 +519,7 @@ Item {
                                     radius: 28
                                     color: "transparent"
                                     border.width: 1.8
-                                    border.color: fullRoot.currentThermalAccent
+                                    border.color: fullRoot.themeAccent
                                     opacity: 0.45
 
                                     SequentialAnimation {
@@ -551,21 +555,21 @@ Item {
                                     text: (fullRoot.weatherClient && fullRoot.weatherClient.hasData)
                                         ? (Math.round(fullRoot.weatherClient.temperatureC) + "°C")
                                         : "—°C"
-                                    color: "#FFFFFF"
+                                    color: fullRoot.themeTextMain
                                     font.pixelSize: 34
                                     font.bold: true
                                     style: Text.Outline
-                                    styleColor: Qt.rgba(5 / 255, 8 / 255, 24 / 255, 0.85)
+                                    styleColor: Qt.rgba(fullRoot.themeBgBase.r, fullRoot.themeBgBase.g, fullRoot.themeBgBase.b, 0.85)
                                 }
 
                                 Controls.Label {
                                     objectName: "heroConditionLabel"
                                     text: fullRoot.weatherClient ? fullRoot.weatherClient.conditionText : "Veri bekleniyor"
-                                    color: "#FFFFFF"
+                                    color: fullRoot.themeTextMain
                                     font.pixelSize: 12
                                     font.weight: Font.Medium
                                     style: Text.Outline
-                                    styleColor: Qt.rgba(5 / 255, 8 / 255, 24 / 255, 0.82)
+                                    styleColor: Qt.rgba(fullRoot.themeBgBase.r, fullRoot.themeBgBase.g, fullRoot.themeBgBase.b, 0.82)
                                 }
 
                                 Controls.Label {
@@ -574,10 +578,10 @@ Item {
                                     text: fullRoot.weatherClient
                                         ? ("Hissedilen " + Math.round(fullRoot.weatherClient.apparentTemperatureC) + "°C")
                                         : ""
-                                    color: "#D4E8FF"
+                                    color: fullRoot.themeTextMuted
                                     font.pixelSize: 10
                                     style: Text.Outline
-                                    styleColor: Qt.rgba(5 / 255, 8 / 255, 24 / 255, 0.82)
+                                    styleColor: Qt.rgba(fullRoot.themeBgBase.r, fullRoot.themeBgBase.g, fullRoot.themeBgBase.b, 0.82)
                                 }
                             }
                         }
@@ -591,7 +595,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: skyHeroCanvas.timeStatusLabel + " • " + skyHeroCanvas.weatherSourceLabel
                                       + (skyHeroCanvas.auroraSummary ? (" • " + skyHeroCanvas.auroraSummary) : "")
-                                color: skyHeroCanvas.hasMeteorologicalData ? "#C8DEFF" : "#FFD54F"
+                                color: skyHeroCanvas.hasMeteorologicalData ? fullRoot.themeTextMuted : "#FFD54F"
                                 font.pixelSize: 9
                                 elide: Text.ElideRight
                             }
@@ -601,7 +605,7 @@ Item {
                                 implicitHeight: 18
                                 onClicked: skyHeroCanvas.stepTimeMinutes(-60)
                                 contentItem: Controls.Label { text: parent.text; color: fullRoot.themeTextMuted; font.pixelSize: 9; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                                background: Rectangle { radius: 5; color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, 0.52) }
+                                background: Rectangle { radius: 5; color: Qt.rgba(fullRoot.themeBgBase.r, fullRoot.themeBgBase.g, fullRoot.themeBgBase.b, 0.62) }
                             }
 
                             Controls.ToolButton {
@@ -609,7 +613,7 @@ Item {
                                 implicitHeight: 18
                                 onClicked: skyHeroCanvas.togglePlayback()
                                 contentItem: Controls.Label { text: parent.text; color: fullRoot.themeAccent; font.pixelSize: 9; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                                background: Rectangle { radius: 5; color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, 0.58); border.width: 1; border.color: "#2A448A" }
+                                background: Rectangle { radius: 5; color: Qt.rgba(fullRoot.themeBgBase.r, fullRoot.themeBgBase.g, fullRoot.themeBgBase.b, 0.68); border.width: 1; border.color: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.40) }
                             }
 
                             Controls.ToolButton {
@@ -617,7 +621,7 @@ Item {
                                 implicitHeight: 18
                                 onClicked: skyHeroCanvas.stepTimeMinutes(60)
                                 contentItem: Controls.Label { text: parent.text; color: fullRoot.themeTextMuted; font.pixelSize: 9; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                                background: Rectangle { radius: 5; color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, 0.52) }
+                                background: Rectangle { radius: 5; color: Qt.rgba(fullRoot.themeBgBase.r, fullRoot.themeBgBase.g, fullRoot.themeBgBase.b, 0.62) }
                             }
 
                             Controls.ToolButton {
@@ -630,7 +634,7 @@ Item {
                                     skyHeroCanvas.resetToLiveTime()
                                 }
                                 contentItem: Controls.Label { text: parent.text; color: fullRoot.themeAccent; font.pixelSize: 9; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
-                                background: Rectangle { radius: 5; color: Qt.rgba(0, 229 / 255, 1, 0.18); border.width: 1; border.color: "#00E5FF" }
+                                background: Rectangle { radius: 5; color: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.18); border.width: 1; border.color: fullRoot.themeAccent }
                             }
                         }
                     }
