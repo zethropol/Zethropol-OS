@@ -36,8 +36,13 @@ const QSet<QString> &systemServicePackages() {
 
 const QSet<QString> &explicitWidgetPackages() {
     static const QSet<QString> kWidgets = {
-        QStringLiteral("zethropol-widget-scaling"),
-        QStringLiteral("zethropol-window-glow"),
+        QStringLiteral("zethropol-birthday"),
+        QStringLiteral("zethropol-briefing"),
+        QStringLiteral("zethropol-daily-info"),
+        QStringLiteral("zethropol-serendipity"),
+        QStringLiteral("zethropol-todo"),
+        QStringLiteral("zethropol-translator"),
+        QStringLiteral("zethropol-weather"),
     };
     return kWidgets;
 }
@@ -68,7 +73,6 @@ PackageCategory HubCatalog::classifyPackage(const QString &pkgName) {
         return PackageCategory::Theme;
     }
     if (lower.endsWith(QStringLiteral("-widget")) ||
-        lower.contains(QStringLiteral("-widget-")) ||
         explicitWidgetPackages().contains(lower)) {
         return PackageCategory::Widget;
     }
@@ -89,6 +93,9 @@ QString HubCatalog::categoryKey(PackageCategory category) {
 }
 
 QString HubCatalog::formatDisplayName(const QString &pkgName) {
+    if (pkgName == QStringLiteral("zethropol-window-glow")) {
+        return QStringLiteral("Zethropol Window Effect");
+    }
     QString stripped = pkgName;
     if (stripped.startsWith(QStringLiteral("zethropol-"))) {
         stripped.remove(0, 10);
@@ -120,7 +127,7 @@ QString HubCatalog::defaultDescription(const QString &pkgName, PackageCategory c
         {QStringLiteral("zethropol-control-center"), QStringLiteral("Sistem ayarları, güncelleme, donanım ve kurtarma merkezi.")},
         {QStringLiteral("zethropol-system-monitor"), QStringLiteral("Canlı CPU, bellek, GPU ve donanım topolojisi izleyicisi.")},
         {QStringLiteral("zethropol-tv"), QStringLiteral("Canlı TV ve radyo yayınları, EPG rehberi ve kanal yönetimi.")},
-        {QStringLiteral("zethropol-weather"), QStringLiteral("Anlık hava durumu ve saatlik/günlük tahmin uygulaması.")},
+        {QStringLiteral("zethropol-weather"), QStringLiteral("Anlık hava durumu ve saatlik/günlük tahmin Plasma widget'ı.")},
         {QStringLiteral("zethropol-todo"), QStringLiteral("Görev ve yapılacaklar listesi yöneticisi.")},
         {QStringLiteral("zethropol-air-radar"), QStringLiteral("Canlı hava trafiği ve uçuş radarı.")},
         {QStringLiteral("zethropol-netwatch"), QStringLiteral("Canlı ağ trafiği, uygulama bağlantıları ve ağ güvenliği izleyici.")},
@@ -155,7 +162,7 @@ QString HubCatalog::defaultDescription(const QString &pkgName, PackageCategory c
         {QStringLiteral("zethropol-quick-access-widget"), QStringLiteral("Sık kullanılan dizin ve araçlara hızlı erişim.")},
         {QStringLiteral("zethropol-quick-launch-widget"), QStringLiteral("Tek tıkla uygulama başlatma Plasma widget'ı.")},
         {QStringLiteral("zethropol-widget-scaling"), QStringLiteral("Plasma widget ölçekleme ve düzen yardımcısı.")},
-        {QStringLiteral("zethropol-window-glow"), QStringLiteral("Zethropol Window Multi Effect — aktif pencere yumuşak kenar gölge efekti.")},
+        {QStringLiteral("zethropol-window-glow"), QStringLiteral("Zethropol Window Effect — aktif pencere yumuşak kenar efekti.")},
     };
     if (kDescriptions.contains(pkgName)) {
         return kDescriptions.value(pkgName);

@@ -171,30 +171,32 @@ PlasmoidItem {
         }
     }
 
-    fullRepresentation: Rectangle {
-        id: cardBg
-        implicitWidth: 280
-        implicitHeight: root.hasLastResult ? 168 : 138
-        Layout.minimumWidth: 240
-        Layout.minimumHeight: 124
-        radius: 14
-        color: Qt.rgba(root.themeBgBase.r, root.themeBgBase.g, root.themeBgBase.b, root.effectiveOpacity)
-        border.width: 1
-        border.color: Qt.rgba(root.themeAccent.r, root.themeAccent.g, root.themeAccent.b, 0.45)
-        clip: true
+    fullRepresentation: Item {
+        id: fullRoot
+        implicitWidth: 292
+        implicitHeight: Math.max(146, contentCol.implicitHeight + 36)
+        Layout.minimumWidth: 256
+        Layout.minimumHeight: Math.max(136, contentCol.implicitHeight + 36)
+        Layout.preferredWidth: 292
+        Layout.preferredHeight: implicitHeight
 
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowBlur: 0.68
-            shadowVerticalOffset: 4
-            shadowColor: Qt.rgba(root.themeAccent.r, root.themeAccent.g, root.themeAccent.b, 0.28)
-        }
-
-        ColumnLayout {
+        Rectangle {
+            id: cardBg
             anchors.fill: parent
-            anchors.margins: 12
-            spacing: 8
+            anchors.margins: 6
+            radius: 14
+            color: Qt.rgba(root.themeBgBase.r, root.themeBgBase.g, root.themeBgBase.b, root.effectiveOpacity)
+            border.width: 1
+            border.color: Qt.rgba(root.themeAccent.r, root.themeAccent.g, root.themeAccent.b, 0.45)
+            clip: true
+
+            ColumnLayout {
+                id: contentCol
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: 12
+                spacing: 8
 
             // Header row
             RowLayout {
@@ -375,6 +377,17 @@ PlasmoidItem {
                     onClicked: root.launchSpeedtestApp()
                 }
             }
+        }
+        }
+
+        MultiEffect {
+            source: cardBg
+            anchors.fill: cardBg
+            z: -1
+            shadowEnabled: true
+            shadowBlur: 0.45
+            shadowVerticalOffset: 2
+            shadowColor: Qt.rgba(root.themeAccent.r, root.themeAccent.g, root.themeAccent.b, 0.26)
         }
     }
 }

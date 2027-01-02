@@ -18,8 +18,12 @@ private slots:
 
         QCOMPARE(HubCatalog::classifyPackage("zethropol-clock-widget"), PackageCategory::Widget);
         QCOMPARE(HubCatalog::classifyPackage("zethropol-future-widget"), PackageCategory::Widget);
-        QCOMPARE(HubCatalog::classifyPackage("zethropol-widget-scaling"), PackageCategory::Widget);
-        QCOMPARE(HubCatalog::classifyPackage("zethropol-window-glow"), PackageCategory::Widget);
+        QCOMPARE(HubCatalog::classifyPackage("zethropol-weather"), PackageCategory::Widget);
+        QCOMPARE(HubCatalog::classifyPackage("zethropol-birthday"), PackageCategory::Widget);
+        QCOMPARE(HubCatalog::classifyPackage("zethropol-daily-info"), PackageCategory::Widget);
+        QCOMPARE(HubCatalog::classifyPackage("zethropol-widget-scaling"), PackageCategory::Application);
+        QCOMPARE(HubCatalog::classifyPackage("zethropol-window-glow"), PackageCategory::Application);
+        QCOMPARE(HubCatalog::formatDisplayName("zethropol-window-glow"), QString("Zethropol Window Effect"));
 
         QCOMPARE(HubCatalog::classifyPackage("zethropol-theme"), PackageCategory::Theme);
         QCOMPARE(HubCatalog::classifyPackage("zethropol-orbit-dark-theme"), PackageCategory::Theme);

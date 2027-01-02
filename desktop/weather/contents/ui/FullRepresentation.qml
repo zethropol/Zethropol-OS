@@ -133,25 +133,19 @@ Item {
     Layout.preferredWidth: cardPreferredWidth
     Layout.preferredHeight: cardPreferredHeight
 
-    // Main Kirigami.Theme-aware Surface with soft neon MultiEffect shadow
+    // Main Kirigami.Theme-aware Surface (inset by 6px so shadow/border never overflows bounds)
     Rectangle {
         id: glassCard
         objectName: "weatherGlassCard"
         anchors.fill: parent
-        radius: 20
+        anchors.margins: 6
+        radius: 18
         color: Qt.rgba(fullRoot.themeBgBase.r, fullRoot.themeBgBase.g, fullRoot.themeBgBase.b, fullRoot.clampedOpacity)
         border.width: 1
         border.color: (fullRoot.weatherClient && fullRoot.weatherClient.hasData)
             ? fullRoot.currentThermalAccent
             : Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, fullRoot.lowOpacityContrastGuard ? 0.85 : 0.45)
         clip: true
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowBlur: 0.68
-            shadowVerticalOffset: 4
-            shadowColor: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.28)
-        }
 
         // Dynamic atmospheric gradient wash
         Rectangle {
@@ -315,7 +309,7 @@ Item {
                             objectName: "locationAdminLabel"
                             Layout.fillWidth: true
                             text: fullRoot.weatherClient ? fullRoot.weatherClient.locationAdmin : "İstanbul, Türkiye"
-                            color: "#B8D8FF"
+                            color: fullRoot.themeTextMuted
                             font.pixelSize: 11
                             elide: Text.ElideRight
                             style: fullRoot.textOutlineStyle
@@ -414,7 +408,7 @@ Item {
                     radius: 14
                     color: "#060B1A"
                     border.width: 1
-                    border.color: "#2A448A"
+                    border.color: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.35)
                     clip: true
 
                     SkyCanvasItem {
@@ -494,7 +488,7 @@ Item {
                                 onClicked: skyFullscreenLoader.active = true
                                 contentItem: Controls.Label {
                                     text: parent.text
-                                    color: "#00E5FF"
+                                    color: fullRoot.themeAccent
                                     font.pixelSize: 10
                                     font.bold: true
                                     horizontalAlignment: Text.AlignHCenter
@@ -613,7 +607,7 @@ Item {
                                 text: "-1s"
                                 implicitHeight: 18
                                 onClicked: skyHeroCanvas.stepTimeMinutes(-60)
-                                contentItem: Controls.Label { text: parent.text; color: "#B8D8FF"; font.pixelSize: 9; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                contentItem: Controls.Label { text: parent.text; color: fullRoot.themeTextMuted; font.pixelSize: 9; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                                 background: Rectangle { radius: 5; color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, 0.52) }
                             }
 
@@ -629,7 +623,7 @@ Item {
                                 text: "+1s"
                                 implicitHeight: 18
                                 onClicked: skyHeroCanvas.stepTimeMinutes(60)
-                                contentItem: Controls.Label { text: parent.text; color: "#B8D8FF"; font.pixelSize: 9; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                contentItem: Controls.Label { text: parent.text; color: fullRoot.themeTextMuted; font.pixelSize: 9; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                                 background: Rectangle { radius: 5; color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, 0.52) }
                             }
 
@@ -698,13 +692,13 @@ Item {
                     radius: 8
                     color: Qt.rgba(0 / 255, 229 / 255, 255 / 255, 0.14)
                     border.width: 1
-                    border.color: "#2A448A"
+                    border.color: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.35)
 
                     Controls.Label {
                         anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                         verticalAlignment: Text.AlignVCenter
                         text: (parent.precipObj && parent.precipObj.summaryText) ? parent.precipObj.summaryText : ""
-                        color: "#C8EAFF"
+                        color: fullRoot.themeTextMain
                         font.pixelSize: 10
                         elide: Text.ElideRight
                     }
@@ -721,7 +715,7 @@ Item {
                     radius: 8
                     color: (aqObj && aqObj.isStale)
                         ? Qt.rgba(255 / 255, 179 / 255, 0 / 255, 0.16)
-                        : Qt.rgba(14 / 255, 23 / 255, 61 / 255, 0.72)
+                        : Qt.rgba(fullRoot.themeBgSurface.r, fullRoot.themeBgSurface.g, fullRoot.themeBgSurface.b, 0.78)
                     border.width: 1
                     border.color: (aqObj && aqObj.isStale) ? "#FFB300" : "#2A448A"
 
@@ -744,15 +738,15 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: 24
                     radius: 8
-                    color: Qt.rgba(14 / 255, 23 / 255, 61 / 255, 0.72)
+                    color: Qt.rgba(fullRoot.themeBgSurface.r, fullRoot.themeBgSurface.g, fullRoot.themeBgSurface.b, 0.78)
                     border.width: 1
-                    border.color: "#2A448A"
+                    border.color: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.35)
 
                     Controls.Label {
                         anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                         verticalAlignment: Text.AlignVCenter
                         text: (parent.ocObj && parent.ocObj.compactSummary) ? parent.ocObj.compactSummary : ""
-                        color: "#C8E4FF"
+                        color: fullRoot.themeTextMain
                         font.pixelSize: 10
                         elide: Text.ElideRight
                     }
@@ -769,13 +763,13 @@ Item {
                     radius: 8
                     color: Qt.rgba(0 / 255, 229 / 255, 255 / 255, 0.12)
                     border.width: 1
-                    border.color: "#2A448A"
+                    border.color: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.35)
 
                     Controls.Label {
                         anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                         verticalAlignment: Text.AlignVCenter
                         text: (parent.trObj && parent.trObj.compactSummary) ? parent.trObj.compactSummary : ""
-                        color: "#D4EEFF"
+                        color: fullRoot.themeTextMain
                         font.pixelSize: 10
                         elide: Text.ElideRight
                     }
@@ -870,7 +864,7 @@ Item {
                                 Controls.Label {
                                     Layout.fillWidth: true
                                     text: modelData.title
-                                    color: "#B8D8FF"
+                                    color: fullRoot.themeTextMuted
                                     font.pixelSize: 9
                                     font.bold: true
                                     font.letterSpacing: 0.7
@@ -901,7 +895,7 @@ Item {
 
                     Controls.Label {
                         text: "24 SAATLİK AKIŞ"
-                        color: "#B8D8FF"
+                        color: fullRoot.themeTextMuted
                         font.pixelSize: 10
                         font.bold: true
                         font.letterSpacing: 1.0
@@ -956,7 +950,7 @@ Item {
                                 Controls.Label {
                                     Layout.alignment: Qt.AlignHCenter
                                     text: modelData.timeLabel || ""
-                                    color: "#B8D8FF"
+                                    color: fullRoot.themeTextMuted
                                     font.pixelSize: 10
                                 }
 
@@ -983,7 +977,7 @@ Item {
                                     text: Number(modelData.precipProbability) > 0
                                         ? ("%" + modelData.precipProbability)
                                         : " "
-                                    color: "#00E5FF"
+                                    color: fullRoot.themeAccent
                                     font.pixelSize: 9
                                     font.bold: true
                                 }
@@ -999,7 +993,7 @@ Item {
 
                     Controls.Label {
                         text: "GÜNLÜK TAHMİN"
-                        color: "#B8D8FF"
+                        color: fullRoot.themeTextMuted
                         font.pixelSize: 10
                         font.bold: true
                         font.letterSpacing: 1.0
@@ -1044,7 +1038,7 @@ Item {
                                         }
                                     }
                                     border.width: active ? 1 : 0
-                                    border.color: "#00E5FF"
+                                    border.color: fullRoot.themeAccent
 
                                     Controls.Label {
                                         id: btnLbl
@@ -1115,7 +1109,7 @@ Item {
                                 Controls.Label {
                                     Layout.fillWidth: true
                                     text: modelData.shortCondition || modelData.conditionText || ""
-                                    color: "#B8D8FF"
+                                    color: fullRoot.themeTextMuted
                                     font.pixelSize: 11
                                     elide: Text.ElideRight
                                     style: fullRoot.textOutlineStyle
@@ -1137,7 +1131,7 @@ Item {
                                 Controls.Label {
                                     Layout.preferredWidth: 28
                                     text: Math.round(Number(modelData.tempMinC)) + "°"
-                                    color: "#B8D8FF"
+                                    color: fullRoot.themeTextMuted
                                     font.pixelSize: 11
                                     horizontalAlignment: Text.AlignRight
                                     style: fullRoot.textOutlineStyle
