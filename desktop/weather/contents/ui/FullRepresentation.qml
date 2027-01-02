@@ -77,17 +77,12 @@ Item {
         }
     }
 
-    readonly property color moodTopColor: {
-        switch (mood) {
-        case "clear-day": return Qt.rgba(41 / 255, 121 / 255, 255 / 255, Math.min(0.62, clampedOpacity * 0.58))
-        case "clear-night": return Qt.rgba(124 / 255, 77 / 255, 255 / 255, Math.min(0.66, clampedOpacity * 0.62))
-        case "rain": return Qt.rgba(0 / 255, 229 / 255, 255 / 255, Math.min(0.65, clampedOpacity * 0.60))
-        case "snow": return Qt.rgba(41 / 255, 121 / 255, 255 / 255, Math.min(0.62, clampedOpacity * 0.58))
-        case "storm": return Qt.rgba(124 / 255, 77 / 255, 255 / 255, Math.min(0.68, clampedOpacity * 0.64))
-        case "fog": return Qt.rgba(64 / 255, 196 / 255, 255 / 255, Math.min(0.58, clampedOpacity * 0.55))
-        default: return Qt.rgba(41 / 255, 121 / 255, 255 / 255, Math.min(0.58, clampedOpacity * 0.55))
-        }
-    }
+    readonly property color moodTopColor: Qt.rgba(
+        fullRoot.themeAccent.r,
+        fullRoot.themeAccent.g,
+        fullRoot.themeAccent.b,
+        Math.min(0.22, clampedOpacity * 0.20)
+    )
 
     readonly property real weeklyMinTemp: {
         var list = weatherClient ? weatherClient.visibleDailyForecast : []
@@ -142,9 +137,7 @@ Item {
         radius: 18
         color: Qt.rgba(fullRoot.themeBgBase.r, fullRoot.themeBgBase.g, fullRoot.themeBgBase.b, fullRoot.clampedOpacity)
         border.width: 1
-        border.color: (fullRoot.weatherClient && fullRoot.weatherClient.hasData)
-            ? fullRoot.currentThermalAccent
-            : Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, fullRoot.lowOpacityContrastGuard ? 0.85 : 0.45)
+        border.color: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, fullRoot.lowOpacityContrastGuard ? 0.85 : 0.45)
         clip: true
 
         // Dynamic atmospheric gradient wash
@@ -162,7 +155,8 @@ Item {
         Canvas {
             id: weatherHudBackdrop
             anchors.fill: parent
-            opacity: 0.72
+            visible: false
+            opacity: 0.0
 
             onWidthChanged: requestPaint()
             onHeightChanged: requestPaint()
@@ -326,11 +320,11 @@ Item {
                         implicitWidth: badgeLbl.implicitWidth + 14
                         color: (fullRoot.weatherClient && fullRoot.weatherClient.offlineCache)
                             ? Qt.rgba(255 / 255, 215 / 255, 64 / 255, 0.22)
-                            : Qt.rgba(0 / 255, 229 / 255, 255 / 255, 0.18)
+                            : Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.18)
                         border.width: 1
                         border.color: (fullRoot.weatherClient && fullRoot.weatherClient.offlineCache)
                             ? Qt.rgba(255 / 255, 215 / 255, 64 / 255, 0.55)
-                            : Qt.rgba(0 / 255, 229 / 255, 255 / 255, 0.36)
+                            : Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.42)
 
                         Controls.Label {
                             id: badgeLbl
@@ -341,24 +335,23 @@ Item {
                                 : (fullRoot.weatherClient ? fullRoot.weatherClient.sourceLabel : "Open-Meteo")
                             color: (fullRoot.weatherClient && fullRoot.weatherClient.offlineCache)
                                 ? "#FFD740"
-                                : "#00E5FF"
+                                : fullRoot.themeAccent
                             font.pixelSize: 10
                             font.bold: true
                         }
                     }
 
-                    // Refresh button (Orbit Chrome metallic surface)
+                    // Refresh button (Kirigami.Theme surface)
                     Rectangle {
                         objectName: "refreshButton"
                         width: 30
                         height: 30
                         radius: 9
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: refreshMouse.containsMouse ? "#FFFFFF" : "#EAF2FF" }
-                            GradientStop { position: 1.0; color: refreshMouse.containsMouse ? "#D6ECFF" : "#C6D8F0" }
-                        }
+                        color: refreshMouse.containsMouse
+                            ? Qt.lighter(fullRoot.themeBgSurface, 1.18)
+                            : fullRoot.themeBgSurface
                         border.width: 1
-                        border.color: "#00E5FF"
+                        border.color: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.50)
 
                         Kirigami.Icon {
                             anchors.centerIn: parent
@@ -366,7 +359,7 @@ Item {
                             height: 16
                             source: "view-refresh"
                             isMask: true
-                            color: "#050818"
+                            color: fullRoot.themeTextMain
                             RotationAnimator on rotation {
                                 from: 0
                                 to: 360
@@ -615,7 +608,7 @@ Item {
                                 text: skyHeroCanvas.playing ? "Durdur" : "Oynat"
                                 implicitHeight: 18
                                 onClicked: skyHeroCanvas.togglePlayback()
-                                contentItem: Controls.Label { text: parent.text; color: "#00E5FF"; font.pixelSize: 9; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                contentItem: Controls.Label { text: parent.text; color: fullRoot.themeAccent; font.pixelSize: 9; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                                 background: Rectangle { radius: 5; color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, 0.58); border.width: 1; border.color: "#2A448A" }
                             }
 
@@ -636,7 +629,7 @@ Item {
                                     fullRoot.selectedHourlyUtcMs = 0
                                     skyHeroCanvas.resetToLiveTime()
                                 }
-                                contentItem: Controls.Label { text: parent.text; color: "#00E5FF"; font.pixelSize: 9; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                contentItem: Controls.Label { text: parent.text; color: fullRoot.themeAccent; font.pixelSize: 9; font.bold: true; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                                 background: Rectangle { radius: 5; color: Qt.rgba(0, 229 / 255, 1, 0.18); border.width: 1; border.color: "#00E5FF" }
                             }
                         }
@@ -1008,9 +1001,9 @@ Item {
                         radius: 9
                         implicitHeight: 26
                         implicitWidth: rangeRow.implicitWidth + 6
-                        color: Qt.rgba(15 / 255, 23 / 255, 42 / 255, Math.max(0.40, fullRoot.clampedOpacity * 0.72))
+                        color: Qt.rgba(fullRoot.themeBgSurface.r, fullRoot.themeBgSurface.g, fullRoot.themeBgSurface.b, Math.max(0.45, fullRoot.clampedOpacity * 0.78))
                         border.width: 1
-                        border.color: Qt.rgba(0 / 255, 229 / 255, 255 / 255, 0.22)
+                        border.color: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.30)
 
                         RowLayout {
                             id: rangeRow
@@ -1027,16 +1020,9 @@ Item {
                                     radius: 7
                                     implicitHeight: 20
                                     implicitWidth: btnLbl.implicitWidth + 14
-                                    gradient: Gradient {
-                                        GradientStop {
-                                            position: 0.0
-                                            color: active ? "#EAF2FF" : (btnMouse.containsMouse ? "#1B2D6B" : "transparent")
-                                        }
-                                        GradientStop {
-                                            position: 1.0
-                                            color: active ? "#C6D8F0" : (btnMouse.containsMouse ? "#0E173D" : "transparent")
-                                        }
-                                    }
+                                    color: active
+                                        ? fullRoot.themeAccent
+                                        : (btnMouse.containsMouse ? Qt.lighter(fullRoot.themeBgSurface, 1.2) : "transparent")
                                     border.width: active ? 1 : 0
                                     border.color: fullRoot.themeAccent
 
@@ -1044,7 +1030,7 @@ Item {
                                         id: btnLbl
                                         anchors.centerIn: parent
                                         text: modelData + " Gün"
-                                        color: active ? "#050818" : "#B8D8FF"
+                                        color: active ? Kirigami.Theme.highlightedTextColor : fullRoot.themeTextMuted
                                         font.pixelSize: 10
                                         font.bold: active
                                     }
@@ -1079,9 +1065,9 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: 38
                             radius: 10
-                            color: Qt.rgba(15 / 255, 23 / 255, 42 / 255, Math.max(0.28, fullRoot.clampedOpacity * 0.56))
+                            color: Qt.rgba(fullRoot.themeBgSurface.r, fullRoot.themeBgSurface.g, fullRoot.themeBgSurface.b, Math.max(0.35, fullRoot.clampedOpacity * 0.62))
                             border.width: 1
-                            border.color: Qt.rgba(0 / 255, 229 / 255, 255 / 255, fullRoot.lowOpacityContrastGuard ? 0.28 : 0.13)
+                            border.color: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, fullRoot.lowOpacityContrastGuard ? 0.32 : 0.18)
 
                             RowLayout {
                                 anchors.fill: parent
@@ -1092,7 +1078,7 @@ Item {
                                 Controls.Label {
                                     Layout.preferredWidth: 46
                                     text: modelData.dayName || ""
-                                    color: index === 0 ? "#00E5FF" : "#FFFFFF"
+                                    color: index === 0 ? fullRoot.themeAccent : fullRoot.themeTextMain
                                     font.pixelSize: 12
                                     font.bold: index === 0
                                     style: fullRoot.textOutlineStyle
@@ -1121,7 +1107,7 @@ Item {
                                     text: Number(modelData.precipProbability) > 0
                                         ? ("%" + modelData.precipProbability)
                                         : "—"
-                                    color: Number(modelData.precipProbability) > 0 ? "#00E5FF" : "#8C9EFF"
+                                    color: Number(modelData.precipProbability) > 0 ? fullRoot.themeAccent : fullRoot.themeTextMuted
                                     font.pixelSize: 10
                                     font.bold: Number(modelData.precipProbability) > 0
                                     horizontalAlignment: Text.AlignRight
