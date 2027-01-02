@@ -13,7 +13,7 @@ ApplicationWindow {
     height: 600
     minimumWidth: 540
     minimumHeight: 440
-    title: "Zethropol Window Multi Effect v0.2.0"
+    title: "Zethropol Window Effect v0.2.0"
 
     // 0 = Neon Navy (default), 1 = Amber Night, 2 = Slate Mist
     property int themeMode: 0
@@ -117,7 +117,7 @@ ApplicationWindow {
                     spacing: 2
 
                     Text {
-                        text: "Zethropol Window Multi Effect (KWin / Plasma 6)"
+                        text: "Zethropol Window Effect (KWin / Plasma 6)"
                         textFormat: Text.PlainText
                         color: root.textPrimary
                         font.pixelSize: 16
@@ -139,10 +139,26 @@ ApplicationWindow {
 
                 ComboBox {
                     id: themeSelectorCombo
-                    Layout.preferredWidth: 124
+                    Layout.preferredWidth: 126
+                    implicitHeight: 32
                     model: ["Neon Navy", "Amber Night", "Slate Mist"]
                     currentIndex: root.themeMode
                     onActivated: root.themeMode = currentIndex
+                    contentItem: Text {
+                        leftPadding: 10
+                        rightPadding: themeSelectorCombo.indicator.width + 6
+                        text: themeSelectorCombo.displayText
+                        color: root.textPrimary
+                        font.pixelSize: 12
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                    }
+                    background: Rectangle {
+                        radius: 8
+                        color: root.bgInput
+                        border.width: 1
+                        border.color: themeSelectorCombo.activeFocus || themeSelectorCombo.hovered ? root.accentPrimary : root.borderSubtle
+                    }
                 }
 
                 ZethropolButton {
@@ -179,9 +195,9 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     implicitHeight: 150
                     radius: 12
-                    color: "#0A1030"
+                    color: root.bgCard
                     border.width: 1
-                    border.color: "#1F3370"
+                    border.color: root.borderSubtle
 
                     // Outer ambient glow
                     Rectangle {
@@ -204,13 +220,13 @@ ApplicationWindow {
                         width: Math.min(parent.width - 48, 370)
                         height: 88
                         radius: 11
-                        color: "#050818"
+                        color: root.bgInput
                         border.width: GlowBridge.enabled ? Math.max(2, GlowBridge.thicknessPx) : 1
                         border.color: GlowBridge.enabled
                             ? (GlowBridge.mode === "flow"
                                 ? (Math.cos(root.previewPhase) >= 0 ? GlowBridge.primaryColor : GlowBridge.secondaryColor)
                                 : GlowBridge.primaryColor)
-                            : "#1F3370"
+                            : root.borderSubtle
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -230,7 +246,7 @@ ApplicationWindow {
                                 text: "Mod: " + GlowBridge.mode + "  •  Yoğunluk: " + Math.round(GlowBridge.intensity * 100)
                                       + "%  •  Kalınlık: " + GlowBridge.thicknessPx + "px  •  Hız: " + GlowBridge.speed.toFixed(2) + "x"
                                 textFormat: Text.PlainText
-                                color: "#B8D8FF"
+                                color: root.textMuted
                                 font.pixelSize: 11
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
@@ -244,9 +260,9 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     implicitHeight: colorCol.implicitHeight + 20
                     radius: 12
-                    color: "#0A1030"
+                    color: root.bgCard
                     border.width: 1
-                    border.color: "#1F3370"
+                    border.color: root.borderSubtle
 
                     ColumnLayout {
                         id: colorCol
@@ -261,7 +277,7 @@ ApplicationWindow {
                             Text {
                                 text: "Hazır Renkler:"
                                 textFormat: Text.PlainText
-                                color: "#E6F1FF"
+                                color: root.textPrimary
                                 font.pixelSize: 12
                                 font.bold: true
                                 height: 32
@@ -318,7 +334,7 @@ ApplicationWindow {
                             Text {
                                 text: "Ana (#RRGGBB):"
                                 textFormat: Text.PlainText
-                                color: "#B8D8FF"
+                                color: root.textMuted
                                 font.pixelSize: 12
                             }
 
@@ -330,7 +346,7 @@ ApplicationWindow {
                                 color: "#FFFFFF"
                                 background: Rectangle {
                                     radius: 7
-                                    color: "#050818"
+                                    color: root.bgInput
                                     border.width: 1
                                     border.color: GlowBridge.primaryColor
                                 }
@@ -339,7 +355,7 @@ ApplicationWindow {
                             Text {
                                 text: "İkincil (#RRGGBB):"
                                 textFormat: Text.PlainText
-                                color: "#B8D8FF"
+                                color: root.textMuted
                                 font.pixelSize: 12
                             }
 
@@ -351,7 +367,7 @@ ApplicationWindow {
                                 color: "#FFFFFF"
                                 background: Rectangle {
                                     radius: 7
-                                    color: "#050818"
+                                    color: root.bgInput
                                     border.width: 1
                                     border.color: GlowBridge.secondaryColor
                                 }
@@ -379,9 +395,9 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     implicitHeight: modeCol.implicitHeight + 20
                     radius: 12
-                    color: "#0A1030"
+                    color: root.bgCard
                     border.width: 1
-                    border.color: "#1F3370"
+                    border.color: root.borderSubtle
 
                     ColumnLayout {
                         id: modeCol
@@ -396,7 +412,7 @@ ApplicationWindow {
                             Text {
                                 text: "Animasyon Modu:"
                                 textFormat: Text.PlainText
-                                color: "#E6F1FF"
+                                color: root.textPrimary
                                 font.pixelSize: 12
                                 font.bold: true
                                 height: 32
@@ -432,7 +448,7 @@ ApplicationWindow {
                             Text {
                                 text: "Tam Ekran Politikası:"
                                 textFormat: Text.PlainText
-                                color: "#E6F1FF"
+                                color: root.textPrimary
                                 font.pixelSize: 12
                                 font.bold: true
                                 height: 32
@@ -475,9 +491,9 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     implicitHeight: sliderCol.implicitHeight + 20
                     radius: 12
-                    color: "#0A1030"
+                    color: root.bgCard
                     border.width: 1
-                    border.color: "#1F3370"
+                    border.color: root.borderSubtle
 
                     ColumnLayout {
                         id: sliderCol
@@ -488,7 +504,7 @@ ApplicationWindow {
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 10
-                            Text { text: "Işık yoğunluğu:"; color: "#E6F1FF"; font.pixelSize: 12; Layout.preferredWidth: 130 }
+                            Text { text: "Işık yoğunluğu:"; color: root.textPrimary; font.pixelSize: 12; Layout.preferredWidth: 130 }
                             Slider {
                                 objectName: "intensitySlider"
                                 Layout.fillWidth: true
@@ -496,13 +512,13 @@ ApplicationWindow {
                                 value: Math.round(GlowBridge.intensity * 100)
                                 onMoved: GlowBridge.setIntensity(value / 100.0)
                             }
-                            Text { text: Math.round(GlowBridge.intensity * 100) + "%"; color: "#00E5FF"; font.pixelSize: 12; font.bold: true; Layout.preferredWidth: 45 }
+                            Text { text: Math.round(GlowBridge.intensity * 100) + "%"; color: root.accentPrimary; font.pixelSize: 12; font.bold: true; Layout.preferredWidth: 45 }
                         }
 
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 10
-                            Text { text: "Kenar kalınlığı:"; color: "#E6F1FF"; font.pixelSize: 12; Layout.preferredWidth: 130 }
+                            Text { text: "Kenar kalınlığı:"; color: root.textPrimary; font.pixelSize: 12; Layout.preferredWidth: 130 }
                             Slider {
                                 objectName: "thicknessSlider"
                                 Layout.fillWidth: true
@@ -510,13 +526,13 @@ ApplicationWindow {
                                 value: GlowBridge.thicknessPx
                                 onMoved: GlowBridge.setThicknessPx(Math.round(value))
                             }
-                            Text { text: GlowBridge.thicknessPx + " px"; color: "#2979FF"; font.pixelSize: 12; font.bold: true; Layout.preferredWidth: 45 }
+                            Text { text: GlowBridge.thicknessPx + " px"; color: root.accentPrimary; font.pixelSize: 12; font.bold: true; Layout.preferredWidth: 45 }
                         }
 
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 10
-                            Text { text: "Animasyon hızı:"; color: "#E6F1FF"; font.pixelSize: 12; Layout.preferredWidth: 130 }
+                            Text { text: "Animasyon hızı:"; color: root.textPrimary; font.pixelSize: 12; Layout.preferredWidth: 130 }
                             Slider {
                                 objectName: "speedSlider"
                                 Layout.fillWidth: true
@@ -524,7 +540,7 @@ ApplicationWindow {
                                 value: Math.round(GlowBridge.speed * 100)
                                 onMoved: GlowBridge.setSpeed(value / 100.0)
                             }
-                            Text { text: GlowBridge.speed.toFixed(2) + "x"; color: "#7C4DFF"; font.pixelSize: 12; font.bold: true; Layout.preferredWidth: 45 }
+                            Text { text: GlowBridge.speed.toFixed(2) + "x"; color: root.accentPrimary; font.pixelSize: 12; font.bold: true; Layout.preferredWidth: 45 }
                         }
                     }
                 }

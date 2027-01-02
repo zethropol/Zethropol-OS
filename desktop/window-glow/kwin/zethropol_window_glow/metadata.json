@@ -7,14 +7,14 @@
                 "Name": "Zethropol OS"
             }
         ],
-        "Description": "Reports active window geometry over D-Bus to the Zethropol Window Glow overlay daemon",
-        "Description[tr]": "Aktif pencere geometrisini D-Bus üzerinden Zethropol Pencere Işıklandırma overlay servisine aktarır",
+        "Description": "Reports active window geometry over D-Bus to the Zethropol Window Effect overlay daemon",
+        "Description[tr]": "Aktif pencere geometrisini D-Bus üzerinden Zethropol Window Effect overlay servisine aktarır",
         "Icon": "zethropol-window-glow",
         "Id": "zethropol_window_glow",
         "License": "MIT",
-        "Name": "Zethropol Window Glow",
-        "Name[tr]": "Zethropol Pencere Çevresi Işıklandırma",
-        "Version": "0.1.0"
+        "Name": "Zethropol Window Effect",
+        "Name[tr]": "Zethropol Window Effect",
+        "Version": "0.2.0"
     },
     "X-Plasma-API": "javascript",
     "X-Plasma-MainScript": "code/main.js"

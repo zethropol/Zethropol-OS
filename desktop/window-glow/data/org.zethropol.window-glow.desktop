@@ -1,13 +1,13 @@
 [Desktop Entry]
-Name=Zethropol Window Multi Effect
-GenericName=Active Window Multi Effect
-GenericName[tr]=Pencere Çoklu Efekt ve Çevre Işıklandırma
-Comment=Configure Zethropol active window multi effect and ambient edge lighting for KWin/Plasma 6
-Comment[tr]=KWin/Plasma 6 için Zethropol aktif pencere çoklu efekt ve kenar parıltısı ayarları
+Name=Zethropol Window Effect
+GenericName=Active Window Effect
+GenericName[tr]=Aktif Pencere Efekti
+Comment=Configure Zethropol active window effect and ambient edge lighting for KWin/Plasma 6
+Comment[tr]=KWin/Plasma 6 için Zethropol aktif pencere efekti ve kenar parıltısı ayarları
 Exec=zethropol-window-glow
 Icon=zethropol-window-glow
 Terminal=false
 Type=Application
 Categories=Settings;DesktopSettings;Qt;
-Keywords=glow;border;window;kwin;plasma;neon;navy;zethropol;
+Keywords=effect;glow;border;window;kwin;plasma;neon;navy;zethropol;
 StartupWMClass=zethropol-window-glow

@@ -3,10 +3,12 @@
 // to zethropol-window-glow-daemon (org.zethropol.WindowGlow /WindowGlow).
 
 var currentWindow = null;
+var lastPayloadKey = "";
 
 function isExcluded(win) {
     if (!win) return true;
-    if (win.desktopWindow || win.dock || win.splash || win.popupWindow || win.tooltip) {
+    if (win.desktopWindow || win.dock || win.splash || win.popupWindow || win.tooltip
+        || win.notification || win.onScreenDisplay || win.criticalNotification) {
         return true;
     }
     var cls = String(win.resourceClass || "").toLowerCase();
@@ -19,6 +21,8 @@ function isExcluded(win) {
 function sendGeometry(win) {
     try {
         if (!win) {
+            if (lastPayloadKey === "CLEAR") return;
+            lastPayloadKey = "CLEAR";
             callDBus("org.zethropol.WindowGlow", "/WindowGlow", "org.zethropol.WindowGlow", "clearActiveWindow");
             return;
         }
@@ -27,15 +31,21 @@ function sendGeometry(win) {
         var y = Math.round(g ? g.y : win.y);
         var w = Math.round(g ? g.width : win.width);
         var h = Math.round(g ? g.height : win.height);
+        var fs = Boolean(win.fullScreen);
+        var min = Boolean(win.minimized);
+        var excl = isExcluded(win);
+        var key = x + "," + y + "," + w + "," + h + "," + fs + "," + min + "," + excl;
+        if (key === lastPayloadKey) return;
+        lastPayloadKey = key;
         callDBus(
             "org.zethropol.WindowGlow",
             "/WindowGlow",
             "org.zethropol.WindowGlow",
             "updateActiveWindow",
             x, y, w, h,
-            Boolean(win.fullScreen),
-            Boolean(win.minimized),
-            isExcluded(win)
+            fs,
+            min,
+            excl
         );
     } catch (e) {
         console.warn("zethropol_window_glow: sendGeometry failed:", e);

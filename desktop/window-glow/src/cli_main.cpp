@@ -18,7 +18,7 @@ int main(int argc, char *argv[])
 
     QCommandLineParser parser;
     parser.setApplicationDescription(
-        QStringLiteral("Zethropol OS Neon Lacivert Pencere Çevresi Işıklandırma Efekti CLI"));
+        QStringLiteral("Zethropol Window Effect CLI"));
     parser.addHelpOption();
     parser.addVersionOption();
 
@@ -117,7 +117,7 @@ int main(int argc, char *argv[])
         return 0;
     }
 
-    out << "Zethropol Pencere Çevresi Işıklandırma\n"
+    out << "Zethropol Window Effect\n"
         << "  Durum       : " << (ctrl.enabled() ? "ETKİN" : "PASİF") << "\n"
         << "  Mod         : " << ctrl.mode() << " | Hız: " << QString::number(ctrl.speed(), 'f', 2) << "x\n"
         << "  Yoğunluk    : " << qRound(ctrl.intensity() * 100.0) << "% | Kalınlık: " << ctrl.thicknessPx() << " px\n"

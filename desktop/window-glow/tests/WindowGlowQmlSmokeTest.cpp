@@ -44,7 +44,7 @@ private slots:
     {
         QCoreApplication::setOrganizationName(QStringLiteral("Zethropol OS"));
         QCoreApplication::setOrganizationDomain(QStringLiteral("zethropol.org"));
-        QCoreApplication::setApplicationName(QStringLiteral("Zethropol Window Multi Effect"));
+        QCoreApplication::setApplicationName(QStringLiteral("Zethropol Window Effect"));
         QQuickStyle::setStyle(QStringLiteral("Basic"));
     }
 

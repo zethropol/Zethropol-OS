@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Window
 
 Button {
     id: control
@@ -7,6 +8,19 @@ Button {
     property string tone: ""
     property real uiScale: 1.0
     property real textScale: 1.0
+
+    readonly property color themeAccent: (Window.window && Window.window.accentPrimary !== undefined)
+        ? Window.window.accentPrimary : "#38BDF8"
+    readonly property color themeSurface: (Window.window && Window.window.bgCard !== undefined)
+        ? Window.window.bgCard : "#0E172A"
+    readonly property color themeBase: (Window.window && Window.window.bgBase !== undefined)
+        ? Window.window.bgBase : "#070C18"
+    readonly property color themeBorder: (Window.window && Window.window.borderSubtle !== undefined)
+        ? Window.window.borderSubtle : "#4438BDF8"
+    readonly property color themeText: (Window.window && Window.window.textPrimary !== undefined)
+        ? Window.window.textPrimary : "#FFFFFF"
+    readonly property color themeMuted: (Window.window && Window.window.textMuted !== undefined)
+        ? Window.window.textMuted : "#B8D8FF"
 
     readonly property real sUi: Math.max(0.40, Math.min(1.50, uiScale))
     readonly property real sText: Math.max(0.40, Math.min(1.80, textScale))
@@ -41,8 +55,8 @@ Button {
         font.pixelSize: control.scaledFontPx
         font.bold: control.isPrimary || control.font.bold || control.hovered
         color: control.enabled
-            ? (control.isPrimary || control.isDanger || control.hovered ? "#FFFFFF" : "#E6F1FF")
-            : "#B8D8FF"
+            ? (control.isPrimary ? control.themeBase : (control.isDanger ? "#FFFFFF" : control.themeText))
+            : control.themeMuted
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
@@ -56,9 +70,11 @@ Button {
         radius: control.scaledRadius
         opacity: control.enabled ? 1.0 : 0.48
         border.width: 1
-        border.color: (control.hovered || control.visualFocus || control.activeFocus)
-            ? Qt.rgba(1, 1, 1, 0.85)
-            : Qt.rgba(1, 1, 1, 0.50)
+        border.color: control.isPrimary
+            ? control.themeAccent
+            : ((control.hovered || control.visualFocus || control.activeFocus)
+                ? control.themeAccent
+                : control.themeBorder)
 
         gradient: Gradient {
             orientation: Gradient.Vertical
@@ -69,12 +85,11 @@ Button {
                         return control.down ? "#9f1239" : (control.hovered ? "#e11d48" : "#be123c")
                     }
                     if (control.isPrimary) {
-                        if (control.checked && control.tone === "") {
-                            return control.down ? "#1E5FCC" : (control.hovered ? "#4C91FF" : "#2979FF")
-                        }
-                        return control.down ? "#00B8D4" : (control.hovered ? "#33ECFF" : "#00E5FF")
+                        return control.down ? Qt.darker(control.themeAccent, 1.15)
+                            : (control.hovered ? Qt.lighter(control.themeAccent, 1.15) : control.themeAccent)
                     }
-                    return control.down ? "#0D1438" : (control.hovered ? "#1D2B6E" : "#131C4A")
+                    return control.down ? control.themeBase
+                        : (control.hovered ? Qt.lighter(control.themeSurface, 1.2) : control.themeSurface)
                 }
             }
             GradientStop {
@@ -84,12 +99,9 @@ Button {
                         return control.down ? "#6b0f2a" : (control.hovered ? "#9f1239" : "#881337")
                     }
                     if (control.isPrimary) {
-                        if (control.checked && control.tone === "") {
-                            return control.down ? "#5B32CC" : (control.hovered ? "#936BFF" : "#7C4DFF")
-                        }
-                        return control.down ? "#1E5FCC" : (control.hovered ? "#4C91FF" : "#2979FF")
+                        return Qt.darker(control.themeAccent, 1.15)
                     }
-                    return control.down ? "#060A20" : (control.hovered ? "#111B4D" : "#0A1030")
+                    return control.themeBase
                 }
             }
         }

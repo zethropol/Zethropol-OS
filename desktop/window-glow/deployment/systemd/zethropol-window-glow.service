@@ -1,5 +1,5 @@
 [Unit]
-Description=Zethropol OS Transparent Active Window Glow Overlay Daemon
+Description=Zethropol Window Effect Overlay Daemon
 PartOf=graphical-session.target
 After=graphical-session.target
 

@@ -31,7 +31,7 @@ int main(int argc, char *argv[])
 
     QCommandLineParser parser;
     parser.setApplicationDescription(
-        QStringLiteral("Zethropol OS Transparent Click-Through Window Glow Overlay Daemon"));
+        QStringLiteral("Zethropol Window Effect Overlay Daemon"));
     parser.addHelpOption();
     parser.addVersionOption();
     QCommandLineOption configDirOpt(QStringLiteral("config-dir"), QStringLiteral("Yapılandırma dizini"), QStringLiteral("dir"));
