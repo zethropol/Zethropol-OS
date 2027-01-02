@@ -470,6 +470,25 @@ void SpeedTestEngineTest::testQmlComponentsLoadCleanly()
         std::unique_ptr<QObject> obj(comp.create());
         QVERIFY2(obj != nullptr, qPrintable(comp.errorString()));
     }
+
+    // Plasmoid config & theme/representation checks
+    {
+        QQmlComponent cfgComp(&engine, QUrl::fromLocalFile(QStringLiteral(SPEEDTEST_PLASMOID_DIR "/contents/ui/configGeneral.qml")));
+        QVERIFY2(cfgComp.isReady(), qPrintable(cfgComp.errorString()));
+        std::unique_ptr<QObject> cfgObj(cfgComp.create());
+        QVERIFY2(cfgObj != nullptr, qPrintable(cfgComp.errorString()));
+
+        QFile metaFile(QStringLiteral(SPEEDTEST_PLASMOID_DIR "/metadata.json"));
+        QVERIFY(metaFile.open(QIODevice::ReadOnly));
+        QVERIFY(QString::fromUtf8(metaFile.readAll()).contains(QStringLiteral("\"Version\": \"0.2.0\"")));
+
+        QFile mainFile(QStringLiteral(SPEEDTEST_PLASMOID_DIR "/contents/ui/main.qml"));
+        QVERIFY(mainFile.open(QIODevice::ReadOnly));
+        const QString mainSrc = QString::fromUtf8(mainFile.readAll());
+        QVERIFY(mainSrc.contains(QStringLiteral("Kirigami.Theme")));
+        QVERIFY(mainSrc.contains(QStringLiteral("compactRepresentation:")));
+        QVERIFY(mainSrc.contains(QStringLiteral("MultiEffect")));
+    }
 }
 
 QTEST_MAIN(SpeedTestEngineTest)

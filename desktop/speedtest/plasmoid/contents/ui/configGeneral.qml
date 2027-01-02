@@ -22,7 +22,7 @@ Item {
 
         Controls.Slider {
             Layout.fillWidth: true
-            from: 15
+            from: 45
             to: 100
             stepSize: 5
             value: cfgRoot.cfg_cardOpacity

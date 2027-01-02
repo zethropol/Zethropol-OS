@@ -68,6 +68,7 @@ if(BUILD_TESTING)
     target_compile_options(speedtest_engine_test PRIVATE -Wall -Wextra)
     target_compile_definitions(speedtest_engine_test PRIVATE
         SPEEDTEST_QML_DIR="${CMAKE_CURRENT_SOURCE_DIR}/qml"
+        SPEEDTEST_PLASMOID_DIR="${CMAKE_CURRENT_SOURCE_DIR}/plasmoid"
     )
     target_link_libraries(speedtest_engine_test PRIVATE
         zethropol_speedtest_core
