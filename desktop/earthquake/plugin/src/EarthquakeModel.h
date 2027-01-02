@@ -33,6 +33,7 @@ class EarthquakeModel : public QAbstractListModel
     Q_PROPERTY(QString lastUpdatedTurkeyText READ lastUpdatedTurkeyText NOTIFY dataUpdated)
     Q_PROPERTY(bool notificationsEnabled READ notificationsEnabled WRITE setNotificationsEnabled NOTIFY notificationSettingsChanged)
     Q_PROPERTY(double notifyMinMagnitude READ notifyMinMagnitude WRITE setNotifyMinMagnitude NOTIFY notificationSettingsChanged)
+    Q_PROPERTY(double displayMinMagnitude READ displayMinMagnitude WRITE setDisplayMinMagnitude NOTIFY displayFilterChanged)
     Q_PROPERTY(bool systemOffline READ systemOffline NOTIFY networkStateChanged)
     Q_PROPERTY(bool networkBackendAvailable READ networkBackendAvailable CONSTANT)
 
@@ -47,6 +48,7 @@ public:
         TimestampUtcRole,
         TimestampTurkeyRole,
         TimestampTurkeyTextRole,
+        RelativeTimeTextRole,
         LatitudeRole,
         LongitudeRole,
         DepthKmRole,
@@ -92,6 +94,8 @@ public:
     void setNotificationsEnabled(bool enabled);
     double notifyMinMagnitude() const noexcept { return m_notifyMinMagnitude; }
     void setNotifyMinMagnitude(double minMag);
+    double displayMinMagnitude() const noexcept { return m_displayMinMagnitude; }
+    void setDisplayMinMagnitude(double minMag);
 
     Q_INVOKABLE void refresh();
     Q_INVOKABLE QVariantMap getEventAt(int row) const;
@@ -102,7 +106,8 @@ public:
     void ingestEvents(const QVector<QuakeEvent> &incoming,
                       int rawBatchCount,
                       const QDateTime &nowUtc = QDateTime::currentDateTimeUtc(),
-                      bool persistToCache = true);
+                      bool persistToCache = true,
+                      bool preserveTruncated = false);
 
     /// Handles a network/provider error while preserving the last valid dataset.
     void handleFetchError(const QString &errorMessage);
@@ -112,6 +117,7 @@ signals:
     void loadingChanged();
     void statusChanged();
     void notificationSettingsChanged();
+    void displayFilterChanged();
     void networkStateChanged();
     void significantEarthquakeDetected(const QString &eventId,
                                        double magnitude,
@@ -137,6 +143,7 @@ private:
     bool m_networkBackendAvailable = false;
     bool m_notificationsEnabled = true;
     double m_notifyMinMagnitude = 5.0;
+    double m_displayMinMagnitude = kDisplayMinMagnitude;
     QString m_lastError;
 };
 

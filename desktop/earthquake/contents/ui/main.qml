@@ -70,6 +70,9 @@ PlasmoidItem {
             detailWindow.raise()
         }
         onAllDetailsRequested: {
+            if (earthquakeSource.allEvents.length === 0) {
+                return
+            }
             detailWindow.eventData = earthquakeSource.getAllEventAt(0)
             detailWindow.visible = true
             detailWindow.raise()

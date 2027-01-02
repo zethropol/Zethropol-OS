@@ -1,7 +1,7 @@
 pkgbase = zethropol-earthquake-widget
 	pkgdesc = Zethropol OS Plasma 6 Turkey earthquake tracker widget powered by AFAD API v2 and QtLocation
-	pkgver = 0.1.0
-	pkgrel = 8
+	pkgver = 0.2.0
+	pkgrel = 2
 	url = https://github.com/zethropol/Zethropol-OS
 	arch = x86_64
 	license = MIT
@@ -14,9 +14,10 @@ pkgbase = zethropol-earthquake-widget
 	depends = qt6-location
 	depends = qt6-positioning
 	depends = libplasma
+	depends = kirigami
 	depends = kpackage
 	depends = knotifications
-	source = zethropol-earthquake-widget-0.1.0-8-src.tar.gz
-	sha256sums = e09f234934667b511cd1bad2ae0d2d2f61ad896967f6080bc1a6592ff6fa1816
+	source = zethropol-earthquake-widget-0.2.0-2-src.tar.gz
+	sha256sums = c780f13eff0410aa1c9bcbd141841da3a065127316f8546b07ac7561124ce554
 
 pkgname = zethropol-earthquake-widget

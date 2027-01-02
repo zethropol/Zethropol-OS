@@ -378,6 +378,14 @@ private slots:
         QCOMPARE(model.data(model.index(1, 0), EarthquakeModel::EventIdRole).toString(), QStringLiteral("m41"));
         QCOMPARE(model.data(model.index(2, 0), EarthquakeModel::EventIdRole).toString(), QStringLiteral("big-1"));
         QCOMPARE(model.data(model.index(9, 0), EarthquakeModel::EventIdRole).toString(), QStringLiteral("big-8"));
+
+        // 3. Dynamic displayMinMagnitude filter switching & relative time formatting
+        model.setDisplayMinMagnitude(3.0);
+        QCOMPARE(model.rowCount(), 10);
+        QCOMPARE(model.data(model.index(0, 0), EarthquakeModel::EventIdRole).toString(), QStringLiteral("m39"));
+        QCOMPARE(formatRelativeTimeTr(nowUtc.addSecs(-30), nowUtc), QStringLiteral("Az önce"));
+        QCOMPARE(formatRelativeTimeTr(nowUtc.addSecs(-300), nowUtc), QStringLiteral("5 dk önce"));
+        QCOMPARE(formatRelativeTimeTr(nowUtc.addSecs(-7200), nowUtc), QStringLiteral("2 sa önce"));
     }
 };
 

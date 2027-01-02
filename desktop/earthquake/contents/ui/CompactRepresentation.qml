@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
@@ -56,6 +57,9 @@ Item {
                 objectName: "compactQuakeLabel"
                 text: "Deprem (" + (compactRoot.quakeModel ? compactRoot.quakeModel.total24h : 0)
                       + (compactRoot.quakeModel && compactRoot.quakeModel.truncated24h ? "+" : "") + ")"
+                      + (compactRoot.quakeModel && compactRoot.quakeModel.maxMagnitude24h >= 4.0
+                         ? (" • M" + compactRoot.quakeModel.maxMagnitude24h.toFixed(1))
+                         : "")
                 textFormat: Text.PlainText
                 color: Kirigami.Theme.textColor
                 font.pixelSize: 12
@@ -70,6 +74,20 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: compactRoot.toggleRequested()
+        }
+
+        ToolTip.visible: compactMouse.containsMouse
+        ToolTip.delay: 400
+        ToolTip.text: {
+            if (!compactRoot.quakeModel) {
+                return "Türkiye Deprem Takip"
+            }
+            const total = compactRoot.quakeModel.total24h
+            const maxMag = compactRoot.quakeModel.maxMagnitude24h
+            const m4 = compactRoot.quakeModel.m4PlusCount24h
+            return "Son 24 saat: " + total + " deprem • En büyük: "
+                + (maxMag > 0 ? ("M" + maxMag.toFixed(1)) : "—")
+                + " • M ≥ 4.0: " + m4
         }
     }
 }

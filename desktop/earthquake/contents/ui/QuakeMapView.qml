@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import QtLocation
 import QtPositioning
 
@@ -21,7 +22,7 @@ Item {
         name: "osm"
         PluginParameter {
             name: "osm.useragent"
-            value: "Zethropol-Earthquake/0.1 (Zethropol OS)"
+            value: "Zethropol-Earthquake/0.2 (Zethropol OS)"
         }
     }
 
@@ -32,6 +33,23 @@ Item {
         plugin: osmPlugin
         center: QtPositioning.coordinate(mapRoot.centerLat, mapRoot.centerLon)
         zoomLevel: 8
+        minimumZoomLevel: 4
+        maximumZoomLevel: 16
+
+        WheelHandler {
+            id: wheelHandler
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            rotationScale: 1 / 120
+            property: "zoomLevel"
+        }
+
+        DragHandler {
+            id: dragHandler
+            target: null
+            onTranslationChanged: function(delta) {
+                map.pan(-delta.x, -delta.y)
+            }
+        }
 
         MapQuickItem {
             coordinate: QtPositioning.coordinate(mapRoot.centerLat, mapRoot.centerLon)
@@ -39,13 +57,38 @@ Item {
             anchorPoint.y: marker.height / 2
             sourceItem: Rectangle {
                 id: marker
-                width: 24
-                height: 24
-                radius: 12
-                color: mapRoot.magnitude >= 5.0 ? "#CCEF4444" : "#CC00E5FF"
+                width: Math.max(20, Math.min(36, 16 + mapRoot.magnitude * 3))
+                height: width
+                radius: width / 2
+                color: mapRoot.magnitude >= 5.0
+                    ? "#CCEF4444"
+                    : (mapRoot.magnitude >= 4.0 ? "#CCF59E0B" : "#CC38BDF8")
                 border.width: 2
                 border.color: "#FFFFFF"
             }
+        }
+    }
+
+    ColumnLayout {
+        anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.margins: 8
+        spacing: 4
+
+        ZethropolButton {
+            objectName: "mapZoomInButton"
+            text: "+"
+            implicitWidth: 28
+            implicitHeight: 28
+            onClicked: map.zoomLevel = Math.min(map.maximumZoomLevel, map.zoomLevel + 1)
+        }
+
+        ZethropolButton {
+            objectName: "mapZoomOutButton"
+            text: "−"
+            implicitWidth: 28
+            implicitHeight: 28
+            onClicked: map.zoomLevel = Math.max(map.minimumZoomLevel, map.zoomLevel - 1)
         }
     }
 }

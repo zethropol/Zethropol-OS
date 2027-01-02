@@ -212,7 +212,7 @@ bool AfadProvider::fetchLast24Hours(const QDateTime &nowUtc)
 
     QNetworkRequest req(url);
     req.setRawHeader("Accept", "application/json");
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Zethropol-Earthquake/0.1"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Zethropol-Earthquake/0.2"));
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
 
     m_buffer.clear();
@@ -279,7 +279,7 @@ bool AfadProvider::fetchRecentSignificant(double minMagnitude, int lookbackDays,
 
     QNetworkRequest req(url);
     req.setRawHeader("Accept", "application/json");
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Zethropol-Earthquake/0.1"));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Zethropol-Earthquake/0.2"));
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
 
     m_sigBuffer.clear();

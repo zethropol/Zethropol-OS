@@ -7,7 +7,7 @@ Item {
 
     property alias cfg_refreshIntervalSeconds: refreshSpin.value
     property alias cfg_notificationsEnabled: notifyCheck.checked
-    property alias cfg_notifyMinMagnitude: magSpin.value
+    property real cfg_notifyMinMagnitude: 5.0
     property alias cfg_surfaceOpacity: opacitySlider.value
 
     ColumnLayout {
@@ -31,12 +31,25 @@ Item {
         }
 
         RowLayout {
-            Label { text: "Bildirim büyüklük eşiği (M):" }
+            Label {
+                text: "Bildirim büyüklük eşiği (M):"
+                enabled: notifyCheck.checked
+            }
             SpinBox {
                 id: magSpin
-                from: 3
-                to: 8
-                stepSize: 1
+                enabled: notifyCheck.checked
+                from: 30
+                to: 80
+                stepSize: 5
+                value: Math.round(configRoot.cfg_notifyMinMagnitude * 10)
+                textFromValue: function(val) {
+                    return (val / 10.0).toFixed(1)
+                }
+                valueFromText: function(text) {
+                    const parsed = parseFloat(text.replace(",", "."))
+                    return isNaN(parsed) ? 50 : Math.round(parsed * 10)
+                }
+                onValueModified: configRoot.cfg_notifyMinMagnitude = value / 10.0
             }
         }
 
@@ -47,6 +60,9 @@ Item {
                 from: 0.45
                 to: 1.0
                 stepSize: 0.05
+            }
+            Label {
+                text: Math.round(opacitySlider.value * 100) + "%"
             }
         }
 

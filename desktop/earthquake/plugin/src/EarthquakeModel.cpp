@@ -1,6 +1,7 @@
 #include "EarthquakeModel.h"
 #include "TurkeyGeoFilter.h"
 
+#include <QDebug>
 #include <algorithm>
 
 namespace zethropol::earthquake {
@@ -34,12 +35,7 @@ EarthquakeModel::EarthquakeModel(const QString &storageDirOverride, QObject *par
                 if (events.isEmpty()) {
                     return;
                 }
-                const bool prevTruncated = m_stats.truncated24h;
-                ingestEvents(events, 0, QDateTime::currentDateTimeUtc(), true);
-                if (prevTruncated && !m_stats.truncated24h) {
-                    m_stats.truncated24h = true;
-                    emit statusChanged();
-                }
+                ingestEvents(events, 0, QDateTime::currentDateTimeUtc(), true, true);
             });
     connect(&m_provider, &AfadProvider::fetchFailed, this,
             [this](const QString &err) {
@@ -101,6 +97,7 @@ QVariant EarthquakeModel::data(const QModelIndex &index, int role) const
     case TimestampUtcRole: return ev.timestampUtc;
     case TimestampTurkeyRole: return ev.timestampTurkey;
     case TimestampTurkeyTextRole: return formatTurkeyDateTime(ev.timestampUtc);
+    case RelativeTimeTextRole: return formatRelativeTimeTr(ev.timestampUtc);
     case LatitudeRole: return ev.latitude;
     case LongitudeRole: return ev.longitude;
     case DepthKmRole: return ev.depthKm;
@@ -125,6 +122,7 @@ QHash<int, QByteArray> EarthquakeModel::roleNames() const
         {TimestampUtcRole, "timestampUtc"},
         {TimestampTurkeyRole, "timestampTurkey"},
         {TimestampTurkeyTextRole, "timestampTurkeyText"},
+        {RelativeTimeTextRole, "relativeTimeText"},
         {LatitudeRole, "latitude"},
         {LongitudeRole, "longitude"},
         {DepthKmRole, "depthKm"},
@@ -165,6 +163,20 @@ void EarthquakeModel::setNotifyMinMagnitude(double minMag)
     emit notificationSettingsChanged();
 }
 
+void EarthquakeModel::setDisplayMinMagnitude(double minMag)
+{
+    const double clamped = std::clamp(minMag, 0.0, 9.0);
+    if (qFuzzyCompare(m_displayMinMagnitude, clamped)) {
+        return;
+    }
+    m_displayMinMagnitude = clamped;
+    const QDateTime refUtc = m_stats.lastUpdatedUtc.isValid()
+                                 ? m_stats.lastUpdatedUtc
+                                 : QDateTime::currentDateTimeUtc();
+    rebuildViewsAndStats(refUtc, m_stats.truncated24h);
+    emit displayFilterChanged();
+}
+
 namespace {
 
 QVariantMap quakeEventToVariantMap(const QuakeEvent &ev)
@@ -172,6 +184,7 @@ QVariantMap quakeEventToVariantMap(const QuakeEvent &ev)
     return {
         {QStringLiteral("eventId"), ev.eventId},
         {QStringLiteral("timestampTurkeyText"), formatTurkeyDateTime(ev.timestampUtc)},
+        {QStringLiteral("relativeTimeText"), formatRelativeTimeTr(ev.timestampUtc)},
         {QStringLiteral("latitude"), ev.latitude},
         {QStringLiteral("longitude"), ev.longitude},
         {QStringLiteral("depthKm"), ev.depthKm},
@@ -237,10 +250,12 @@ void EarthquakeModel::refresh()
 void EarthquakeModel::ingestEvents(const QVector<QuakeEvent> &incoming,
                                    int rawBatchCount,
                                    const QDateTime &nowUtc,
-                                   bool persistToCache)
+                                   bool persistToCache,
+                                   bool preserveTruncated)
 {
     const QDateTime refUtc = nowUtc.isValid() ? nowUtc.toUTC() : QDateTime::currentDateTimeUtc();
     const QDateTime cutoffUtc = refUtc.addSecs(-24 * 3600);
+    const QDateTime notifyCutoffUtc = refUtc.addSecs(-3600);
 
     // Track oldest timestamp in the raw AFAD batch to detect 1000-record 24h truncation.
     QDateTime oldestIncomingUtc;
@@ -260,7 +275,7 @@ void EarthquakeModel::ingestEvents(const QVector<QuakeEvent> &incoming,
         if (it == m_byEventId.end()) {
             m_byEventId.insert(ev.eventId, ev);
             if (!ev.isEventUpdate && ev.magnitude >= m_notifyMinMagnitude
-                && ev.timestampUtc >= cutoffUtc
+                && ev.timestampUtc >= notifyCutoffUtc
                 && !m_notifiedEventIds.contains(ev.eventId)) {
                 m_notifiedEventIds.insert(ev.eventId, refUtc);
                 newlyDetectedSignificant.append(ev);
@@ -308,9 +323,10 @@ void EarthquakeModel::ingestEvents(const QVector<QuakeEvent> &incoming,
 
     // If AFAD returned the maximum 1000 records and the oldest record is still newer than
     // the 24h cutoff, the 24h window is truncated and statistics are incomplete.
-    const bool truncated = (rawBatchCount >= AfadProvider::kMaxRecords)
-                           && oldestIncomingUtc.isValid()
-                           && (oldestIncomingUtc > cutoffUtc);
+    const bool batchTruncated = (rawBatchCount >= AfadProvider::kMaxRecords)
+                                && oldestIncomingUtc.isValid()
+                                && (oldestIncomingUtc > cutoffUtc);
+    const bool truncated = preserveTruncated ? (m_stats.truncated24h || batchTruncated) : batchTruncated;
 
     m_stats.lastUpdatedUtc = refUtc;
     m_staleData = false;
@@ -329,7 +345,9 @@ void EarthquakeModel::ingestEvents(const QVector<QuakeEvent> &incoming,
         for (auto it = m_notifiedEventIds.constBegin(); it != m_notifiedEventIds.constEnd(); ++it) {
             notifiedList.append(NotifiedEventRecord{it.key(), it.value()});
         }
-        m_store.save(allEvents, refUtc, truncated, notifiedList);
+        if (!m_store.save(allEvents, refUtc, truncated, notifiedList)) {
+            qWarning() << "EarthquakeModel: failed to persist cache to" << m_store.cacheFilePath();
+        }
     }
 
     emit statusChanged();
@@ -394,7 +412,7 @@ void EarthquakeModel::rebuildViewsAndStats(const QDateTime &nowUtc, bool truncat
 
     for (const QuakeEvent &ev : std::as_const(m_byEventId)) {
         allSorted.append(ev);
-        if (ev.magnitude >= kDisplayMinMagnitude) {
+        if (ev.magnitude >= m_displayMinMagnitude) {
             displayCandidates.append(ev);
         }
         if (ev.timestampUtc >= cutoffUtc) {

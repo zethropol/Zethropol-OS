@@ -63,6 +63,10 @@ QDateTime toTurkeyLocalTime(const QDateTime &utcDateTime);
 /// Formats a Turkey local timestamp for display (dd.MM.yyyy HH:mm:ss).
 QString formatTurkeyDateTime(const QDateTime &utcDateTime);
 
+/// Formats a Turkish relative time string (e.g. "Az önce", "5 dk önce", "2 sa önce").
+QString formatRelativeTimeTr(const QDateTime &utcDateTime,
+                             const QDateTime &nowUtc = QDateTime::currentDateTimeUtc());
+
 /// Serialization helpers for local JSON cache.
 QJsonObject quakeEventToJson(const QuakeEvent &ev);
 QuakeEvent quakeEventFromJson(const QJsonObject &obj, bool *ok = nullptr);

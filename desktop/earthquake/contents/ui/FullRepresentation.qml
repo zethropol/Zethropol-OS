@@ -16,6 +16,7 @@ Item {
     readonly property color themeAccent: Kirigami.Theme.highlightColor
     readonly property color themeTextMain: Kirigami.Theme.textColor
     readonly property color themeTextMuted: Kirigami.Theme.disabledTextColor
+    readonly property color themeHighlightText: Kirigami.Theme.highlightedTextColor
 
     signal detailRequested(int rowIndex)
     signal allDetailsRequested()
@@ -32,7 +33,7 @@ Item {
         if (mag >= 5.0) return "#EF4444"
         if (mag >= 4.0) return "#F59E0B"
         if (mag >= 3.0) return fullRoot.themeAccent
-        return "#93C5FD"
+        return Qt.rgba(fullRoot.themeTextMain.r, fullRoot.themeTextMain.g, fullRoot.themeTextMain.b, 0.78)
     }
 
     Rectangle {
@@ -51,7 +52,6 @@ Item {
             shadowVerticalOffset: 4
             shadowColor: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.28)
         }
-
 
         ColumnLayout {
             anchors.fill: parent
@@ -105,6 +105,7 @@ Item {
                         objectName: "earthquakeAllDetailsButton"
                         text: "Tümü"
                         tone: "secondary"
+                        enabled: Boolean(fullRoot.quakeModel && fullRoot.quakeModel.allEvents && fullRoot.quakeModel.allEvents.length > 0)
                         onClicked: fullRoot.allDetailsRequested()
                     }
 
@@ -126,7 +127,7 @@ Item {
                          && (fullRoot.quakeModel.staleData || fullRoot.quakeModel.lastError.length > 0)
                 implicitHeight: staleLbl.implicitHeight + 12
                 radius: 8
-                color: "#2D2110"
+                color: Qt.rgba(0.96, 0.62, 0.04, 0.16)
                 border.width: 1
                 border.color: "#F59E0B"
 
@@ -138,7 +139,7 @@ Item {
                         ? ("Güncel değil — " + fullRoot.quakeModel.lastError)
                         : "Önbellekteki son geçerli veriler gösteriliyor."
                     textFormat: Text.PlainText
-                    color: "#FCD34D"
+                    color: "#F59E0B"
                     font.pixelSize: 10
                     wrapMode: Text.WordWrap
                 }
@@ -151,11 +152,11 @@ Item {
                 implicitHeight: statsCol.implicitHeight + 14
                 radius: 10
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: "#0E173D" }
-                    GradientStop { position: 1.0; color: "#080E29" }
+                    GradientStop { position: 0.0; color: fullRoot.themeBgSurface }
+                    GradientStop { position: 1.0; color: fullRoot.themeBgBase }
                 }
                 border.width: 1
-                border.color: "#29458C"
+                border.color: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.35)
 
                 ColumnLayout {
                     id: statsCol
@@ -173,7 +174,7 @@ Item {
                             Text {
                                 text: "24s Toplam"
                                 textFormat: Text.PlainText
-                                color: "#8FA8CC"
+                                color: fullRoot.themeTextMuted
                                 font.pixelSize: 9
                             }
                             Text {
@@ -181,7 +182,7 @@ Item {
                                 text: String(fullRoot.quakeModel ? fullRoot.quakeModel.total24h : 0)
                                       + (fullRoot.quakeModel && fullRoot.quakeModel.truncated24h ? "+" : "")
                                 textFormat: Text.PlainText
-                                color: "#EAF2FF"
+                                color: fullRoot.themeTextMain
                                 font.pixelSize: 13
                                 font.bold: true
                             }
@@ -193,7 +194,7 @@ Item {
                             Text {
                                 text: "En Büyük (24s)"
                                 textFormat: Text.PlainText
-                                color: "#8FA8CC"
+                                color: fullRoot.themeTextMuted
                                 font.pixelSize: 9
                             }
                             Text {
@@ -214,7 +215,7 @@ Item {
                             Text {
                                 text: "M ≥ 4.0 (24s)"
                                 textFormat: Text.PlainText
-                                color: "#8FA8CC"
+                                color: fullRoot.themeTextMuted
                                 font.pixelSize: 9
                             }
                             Text {
@@ -235,9 +236,39 @@ Item {
                         visible: Boolean(fullRoot.quakeModel) && fullRoot.quakeModel.truncated24h
                         text: "Not: AFAD 1000 kayıt sınırına ulaşıldı; 24 saat istatistikleri eksiktir."
                         textFormat: Text.PlainText
-                        color: "#FCD34D"
+                        color: "#F59E0B"
                         font.pixelSize: 9
                         wrapMode: Text.WordWrap
+                    }
+                }
+            }
+
+            // Quick magnitude filter bar
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                Repeater {
+                    model: [
+                        { label: "M ≥ 4.0", minMag: 4.0, objName: "filterM4Button" },
+                        { label: "M ≥ 3.0", minMag: 3.0, objName: "filterM3Button" },
+                        { label: "Tümü", minMag: 0.0, objName: "filterAllButton" }
+                    ]
+
+                    delegate: ZethropolButton {
+                        required property var modelData
+                        objectName: modelData.objName
+                        Layout.fillWidth: true
+                        implicitHeight: 26
+                        text: modelData.label
+                        tone: (fullRoot.quakeModel
+                               && Math.abs(fullRoot.quakeModel.displayMinMagnitude - modelData.minMag) < 0.01)
+                              ? "primary" : "secondary"
+                        onClicked: {
+                            if (fullRoot.quakeModel) {
+                                fullRoot.quakeModel.displayMinMagnitude = modelData.minMag
+                            }
+                        }
                     }
                 }
             }
@@ -264,9 +295,11 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         text: (fullRoot.quakeModel && fullRoot.quakeModel.loading)
                             ? "AFAD verileri yükleniyor..."
-                            : "Son 24 saatte M ≥ 4.0 deprem kaydedilmedi."
+                            : (fullRoot.quakeModel && fullRoot.quakeModel.displayMinMagnitude > 0
+                               ? ("Son 24 saatte M ≥ " + fullRoot.quakeModel.displayMinMagnitude.toFixed(1) + " deprem kaydedilmedi.")
+                               : "Son 24 saatte deprem kaydedilmedi.")
                         textFormat: Text.PlainText
-                        color: "#9FB8DC"
+                        color: fullRoot.themeTextMuted
                         font.pixelSize: 12
                         wrapMode: Text.WordWrap
                     }
@@ -286,20 +319,34 @@ Item {
                     required property int index
                     required property double magnitude
                     required property string magnitudeType
+                    required property double depthKm
                     required property string location
                     required property string province
                     required property string timestampTurkeyText
+                    required property string relativeTimeText
 
                     objectName: "quakeRow_" + index
                     width: quakeListView.width
-                    height: 44
+                    height: 46
                     radius: 9
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: rowMouse.containsMouse ? "#17275E" : "#0E173D" }
-                        GradientStop { position: 1.0; color: rowMouse.containsMouse ? "#0E1944" : "#080E29" }
+                        GradientStop {
+                            position: 0.0
+                            color: rowMouse.containsMouse
+                                ? Qt.lighter(fullRoot.themeBgSurface, 1.15)
+                                : fullRoot.themeBgSurface
+                        }
+                        GradientStop {
+                            position: 1.0
+                            color: rowMouse.containsMouse
+                                ? Qt.lighter(fullRoot.themeBgBase, 1.12)
+                                : fullRoot.themeBgBase
+                        }
                     }
                     border.width: 1
-                    border.color: rowMouse.containsMouse ? "#00E5FF" : "#223873"
+                    border.color: rowMouse.containsMouse
+                        ? fullRoot.themeAccent
+                        : Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.30)
 
                     RowLayout {
                         anchors.fill: parent
@@ -311,7 +358,7 @@ Item {
                             Layout.preferredWidth: 42
                             Layout.preferredHeight: 28
                             radius: 7
-                            color: "#050818"
+                            color: fullRoot.themeBgBase
                             border.width: 1
                             border.color: fullRoot.magnitudeColor(rowCard.magnitude)
 
@@ -332,17 +379,19 @@ Item {
                                 Layout.fillWidth: true
                                 text: rowCard.location.length > 0 ? rowCard.location : rowCard.province
                                 textFormat: Text.PlainText
-                                color: "#EAF2FF"
+                                color: fullRoot.themeTextMain
                                 font.pixelSize: 11
                                 font.bold: true
                                 elide: Text.ElideRight
                             }
                             Text {
                                 Layout.fillWidth: true
-                                text: rowCard.timestampTurkeyText
+                                text: (rowCard.relativeTimeText.length > 0 ? (rowCard.relativeTimeText + " • ") : "")
+                                      + rowCard.depthKm.toFixed(1) + " km"
                                       + (rowCard.magnitudeType.length > 0 ? (" • " + rowCard.magnitudeType) : "")
+                                      + " • " + rowCard.timestampTurkeyText
                                 textFormat: Text.PlainText
-                                color: "#9FB8DC"
+                                color: fullRoot.themeTextMuted
                                 font.pixelSize: 9
                                 elide: Text.ElideRight
                             }
@@ -351,7 +400,7 @@ Item {
                         Text {
                             text: "⟩"
                             textFormat: Text.PlainText
-                            color: rowMouse.containsMouse ? "#00E5FF" : "#7EA8DC"
+                            color: rowMouse.containsMouse ? fullRoot.themeAccent : fullRoot.themeTextMuted
                             font.pixelSize: 13
                             font.bold: true
                         }

@@ -69,6 +69,28 @@ QString formatTurkeyDateTime(const QDateTime &utcDateTime)
     return tr.toString(QStringLiteral("dd.MM.yyyy HH:mm:ss"));
 }
 
+QString formatRelativeTimeTr(const QDateTime &utcDateTime, const QDateTime &nowUtc)
+{
+    if (!utcDateTime.isValid()) {
+        return {};
+    }
+    const QDateTime ref = nowUtc.isValid() ? nowUtc.toUTC() : QDateTime::currentDateTimeUtc();
+    const qint64 secs = utcDateTime.toUTC().secsTo(ref);
+    if (secs < 60) {
+        return QStringLiteral("Az önce");
+    }
+    const qint64 mins = secs / 60;
+    if (mins < 60) {
+        return QStringLiteral("%1 dk önce").arg(mins);
+    }
+    const qint64 hours = mins / 60;
+    if (hours < 24) {
+        return QStringLiteral("%1 sa önce").arg(hours);
+    }
+    const qint64 days = hours / 24;
+    return QStringLiteral("%1 gün önce").arg(days);
+}
+
 QJsonObject quakeEventToJson(const QuakeEvent &ev)
 {
     QJsonObject obj;

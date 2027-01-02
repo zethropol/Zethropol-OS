@@ -320,6 +320,13 @@ private slots:
         QCOMPARE(magLbl->property("text").toString(), QStringLiteral("3.9"));
         QCOMPARE(locLbl->property("text").toString(), QStringLiteral("Soma (Manisa)"));
         QVERIFY(idLbl->property("text").toString().contains(QStringLiteral("detail-m39")));
+
+        // Search filter narrows filteredEventsList by location/province
+        win->setProperty("searchQuery", QStringLiteral("yalova"));
+        QCOMPARE(win->property("filteredEventsList").toList().size(), 1);
+        win->setProperty("searchQuery", QString());
+        QCOMPARE(win->property("filteredEventsList").toList().size(), 2);
+
         QVERIFY2(warnings.isEmpty(), qPrintable(QStringLiteral("Unexpected QML warnings: %1").arg(warnings.count())));
     }
 };
