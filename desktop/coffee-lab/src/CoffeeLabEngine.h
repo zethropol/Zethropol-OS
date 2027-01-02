@@ -131,6 +131,7 @@ public:
                                 double gramsRemaining,
                                 const QString &tastingNotes);
     Q_INVOKABLE bool selectBean(const QString &beanId);
+    Q_INVOKABLE bool adjustBeanGrams(const QString &beanId, double deltaGrams);
     Q_INVOKABLE bool deleteBean(const QString &beanId);
 
     // Live Brew Timer

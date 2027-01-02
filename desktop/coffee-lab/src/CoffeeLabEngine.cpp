@@ -530,6 +530,22 @@ bool CoffeeLabEngine::selectBean(const QString &beanId)
     return false;
 }
 
+bool CoffeeLabEngine::adjustBeanGrams(const QString &beanId, double deltaGrams)
+{
+    for (auto &b : m_beans) {
+        if (b.id == beanId) {
+            b.gramsRemaining = std::max(0.0, b.gramsRemaining + deltaGrams);
+            saveToDisk();
+            setStatus(QStringLiteral("%1 kalan gramajı güncellendi: %2 g")
+                          .arg(b.name)
+                          .arg(QString::number(b.gramsRemaining, 'f', 0)));
+            emit dataChanged();
+            return true;
+        }
+    }
+    return false;
+}
+
 bool CoffeeLabEngine::deleteBean(const QString &beanId)
 {
     for (int i = 0; i < m_beans.size(); ++i) {
@@ -1544,6 +1560,10 @@ bool CoffeeLabEngine::importBackupJson(const QString &filePath)
     const QString source = normalizeLocalPath(filePath);
     QFile src(source);
     if (!src.open(QIODevice::ReadOnly)) return false;
+    if (src.size() > 10 * 1024 * 1024) {
+        setStatus(QStringLiteral("Yedek dosyası 10 MiB sınırını aşıyor."));
+        return false;
+    }
     const QByteArray bytes = src.readAll();
     if (!QJsonDocument::fromJson(bytes).isObject()) return false;
     QSaveFile dst(m_storageFilePath);

@@ -1,0 +1,14 @@
+pkgbase = zethropol-coffee-lab
+	pkgdesc = Zethropol CoffeeLab — Specialty coffee dial-in studio, A/B brew comparison, mood recommender & nearby cafe discovery
+	pkgver = 0.2.0
+	pkgrel = 3
+	url = https://github.com/zethropol/Zethropol-OS
+	arch = x86_64
+	license = MIT
+	makedepends = cmake
+	makedepends = ninja
+	makedepends = gcc
+	depends = qt6-base
+	depends = qt6-declarative
+
+pkgname = zethropol-coffee-lab

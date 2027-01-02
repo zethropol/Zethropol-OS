@@ -37,6 +37,65 @@ ApplicationWindow {
     readonly property color warningColor: "#F59E0B"
     readonly property color dangerColor: "#EF4444"
 
+    component CoffeeButton : Button {
+        id: cBtn
+        hoverEnabled: true
+        implicitHeight: 34
+        leftPadding: 12
+        rightPadding: 12
+        contentItem: Text {
+            text: cBtn.text
+            color: cBtn.highlighted ? root.bgBase : root.textPrimary
+            font.pixelSize: 12
+            font.bold: cBtn.highlighted
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
+        background: Item {
+            Rectangle {
+                id: cBtnBg
+                anchors.fill: parent
+                radius: 8
+                color: cBtn.highlighted
+                    ? (cBtn.hovered ? root.accentSecondary : root.accentPrimary)
+                    : (cBtn.hovered ? Qt.lighter(root.bgInput, 1.18) : root.bgCard)
+                border.width: 1
+                border.color: cBtn.highlighted ? root.accentPrimary : root.borderSubtle
+            }
+            MultiEffect {
+                visible: cBtn.highlighted
+                source: cBtnBg
+                anchors.fill: cBtnBg
+                z: -1
+                shadowEnabled: true
+                shadowColor: root.neonShadow
+                shadowBlur: 0.65
+                shadowVerticalOffset: 3
+            }
+        }
+    }
+
+    component CoffeeComboBox : ComboBox {
+        id: cCombo
+        implicitHeight: 34
+        contentItem: Text {
+            leftPadding: 10
+            rightPadding: cCombo.indicator.width + 8
+            text: cCombo.displayText
+            color: root.textPrimary
+            font.pixelSize: 12
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
+        background: Rectangle {
+            radius: 8
+            color: root.bgInput
+            border.width: 1
+            border.color: cCombo.activeFocus || cCombo.hovered ? root.accentPrimary : root.borderSubtle
+        }
+    }
+
     color: bgBase
     property int currentTab: 0
     property string pendingDeleteKind: ""
@@ -73,6 +132,12 @@ ApplicationWindow {
         modal: true
         anchors.centerIn: Overlay.overlay
         standardButtons: Dialog.Yes | Dialog.No
+        background: Rectangle {
+            radius: 12
+            color: root.bgCard
+            border.width: 1
+            border.color: root.borderSubtle
+        }
         onAccepted: {
             if (root.pendingDeleteKind === "brew") CoffeeLab.deleteBrew(root.pendingDeleteId)
             else if (root.pendingDeleteKind === "bean") CoffeeLab.deleteBean(root.pendingDeleteId)
@@ -80,6 +145,7 @@ ApplicationWindow {
         }
         Label {
             text: "\"" + root.pendingDeleteLabel + "\" kaydını silmek istediğinize emin misiniz?"
+            color: root.textPrimary
             wrapMode: Text.WordWrap
         }
     }
@@ -182,9 +248,9 @@ ApplicationWindow {
                     font.pixelSize: 12
                 }
 
-                ComboBox {
+                CoffeeComboBox {
                     id: themeSelectorCombo
-                    Layout.preferredWidth: 130
+                    Layout.preferredWidth: 132
                     model: ["Neon Navy", "Amber Night", "Slate Mist"]
                     currentIndex: root.themeMode
                     onActivated: root.themeMode = currentIndex
@@ -205,7 +271,7 @@ ApplicationWindow {
                     "Kahve Rehberi",
                     "Günlük & Yedek"
                 ]
-                delegate: Button {
+                delegate: CoffeeButton {
                     required property int index
                     required property string modelData
                     text: modelData
@@ -349,7 +415,7 @@ ApplicationWindow {
                                     anchors.fill: parent
                                     anchors.margins: 6
                                     text: "Dial-In Önerisi: " + CoffeeLab.dialInAdvice(brewVerdictCombo.currentText, brewMethodCombo.currentText, parseFloat(brewTempField.text) || 93)
-                                    color: "#BAE6FD"
+                                    color: root.accentSecondary
                                     font.pixelSize: 11
                                     wrapMode: Text.WordWrap
                                 }
@@ -555,12 +621,16 @@ ApplicationWindow {
                                         Text { text: modelData.origin + " · " + modelData.process + " · " + modelData.roastLevel + " · Kalan: " + Number(modelData.gramsRemaining).toFixed(0) + " g"; color: root.accentSecondary; font.pixelSize: 11 }
                                         Text { text: "Tazelik: " + modelData.freshness + (modelData.tastingNotes ? (" · Notlar: " + modelData.tastingNotes) : ""); color: root.textMuted; font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
                                     }
-                                    Button {
+                                    CoffeeButton {
+                                        text: "+250g"
+                                        onClicked: CoffeeLab.adjustBeanGrams(modelData.id, 250)
+                                    }
+                                    CoffeeButton {
                                         text: modelData.id === CoffeeLab.activeBeanId ? "Seçili ✓" : "Seç"
                                         highlighted: modelData.id === CoffeeLab.activeBeanId
                                         onClicked: CoffeeLab.selectBean(modelData.id)
                                     }
-                                    Button { text: "Sil"; onClicked: root.requestDelete("bean", modelData.id, modelData.name) }
+                                    CoffeeButton { text: "Sil"; onClicked: root.requestDelete("bean", modelData.id, modelData.name) }
                                 }
                             }
                         }
@@ -800,7 +870,7 @@ ApplicationWindow {
                                 width: ListView.view.width
                                 height: 58
                                 radius: 8
-                                color: cafeMouse.containsMouse ? "#182B54" : root.bgInput
+                                color: cafeMouse.containsMouse ? Qt.lighter(root.bgInput, 1.22) : root.bgInput
                                 border.color: cafeMouse.containsMouse ? root.accentPrimary : "transparent"
                                 border.width: 1
 
