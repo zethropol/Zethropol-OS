@@ -23,7 +23,7 @@ Item {
 
     readonly property color thermalAccent: (compactRoot.weatherClient && compactRoot.weatherClient.hasData)
         ? compactRoot.thermalColor(compactRoot.weatherClient.temperatureC)
-        : Qt.color("#00E5FF")
+        : Kirigami.Theme.highlightColor
 
     implicitWidth: pillRow.implicitWidth + 16
     implicitHeight: Math.max(28, pillRow.implicitHeight + 6)
@@ -37,12 +37,19 @@ Item {
         anchors.margins: 2
         radius: 10
         border.width: 1
-        border.color: compactMouse.containsMouse ? compactRoot.thermalAccent : "#7EA8DC"
+        border.color: compactMouse.containsMouse
+            ? compactRoot.thermalAccent
+            : Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.55)
 
         gradient: Gradient {
             orientation: Gradient.Vertical
-            GradientStop { position: 0.0; color: compactMouse.containsMouse ? "#1B2D6B" : "#101B46" }
-            GradientStop { position: 1.0; color: compactMouse.containsMouse ? "#0E1944" : "#080E29" }
+            GradientStop {
+                position: 0.0
+                color: compactMouse.containsMouse
+                    ? Qt.lighter(Kirigami.Theme.alternateBackgroundColor, 1.15)
+                    : Kirigami.Theme.alternateBackgroundColor
+            }
+            GradientStop { position: 1.0; color: Kirigami.Theme.backgroundColor }
         }
 
         Rectangle {
@@ -52,7 +59,7 @@ Item {
             anchors.leftMargin: 8
             anchors.rightMargin: 8
             height: 1
-            color: "#38D8ECFF"
+            color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.16)
         }
 
         // Dynamic bottom thermal neon bar
@@ -87,11 +94,11 @@ Item {
                 text: (compactRoot.weatherClient && compactRoot.weatherClient.hasData)
                     ? (Math.round(compactRoot.weatherClient.temperatureC) + "°")
                     : "—°"
-                color: "#FFFFFF"
+                color: Kirigami.Theme.textColor
                 font.pixelSize: 13
                 font.bold: true
                 style: Text.Outline
-                styleColor: Qt.rgba(5 / 255, 8 / 255, 24 / 255, 0.72)
+                styleColor: Qt.rgba(Kirigami.Theme.backgroundColor.r, Kirigami.Theme.backgroundColor.g, Kirigami.Theme.backgroundColor.b, 0.72)
             }
 
             Rectangle {

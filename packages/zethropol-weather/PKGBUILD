@@ -1,6 +1,6 @@
 pkgname=zethropol-weather
 pkgver=0.2.0
-pkgrel=5
+pkgrel=6
 pkgdesc="Zethropol OS Plasma 6 weather plasmoid with live natural sky simulation, air quality, outdoor suitability, transitions, and KDE notifications"
 url="https://github.com/zethropol/Zethropol-OS"
 arch=("x86_64")
@@ -13,13 +13,14 @@ depends=(
     "libplasma"
     "kirigami"
     "kpackage"
+    "knotifications"
 )
 makedepends=(
     "cmake"
     "ninja"
 )
 source=("${pkgname}-${pkgver}-${pkgrel}-src.tar.gz")
-sha256sums=("5beede8bf3ee11fc3a7178f44910c22072491480b367ac910daa06061a5b471c")
+sha256sums=("e0b97a96f09e678a492f6c9f19ad5e3688350f920c22ef9343664f766c57ae46")
 
 build() {
     export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=${srcdir}=/build -ffile-prefix-map=${HOME}=/home/build"

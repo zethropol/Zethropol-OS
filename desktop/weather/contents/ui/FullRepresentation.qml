@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Effects
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.zethropol.weather 1.0
@@ -19,7 +20,12 @@ Item {
 
     readonly property real clampedOpacity: Math.max(0.15, Math.min(1.0, Number.isFinite(surfaceOpacity) ? surfaceOpacity : 0.88))
     readonly property bool lowOpacityContrastGuard: clampedOpacity < 0.55
-    readonly property color textOutlineColor: Qt.rgba(5 / 255, 8 / 255, 24 / 255, lowOpacityContrastGuard ? 0.92 : 0.42)
+    readonly property color themeBgBase: Kirigami.Theme.backgroundColor
+    readonly property color themeBgSurface: Kirigami.Theme.alternateBackgroundColor
+    readonly property color themeAccent: Kirigami.Theme.highlightColor
+    readonly property color themeTextMain: Kirigami.Theme.textColor
+    readonly property color themeTextMuted: Kirigami.Theme.disabledTextColor
+    readonly property color textOutlineColor: Qt.rgba(themeBgBase.r, themeBgBase.g, themeBgBase.b, lowOpacityContrastGuard ? 0.92 : 0.42)
     readonly property int textOutlineStyle: lowOpacityContrastGuard ? Text.Outline : Text.Normal
     readonly property string mood: weatherClient ? weatherClient.themeMood : "cloudy"
 
@@ -127,18 +133,25 @@ Item {
     Layout.preferredWidth: cardPreferredWidth
     Layout.preferredHeight: cardPreferredHeight
 
-    // Main Orbit Chrome - Neon Navy Surface
+    // Main Kirigami.Theme-aware Surface with soft neon MultiEffect shadow
     Rectangle {
         id: glassCard
         objectName: "weatherGlassCard"
         anchors.fill: parent
         radius: 20
-        color: Qt.rgba(5 / 255, 8 / 255, 24 / 255, fullRoot.clampedOpacity)
+        color: Qt.rgba(fullRoot.themeBgBase.r, fullRoot.themeBgBase.g, fullRoot.themeBgBase.b, fullRoot.clampedOpacity)
         border.width: 1
         border.color: (fullRoot.weatherClient && fullRoot.weatherClient.hasData)
             ? fullRoot.currentThermalAccent
-            : (fullRoot.lowOpacityContrastGuard ? "#00E5FF" : "#2A448A")
+            : Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, fullRoot.lowOpacityContrastGuard ? 0.85 : 0.45)
         clip: true
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowBlur: 0.68
+            shadowVerticalOffset: 4
+            shadowColor: Qt.rgba(fullRoot.themeAccent.r, fullRoot.themeAccent.g, fullRoot.themeAccent.b, 0.28)
+        }
 
         // Dynamic atmospheric gradient wash
         Rectangle {
@@ -146,8 +159,8 @@ Item {
             radius: glassCard.radius
             gradient: Gradient {
                 GradientStop { position: 0.0; color: fullRoot.moodTopColor }
-                GradientStop { position: 0.45; color: Qt.rgba(15 / 255, 26 / 255, 69 / 255, fullRoot.clampedOpacity * 0.28) }
-                GradientStop { position: 1.0; color: Qt.rgba(8 / 255, 14 / 255, 41 / 255, fullRoot.clampedOpacity * 0.55) }
+                GradientStop { position: 0.45; color: Qt.rgba(fullRoot.themeBgSurface.r, fullRoot.themeBgSurface.g, fullRoot.themeBgSurface.b, fullRoot.clampedOpacity * 0.28) }
+                GradientStop { position: 1.0; color: Qt.rgba(fullRoot.themeBgBase.r, fullRoot.themeBgBase.g, fullRoot.themeBgBase.b, fullRoot.clampedOpacity * 0.55) }
             }
         }
 
